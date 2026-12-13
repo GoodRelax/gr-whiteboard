@@ -12,9 +12,9 @@
       "manager": null,
       "author": null,
       "creationDate": "2026-10-31T04:40:00",
-      "revision": 112,
+      "revision": 115,
       "startDate": "2026-10-29T22:44:00",
-      "statusDate": "2026-11-01T18:43:00",
+      "statusDate": "2026-11-22T12:00:00",
       "minutesPerDay": 1440,
       "minutesPerWeek": 10080,
       "daysPerMonth": 30,
@@ -24,7 +24,7 @@
       "defaultFinishTime": "23:59:00",
       "themeHue": 214,
       "parentTaskProgressToleranceDays": 1,
-      "uidHighWaterMark": 134,
+      "uidHighWaterMark": 172,
       "importSequence": 0,
       "outlineBase": 1,
       "carry": {},
@@ -616,7 +616,7 @@
         "finish": "2026-11-02T18:00:00",
         "milestone": false,
         "deadline": null,
-        "notes": "不具合 2 が直ったかを確かめるため。特に Edge で長く開いたまま、スリープの後、サーバーの再起動の後。「not connected, trying again」が消えないときは、閉じる前に写しを撮る。日時は仮置き。【見積もり】予定の日時は見積もりで、確定ではない。",
+        "notes": "【11-22 BOSS がオーナーに確認中】\n【11-22 PMO】計画は 11-01 から止まっていた。この件の結果は引き継ぎ書に無い。BOSS に確認する。\n不具合 2 が直ったかを確かめるため。特に Edge で長く開いたまま、スリープの後、サーバーの再起動の後。「not connected, trying again」が消えないときは、閉じる前に写しを撮る。日時は仮置き。【見積もり】予定の日時は見積もりで、確定ではない。",
         "calendarUid": null,
         "actualStart": null,
         "stop": null,
@@ -712,7 +712,7 @@
         "finish": "2026-11-02T18:00:00",
         "milestone": false,
         "deadline": null,
-        "notes": "守りは 0.2.0 で入れた。元の症状（Edge で約 70 秒で切れ、つなぎ直さない）は、その後再現していない。最後のインストールの後、ページ 0 のまま約 3 時間たち、夜の間にサーバーが ServerStopped の記録なしに止まった（スリープとみられる）。開発役が起こし直し、オーナーはブラウザを開き直したので、再発かは判定できなかった（試験役の報告）。③の写しで判定する。再現したら、server.log と写しから原因を調べて直す。日時は仮置き。【見積もり】予定の日時は見積もりで、確定ではない。",
+        "notes": "【11-22 BOSS がオーナーに確認中】\n【11-22 PMO】計画は 11-01 から止まっていた。この件の結果は引き継ぎ書に無い。BOSS に確認する。\n守りは 0.2.0 で入れた。元の症状（Edge で約 70 秒で切れ、つなぎ直さない）は、その後再現していない。最後のインストールの後、ページ 0 のまま約 3 時間たち、夜の間にサーバーが ServerStopped の記録なしに止まった（スリープとみられる）。開発役が起こし直し、オーナーはブラウザを開き直したので、再発かは判定できなかった（試験役の報告）。③の写しで判定する。再現したら、server.log と写しから原因を調べて直す。日時は仮置き。【見積もり】予定の日時は見積もりで、確定ではない。",
         "calendarUid": null,
         "actualStart": null,
         "stop": null,
@@ -944,7 +944,7 @@
         "finish": "2026-11-08T18:00:00",
         "milestone": true,
         "deadline": null,
-        "notes": "BOSS が下書きを少しずつ進める。公開の日は未定。\n公開はオーナーが行う。日時は仮置き。【見積もり】予定の日時は見積もりで、確定ではない。",
+        "notes": "【11-22 PMO】引き継ぎ書: Dev.to 版の原稿 article_en.md はオーナーが承認済み。投稿はオーナーの手待ち。版の書き方は「記事は一旦、そのまま」（11-15）。\nBOSS が下書きを少しずつ進める。公開の日は未定。\n公開はオーナーが行う。日時は仮置き。【見積もり】予定の日時は見積もりで、確定ではない。",
         "calendarUid": null,
         "actualStart": null,
         "stop": null,
@@ -1208,7 +1208,7 @@
         "finish": "2026-11-02T18:00:00",
         "milestone": true,
         "deadline": null,
-        "notes": "オーナーの決定（2026-10-31）。直っていなければ、BOSS が 0.3.2 を出す。",
+        "notes": "【11-22 BOSS がオーナーに確認中】\n【11-22 PMO】計画は 11-01 から止まっていた。この件の結果は引き継ぎ書に無い。BOSS に確認する。\nオーナーの決定（2026-10-31）。直っていなければ、BOSS が 0.3.2 を出す。",
         "calendarUid": null,
         "actualStart": null,
         "stop": null,
@@ -3201,12 +3201,12 @@
         "uid": 126,
         "parentTaskUid": null,
         "wbsOrder": 92,
-        "name": "🌘 0.8.0（部品を積む、R-062）",
-        "start": "2026-12-01T10:00:00",
-        "finish": "2026-12-01T14:00:00",
+        "name": "🌑 0.8.0（部品を積む、R-062）: 設計は R-271 まで反映（約 9.5 日、旧 8.0 日）、実装は R-258 で停止中",
+        "start": "2026-12-05T06:00:00",
+        "finish": "2026-12-14T18:00:00",
         "milestone": false,
         "deadline": null,
-        "notes": "【保留 18:07】R-064: オーナーが 0.8.0 を保留にした（R-062 も保留）。α版と記事の結果で、次を考える（YAGNI）。日時は、遅れに見えないよう PMO が 12-01 の仮置きに動かした。再開が決まったら引き直す。\n【待たせた 18:03】束ね方などをオーナーに聞くため、SUB を待たせた。CGQA の分野 [bundle]（束ね方、約 24 MB でよいか、言語ファイル）に答えが出たら続ける。終わりの 22:02 は、答えが出た時刻に引き直す。\n【始めた 18:02】オーナーが 0.8.0 を今始めると決めた（「今始める」）。担当: ホワイトボード 0.5.0 の実装の SUB（wb-050-impl、session local_ba3f62d7-8251-41c6-bc65-114961af1a78）。今から 4 時間に引き直した。W2（11-02 18:00）は動かさない。\n始める時刻は、BOSS がオーナーに聞く。決まったら PMO が日時を引き直す。\n0.7.3 の後。先に、ネットから読む物を測る（0.7.3 の測定の結果で決める）。担当と時刻は BOSS が知らせる。W2（11-02 18:00）は動かさない。日時は仮置き。【見積もり】予定の日時は見積もりで、確定ではない。",
+        "notes": "【11-23 PMO】適用計画（NDD・ANMS v0.36）で 8.0 日から約 9.5 日に増えた（UseCase 0.5 + 状態機械 0.25 + 名の関門 0.25 + // Spec: と @purity 0.5 + スキーマの照合 0.25 − 重なり 0.25）。実装は R-258 で止めたまま。N7 のゲートまで続く。日時は N7 の後の仮置き。オーナーが計画を読むまで適用は始まらない。再開が決まったら引き直す。\n【保留 18:07】R-064: オーナーが 0.8.0 を保留にした（R-062 も保留）。α版と記事の結果で、次を考える（YAGNI）。日時は、遅れに見えないよう PMO が 12-01 の仮置きに動かした。再開が決まったら引き直す。\n【待たせた 18:03】束ね方などをオーナーに聞くため、SUB を待たせた。CGQA の分野 [bundle]（束ね方、約 24 MB でよいか、言語ファイル）に答えが出たら続ける。終わりの 22:02 は、答えが出た時刻に引き直す。\n【始めた 18:02】オーナーが 0.8.0 を今始めると決めた（「今始める」）。担当: ホワイトボード 0.5.0 の実装の SUB（wb-050-impl、session local_ba3f62d7-8251-41c6-bc65-114961af1a78）。今から 4 時間に引き直した。W2（11-02 18:00）は動かさない。\n始める時刻は、BOSS がオーナーに聞く。決まったら PMO が日時を引き直す。\n0.7.3 の後。先に、ネットから読む物を測る（0.7.3 の測定の結果で決める）。担当と時刻は BOSS が知らせる。W2（11-02 18:00）は動かさない。日時は仮置き。【見積もり】予定の日時は見積もりで、確定ではない。",
         "calendarUid": null,
         "actualStart": "2026-11-01T18:02:00",
         "stop": null,
@@ -3227,6 +3227,22 @@
           },
           {
             "predecessorUid": 128,
+            "linkType": 1,
+            "linkLag": 0,
+            "lagFormat": 7,
+            "carry": {},
+            "carryElements": []
+          },
+          {
+            "predecessorUid": 172,
+            "linkType": 1,
+            "linkLag": 0,
+            "lagFormat": 7,
+            "carry": {},
+            "carryElements": []
+          },
+          {
+            "predecessorUid": 165,
             "linkType": 1,
             "linkLag": 0,
             "lagFormat": 7,
@@ -3500,6 +3516,1013 @@
         ],
         "carry": {},
         "carryElements": []
+      },
+      {
+        "uid": 135,
+        "parentTaskUid": null,
+        "wbsOrder": 101,
+        "name": "🌕 0.7.4: consult-on-board・issue-driven・four-forms の 3 つのスキルを足した（17147a6）",
+        "start": "2026-11-03T09:29:00",
+        "finish": "2026-11-03T09:29:00",
+        "milestone": true,
+        "deadline": null,
+        "notes": "予定なし。計画が 11-01 から止まっていたため、PMO が 11-22 に git log と git tag から後から記録した。実績の日時は git の時刻（JST）。",
+        "calendarUid": null,
+        "actualStart": "2026-11-03T09:29:00",
+        "stop": null,
+        "actualFinish": "2026-11-03T09:29:00",
+        "resume": null,
+        "resumeValid": null,
+        "percentComplete": 100,
+        "fadeInDays": null,
+        "fadeOutDays": null,
+        "dependencies": [
+          {
+            "predecessorUid": 129,
+            "linkType": 1,
+            "linkLag": 0,
+            "lagFormat": 7,
+            "carry": {},
+            "carryElements": []
+          }
+        ],
+        "carry": {},
+        "carryElements": []
+      },
+      {
+        "uid": 136,
+        "parentTaskUid": null,
+        "wbsOrder": 102,
+        "name": "🌕 0.7.5: four-forms が読み込まれない不具合を直した（0c467d8）",
+        "start": "2026-11-03T09:39:00",
+        "finish": "2026-11-03T09:39:00",
+        "milestone": true,
+        "deadline": null,
+        "notes": "予定なし。計画が 11-01 から止まっていたため、PMO が 11-22 に git log と git tag から後から記録した。実績の日時は git の時刻（JST）。",
+        "calendarUid": null,
+        "actualStart": "2026-11-03T09:39:00",
+        "stop": null,
+        "actualFinish": "2026-11-03T09:39:00",
+        "resume": null,
+        "resumeValid": null,
+        "percentComplete": 100,
+        "fadeInDays": null,
+        "fadeOutDays": null,
+        "dependencies": [
+          {
+            "predecessorUid": 135,
+            "linkType": 1,
+            "linkLag": 0,
+            "lagFormat": 7,
+            "carry": {},
+            "carryElements": []
+          }
+        ],
+        "carry": {},
+        "carryElements": []
+      },
+      {
+        "uid": 137,
+        "parentTaskUid": null,
+        "wbsOrder": 103,
+        "name": "🌕 0.7.6: consult-on-board から issue-driven を案内し、図に題を付けた（98d688e、タグ v0.7.6-alpha）",
+        "start": "2026-11-03T10:58:00",
+        "finish": "2026-11-03T10:58:00",
+        "milestone": true,
+        "deadline": null,
+        "notes": "予定なし。計画が 11-01 から止まっていたため、PMO が 11-22 に git log と git tag から後から記録した。実績の日時は git の時刻（JST）。",
+        "calendarUid": null,
+        "actualStart": "2026-11-03T10:58:00",
+        "stop": null,
+        "actualFinish": "2026-11-03T10:58:00",
+        "resume": null,
+        "resumeValid": null,
+        "percentComplete": 100,
+        "fadeInDays": null,
+        "fadeOutDays": null,
+        "dependencies": [
+          {
+            "predecessorUid": 136,
+            "linkType": 1,
+            "linkLag": 0,
+            "lagFormat": 7,
+            "carry": {},
+            "carryElements": []
+          }
+        ],
+        "carry": {},
+        "carryElements": []
+      },
+      {
+        "uid": 138,
+        "parentTaskUid": null,
+        "wbsOrder": 104,
+        "name": "🌕 0.7.7: 埋めた枠組みの論理を確かめる（4354be1）",
+        "start": "2026-11-03T20:46:00",
+        "finish": "2026-11-03T20:46:00",
+        "milestone": true,
+        "deadline": null,
+        "notes": "予定なし。計画が 11-01 から止まっていたため、PMO が 11-22 に git log と git tag から後から記録した。実績の日時は git の時刻（JST）。",
+        "calendarUid": null,
+        "actualStart": "2026-11-03T20:46:00",
+        "stop": null,
+        "actualFinish": "2026-11-03T20:46:00",
+        "resume": null,
+        "resumeValid": null,
+        "percentComplete": 100,
+        "fadeInDays": null,
+        "fadeOutDays": null,
+        "dependencies": [
+          {
+            "predecessorUid": 137,
+            "linkType": 1,
+            "linkLag": 0,
+            "lagFormat": 7,
+            "carry": {},
+            "carryElements": []
+          }
+        ],
+        "carry": {},
+        "carryElements": []
+      },
+      {
+        "uid": 139,
+        "parentTaskUid": null,
+        "wbsOrder": 105,
+        "name": "🌕 0.7.8: まずチャットで話し、ボードは頼まれたときだけ開く（204344f）",
+        "start": "2026-11-03T21:14:00",
+        "finish": "2026-11-03T21:14:00",
+        "milestone": true,
+        "deadline": null,
+        "notes": "予定なし。計画が 11-01 から止まっていたため、PMO が 11-22 に git log と git tag から後から記録した。実績の日時は git の時刻（JST）。",
+        "calendarUid": null,
+        "actualStart": "2026-11-03T21:14:00",
+        "stop": null,
+        "actualFinish": "2026-11-03T21:14:00",
+        "resume": null,
+        "resumeValid": null,
+        "percentComplete": 100,
+        "fadeInDays": null,
+        "fadeOutDays": null,
+        "dependencies": [
+          {
+            "predecessorUid": 138,
+            "linkType": 1,
+            "linkLag": 0,
+            "lagFormat": 7,
+            "carry": {},
+            "carryElements": []
+          }
+        ],
+        "carry": {},
+        "carryElements": []
+      },
+      {
+        "uid": 140,
+        "parentTaskUid": null,
+        "wbsOrder": 106,
+        "name": "🌕 0.7.9: issue-driven が進み具合を見せ、手順の欄を離した（ac4de44）",
+        "start": "2026-11-03T22:11:00",
+        "finish": "2026-11-03T22:11:00",
+        "milestone": true,
+        "deadline": null,
+        "notes": "予定なし。計画が 11-01 から止まっていたため、PMO が 11-22 に git log と git tag から後から記録した。実績の日時は git の時刻（JST）。",
+        "calendarUid": null,
+        "actualStart": "2026-11-03T22:11:00",
+        "stop": null,
+        "actualFinish": "2026-11-03T22:11:00",
+        "resume": null,
+        "resumeValid": null,
+        "percentComplete": 100,
+        "fadeInDays": null,
+        "fadeOutDays": null,
+        "dependencies": [
+          {
+            "predecessorUid": 139,
+            "linkType": 1,
+            "linkLag": 0,
+            "lagFormat": 7,
+            "carry": {},
+            "carryElements": []
+          }
+        ],
+        "carry": {},
+        "carryElements": []
+      },
+      {
+        "uid": 141,
+        "parentTaskUid": null,
+        "wbsOrder": 107,
+        "name": "🌕 0.7.10: five-whys のスキルを足した（4f535e2）",
+        "start": "2026-11-03T23:16:00",
+        "finish": "2026-11-03T23:16:00",
+        "milestone": true,
+        "deadline": null,
+        "notes": "予定なし。計画が 11-01 から止まっていたため、PMO が 11-22 に git log と git tag から後から記録した。実績の日時は git の時刻（JST）。",
+        "calendarUid": null,
+        "actualStart": "2026-11-03T23:16:00",
+        "stop": null,
+        "actualFinish": "2026-11-03T23:16:00",
+        "resume": null,
+        "resumeValid": null,
+        "percentComplete": 100,
+        "fadeInDays": null,
+        "fadeOutDays": null,
+        "dependencies": [
+          {
+            "predecessorUid": 140,
+            "linkType": 1,
+            "linkLag": 0,
+            "lagFormat": 7,
+            "carry": {},
+            "carryElements": []
+          }
+        ],
+        "carry": {},
+        "carryElements": []
+      },
+      {
+        "uid": 142,
+        "parentTaskUid": null,
+        "wbsOrder": 108,
+        "name": "🌕 0.7.11: 消した id の再利用・最初の拡大・five-whys の改良（8ea5826）",
+        "start": "2026-11-04T00:02:00",
+        "finish": "2026-11-04T00:02:00",
+        "milestone": true,
+        "deadline": null,
+        "notes": "予定なし。計画が 11-01 から止まっていたため、PMO が 11-22 に git log と git tag から後から記録した。実績の日時は git の時刻（JST）。",
+        "calendarUid": null,
+        "actualStart": "2026-11-04T00:02:00",
+        "stop": null,
+        "actualFinish": "2026-11-04T00:02:00",
+        "resume": null,
+        "resumeValid": null,
+        "percentComplete": 100,
+        "fadeInDays": null,
+        "fadeOutDays": null,
+        "dependencies": [
+          {
+            "predecessorUid": 141,
+            "linkType": 1,
+            "linkLag": 0,
+            "lagFormat": 7,
+            "carry": {},
+            "carryElements": []
+          }
+        ],
+        "carry": {},
+        "carryElements": []
+      },
+      {
+        "uid": 143,
+        "parentTaskUid": null,
+        "wbsOrder": 109,
+        "name": "🌕 0.7.12: スキルに watch の開始を促す（3482df7）",
+        "start": "2026-11-04T00:49:00",
+        "finish": "2026-11-04T00:49:00",
+        "milestone": true,
+        "deadline": null,
+        "notes": "予定なし。計画が 11-01 から止まっていたため、PMO が 11-22 に git log と git tag から後から記録した。実績の日時は git の時刻（JST）。",
+        "calendarUid": null,
+        "actualStart": "2026-11-04T00:49:00",
+        "stop": null,
+        "actualFinish": "2026-11-04T00:49:00",
+        "resume": null,
+        "resumeValid": null,
+        "percentComplete": 100,
+        "fadeInDays": null,
+        "fadeOutDays": null,
+        "dependencies": [
+          {
+            "predecessorUid": 142,
+            "linkType": 1,
+            "linkLag": 0,
+            "lagFormat": 7,
+            "carry": {},
+            "carryElements": []
+          }
+        ],
+        "carry": {},
+        "carryElements": []
+      },
+      {
+        "uid": 144,
+        "parentTaskUid": null,
+        "wbsOrder": 110,
+        "name": "🌕 0.7.13: five-whys が論理を両方向から確かめる（060f5f9、タグ v0.7.13-alpha）",
+        "start": "2026-11-04T01:37:00",
+        "finish": "2026-11-04T01:37:00",
+        "milestone": true,
+        "deadline": null,
+        "notes": "予定なし。計画が 11-01 から止まっていたため、PMO が 11-22 に git log と git tag から後から記録した。実績の日時は git の時刻（JST）。",
+        "calendarUid": null,
+        "actualStart": "2026-11-04T01:37:00",
+        "stop": null,
+        "actualFinish": "2026-11-04T01:37:00",
+        "resume": null,
+        "resumeValid": null,
+        "percentComplete": 100,
+        "fadeInDays": null,
+        "fadeOutDays": null,
+        "dependencies": [
+          {
+            "predecessorUid": 143,
+            "linkType": 1,
+            "linkLag": 0,
+            "lagFormat": 7,
+            "carry": {},
+            "carryElements": []
+          }
+        ],
+        "carry": {},
+        "carryElements": []
+      },
+      {
+        "uid": 145,
+        "parentTaskUid": null,
+        "wbsOrder": 111,
+        "name": "🌕 0.7.14: 一息ごとにふさわしい枠組みを勧める（e092c92、タグ v0.7.14-alpha）",
+        "start": "2026-11-04T09:04:00",
+        "finish": "2026-11-04T09:04:00",
+        "milestone": true,
+        "deadline": null,
+        "notes": "予定なし。計画が 11-01 から止まっていたため、PMO が 11-22 に git log と git tag から後から記録した。実績の日時は git の時刻（JST）。",
+        "calendarUid": null,
+        "actualStart": "2026-11-04T09:04:00",
+        "stop": null,
+        "actualFinish": "2026-11-04T09:04:00",
+        "resume": null,
+        "resumeValid": null,
+        "percentComplete": 100,
+        "fadeInDays": null,
+        "fadeOutDays": null,
+        "dependencies": [
+          {
+            "predecessorUid": 144,
+            "linkType": 1,
+            "linkLag": 0,
+            "lagFormat": 7,
+            "carry": {},
+            "carryElements": []
+          }
+        ],
+        "carry": {},
+        "carryElements": []
+      },
+      {
+        "uid": 146,
+        "parentTaskUid": null,
+        "wbsOrder": 112,
+        "name": "🌕 0.7.15: talk-on-board に文脈を節約するコツを足した（046a253）",
+        "start": "2026-11-05T14:53:00",
+        "finish": "2026-11-05T14:53:00",
+        "milestone": true,
+        "deadline": null,
+        "notes": "予定なし。計画が 11-01 から止まっていたため、PMO が 11-22 に git log と git tag から後から記録した。実績の日時は git の時刻（JST）。",
+        "calendarUid": null,
+        "actualStart": "2026-11-05T14:53:00",
+        "stop": null,
+        "actualFinish": "2026-11-05T14:53:00",
+        "resume": null,
+        "resumeValid": null,
+        "percentComplete": 100,
+        "fadeInDays": null,
+        "fadeOutDays": null,
+        "dependencies": [
+          {
+            "predecessorUid": 145,
+            "linkType": 1,
+            "linkLag": 0,
+            "lagFormat": 7,
+            "carry": {},
+            "carryElements": []
+          }
+        ],
+        "carry": {},
+        "carryElements": []
+      },
+      {
+        "uid": 147,
+        "parentTaskUid": null,
+        "wbsOrder": 113,
+        "name": "🌕 0.7.16: four-forms が遠い分野から借りる。PR #1 で main に入った（a5ced98、マージ 82e634f、タグ v0.7.16-alpha）",
+        "start": "2026-11-11T05:39:00",
+        "finish": "2026-11-11T05:39:00",
+        "milestone": true,
+        "deadline": null,
+        "notes": "予定なし。計画が 11-01 から止まっていたため、PMO が 11-22 に git log と git tag から後から記録した。実績の日時は git の時刻（JST）。",
+        "calendarUid": null,
+        "actualStart": "2026-11-11T05:39:00",
+        "stop": null,
+        "actualFinish": "2026-11-11T05:39:00",
+        "resume": null,
+        "resumeValid": null,
+        "percentComplete": 100,
+        "fadeInDays": null,
+        "fadeOutDays": null,
+        "dependencies": [
+          {
+            "predecessorUid": 146,
+            "linkType": 1,
+            "linkLag": 0,
+            "lagFormat": 7,
+            "carry": {},
+            "carryElements": []
+          }
+        ],
+        "carry": {},
+        "carryElements": []
+      },
+      {
+        "uid": 148,
+        "parentTaskUid": null,
+        "wbsOrder": 114,
+        "name": "🌕 comment-lint: R3/R7 のコメント規則の検査を足した（develop、23f0ec3）",
+        "start": "2026-11-08T10:21:00",
+        "finish": "2026-11-08T10:21:00",
+        "milestone": true,
+        "deadline": null,
+        "notes": "予定なし。計画が 11-01 から止まっていたため、PMO が 11-22 に git log と git tag から後から記録した。実績の日時は git の時刻（JST）。 main には入れていない（R-264）。",
+        "calendarUid": null,
+        "actualStart": "2026-11-08T10:21:00",
+        "stop": null,
+        "actualFinish": "2026-11-08T10:21:00",
+        "resume": null,
+        "resumeValid": null,
+        "percentComplete": 100,
+        "fadeInDays": null,
+        "fadeOutDays": null,
+        "dependencies": [
+          {
+            "predecessorUid": 146,
+            "linkType": 1,
+            "linkLag": 0,
+            "lagFormat": 7,
+            "carry": {},
+            "carryElements": []
+          }
+        ],
+        "carry": {},
+        "carryElements": []
+      },
+      {
+        "uid": 149,
+        "parentTaskUid": null,
+        "wbsOrder": 115,
+        "name": "🌕 PR の元の枝を調べるチェック pr-source-branch.yml（HR-62、HR-75、develop）",
+        "start": "2026-11-13T14:14:00",
+        "finish": "2026-11-13T15:02:00",
+        "milestone": false,
+        "deadline": null,
+        "notes": "予定なし。計画が 11-01 から止まっていたため、PMO が 11-22 に git log と git tag から後から記録した。実績の日時は git の時刻（JST）。 04a0f1c と a586c04。チェック source-branch は main に入った後で、オーナーが必須にする。",
+        "calendarUid": null,
+        "actualStart": "2026-11-13T14:14:00",
+        "stop": null,
+        "actualFinish": "2026-11-13T15:02:00",
+        "resume": null,
+        "resumeValid": null,
+        "percentComplete": 100,
+        "fadeInDays": null,
+        "fadeOutDays": null,
+        "dependencies": [
+          {
+            "predecessorUid": 147,
+            "linkType": 1,
+            "linkLag": 0,
+            "lagFormat": 7,
+            "carry": {},
+            "carryElements": []
+          }
+        ],
+        "carry": {},
+        "carryElements": []
+      },
+      {
+        "uid": 150,
+        "parentTaskUid": null,
+        "wbsOrder": 116,
+        "name": "🌕 英語の consult-on-board の見本 3 件を hotfix で main に入れた（PR #2、6d6fd73、R-272）",
+        "start": "2026-11-13T16:49:00",
+        "finish": "2026-11-13T17:13:00",
+        "milestone": false,
+        "deadline": null,
+        "notes": "予定なし。計画が 11-01 から止まっていたため、PMO が 11-22 に git log と git tag から後から記録した。実績の日時は git の時刻（JST）。 17:13 に main を develop へ取り込んだ（55e4cf7）。",
+        "calendarUid": null,
+        "actualStart": "2026-11-13T16:49:00",
+        "stop": null,
+        "actualFinish": "2026-11-13T17:13:00",
+        "resume": null,
+        "resumeValid": null,
+        "percentComplete": 100,
+        "fadeInDays": null,
+        "fadeOutDays": null,
+        "dependencies": [
+          {
+            "predecessorUid": 149,
+            "linkType": 1,
+            "linkLag": 0,
+            "lagFormat": 7,
+            "carry": {},
+            "carryElements": []
+          }
+        ],
+        "carry": {},
+        "carryElements": []
+      },
+      {
+        "uid": 159,
+        "parentTaskUid": null,
+        "wbsOrder": 117,
+        "name": "🌑 ㊻ N0: オーナーが適用計画を読み、問 A〜F に答える（CGQA）",
+        "start": "2026-11-23T12:00:00",
+        "finish": "2026-11-24T12:00:00",
+        "milestone": false,
+        "deadline": null,
+        "notes": "適用計画の段 N0。オーナーの時間で、日数は決まらない。1 日は仮置き。答えが出るまで N1 以降は始まらない。【仮置き】日数は適用計画（apply-plan.md、BOSS のメモ boss-notes-c/ndd-anms036-plan）の値。1 日は約 6 時間の仕事の日数で、誤差は上下 30%。この計画は 1 日を 1 日として並べた。オーナーが計画を読むまで適用は始まらない（オーナーの命令 11-23）。develop の上だけで進め、main へは出さない（R-264）。push はオーナーの OK ごと。",
+        "calendarUid": null,
+        "actualStart": null,
+        "stop": null,
+        "actualFinish": null,
+        "resume": null,
+        "resumeValid": null,
+        "percentComplete": 0,
+        "fadeInDays": null,
+        "fadeOutDays": null,
+        "dependencies": [],
+        "carry": {},
+        "carryElements": []
+      },
+      {
+        "uid": 160,
+        "parentTaskUid": null,
+        "wbsOrder": 118,
+        "name": "🌑 オーナーの裁定 問 A: いつ、どの順で当てるか（推奨 a: 0.8.0 の前に全部を当てる）",
+        "start": "2026-11-24T12:00:00",
+        "finish": "2026-11-24T12:00:00",
+        "milestone": true,
+        "deadline": null,
+        "notes": "オーナーの裁定。答えの日は N0 の終わりの仮置き。【仮置き】日数は適用計画（apply-plan.md、BOSS のメモ boss-notes-c/ndd-anms036-plan）の値。1 日は約 6 時間の仕事の日数で、誤差は上下 30%。この計画は 1 日を 1 日として並べた。オーナーが計画を読むまで適用は始まらない（オーナーの命令 11-23）。develop の上だけで進め、main へは出さない（R-264）。push はオーナーの OK ごと。",
+        "calendarUid": null,
+        "actualStart": null,
+        "stop": null,
+        "actualFinish": null,
+        "resume": null,
+        "resumeValid": null,
+        "percentComplete": 0,
+        "fadeInDays": null,
+        "fadeOutDays": null,
+        "dependencies": [
+          {
+            "predecessorUid": 159,
+            "linkType": 1,
+            "linkLag": 0,
+            "lagFormat": 7,
+            "carry": {},
+            "carryElements": []
+          }
+        ],
+        "carry": {},
+        "carryElements": []
+      },
+      {
+        "uid": 161,
+        "parentTaskUid": null,
+        "wbsOrder": 119,
+        "name": "🌑 オーナーの裁定 問 B: 1 章の目的と要問（推奨 a: AI の下書きをオーナーが 1 回読む）",
+        "start": "2026-11-24T12:00:00",
+        "finish": "2026-11-24T12:00:00",
+        "milestone": true,
+        "deadline": null,
+        "notes": "オーナーの裁定。答えの日は N0 の終わりの仮置き。【仮置き】日数は適用計画（apply-plan.md、BOSS のメモ boss-notes-c/ndd-anms036-plan）の値。1 日は約 6 時間の仕事の日数で、誤差は上下 30%。この計画は 1 日を 1 日として並べた。オーナーが計画を読むまで適用は始まらない（オーナーの命令 11-23）。develop の上だけで進め、main へは出さない（R-264）。push はオーナーの OK ごと。",
+        "calendarUid": null,
+        "actualStart": null,
+        "stop": null,
+        "actualFinish": null,
+        "resume": null,
+        "resumeValid": null,
+        "percentComplete": 0,
+        "fadeInDays": null,
+        "fadeOutDays": null,
+        "dependencies": [
+          {
+            "predecessorUid": 159,
+            "linkType": 1,
+            "linkLag": 0,
+            "lagFormat": 7,
+            "carry": {},
+            "carryElements": []
+          }
+        ],
+        "carry": {},
+        "carryElements": []
+      },
+      {
+        "uid": 162,
+        "parentTaskUid": null,
+        "wbsOrder": 120,
+        "name": "🌑 オーナーの裁定 問 C: 用語集の確かめと外の名（推奨 a: R-251 の名の関門に全部入れる）",
+        "start": "2026-11-24T12:00:00",
+        "finish": "2026-11-24T12:00:00",
+        "milestone": true,
+        "deadline": null,
+        "notes": "オーナーの裁定。答えの日は N0 の終わりの仮置き。【仮置き】日数は適用計画（apply-plan.md、BOSS のメモ boss-notes-c/ndd-anms036-plan）の値。1 日は約 6 時間の仕事の日数で、誤差は上下 30%。この計画は 1 日を 1 日として並べた。オーナーが計画を読むまで適用は始まらない（オーナーの命令 11-23）。develop の上だけで進め、main へは出さない（R-264）。push はオーナーの OK ごと。",
+        "calendarUid": null,
+        "actualStart": null,
+        "stop": null,
+        "actualFinish": null,
+        "resume": null,
+        "resumeValid": null,
+        "percentComplete": 0,
+        "fadeInDays": null,
+        "fadeOutDays": null,
+        "dependencies": [
+          {
+            "predecessorUid": 159,
+            "linkType": 1,
+            "linkLag": 0,
+            "lagFormat": 7,
+            "carry": {},
+            "carryElements": []
+          }
+        ],
+        "carry": {},
+        "carryElements": []
+      },
+      {
+        "uid": 163,
+        "parentTaskUid": null,
+        "wbsOrder": 121,
+        "name": "🌑 オーナーの裁定 問 D: 0.7.x のコードの High（推奨 a: 0.8.0 のリリースまで受容）",
+        "start": "2026-11-24T12:00:00",
+        "finish": "2026-11-24T12:00:00",
+        "milestone": true,
+        "deadline": null,
+        "notes": "オーナーの裁定。答えの日は N0 の終わりの仮置き。【仮置き】日数は適用計画（apply-plan.md、BOSS のメモ boss-notes-c/ndd-anms036-plan）の値。1 日は約 6 時間の仕事の日数で、誤差は上下 30%。この計画は 1 日を 1 日として並べた。オーナーが計画を読むまで適用は始まらない（オーナーの命令 11-23）。develop の上だけで進め、main へは出さない（R-264）。push はオーナーの OK ごと。",
+        "calendarUid": null,
+        "actualStart": null,
+        "stop": null,
+        "actualFinish": null,
+        "resume": null,
+        "resumeValid": null,
+        "percentComplete": 0,
+        "fadeInDays": null,
+        "fadeOutDays": null,
+        "dependencies": [
+          {
+            "predecessorUid": 159,
+            "linkType": 1,
+            "linkLag": 0,
+            "lagFormat": 7,
+            "carry": {},
+            "carryElements": []
+          }
+        ],
+        "carry": {},
+        "carryElements": []
+      },
+      {
+        "uid": 164,
+        "parentTaskUid": null,
+        "wbsOrder": 122,
+        "name": "🌑 オーナーの裁定 問 E: 版の無い保存形式（推奨 a: v: 1 を足し、無い物を 1 と読む）",
+        "start": "2026-11-24T12:00:00",
+        "finish": "2026-11-24T12:00:00",
+        "milestone": true,
+        "deadline": null,
+        "notes": "オーナーの裁定。答えの日は N0 の終わりの仮置き。【仮置き】日数は適用計画（apply-plan.md、BOSS のメモ boss-notes-c/ndd-anms036-plan）の値。1 日は約 6 時間の仕事の日数で、誤差は上下 30%。この計画は 1 日を 1 日として並べた。オーナーが計画を読むまで適用は始まらない（オーナーの命令 11-23）。develop の上だけで進め、main へは出さない（R-264）。push はオーナーの OK ごと。",
+        "calendarUid": null,
+        "actualStart": null,
+        "stop": null,
+        "actualFinish": null,
+        "resume": null,
+        "resumeValid": null,
+        "percentComplete": 0,
+        "fadeInDays": null,
+        "fadeOutDays": null,
+        "dependencies": [
+          {
+            "predecessorUid": 159,
+            "linkType": 1,
+            "linkLag": 0,
+            "lagFormat": 7,
+            "carry": {},
+            "carryElements": []
+          }
+        ],
+        "carry": {},
+        "carryElements": []
+      },
+      {
+        "uid": 165,
+        "parentTaskUid": null,
+        "wbsOrder": 123,
+        "name": "🌑 オーナーの裁定 問 F: 版を自動で付ける（推奨 a: リリースのスクリプトで付ける）",
+        "start": "2026-11-24T12:00:00",
+        "finish": "2026-11-24T12:00:00",
+        "milestone": true,
+        "deadline": null,
+        "notes": "オーナーの裁定。答えの日は N0 の終わりの仮置き。【仮置き】日数は適用計画（apply-plan.md、BOSS のメモ boss-notes-c/ndd-anms036-plan）の値。1 日は約 6 時間の仕事の日数で、誤差は上下 30%。この計画は 1 日を 1 日として並べた。オーナーが計画を読むまで適用は始まらない（オーナーの命令 11-23）。develop の上だけで進め、main へは出さない（R-264）。push はオーナーの OK ごと。",
+        "calendarUid": null,
+        "actualStart": null,
+        "stop": null,
+        "actualFinish": null,
+        "resume": null,
+        "resumeValid": null,
+        "percentComplete": 0,
+        "fadeInDays": null,
+        "fadeOutDays": null,
+        "dependencies": [
+          {
+            "predecessorUid": 159,
+            "linkType": 1,
+            "linkLag": 0,
+            "lagFormat": 7,
+            "carry": {},
+            "carryElements": []
+          }
+        ],
+        "carry": {},
+        "carryElements": []
+      },
+      {
+        "uid": 166,
+        "parentTaskUid": null,
+        "wbsOrder": 124,
+        "name": "🌑 N1: 0.8.0 の変更セットを今の形で入れ、4 つのスキルを UC と FR の下書きにする（1.0 日）",
+        "start": "2026-11-24T12:00:00",
+        "finish": "2026-11-25T12:00:00",
+        "milestone": false,
+        "deadline": null,
+        "notes": "書き手の SUB 1 つ。【仮置き】日数は適用計画（apply-plan.md、BOSS のメモ boss-notes-c/ndd-anms036-plan）の値。1 日は約 6 時間の仕事の日数で、誤差は上下 30%。この計画は 1 日を 1 日として並べた。オーナーが計画を読むまで適用は始まらない（オーナーの命令 11-23）。develop の上だけで進め、main へは出さない（R-264）。push はオーナーの OK ごと。",
+        "calendarUid": null,
+        "actualStart": null,
+        "stop": null,
+        "actualFinish": null,
+        "resume": null,
+        "resumeValid": null,
+        "percentComplete": 0,
+        "fadeInDays": null,
+        "fadeOutDays": null,
+        "dependencies": [
+          {
+            "predecessorUid": 159,
+            "linkType": 1,
+            "linkLag": 0,
+            "lagFormat": 7,
+            "carry": {},
+            "carryElements": []
+          },
+          {
+            "predecessorUid": 160,
+            "linkType": 1,
+            "linkLag": 0,
+            "lagFormat": 7,
+            "carry": {},
+            "carryElements": []
+          }
+        ],
+        "carry": {},
+        "carryElements": []
+      },
+      {
+        "uid": 167,
+        "parentTaskUid": null,
+        "wbsOrder": 125,
+        "name": "🌑 N2: 仕様書を分ける、ヘッダ、変更の記録、1 章、用語集と台帳の JSON、ユースケース（2.75 日）",
+        "start": "2026-11-25T12:00:00",
+        "finish": "2026-11-28T06:00:00",
+        "milestone": false,
+        "deadline": null,
+        "notes": "同じ書き手。終わりに問 B の下書きと用語の表を名の関門へ。【仮置き】日数は適用計画（apply-plan.md、BOSS のメモ boss-notes-c/ndd-anms036-plan）の値。1 日は約 6 時間の仕事の日数で、誤差は上下 30%。この計画は 1 日を 1 日として並べた。オーナーが計画を読むまで適用は始まらない（オーナーの命令 11-23）。develop の上だけで進め、main へは出さない（R-264）。push はオーナーの OK ごと。",
+        "calendarUid": null,
+        "actualStart": null,
+        "stop": null,
+        "actualFinish": null,
+        "resume": null,
+        "resumeValid": null,
+        "percentComplete": 0,
+        "fadeInDays": null,
+        "fadeOutDays": null,
+        "dependencies": [
+          {
+            "predecessorUid": 166,
+            "linkType": 1,
+            "linkLag": 0,
+            "lagFormat": 7,
+            "carry": {},
+            "carryElements": []
+          },
+          {
+            "predecessorUid": 161,
+            "linkType": 1,
+            "linkLag": 0,
+            "lagFormat": 7,
+            "carry": {},
+            "carryElements": []
+          },
+          {
+            "predecessorUid": 162,
+            "linkType": 1,
+            "linkLag": 0,
+            "lagFormat": 7,
+            "carry": {},
+            "carryElements": []
+          }
+        ],
+        "carry": {},
+        "carryElements": []
+      },
+      {
+        "uid": 168,
+        "parentTaskUid": null,
+        "wbsOrder": 126,
+        "name": "🌑 N3: 要求の表（traces、1 文 1 動作）と Configuration（2.5 日）",
+        "start": "2026-11-28T06:00:00",
+        "finish": "2026-11-30T18:00:00",
+        "milestone": false,
+        "deadline": null,
+        "notes": "同じ書き手。T-1 の読み方しだいで +1.0 日。【仮置き】日数は適用計画（apply-plan.md、BOSS のメモ boss-notes-c/ndd-anms036-plan）の値。1 日は約 6 時間の仕事の日数で、誤差は上下 30%。この計画は 1 日を 1 日として並べた。オーナーが計画を読むまで適用は始まらない（オーナーの命令 11-23）。develop の上だけで進め、main へは出さない（R-264）。push はオーナーの OK ごと。",
+        "calendarUid": null,
+        "actualStart": null,
+        "stop": null,
+        "actualFinish": null,
+        "resume": null,
+        "resumeValid": null,
+        "percentComplete": 0,
+        "fadeInDays": null,
+        "fadeOutDays": null,
+        "dependencies": [
+          {
+            "predecessorUid": 167,
+            "linkType": 1,
+            "linkLag": 0,
+            "lagFormat": 7,
+            "carry": {},
+            "carryElements": []
+          }
+        ],
+        "carry": {},
+        "carryElements": []
+      },
+      {
+        "uid": 169,
+        "parentTaskUid": null,
+        "wbsOrder": 127,
+        "name": "🌑 N4: 4 章、スキーマ、状態遷移表の JSON、IMPS、A.3（3.0 日）",
+        "start": "2026-11-30T18:00:00",
+        "finish": "2026-12-03T18:00:00",
+        "milestone": false,
+        "deadline": null,
+        "notes": "設計の SUB（wb-architect が向く）。【仮置き】日数は適用計画（apply-plan.md、BOSS のメモ boss-notes-c/ndd-anms036-plan）の値。1 日は約 6 時間の仕事の日数で、誤差は上下 30%。この計画は 1 日を 1 日として並べた。オーナーが計画を読むまで適用は始まらない（オーナーの命令 11-23）。develop の上だけで進め、main へは出さない（R-264）。push はオーナーの OK ごと。",
+        "calendarUid": null,
+        "actualStart": null,
+        "stop": null,
+        "actualFinish": null,
+        "resume": null,
+        "resumeValid": null,
+        "percentComplete": 0,
+        "fadeInDays": null,
+        "fadeOutDays": null,
+        "dependencies": [
+          {
+            "predecessorUid": 168,
+            "linkType": 1,
+            "linkLag": 0,
+            "lagFormat": 7,
+            "carry": {},
+            "carryElements": []
+          },
+          {
+            "predecessorUid": 164,
+            "linkType": 1,
+            "linkLag": 0,
+            "lagFormat": 7,
+            "carry": {},
+            "carryElements": []
+          }
+        ],
+        "carry": {},
+        "carryElements": []
+      },
+      {
+        "uid": 170,
+        "parentTaskUid": null,
+        "wbsOrder": 128,
+        "name": "🌑 N5: 6 章のシナリオ、確かめ方の表、テストの // Spec:（2.25 日）",
+        "start": "2026-11-30T18:00:00",
+        "finish": "2026-12-03T00:00:00",
+        "milestone": false,
+        "deadline": null,
+        "notes": "試験の SUB。N4 と並べる。【仮置き】日数は適用計画（apply-plan.md、BOSS のメモ boss-notes-c/ndd-anms036-plan）の値。1 日は約 6 時間の仕事の日数で、誤差は上下 30%。この計画は 1 日を 1 日として並べた。オーナーが計画を読むまで適用は始まらない（オーナーの命令 11-23）。develop の上だけで進め、main へは出さない（R-264）。push はオーナーの OK ごと。",
+        "calendarUid": null,
+        "actualStart": null,
+        "stop": null,
+        "actualFinish": null,
+        "resume": null,
+        "resumeValid": null,
+        "percentComplete": 0,
+        "fadeInDays": null,
+        "fadeOutDays": null,
+        "dependencies": [
+          {
+            "predecessorUid": 168,
+            "linkType": 1,
+            "linkLag": 0,
+            "lagFormat": 7,
+            "carry": {},
+            "carryElements": []
+          }
+        ],
+        "carry": {},
+        "carryElements": []
+      },
+      {
+        "uid": 171,
+        "parentTaskUid": null,
+        "wbsOrder": 129,
+        "name": "🌑 N6: comment-lint を新しい基準へ、漏れの数を数える道具（1.0 日）",
+        "start": "2026-11-30T18:00:00",
+        "finish": "2026-12-01T18:00:00",
+        "milestone": false,
+        "deadline": null,
+        "notes": "道具の SUB。N4 と並べる。【仮置き】日数は適用計画（apply-plan.md、BOSS のメモ boss-notes-c/ndd-anms036-plan）の値。1 日は約 6 時間の仕事の日数で、誤差は上下 30%。この計画は 1 日を 1 日として並べた。オーナーが計画を読むまで適用は始まらない（オーナーの命令 11-23）。develop の上だけで進め、main へは出さない（R-264）。push はオーナーの OK ごと。",
+        "calendarUid": null,
+        "actualStart": null,
+        "stop": null,
+        "actualFinish": null,
+        "resume": null,
+        "resumeValid": null,
+        "percentComplete": 0,
+        "fadeInDays": null,
+        "fadeOutDays": null,
+        "dependencies": [
+          {
+            "predecessorUid": 168,
+            "linkType": 1,
+            "linkLag": 0,
+            "lagFormat": 7,
+            "carry": {},
+            "carryElements": []
+          }
+        ],
+        "carry": {},
+        "carryElements": []
+      },
+      {
+        "uid": 172,
+        "parentTaskUid": null,
+        "wbsOrder": 130,
+        "name": "🌑 N7: 独立レビュー、直し、ゲート（Critical 0、High は直すかオーナーの承認つきの受容）（1.5 日）",
+        "start": "2026-12-03T18:00:00",
+        "finish": "2026-12-05T06:00:00",
+        "milestone": false,
+        "deadline": null,
+        "notes": "読み手は別セッション（wb-design-review が向く）。0.8.0 の独立の再レビューも 1 回にまとめる。【仮置き】日数は適用計画（apply-plan.md、BOSS のメモ boss-notes-c/ndd-anms036-plan）の値。1 日は約 6 時間の仕事の日数で、誤差は上下 30%。この計画は 1 日を 1 日として並べた。オーナーが計画を読むまで適用は始まらない（オーナーの命令 11-23）。develop の上だけで進め、main へは出さない（R-264）。push はオーナーの OK ごと。",
+        "calendarUid": null,
+        "actualStart": null,
+        "stop": null,
+        "actualFinish": null,
+        "resume": null,
+        "resumeValid": null,
+        "percentComplete": 0,
+        "fadeInDays": null,
+        "fadeOutDays": null,
+        "dependencies": [
+          {
+            "predecessorUid": 169,
+            "linkType": 1,
+            "linkLag": 0,
+            "lagFormat": 7,
+            "carry": {},
+            "carryElements": []
+          },
+          {
+            "predecessorUid": 170,
+            "linkType": 1,
+            "linkLag": 0,
+            "lagFormat": 7,
+            "carry": {},
+            "carryElements": []
+          },
+          {
+            "predecessorUid": 171,
+            "linkType": 1,
+            "linkLag": 0,
+            "lagFormat": 7,
+            "carry": {},
+            "carryElements": []
+          },
+          {
+            "predecessorUid": 163,
+            "linkType": 1,
+            "linkLag": 0,
+            "lagFormat": 7,
+            "carry": {},
+            "carryElements": []
+          }
+        ],
+        "carry": {},
+        "carryElements": []
       }
     ],
     "resources": [],
@@ -3624,6 +4647,39 @@
         "treeState": "auto",
         "editPermission": null,
         "color": "yellow",
+        "minHeightPx": null
+      },
+      {
+        "id": "7c0e0000-0000-4000-8000-000000000031",
+        "parentId": null,
+        "name": "リリース 0.7.4〜0.7.16 と develop の仕事（実績、11-22 に記録）",
+        "derivedFromTaskUid": null,
+        "order": 7,
+        "treeState": "auto",
+        "editPermission": null,
+        "color": null,
+        "minHeightPx": null
+      },
+      {
+        "id": "7c0e0000-0000-4000-8000-000000000032",
+        "parentId": null,
+        "name": "仕様書と実装を NDD 基準・ANMS v0.36 に合わせる（段 N0〜N7）",
+        "derivedFromTaskUid": null,
+        "order": 8,
+        "treeState": "auto",
+        "editPermission": null,
+        "color": "yellow",
+        "minHeightPx": null
+      },
+      {
+        "id": "7c0e0000-0000-4000-8000-000000000033",
+        "parentId": null,
+        "name": "0.8.0（部品を積む）: 設計は R-271 まで反映、実装は R-258 で停止中",
+        "derivedFromTaskUid": null,
+        "order": 9,
+        "treeState": "auto",
+        "editPermission": null,
+        "color": null,
         "minHeightPx": null
       }
     ],
@@ -3998,7 +5054,7 @@
       },
       {
         "taskUid": 126,
-        "taskGroupId": "7c0e0000-0000-4000-8000-000000000003"
+        "taskGroupId": "7c0e0000-0000-4000-8000-000000000033"
       },
       {
         "taskUid": 127,
@@ -4031,6 +5087,126 @@
       {
         "taskUid": 134,
         "taskGroupId": "7c0e0000-0000-4000-8000-000000000001"
+      },
+      {
+        "taskUid": 135,
+        "taskGroupId": "7c0e0000-0000-4000-8000-000000000031"
+      },
+      {
+        "taskUid": 136,
+        "taskGroupId": "7c0e0000-0000-4000-8000-000000000031"
+      },
+      {
+        "taskUid": 137,
+        "taskGroupId": "7c0e0000-0000-4000-8000-000000000031"
+      },
+      {
+        "taskUid": 138,
+        "taskGroupId": "7c0e0000-0000-4000-8000-000000000031"
+      },
+      {
+        "taskUid": 139,
+        "taskGroupId": "7c0e0000-0000-4000-8000-000000000031"
+      },
+      {
+        "taskUid": 140,
+        "taskGroupId": "7c0e0000-0000-4000-8000-000000000031"
+      },
+      {
+        "taskUid": 141,
+        "taskGroupId": "7c0e0000-0000-4000-8000-000000000031"
+      },
+      {
+        "taskUid": 142,
+        "taskGroupId": "7c0e0000-0000-4000-8000-000000000031"
+      },
+      {
+        "taskUid": 143,
+        "taskGroupId": "7c0e0000-0000-4000-8000-000000000031"
+      },
+      {
+        "taskUid": 144,
+        "taskGroupId": "7c0e0000-0000-4000-8000-000000000031"
+      },
+      {
+        "taskUid": 145,
+        "taskGroupId": "7c0e0000-0000-4000-8000-000000000031"
+      },
+      {
+        "taskUid": 146,
+        "taskGroupId": "7c0e0000-0000-4000-8000-000000000031"
+      },
+      {
+        "taskUid": 147,
+        "taskGroupId": "7c0e0000-0000-4000-8000-000000000031"
+      },
+      {
+        "taskUid": 148,
+        "taskGroupId": "7c0e0000-0000-4000-8000-000000000031"
+      },
+      {
+        "taskUid": 149,
+        "taskGroupId": "7c0e0000-0000-4000-8000-000000000031"
+      },
+      {
+        "taskUid": 150,
+        "taskGroupId": "7c0e0000-0000-4000-8000-000000000031"
+      },
+      {
+        "taskUid": 159,
+        "taskGroupId": "7c0e0000-0000-4000-8000-000000000001"
+      },
+      {
+        "taskUid": 160,
+        "taskGroupId": "7c0e0000-0000-4000-8000-000000000001"
+      },
+      {
+        "taskUid": 161,
+        "taskGroupId": "7c0e0000-0000-4000-8000-000000000001"
+      },
+      {
+        "taskUid": 162,
+        "taskGroupId": "7c0e0000-0000-4000-8000-000000000001"
+      },
+      {
+        "taskUid": 163,
+        "taskGroupId": "7c0e0000-0000-4000-8000-000000000001"
+      },
+      {
+        "taskUid": 164,
+        "taskGroupId": "7c0e0000-0000-4000-8000-000000000001"
+      },
+      {
+        "taskUid": 165,
+        "taskGroupId": "7c0e0000-0000-4000-8000-000000000001"
+      },
+      {
+        "taskUid": 166,
+        "taskGroupId": "7c0e0000-0000-4000-8000-000000000032"
+      },
+      {
+        "taskUid": 167,
+        "taskGroupId": "7c0e0000-0000-4000-8000-000000000032"
+      },
+      {
+        "taskUid": 168,
+        "taskGroupId": "7c0e0000-0000-4000-8000-000000000032"
+      },
+      {
+        "taskUid": 169,
+        "taskGroupId": "7c0e0000-0000-4000-8000-000000000032"
+      },
+      {
+        "taskUid": 170,
+        "taskGroupId": "7c0e0000-0000-4000-8000-000000000032"
+      },
+      {
+        "taskUid": 171,
+        "taskGroupId": "7c0e0000-0000-4000-8000-000000000032"
+      },
+      {
+        "taskUid": 172,
+        "taskGroupId": "7c0e0000-0000-4000-8000-000000000032"
       }
     ],
     "taskVisuals": [
@@ -4841,6 +6017,246 @@
         "fillColor": null,
         "strokeColor": null,
         "strokeWidthPx": null
+      },
+      {
+        "taskUid": 135,
+        "shapeKind": "milestone",
+        "milestoneGlyph": "diamond",
+        "fillColor": null,
+        "strokeColor": null,
+        "strokeWidthPx": null
+      },
+      {
+        "taskUid": 136,
+        "shapeKind": "milestone",
+        "milestoneGlyph": "diamond",
+        "fillColor": null,
+        "strokeColor": null,
+        "strokeWidthPx": null
+      },
+      {
+        "taskUid": 137,
+        "shapeKind": "milestone",
+        "milestoneGlyph": "diamond",
+        "fillColor": null,
+        "strokeColor": null,
+        "strokeWidthPx": null
+      },
+      {
+        "taskUid": 138,
+        "shapeKind": "milestone",
+        "milestoneGlyph": "diamond",
+        "fillColor": null,
+        "strokeColor": null,
+        "strokeWidthPx": null
+      },
+      {
+        "taskUid": 139,
+        "shapeKind": "milestone",
+        "milestoneGlyph": "diamond",
+        "fillColor": null,
+        "strokeColor": null,
+        "strokeWidthPx": null
+      },
+      {
+        "taskUid": 140,
+        "shapeKind": "milestone",
+        "milestoneGlyph": "diamond",
+        "fillColor": null,
+        "strokeColor": null,
+        "strokeWidthPx": null
+      },
+      {
+        "taskUid": 141,
+        "shapeKind": "milestone",
+        "milestoneGlyph": "diamond",
+        "fillColor": null,
+        "strokeColor": null,
+        "strokeWidthPx": null
+      },
+      {
+        "taskUid": 142,
+        "shapeKind": "milestone",
+        "milestoneGlyph": "diamond",
+        "fillColor": null,
+        "strokeColor": null,
+        "strokeWidthPx": null
+      },
+      {
+        "taskUid": 143,
+        "shapeKind": "milestone",
+        "milestoneGlyph": "diamond",
+        "fillColor": null,
+        "strokeColor": null,
+        "strokeWidthPx": null
+      },
+      {
+        "taskUid": 144,
+        "shapeKind": "milestone",
+        "milestoneGlyph": "diamond",
+        "fillColor": null,
+        "strokeColor": null,
+        "strokeWidthPx": null
+      },
+      {
+        "taskUid": 145,
+        "shapeKind": "milestone",
+        "milestoneGlyph": "diamond",
+        "fillColor": null,
+        "strokeColor": null,
+        "strokeWidthPx": null
+      },
+      {
+        "taskUid": 146,
+        "shapeKind": "milestone",
+        "milestoneGlyph": "diamond",
+        "fillColor": null,
+        "strokeColor": null,
+        "strokeWidthPx": null
+      },
+      {
+        "taskUid": 147,
+        "shapeKind": "milestone",
+        "milestoneGlyph": "diamond",
+        "fillColor": null,
+        "strokeColor": null,
+        "strokeWidthPx": null
+      },
+      {
+        "taskUid": 148,
+        "shapeKind": "milestone",
+        "milestoneGlyph": "diamond",
+        "fillColor": null,
+        "strokeColor": null,
+        "strokeWidthPx": null
+      },
+      {
+        "taskUid": 149,
+        "shapeKind": "rectangle",
+        "milestoneGlyph": null,
+        "fillColor": null,
+        "strokeColor": null,
+        "strokeWidthPx": null
+      },
+      {
+        "taskUid": 150,
+        "shapeKind": "rectangle",
+        "milestoneGlyph": null,
+        "fillColor": null,
+        "strokeColor": null,
+        "strokeWidthPx": null
+      },
+      {
+        "taskUid": 159,
+        "shapeKind": "rectangle",
+        "milestoneGlyph": null,
+        "fillColor": null,
+        "strokeColor": null,
+        "strokeWidthPx": null
+      },
+      {
+        "taskUid": 160,
+        "shapeKind": "milestone",
+        "milestoneGlyph": "diamond",
+        "fillColor": null,
+        "strokeColor": null,
+        "strokeWidthPx": null
+      },
+      {
+        "taskUid": 161,
+        "shapeKind": "milestone",
+        "milestoneGlyph": "diamond",
+        "fillColor": null,
+        "strokeColor": null,
+        "strokeWidthPx": null
+      },
+      {
+        "taskUid": 162,
+        "shapeKind": "milestone",
+        "milestoneGlyph": "diamond",
+        "fillColor": null,
+        "strokeColor": null,
+        "strokeWidthPx": null
+      },
+      {
+        "taskUid": 163,
+        "shapeKind": "milestone",
+        "milestoneGlyph": "diamond",
+        "fillColor": null,
+        "strokeColor": null,
+        "strokeWidthPx": null
+      },
+      {
+        "taskUid": 164,
+        "shapeKind": "milestone",
+        "milestoneGlyph": "diamond",
+        "fillColor": null,
+        "strokeColor": null,
+        "strokeWidthPx": null
+      },
+      {
+        "taskUid": 165,
+        "shapeKind": "milestone",
+        "milestoneGlyph": "diamond",
+        "fillColor": null,
+        "strokeColor": null,
+        "strokeWidthPx": null
+      },
+      {
+        "taskUid": 166,
+        "shapeKind": "rectangle",
+        "milestoneGlyph": null,
+        "fillColor": null,
+        "strokeColor": null,
+        "strokeWidthPx": null
+      },
+      {
+        "taskUid": 167,
+        "shapeKind": "rectangle",
+        "milestoneGlyph": null,
+        "fillColor": null,
+        "strokeColor": null,
+        "strokeWidthPx": null
+      },
+      {
+        "taskUid": 168,
+        "shapeKind": "rectangle",
+        "milestoneGlyph": null,
+        "fillColor": null,
+        "strokeColor": null,
+        "strokeWidthPx": null
+      },
+      {
+        "taskUid": 169,
+        "shapeKind": "rectangle",
+        "milestoneGlyph": null,
+        "fillColor": null,
+        "strokeColor": null,
+        "strokeWidthPx": null
+      },
+      {
+        "taskUid": 170,
+        "shapeKind": "rectangle",
+        "milestoneGlyph": null,
+        "fillColor": null,
+        "strokeColor": null,
+        "strokeWidthPx": null
+      },
+      {
+        "taskUid": 171,
+        "shapeKind": "rectangle",
+        "milestoneGlyph": null,
+        "fillColor": null,
+        "strokeColor": null,
+        "strokeWidthPx": null
+      },
+      {
+        "taskUid": 172,
+        "shapeKind": "rectangle",
+        "milestoneGlyph": null,
+        "fillColor": null,
+        "strokeColor": null,
+        "strokeWidthPx": null
       }
     ],
     "commentBoxes": [
@@ -5115,6 +6531,111 @@
         "start": "2026-10-31T10:18:00",
         "finish": "2026-10-31T10:48:00",
         "milestone": false
+      },
+      {
+        "uid": 126,
+        "name": "🌑 0.8.0（部品を積む、R-062）: 設計は R-271 まで反映（約 9.5 日、旧 8.0 日）、実装は R-258 で停止中",
+        "start": "2026-12-05T06:00:00",
+        "finish": "2026-12-14T18:00:00",
+        "milestone": false
+      },
+      {
+        "uid": 159,
+        "name": "🌑 ㊻ N0: オーナーが適用計画を読み、問 A〜F に答える（CGQA）",
+        "start": "2026-11-23T12:00:00",
+        "finish": "2026-11-24T12:00:00",
+        "milestone": false
+      },
+      {
+        "uid": 160,
+        "name": "🌑 オーナーの裁定 問 A: いつ、どの順で当てるか（推奨 a: 0.8.0 の前に全部を当てる）",
+        "start": "2026-11-24T12:00:00",
+        "finish": "2026-11-24T12:00:00",
+        "milestone": true
+      },
+      {
+        "uid": 161,
+        "name": "🌑 オーナーの裁定 問 B: 1 章の目的と要問（推奨 a: AI の下書きをオーナーが 1 回読む）",
+        "start": "2026-11-24T12:00:00",
+        "finish": "2026-11-24T12:00:00",
+        "milestone": true
+      },
+      {
+        "uid": 162,
+        "name": "🌑 オーナーの裁定 問 C: 用語集の確かめと外の名（推奨 a: R-251 の名の関門に全部入れる）",
+        "start": "2026-11-24T12:00:00",
+        "finish": "2026-11-24T12:00:00",
+        "milestone": true
+      },
+      {
+        "uid": 163,
+        "name": "🌑 オーナーの裁定 問 D: 0.7.x のコードの High（推奨 a: 0.8.0 のリリースまで受容）",
+        "start": "2026-11-24T12:00:00",
+        "finish": "2026-11-24T12:00:00",
+        "milestone": true
+      },
+      {
+        "uid": 164,
+        "name": "🌑 オーナーの裁定 問 E: 版の無い保存形式（推奨 a: v: 1 を足し、無い物を 1 と読む）",
+        "start": "2026-11-24T12:00:00",
+        "finish": "2026-11-24T12:00:00",
+        "milestone": true
+      },
+      {
+        "uid": 165,
+        "name": "🌑 オーナーの裁定 問 F: 版を自動で付ける（推奨 a: リリースのスクリプトで付ける）",
+        "start": "2026-11-24T12:00:00",
+        "finish": "2026-11-24T12:00:00",
+        "milestone": true
+      },
+      {
+        "uid": 166,
+        "name": "🌑 N1: 0.8.0 の変更セットを今の形で入れ、4 つのスキルを UC と FR の下書きにする（1.0 日）",
+        "start": "2026-11-24T12:00:00",
+        "finish": "2026-11-25T12:00:00",
+        "milestone": false
+      },
+      {
+        "uid": 167,
+        "name": "🌑 N2: 仕様書を分ける、ヘッダ、変更の記録、1 章、用語集と台帳の JSON、ユースケース（2.75 日）",
+        "start": "2026-11-25T12:00:00",
+        "finish": "2026-11-28T06:00:00",
+        "milestone": false
+      },
+      {
+        "uid": 168,
+        "name": "🌑 N3: 要求の表（traces、1 文 1 動作）と Configuration（2.5 日）",
+        "start": "2026-11-28T06:00:00",
+        "finish": "2026-11-30T18:00:00",
+        "milestone": false
+      },
+      {
+        "uid": 169,
+        "name": "🌑 N4: 4 章、スキーマ、状態遷移表の JSON、IMPS、A.3（3.0 日）",
+        "start": "2026-11-30T18:00:00",
+        "finish": "2026-12-03T18:00:00",
+        "milestone": false
+      },
+      {
+        "uid": 170,
+        "name": "🌑 N5: 6 章のシナリオ、確かめ方の表、テストの // Spec:（2.25 日）",
+        "start": "2026-11-30T18:00:00",
+        "finish": "2026-12-03T00:00:00",
+        "milestone": false
+      },
+      {
+        "uid": 171,
+        "name": "🌑 N6: comment-lint を新しい基準へ、漏れの数を数える道具（1.0 日）",
+        "start": "2026-11-30T18:00:00",
+        "finish": "2026-12-01T18:00:00",
+        "milestone": false
+      },
+      {
+        "uid": 172,
+        "name": "🌑 N7: 独立レビュー、直し、ゲート（Critical 0、High は直すかオーナーの承認つきの受容）（1.5 日）",
+        "start": "2026-12-03T18:00:00",
+        "finish": "2026-12-05T06:00:00",
+        "milestone": false
       }
     ]
   },
@@ -5175,10 +6696,10 @@
     "zoomY": 1
   },
   "documentStamp": {
-    "scheduleUpdatedAt": "2026-11-01T09:43:43Z",
+    "scheduleUpdatedAt": "2026-11-23T14:13:20Z",
     "lastEditedBy": "pmo-claude",
     "settingsUpdatedAt": "2026-10-30T19:40:00Z",
-    "fileSavedAt": "2026-11-01T09:43:43Z"
+    "fileSavedAt": "2026-11-23T14:13:20Z"
   },
   "changeLog": [
     {
@@ -5846,6 +7367,24 @@
       "editedBy": "pmo-claude",
       "explanation": "BOSS note: task 133 (screenshots, owner takes them) started; drafts of 2 articles ready; owner task 134 (re-read drafts) added; task 131 continues.",
       "changedAt": "2026-11-01T09:43:43Z"
+    },
+    {
+      "ordinal": 111,
+      "editedBy": "pmo-claude",
+      "changedAt": "2026-11-22T01:18:25Z",
+      "explanation": "New PMO takeover 2026-11-22: status date moved to 11-22; added releases 0.7.4-0.7.16 and develop work from git log/tags (tasks 135-150, no plan, actual only); added spec alignment stages 0-5 with owner task 152 (placeholder durations, baseline frozen); task 126 (0.8.0) retimed to 8.0 days after stage 5 with implementation stopped by R-258; notes added to tasks 22, 32, 52, 67."
+    },
+    {
+      "ordinal": 112,
+      "editedBy": "pmo-claude",
+      "changedAt": "2026-11-22T01:20:17Z",
+      "explanation": "BOSS estimates applied: stage 1 is 0.5 day, later stages and task 126 shifted 12 hours earlier; notes on tasks 22, 32, 67 say the owner is being asked."
+    },
+    {
+      "ordinal": 113,
+      "editedBy": "pmo-claude",
+      "changedAt": "2026-11-23T14:13:20Z",
+      "explanation": "Applied the NDD/ANMS v0.36 apply plan: removed tasks 152-158; added owner task 159 (N0), owner rulings A-F as milestones 160-165, stages N1-N7 as tasks 166-172 (14.0 days of work, placeholders, baseline frozen); task 126 (0.8.0) is now 9.5 days after N7, implementation still stopped by R-258."
     }
   ]
 }
