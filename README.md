@@ -93,7 +93,7 @@ A small Node.js program (the Server) serves the board page and keeps the board. 
 When you press Send, the Server tells Claude Code what changed since the last Send.
 Claude Code uses the tools of the plugin's MCP server `board-control`, which call the Server on 127.0.0.1. The first open page draws the answers and the diagrams.
 
-Details: [docs/spec-en.md](docs/spec-en.md) and the design of 0.6.0, [docs/design-060-mcp-en.md](docs/design-060-mcp-en.md).
+Details: [docs/spec-ch1-2.md](docs/spec-ch1-2.md) (the first file of the spec) and the design of 0.6.0, [docs/design-060-mcp-en.md](docs/design-060-mcp-en.md).
 
 ## Please note
 

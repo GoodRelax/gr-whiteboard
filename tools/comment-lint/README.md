@@ -107,8 +107,8 @@ standard as they are (Japanese).
   comment opener). This repository allows eslint directives, `@ts-` directives and
   `SPDX-License-Identifier:`. A shebang is allowed with `allowShebang`, and the first run of a file is
   skipped as a license header when it matches `licenseHeaderPattern`.
-- **c) Spec files and IDs** come from `spec.files` and `spec.idPattern`. Here: `docs/spec-en.md` and
-  `docs/design-060-mcp-en.md`, IDs `FR-`, `NFR-`, `ADR-`, `SC-`, `IC-`, `UAT-` with three digits and an
+- **c) Spec files and IDs** come from `spec.files` and `spec.idPattern`. Here: the spec files `docs/spec-ch1-2.md`, `docs/spec-ch3.md`,
+  `docs/spec-ch4-5.md`, `docs/spec-ch6.md`, `docs/spec-ch7.md`, and `docs/design-060-mcp-en.md`, IDs `FR-`, `NFR-`, `ADR-`, `SC-`, `IC-`, `UAT-` with three digits and an
   optional letter (`FR-009a`). An ID "exists" when it appears anywhere in a spec file.
 - **d) @purity.** A function is a function declaration, a function expression, an arrow function or a
   method (class, object, getter, setter, constructor). Its tags are the comments between the previous

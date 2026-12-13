@@ -9,7 +9,7 @@ Normal use goes through the tools of the MCP server `board-control` and the skil
 
 `SKILL_DIR` below means the folder of this file. Claude Code shows it as the base directory of the skill. Replace it with the full path and keep the double quotes, because the path may contain spaces. Every command is a plain `node` command and prints one JSON line.
 
-Spec: `docs/spec-en.md` in the repository.
+Spec: `docs/spec-ch1-2.md` (the first file of the spec) in the repository.
 
 ## Check Node.js
 

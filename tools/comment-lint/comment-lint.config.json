@@ -10,7 +10,7 @@
   "allowShebang": true,
   "licenseHeaderPattern": "(Copyright|Licensed under|@license)",
   "spec": {
-    "files": ["docs/spec-en.md", "docs/design-060-mcp-en.md"],
+    "files": ["docs/spec-ch1-2.md", "docs/spec-ch3.md", "docs/spec-ch4-5.md", "docs/spec-ch6.md", "docs/spec-ch7.md", "docs/design-060-mcp-en.md"],
     "idPattern": "\\b(?:FR|NFR|ADR|SC|IC|UAT)-\\d{3}[a-z]?\\b"
   },
   "purity": {

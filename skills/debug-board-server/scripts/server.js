@@ -4,7 +4,7 @@
 // Board Server: serves the whiteboard page, keeps the Board, saves it to a JSON file,
 // tells Claude Code about new Messages (JSON lines on stdout and in <data>/server.log),
 // and takes Answers on a local HTTP API.
-// Start it with board.js (it runs this file in the background). See docs/spec-en.md.
+// Start it with board.js (it runs this file in the background). See docs/spec-ch1-2.md.
 
 const crypto = require("crypto");
 const fs = require("fs");
