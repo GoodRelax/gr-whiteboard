@@ -645,6 +645,169 @@ Why: names are cheapest to change before code. 0.8.0 splits `server.js`, `mcp.js
 
 Cost: one more reading round for the owner before step 2. R-005 (no build) needs new words from the owner at 0.9.0, because a build for developers comes in; users still build nothing.
 
+#### ADR-26: The reason of FR-009a
+
+- Status: Accepted
+- Context: a Page that stayed open can send its Board again after a restart.
+- Decision: FR-009a.
+- Decider: the writer of the earlier spec (no ruling ID recorded).
+
+#### ADR-27: The reason of FR-085
+
+- Status: Accepted
+- Context: (live test, 0.4.0): Edge froze the Leader in a hidden tab, and every Answer timed out while the iPad page was awake.
+- Decision: FR-085.
+- Decider: the writer of the earlier spec (no ruling ID recorded).
+
+#### ADR-28: The reason of FR-028a
+
+- Status: Accepted
+- Context: Answers measured before the font loaded were cut at the right end.
+- Decision: FR-028a.
+- Decider: the writer of the earlier spec (no ruling ID recorded).
+
+#### ADR-29: The reason of FR-070
+
+- Status: Accepted
+- Context: a Person often writes one thought in several texts and drawings, and the Agent answered too early.
+- Decision: FR-070.
+- Decider: the writer of the earlier spec (no ruling ID recorded).
+
+#### ADR-30: The reason of FR-075
+
+- Status: Accepted
+- Context: (the owner): a Person deleted an arrow in a diagram without noticing, and the wrong diagram would have become the spec.
+- Decision: FR-075.
+- Decider: the writer of the earlier spec (no ruling ID recorded).
+
+#### ADR-31: The reason of FR-077
+
+- Status: Accepted
+- Context: (the owner): read the new words first to know the situation, then check the other changes.
+- Decision: FR-077.
+- Decider: the writer of the earlier spec (no ruling ID recorded).
+
+#### ADR-32: The reason of FR-080
+
+- Status: Accepted
+- Context: (the owner): a Person wants to paste a part of a spec and talk about it.
+- Decision: FR-080.
+- Decider: the writer of the earlier spec (no ruling ID recorded).
+
+#### ADR-33: The reason of FR-095
+
+- Status: Accepted
+- Context: FR-083 refuses SVG files.
+- Decision: FR-095.
+- Decider: the writer of the earlier spec (no ruling ID recorded).
+
+#### ADR-34: The reason of FR-103
+
+- Status: Accepted
+- Context: the Answer placement (5.5) takes the newest Message by `updated`; in the UAT of 0.5.0, old texts that came back with `updated` now looked newest, and the next Answer went to the top of the Board (UAT-10).
+- Decision: FR-103.
+- Decider: the writer of the earlier spec (no ruling ID recorded).
+
+#### ADR-35: The reason of FR-104
+
+- Status: Accepted
+- Context: a Person may have worked on Claude's drawing since; `undo` must not throw that work away without a check.
+- Decision: FR-104.
+- Decider: the writer of the earlier spec (no ruling ID recorded).
+
+#### ADR-36: The reason of FR-106
+
+- Status: Accepted
+- Context: no Operation without a way back.
+- Decision: FR-106.
+- Decider: the writer of the earlier spec (no ruling ID recorded).
+
+#### ADR-37: The reason of FR-108
+
+- Status: Accepted
+- Context: the Agent must see which shapes an arrow joins before it edits a diagram.
+- Decision: FR-108.
+- Decider: the writer of the earlier spec (no ruling ID recorded).
+
+#### ADR-38: The reason of FR-115
+
+- Status: Accepted
+- Context: `<br>` was shown as text, and Mermaid measured Japanese labels with its own font, so the boxes were too small and overlapped after FR-094 made them wider.
+- Decision: FR-115.
+- Decider: the writer of the earlier spec (no ruling ID recorded).
+
+#### ADR-39: The reason of FR-117
+
+- Status: Accepted
+- Context: a shape and its arrow in one `edit` moved the arrow twice, and an arrow with three or more points got one long segment.
+- Decision: FR-117.
+- Decider: the writer of the earlier spec (no ruling ID recorded).
+
+#### ADR-40: The reason of FR-118
+
+- Status: Accepted
+- Context: Items and labels at the edge of the area were cut.
+- Decision: FR-118.
+- Decider: the writer of the earlier spec (no ruling ID recorded).
+
+#### ADR-41: The reason of FR-119
+
+- Status: Accepted
+- Context: a vertical line with points `[[0,0],[0,730]]` was `width` 100 and `height` 0, so an Answer was put on it.
+- Decision: FR-119.
+- Decider: the writer of the earlier spec (no ruling ID recorded).
+
+#### ADR-42: The reason of FR-120
+
+- Status: Accepted
+- Context: the Agent could not see that its Answer went to another place, and Japanese Answers were wider than the Server thought.
+- Decision: FR-120.
+- Decider: the writer of the earlier spec (no ruling ID recorded).
+
+#### ADR-43: The reason of FR-121
+
+- Status: Accepted
+- Context: the full event took much of the context of the Agent.
+- Decision: FR-121.
+- Decider: the writer of the earlier spec (no ruling ID recorded).
+
+#### ADR-44: The reason of FR-137
+
+- Status: Accepted
+- Context: the working folder of a plugin MCP Server is not known, and a link could hide another file type (review of 0.6.0).
+- Decision: FR-137.
+- Decider: the writer of the earlier spec (no ruling ID recorded).
+
+#### ADR-45: The reason of FR-147
+
+- Status: Accepted
+- Context: a file block goes onto the Board, and anyone with the link can read the Board.
+- Decision: FR-147.
+- Decider: the writer of the earlier spec (no ruling ID recorded).
+
+#### ADR-46: The reason of FR-164
+
+- Status: Accepted
+- Context: the owner asked for it in the UAT.
+- Decision: FR-164.
+- Decider: the writer of the earlier spec (no ruling ID recorded).
+
+#### ADR-47: The reason of FR-308
+
+- Status: Accepted
+- Context: a Skeleton at x=4582 without `at` landed at (5224, 17516).
+- Decision: FR-308.
+- Decider: the writer of the earlier spec (no ruling ID recorded).
+
+#### ADR-48: Verifiers of the verification method table
+
+- Status: Accepted
+- Context: ANMS 6.1 asks for a verification method and a verifier for each requirement which inspection, analysis, or demonstration checks (NDD R6 Coverage, MUST). The time of the owner limits the schedule, and an AI in a separate session can answer an inspection or an analysis.
+- Decision: a review SUB checks the methods Inspection and Analysis, and the BOSS receives the result of an analysis. The BOSS demonstrates each non-functional requirement of the method Demonstration, and the owner watches the demonstration in the user acceptance test at the check before a merge into main. A functional requirement with a Playwright scenario counts as tested.
+- Consequences: the owner checks only the demonstrations of the non-functional requirements.
+- Decider: the BOSS of the project (2026-12-14).
+
+
 ## Chapter 5. Specification
 
 ### 5.1 Settings

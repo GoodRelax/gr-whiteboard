@@ -24,6 +24,192 @@ Unit tests for 0.5.0 cover every rule of 5.10.1 to 5.10.4 (BoardOps), FR-099 fil
 
 Pure Page logic (`page/lib/*.mjs`) has unit tests; the Leader Page itself has Playwright tests and the UAT. The UAT (6.3) checks it: the blue default color of `draw` (FR-090, UAT-04), the bound arrows (FR-090, UAT-04), Mermaid shapes (FR-094, UAT-05), the PNG picture (FR-095, UAT-05a), the new label size and the arrows that follow in `edit` (FR-098, UAT-06), and the scroll to a new drawing (FR-107). `MermaidUnsupported` (FR-095) has no UAT step; a person checks it by reading `page/app.js`.
 
+#### Verification method table
+
+The table lists each requirement which inspection, analysis, or demonstration checks. A functional requirement with a Playwright scenario counts as tested. The BOSS demonstrates each non-functional requirement of the method Demonstration at the check of the owner before a merge into main, and the owner watches the demonstration in the user acceptance test (ADR-48).
+
+| Requirement ID | Verification method | Verifier |
+| -------------- | ------------------- | -------- |
+| FR-007 | Inspection | Review SUB (an AI in a separate session) |
+| FR-037 | Inspection | Review SUB (an AI in a separate session) |
+| FR-073 | Inspection | Review SUB (an AI in a separate session) |
+| FR-435 | Inspection | Review SUB (an AI in a separate session) |
+| FR-436 | Inspection | Review SUB (an AI in a separate session) |
+| FR-124 | Inspection | Review SUB (an AI in a separate session) |
+| FR-132 | Inspection | Review SUB (an AI in a separate session) |
+| FR-142 | Inspection | Review SUB (an AI in a separate session) |
+| FR-552 | Inspection | Review SUB (an AI in a separate session) |
+| FR-144 | Inspection | Review SUB (an AI in a separate session) |
+| FR-553 | Inspection | Review SUB (an AI in a separate session) |
+| FR-554 | Inspection | Review SUB (an AI in a separate session) |
+| FR-555 | Inspection | Review SUB (an AI in a separate session) |
+| FR-147 | Inspection | Review SUB (an AI in a separate session) |
+| FR-151 | Inspection | Review SUB (an AI in a separate session) |
+| FR-557 | Inspection | Review SUB (an AI in a separate session) |
+| FR-157 | Inspection | Review SUB (an AI in a separate session) |
+| FR-563 | Inspection | Review SUB (an AI in a separate session) |
+| FR-564 | Inspection | Review SUB (an AI in a separate session) |
+| FR-565 | Inspection | Review SUB (an AI in a separate session) |
+| FR-162 | Inspection | Review SUB (an AI in a separate session) |
+| FR-573 | Inspection | Review SUB (an AI in a separate session) |
+| FR-574 | Inspection | Review SUB (an AI in a separate session) |
+| FR-178 | Inspection | Review SUB (an AI in a separate session) |
+| FR-588 | Inspection | Review SUB (an AI in a separate session) |
+| FR-589 | Inspection | Review SUB (an AI in a separate session) |
+| FR-590 | Inspection | Review SUB (an AI in a separate session) |
+| FR-179 | Inspection | Review SUB (an AI in a separate session) |
+| FR-591 | Inspection | Review SUB (an AI in a separate session) |
+| FR-592 | Inspection | Review SUB (an AI in a separate session) |
+| FR-593 | Inspection | Review SUB (an AI in a separate session) |
+| FR-594 | Inspection | Review SUB (an AI in a separate session) |
+| FR-180 | Inspection | Review SUB (an AI in a separate session) |
+| FR-595 | Inspection | Review SUB (an AI in a separate session) |
+| FR-596 | Inspection | Review SUB (an AI in a separate session) |
+| FR-597 | Inspection | Review SUB (an AI in a separate session) |
+| FR-308 | Inspection | Review SUB (an AI in a separate session) |
+| FR-638 | Inspection | Review SUB (an AI in a separate session) |
+| FR-639 | Inspection | Review SUB (an AI in a separate session) |
+| FR-110 | Inspection | Review SUB (an AI in a separate session) |
+| FR-642 | Inspection | Review SUB (an AI in a separate session) |
+| FR-643 | Inspection | Review SUB (an AI in a separate session) |
+| FR-644 | Inspection | Review SUB (an AI in a separate session) |
+| FR-111 | Inspection | Review SUB (an AI in a separate session) |
+| FR-645 | Inspection | Review SUB (an AI in a separate session) |
+| FR-112 | Inspection | Review SUB (an AI in a separate session) |
+| FR-646 | Inspection | Review SUB (an AI in a separate session) |
+| FR-647 | Inspection | Review SUB (an AI in a separate session) |
+| FR-113 | Inspection | Review SUB (an AI in a separate session) |
+| FR-114 | Inspection | Review SUB (an AI in a separate session) |
+| FR-648 | Inspection | Review SUB (an AI in a separate session) |
+| FR-209 | Inspection | Review SUB (an AI in a separate session) |
+| FR-682 | Inspection | Review SUB (an AI in a separate session) |
+| FR-683 | Inspection | Review SUB (an AI in a separate session) |
+| FR-210 | Inspection | Review SUB (an AI in a separate session) |
+| FR-684 | Inspection | Review SUB (an AI in a separate session) |
+| FR-216 | Inspection | Review SUB (an AI in a separate session) |
+| FR-710 | Inspection | Review SUB (an AI in a separate session) |
+| FR-711 | Inspection | Review SUB (an AI in a separate session) |
+| FR-712 | Inspection | Review SUB (an AI in a separate session) |
+| FR-713 | Inspection | Review SUB (an AI in a separate session) |
+| FR-714 | Inspection | Review SUB (an AI in a separate session) |
+| FR-225 | Inspection | Review SUB (an AI in a separate session) |
+| FR-740 | Inspection | Review SUB (an AI in a separate session) |
+| FR-741 | Inspection | Review SUB (an AI in a separate session) |
+| FR-235 | Inspection | Review SUB (an AI in a separate session) |
+| FR-750 | Inspection | Review SUB (an AI in a separate session) |
+| FR-751 | Inspection | Review SUB (an AI in a separate session) |
+| FR-236 | Inspection | Review SUB (an AI in a separate session) |
+| FR-041 | Inspection | Review SUB (an AI in a separate session) |
+| FR-854 | Inspection | Review SUB (an AI in a separate session) |
+| FR-855 | Inspection | Review SUB (an AI in a separate session) |
+| FR-050 | Inspection | Review SUB (an AI in a separate session) |
+| FR-881 | Inspection | Review SUB (an AI in a separate session) |
+| FR-051 | Inspection | Review SUB (an AI in a separate session) |
+| FR-052 | Inspection | Review SUB (an AI in a separate session) |
+| FR-882 | Inspection | Review SUB (an AI in a separate session) |
+| FR-053 | Inspection | Review SUB (an AI in a separate session) |
+| FR-053a | Inspection | Review SUB (an AI in a separate session) |
+| FR-883 | Inspection | Review SUB (an AI in a separate session) |
+| FR-054 | Inspection | Review SUB (an AI in a separate session) |
+| FR-055 | Inspection | Review SUB (an AI in a separate session) |
+| FR-056 | Inspection | Review SUB (an AI in a separate session) |
+| FR-884 | Inspection | Review SUB (an AI in a separate session) |
+| FR-057 | Inspection | Review SUB (an AI in a separate session) |
+| FR-885 | Inspection | Review SUB (an AI in a separate session) |
+| FR-886 | Inspection | Review SUB (an AI in a separate session) |
+| FR-887 | Inspection | Review SUB (an AI in a separate session) |
+| FR-058 | Inspection | Review SUB (an AI in a separate session) |
+| FR-888 | Inspection | Review SUB (an AI in a separate session) |
+| FR-063 | Inspection | Review SUB (an AI in a separate session) |
+| FR-064 | Inspection | Review SUB (an AI in a separate session) |
+| FR-255 | Inspection | Review SUB (an AI in a separate session) |
+| FR-894 | Inspection | Review SUB (an AI in a separate session) |
+| FR-268 | Inspection | Review SUB (an AI in a separate session) |
+| FR-269 | Inspection | Review SUB (an AI in a separate session) |
+| FR-270 | Inspection | Review SUB (an AI in a separate session) |
+| FR-271 | Inspection | Review SUB (an AI in a separate session) |
+| FR-277 | Inspection | Review SUB (an AI in a separate session) |
+| FR-895 | Inspection | Review SUB (an AI in a separate session) |
+| FR-896 | Inspection | Review SUB (an AI in a separate session) |
+| FR-897 | Inspection | Review SUB (an AI in a separate session) |
+| FR-321 | Inspection | Review SUB (an AI in a separate session) |
+| FR-322 | Inspection | Review SUB (an AI in a separate session) |
+| FR-323 | Inspection | Review SUB (an AI in a separate session) |
+| FR-324 | Inspection | Review SUB (an AI in a separate session) |
+| FR-898 | Inspection | Review SUB (an AI in a separate session) |
+| FR-325 | Inspection | Review SUB (an AI in a separate session) |
+| FR-326 | Inspection | Review SUB (an AI in a separate session) |
+| FR-327 | Inspection | Review SUB (an AI in a separate session) |
+| FR-328 | Inspection | Review SUB (an AI in a separate session) |
+| FR-329 | Inspection | Review SUB (an AI in a separate session) |
+| FR-330 | Inspection | Review SUB (an AI in a separate session) |
+| FR-331 | Inspection | Review SUB (an AI in a separate session) |
+| FR-899 | Inspection | Review SUB (an AI in a separate session) |
+| FR-332 | Inspection | Review SUB (an AI in a separate session) |
+| FR-333 | Inspection | Review SUB (an AI in a separate session) |
+| FR-900 | Inspection | Review SUB (an AI in a separate session) |
+| FR-334 | Inspection | Review SUB (an AI in a separate session) |
+| FR-335 | Inspection | Review SUB (an AI in a separate session) |
+| FR-901 | Inspection | Review SUB (an AI in a separate session) |
+| FR-336 | Inspection | Review SUB (an AI in a separate session) |
+| FR-337 | Inspection | Review SUB (an AI in a separate session) |
+| FR-338 | Inspection | Review SUB (an AI in a separate session) |
+| FR-339 | Inspection | Review SUB (an AI in a separate session) |
+| FR-902 | Inspection | Review SUB (an AI in a separate session) |
+| FR-340 | Inspection | Review SUB (an AI in a separate session) |
+| FR-341 | Inspection | Review SUB (an AI in a separate session) |
+| FR-903 | Inspection | Review SUB (an AI in a separate session) |
+| FR-351 | Inspection | Review SUB (an AI in a separate session) |
+| FR-352 | Inspection | Review SUB (an AI in a separate session) |
+| FR-353 | Inspection | Review SUB (an AI in a separate session) |
+| FR-354 | Inspection | Review SUB (an AI in a separate session) |
+| FR-355 | Inspection | Review SUB (an AI in a separate session) |
+| FR-356 | Inspection | Review SUB (an AI in a separate session) |
+| FR-357 | Inspection | Review SUB (an AI in a separate session) |
+| FR-358 | Inspection | Review SUB (an AI in a separate session) |
+| FR-904 | Inspection | Review SUB (an AI in a separate session) |
+| FR-359 | Inspection | Review SUB (an AI in a separate session) |
+| FR-905 | Inspection | Review SUB (an AI in a separate session) |
+| FR-360 | Inspection | Review SUB (an AI in a separate session) |
+| FR-361 | Inspection | Review SUB (an AI in a separate session) |
+| FR-362 | Inspection | Review SUB (an AI in a separate session) |
+| FR-363 | Inspection | Review SUB (an AI in a separate session) |
+| FR-364 | Inspection | Review SUB (an AI in a separate session) |
+| FR-365 | Inspection | Review SUB (an AI in a separate session) |
+| FR-906 | Inspection | Review SUB (an AI in a separate session) |
+| FR-366 | Inspection | Review SUB (an AI in a separate session) |
+| FR-907 | Inspection | Review SUB (an AI in a separate session) |
+| FR-908 | Inspection | Review SUB (an AI in a separate session) |
+| FR-367 | Inspection | Review SUB (an AI in a separate session) |
+| FR-909 | Inspection | Review SUB (an AI in a separate session) |
+| FR-368 | Inspection | Review SUB (an AI in a separate session) |
+| FR-369 | Inspection | Review SUB (an AI in a separate session) |
+| FR-370 | Inspection | Review SUB (an AI in a separate session) |
+| FR-910 | Inspection | Review SUB (an AI in a separate session) |
+| FR-911 | Inspection | Review SUB (an AI in a separate session) |
+| FR-371 | Inspection | Review SUB (an AI in a separate session) |
+| FR-372 | Inspection | Review SUB (an AI in a separate session) |
+| NFR-002 | Demonstration | The BOSS demonstrates; the owner watches in the user acceptance test |
+| NFR-003 | Demonstration | The BOSS demonstrates; the owner watches in the user acceptance test |
+| NFR-008 | Demonstration | The BOSS demonstrates; the owner watches in the user acceptance test |
+| NFR-23 | Demonstration | The BOSS demonstrates; the owner watches in the user acceptance test |
+| NFR-009 | Inspection | Review SUB (an AI in a separate session) |
+| NFR-010 | Demonstration | The BOSS demonstrates; the owner watches in the user acceptance test |
+| NFR-011 | Inspection | Review SUB (an AI in a separate session) |
+| NFR-24 | Inspection | Review SUB (an AI in a separate session) |
+| NFR-012 | Inspection | Review SUB (an AI in a separate session) |
+| NFR-013 | Demonstration | The BOSS demonstrates; the owner watches in the user acceptance test |
+| NFR-25 | Demonstration | The BOSS demonstrates; the owner watches in the user acceptance test |
+| NFR-26 | Demonstration | The BOSS demonstrates; the owner watches in the user acceptance test |
+| NFR-27 | Demonstration | The BOSS demonstrates; the owner watches in the user acceptance test |
+| NFR-014 | Inspection | Review SUB (an AI in a separate session) |
+| NFR-28 | Inspection | Review SUB (an AI in a separate session) |
+| NFR-29 | Inspection | Review SUB (an AI in a separate session) |
+| NFR-017 | Analysis | Review SUB (an AI in a separate session); the BOSS receives the result |
+| NFR-019 | Demonstration | The BOSS demonstrates; the owner watches in the user acceptance test |
+| NFR-020 | Demonstration | The BOSS demonstrates; the owner watches in the user acceptance test |
+| NFR-34 | Demonstration | The BOSS demonstrates; the owner watches in the user acceptance test |
+
 ### 6.2 Use Case Tests
 
 ```gherkin
@@ -221,7 +407,7 @@ Feature: Talk with Claude Code on a local whiteboard
       Then mermaid replies 422 MermaidError with the Mermaid message
       And the Board does not change
 
-    Scenario: SC-078 A Mermaid type without shapes (traces: FR-095, L-7)
+    Scenario: SC-078 A Mermaid type without shapes (traces: FR-095)
       When the Agent posts /v1/mermaid with a pie chart source
       Then the Leader adds one image Element with a PNG file
       And the Server keeps the file as FR-083
@@ -518,7 +704,7 @@ Feature: Talk with Claude Code on a local whiteboard
       When the Agent calls write_answer without text
       Then the result is "InvalidArguments field=text ..." with isError true
 
-    Scenario: SC-122 A shot in the reply (traces: FR-123, R-032)
+    Scenario: SC-122 A shot in the reply (traces: FR-123)
       When the Agent calls take_screenshot
       Then the shot Job has scale 0.5
       And the result has the PNG as image content and "ok shot size=WxH"
@@ -605,7 +791,8 @@ Feature: Talk with Claude Code on a local whiteboard
       When the CA port is in use
       Then the Server sends BoardWarning and the dialog links https://<address>:47830/ca.crt
 
-    Scenario Outline: SC-135 The Library button stays in the window (traces: FR-168 to FR-170; replaced in 0.7.2 by SC-136)
+    # Replaced in 0.7.2 by SC-136.
+    Scenario Outline: SC-135 The Library button stays in the window (traces: FR-168 to FR-170)
       Given the Page in a window <width> px wide
       Then the Library button lies inside the window and the bar does not cover it
       And the bar shows <items>
@@ -683,7 +870,7 @@ Feature: Talk with Claude Code on a local whiteboard
       When the Agent calls edit_items to give "t1-r2c1" a shorter text
       Then no line moves
 
-    Scenario: SC-143 Delete a table counts its lines (traces: FR-101, R-205)
+    Scenario: SC-143 Delete a table counts its lines (traces: FR-101)
       Given a 4 x 4 table with a title on the Board (28 Items)
       When the Agent calls delete_items with every id of the table and no confirm
       Then the result is ConfirmNeeded with count=28
@@ -952,7 +1139,7 @@ Feature: Talk with Claude Code on a local whiteboard
       Then it has 27 tools and at most 13000 bytes
       And each description is one line of at most 120 characters
 
-    Scenario: SC-189 The first start after the update is LAN (traces: FR-204, R-210)
+    Scenario: SC-189 The first start after the update is LAN (traces: FR-204)
       Given a 0.7.x data folder with a CA that an iPad trusts, and no Server
       When the first call is open_board with lan true
       Then the migration runs before setup.js looks for a CA
@@ -970,7 +1157,7 @@ Feature: Talk with Claude Code on a local whiteboard
       When collectChanges runs
       Then the Element is in the scene again, and debug.log has one vanished event
 
-    Scenario: SC-192 A LAN open after list_boards (traces: FR-213, H-02)
+    Scenario: SC-192 A LAN open after list_boards (traces: FR-213)
       Given no Server runs
       When the Agent calls list_boards, then open_board with lan true
       Then the Board opens in LAN mode with no wait of 60 s
@@ -1028,7 +1215,7 @@ Feature: Talk with Claude Code on a local whiteboard
       When a second watch of that session opens with as ClaudeA
       Then it gets ClaudeA-2, and the old one prints WatchReplaced and exits with 0
 
-    Scenario: SC-201 Undo after a rename (traces: FR-206, ADR-013)
+    Scenario: SC-201 Undo after a rename (traces: FR-206)
       Given an Operation before a rename and one after it
       When the Agent calls undo_operation twice
       Then both undo, and the old folder does not exist
@@ -1074,7 +1261,7 @@ Feature: Talk with Claude Code on a local whiteboard
         | moves one sequence arrow above another | reordered             |
         | moves 5 of the 10 boxes of a figure    | movedTogether partial |
 
-    Scenario: SC-209 A figure pasted from GRSMD (traces: FR-303, R-248)
+    Scenario: SC-209 A figure pasted from GRSMD (traces: FR-303)
       Given a Markdown image of an SVG with a scene on the clipboard
       When a Person presses Ctrl+V with the pointer over the palette
       Then the Elements are added with new ids, the bindings hold, and the board marks are gone
@@ -1088,7 +1275,7 @@ Feature: Talk with Claude Code on a local whiteboard
       When a Person presses Ctrl+V with Excalidraw clipboard data
       Then the Elements are added
 
-    Scenario Outline: SC-212 The size of an imported SVG (traces: FR-278, FR-279, R-257)
+    Scenario Outline: SC-212 The size of an imported SVG (traces: FR-278, FR-279)
       Given a Leader window of <window> px wide
       When import_svg reads an SVG with <attrs>
       Then the result is <result>
@@ -1287,7 +1474,7 @@ Feature: User acceptance test of 0.4.1 and 0.5.0 (Sunday 2026-11-01 11:00 JST)
       And the Board shows the states and transitions as shapes and arrows
       And the owner can move one state by hand
 
-    Scenario: UAT-05a A pie chart becomes one picture (traces: FR-095, R-025)
+    Scenario: UAT-05a A pie chart becomes one picture (traces: FR-095)
       When the owner writes "draw a pie chart of three parts as Mermaid" and presses Send
       Then the Agent posts a pie source with mermaid
       And the Board shows the pie chart as one image
