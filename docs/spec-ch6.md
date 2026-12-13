@@ -194,6 +194,7 @@ The table lists each requirement which inspection, analysis, or demonstration ch
 | NFR-008 | Demonstration | The BOSS demonstrates; the owner watches in the user acceptance test |
 | NFR-23 | Demonstration | The BOSS demonstrates; the owner watches in the user acceptance test |
 | NFR-009 | Inspection | Review SUB (an AI in a separate session) |
+| NFR-35 | Inspection | Review SUB (an AI in a separate session) |
 | NFR-010 | Demonstration | The BOSS demonstrates; the owner watches in the user acceptance test |
 | NFR-011 | Inspection | Review SUB (an AI in a separate session) |
 | NFR-24 | Inspection | Review SUB (an AI in a separate session) |
