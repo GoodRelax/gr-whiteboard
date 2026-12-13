@@ -2,9 +2,9 @@
   "$schema": "https://goodrelax.github.io/gr-scheduler/spec/_source/grs-document.schema.json",
   "schemaVersionUtc": "2026-11-29T06:07:34Z",
   "documentStamp": {
-    "scheduleDataUpdatedAt": "2026-12-13T22:59:00Z",
+    "scheduleDataUpdatedAt": "2026-12-13T23:00:00Z",
     "documentUpdatedAt": "2026-10-30T19:40:00Z",
-    "fileSavedAt": "2026-12-13T22:59:00Z",
+    "fileSavedAt": "2026-12-13T23:00:00Z",
     "lastEditedBy": {
       "type": "agent",
       "name": "pmo-claude"
@@ -72,14 +72,14 @@
     "sourceFormat": "grs",
     "importedTopTaskOutlineLevel": 1,
     "mspdiImportCount": 0,
-    "highestIssuedUid": 178,
+    "highestIssuedUid": 179,
     "project": {
       "uid": "WHITEBOARD-PLAN",
       "name": "Whiteboard plan",
       "title": "ホワイトボードの計画",
       "subject": "ホワイトボード（excalidraw-room-chat → whiteboard-chat-for-claude）の、済み・今・次・その後",
       "creationDate": "2026-10-31T04:40:00",
-      "revision": 119,
+      "revision": 121,
       "startDate": "2026-10-29T22:44:00",
       "calendarUid": 1,
       "defaultStartTime": "00:00:00",
@@ -88,7 +88,7 @@
       "minutesPerWeek": 10080,
       "daysPerMonth": 30,
       "weekStartDay": 1,
-      "statusDate": "2026-12-14T07:59:00"
+      "statusDate": "2026-12-14T08:00:00"
     },
     "calendars": [
       {
@@ -3819,8 +3819,8 @@
       {
         "uid": 126,
         "name": "🌑 0.8.0（部品を積む、R-062）: 設計は R-271 まで反映（約 9.5 日、旧 8.0 日）、実装は R-258 で停止中",
-        "start": "2026-12-23T01:58:00",
-        "finish": "2027-01-01T13:58:00",
+        "start": "2026-12-22T01:59:00",
+        "finish": "2026-12-31T13:59:00",
         "milestone": false,
         "percentComplete": 0,
         "actualStart": "2026-11-01T18:02:00",
@@ -5219,12 +5219,12 @@
       },
       {
         "uid": 175,
-        "name": "🌑 ★ オーナーが 1 章の GQA に答える（R-274: 目的、要問、課題、目標、背景の事実、1.7 の問 4）",
-        "start": "2026-12-14T07:58:00",
-        "finish": "2026-12-15T07:58:00",
+        "name": "🌒 ★ オーナーが 1 章の GQA に答える（R-274: 目的、要問、課題、目標、背景の事実、1.7 の問 4）",
+        "start": "2026-12-14T07:59:00",
+        "finish": "2026-12-15T07:59:00",
         "milestone": false,
         "percentComplete": 0,
-        "notes": "【12-14 PMO】BOSS の知らせ（12-14）: 1 章の GQA を先にオーナーへ出す。N2 の終わり（07:58）から 1.0 日（仮置き、期限はオーナー待ち）。\n【12-14 PMO】BOSS の決め（12-14）: N2 と N3 の間に置いた。長さ 1.0 日は仮置き。期限はオーナーに聞き、答えが来たら直す。前回の N0 の答えは予定 1 日に対して 18.9 日かかった。",
+        "notes": "【12-14 PMO】始まった: BOSS が 1 章の GQA（CGQA 問 74〜77）を 07:59 に入れた。終わりは 1.0 日の仮置き（期限はオーナー待ち）。\n【12-14 PMO】BOSS の知らせ（12-14）: 1 章の GQA を先にオーナーへ出す。N2 の終わり（07:58）から 1.0 日（仮置き、期限はオーナー待ち）。\n【12-14 PMO】BOSS の決め（12-14）: N2 と N3 の間に置いた。長さ 1.0 日は仮置き。期限はオーナーに聞き、答えが来たら直す。前回の N0 の答えは予定 1 日に対して 18.9 日かかった。",
         "grs": {
           "style": {
             "taskShape": "rectangle",
@@ -5252,7 +5252,8 @@
             "lagFormat": 7
           }
         ],
-        "siblingIndex": 127
+        "siblingIndex": 127,
+        "actualStart": "2026-12-14T07:59:00"
       },
       {
         "uid": 178,
@@ -5294,8 +5295,8 @@
       {
         "uid": 174,
         "name": "🌑 ★ オーナーが名前の GQA に答える（R-275 の名前の関門: 日本語の名の権限、出来事の名、真偽の名、外の識別子）",
-        "start": "2026-12-15T07:58:00",
-        "finish": "2026-12-16T07:58:00",
+        "start": "2026-12-15T07:59:00",
+        "finish": "2026-12-16T07:59:00",
         "milestone": false,
         "percentComplete": 0,
         "notes": "【12-14 PMO】BOSS の知らせ（12-14）: 名前の GQA はレビュー（タスク 178）の後に出す。オーナーは GQA を 1 つずつ読む前提で、1 章の答え（175）の後ろに置いた（並べれば 1.0 日早まる）。期限はオーナー待ち。\n【12-14 PMO】BOSS の決め（12-14）: 名前の GQA を N2 の終わりを待たずに先に出す（書き手 2 代目へ BOSS が頼む）。長さ 1.0 日は仮置き。期限はオーナーに聞き、答えが来たら直す。開始は N2 の終わりの 1 日前に置いた。GQA を出した時刻で引き直す。N3 の名の部分の前に置く。",
@@ -5336,12 +5337,12 @@
       },
       {
         "uid": 168,
-        "name": "🌑 N3: 要求の表（traces、1 文 1 動作、Basis）と Configuration（1.75 日、適用計画 3.5 日の半分）",
-        "start": "2026-12-16T07:58:00",
-        "finish": "2026-12-18T01:58:00",
+        "name": "🌒 N3a: 要求の表のうちオーナーの答えに依らない部分（shall の分割、Basis と ADR、I・A・D を 6.1 へ、場面の traces）（1.0 日、推し量り）",
+        "start": "2026-12-14T08:00:00",
+        "finish": "2026-12-15T08:00:00",
         "milestone": false,
         "percentComplete": 0,
-        "notes": "【12-14 PMO】クリティカルチェーン（BOSS の決め 12-14）: 適用計画の見込みを半分にした。切った分の半分を 0.8.0 の前のプロジェクトバッファ（タスク 177）に置いた。基準線は 12-14 の物のまま（バッファの消費は基準線との差で見る）。\n【12-14 PMO】apply-plan.md 13 章（12-14、公開の版）の日数 3.5 日で引き直した。前の段の終わりから並べた。\n同じ書き手。T-1 の読み方しだいで +1.0 日。【仮置き】日数は適用計画（apply-plan.md、temp/c-records/ndd-anms036-plan の下。temp/ は git の外）の値。1 日は約 6 時間の仕事の日数で、誤差は上下 30%。この計画は 1 日を 1 日として並べた。オーナーが計画を読むまで適用は始まらない（オーナーの命令 11-23）。develop の上だけで進め、main へは出さない（R-264）。push はオーナーの OK ごと。",
+        "notes": "【12-14 PMO】BOSS の決め（12-14）: ファストトラッキングで N3 を 2 つに分けた。日数の割り振りは書き手 2 代目の n3-prep.md 3 章の量から PMO が推し量った（推し量り）: N3a は shall の分割 150 行、裁定 ID 76 行と Reason 49 行、I・A・D 167 行、置き換えと削除 7 行、場面の traces 10 か所、NFR-015 の参照で 1.0 日。N3b は UC の印 55（OK 28、RJ 27）と目標 2 の traces、用語と名で 0.75 日。合計は半分にした見込み 1.75 日のまま。\n【12-14 PMO】始まった: 書き手 2 代目が 08:00 から（BOSS の知らせ「12-14 08:0x」の届いた時刻）。1 章の答え（175）と並べる。\n【12-14 PMO】クリティカルチェーン（BOSS の決め 12-14）: 適用計画の見込みを半分にした。切った分の半分を 0.8.0 の前のプロジェクトバッファ（タスク 177）に置いた。基準線は 12-14 の物のまま（バッファの消費は基準線との差で見る）。\n【12-14 PMO】apply-plan.md 13 章（12-14、公開の版）の日数 3.5 日で引き直した。前の段の終わりから並べた。\n同じ書き手。T-1 の読み方しだいで +1.0 日。【仮置き】日数は適用計画（apply-plan.md、temp/c-records/ndd-anms036-plan の下。temp/ は git の外）の値。1 日は約 6 時間の仕事の日数で、誤差は上下 30%。この計画は 1 日を 1 日として並べた。オーナーが計画を読むまで適用は始まらない（オーナーの命令 11-23）。develop の上だけで進め、main へは出さない（R-264）。push はオーナーの OK ごと。",
         "siblingIndex": 130,
         "grs": {
           "style": {
@@ -5368,6 +5369,44 @@
             "type": 1,
             "linkLag": 0,
             "lagFormat": 7
+          }
+        ],
+        "actualStart": "2026-12-14T08:00:00"
+      },
+      {
+        "uid": 179,
+        "name": "🌑 N3b: UC の印と目標の traces、用語と名（1 章と名前の GQA の答えの後）（0.75 日、推し量り）",
+        "start": "2026-12-16T07:59:00",
+        "finish": "2026-12-17T01:59:00",
+        "milestone": false,
+        "percentComplete": 0,
+        "notes": "【12-14 PMO】BOSS の決め（12-14）: ファストトラッキングで N3 を 2 つに分けた。日数の割り振りは書き手 2 代目の n3-prep.md 3 章の量から PMO が推し量った（推し量り）: N3a は shall の分割 150 行、裁定 ID 76 行と Reason 49 行、I・A・D 167 行、置き換えと削除 7 行、場面の traces 10 か所、NFR-015 の参照で 1.0 日。N3b は UC の印 55（OK 28、RJ 27）と目標 2 の traces、用語と名で 0.75 日。合計は半分にした見込み 1.75 日のまま。\n【12-14 PMO】オーナーの 1 章の答え（175）と名前の答え（174）の後に始める。N3a の後でもある。",
+        "siblingIndex": 131,
+        "grs": {
+          "style": {
+            "taskShape": "rectangle",
+            "fill": {
+              "color": {
+                "type": "theme"
+              },
+              "opacityPercent": 100
+            },
+            "stroke": {
+              "color": {
+                "type": "theme"
+              },
+              "opacityPercent": 100,
+              "widthPx": 1
+            }
+          },
+          "taskGroupId": "7c0e0000-0000-4000-8000-000000000032"
+        },
+        "predecessorLinks": [
+          {
+            "predecessorUid": 168,
+            "type": 1,
+            "linkLag": 0,
+            "lagFormat": 7
           },
           {
             "predecessorUid": 174,
@@ -5386,8 +5425,8 @@
       {
         "uid": 176,
         "name": "🌑 N4a: 形式を JSON Schema と OpenAPI にする（N3 と並べる、0.625 日、適用計画 1.25 日の半分）",
-        "start": "2026-12-16T07:58:00",
-        "finish": "2026-12-16T22:58:00",
+        "start": "2026-12-16T07:59:00",
+        "finish": "2026-12-16T22:59:00",
         "milestone": false,
         "percentComplete": 0,
         "notes": "【12-14 PMO】BOSS の決め（12-14）: ファストトラッキング。N4 のうち、スキーマ（apply-plan.md 2 章 #11: docs/schema/、mcp.js の道具の入力を外へ）を N3 と並べる。担う者は設計の SUB（BOSS が立てる時に知らせる）。危険: N3 で名や ID が変わると手戻り。",
@@ -5418,65 +5457,16 @@
             "lagFormat": 7
           }
         ],
-        "siblingIndex": 131
+        "siblingIndex": 132
       },
       {
         "uid": 169,
         "name": "🌑 N4b: 4 章、状態遷移表の JSON、IMPS、A.3（0.875 日、適用計画 1.75 日の半分。スキーマは N4a）",
-        "start": "2026-12-18T01:58:00",
-        "finish": "2026-12-18T22:58:00",
+        "start": "2026-12-17T01:59:00",
+        "finish": "2026-12-17T22:59:00",
         "milestone": false,
         "percentComplete": 0,
         "notes": "【12-14 PMO】クリティカルチェーン（BOSS の決め 12-14）: 適用計画の見込みを半分にした。切った分の半分を 0.8.0 の前のプロジェクトバッファ（タスク 177）に置いた。基準線は 12-14 の物のまま（バッファの消費は基準線との差で見る）。\n【12-14 PMO】apply-plan.md 13 章（12-14、公開の版）の日数 3.0 日で引き直した。前の段の終わりから並べた。\n設計の SUB（wb-architect が向く）。【仮置き】日数は適用計画（apply-plan.md、temp/c-records/ndd-anms036-plan の下。temp/ は git の外）の値。1 日は約 6 時間の仕事の日数で、誤差は上下 30%。この計画は 1 日を 1 日として並べた。オーナーが計画を読むまで適用は始まらない（オーナーの命令 11-23）。develop の上だけで進め、main へは出さない（R-264）。push はオーナーの OK ごと。",
-        "siblingIndex": 132,
-        "grs": {
-          "style": {
-            "taskShape": "rectangle",
-            "fill": {
-              "color": {
-                "type": "theme"
-              },
-              "opacityPercent": 100
-            },
-            "stroke": {
-              "color": {
-                "type": "theme"
-              },
-              "opacityPercent": 100,
-              "widthPx": 1
-            }
-          },
-          "taskGroupId": "7c0e0000-0000-4000-8000-000000000032"
-        },
-        "predecessorLinks": [
-          {
-            "predecessorUid": 168,
-            "type": 1,
-            "linkLag": 0,
-            "lagFormat": 7
-          },
-          {
-            "predecessorUid": 176,
-            "type": 1,
-            "linkLag": 0,
-            "lagFormat": 7
-          },
-          {
-            "predecessorUid": 164,
-            "type": 1,
-            "linkLag": 0,
-            "lagFormat": 7
-          }
-        ]
-      },
-      {
-        "uid": 170,
-        "name": "🌑 N5: 6 章のシナリオ、確かめ方の表、テストの // Spec:（1.125 日、適用計画 2.25 日の半分）",
-        "start": "2026-12-18T01:58:00",
-        "finish": "2026-12-19T04:58:00",
-        "milestone": false,
-        "percentComplete": 0,
-        "notes": "【12-14 PMO】クリティカルチェーン（BOSS の決め 12-14）: 適用計画の見込みを半分にした。切った分の半分を 0.8.0 の前のプロジェクトバッファ（タスク 177）に置いた。基準線は 12-14 の物のまま（バッファの消費は基準線との差で見る）。\n【12-14 PMO】R-279: Edge で長く開いたまま、スリープの後、サーバーの再起動の後につながり直すシナリオを入れる（N5 の依頼書に BOSS が書く）。\n【12-14 PMO】apply-plan.md 13 章（12-14、公開の版）の日数 2.25 日で引き直した。前の段の終わりから並べた。\n試験の SUB。N4 と並べる。【仮置き】日数は適用計画（apply-plan.md、temp/c-records/ndd-anms036-plan の下。temp/ は git の外）の値。1 日は約 6 時間の仕事の日数で、誤差は上下 30%。この計画は 1 日を 1 日として並べた。オーナーが計画を読むまで適用は始まらない（オーナーの命令 11-23）。develop の上だけで進め、main へは出さない（R-264）。push はオーナーの OK ごと。",
         "siblingIndex": 133,
         "grs": {
           "style": {
@@ -5499,7 +5489,68 @@
         },
         "predecessorLinks": [
           {
+            "predecessorUid": 176,
+            "type": 1,
+            "linkLag": 0,
+            "lagFormat": 7
+          },
+          {
+            "predecessorUid": 164,
+            "type": 1,
+            "linkLag": 0,
+            "lagFormat": 7
+          },
+          {
             "predecessorUid": 168,
+            "type": 1,
+            "linkLag": 0,
+            "lagFormat": 7
+          },
+          {
+            "predecessorUid": 179,
+            "type": 1,
+            "linkLag": 0,
+            "lagFormat": 7
+          }
+        ]
+      },
+      {
+        "uid": 170,
+        "name": "🌑 N5: 6 章のシナリオ、確かめ方の表、テストの // Spec:（1.125 日、適用計画 2.25 日の半分）",
+        "start": "2026-12-17T01:59:00",
+        "finish": "2026-12-18T04:59:00",
+        "milestone": false,
+        "percentComplete": 0,
+        "notes": "【12-14 PMO】クリティカルチェーン（BOSS の決め 12-14）: 適用計画の見込みを半分にした。切った分の半分を 0.8.0 の前のプロジェクトバッファ（タスク 177）に置いた。基準線は 12-14 の物のまま（バッファの消費は基準線との差で見る）。\n【12-14 PMO】R-279: Edge で長く開いたまま、スリープの後、サーバーの再起動の後につながり直すシナリオを入れる（N5 の依頼書に BOSS が書く）。\n【12-14 PMO】apply-plan.md 13 章（12-14、公開の版）の日数 2.25 日で引き直した。前の段の終わりから並べた。\n試験の SUB。N4 と並べる。【仮置き】日数は適用計画（apply-plan.md、temp/c-records/ndd-anms036-plan の下。temp/ は git の外）の値。1 日は約 6 時間の仕事の日数で、誤差は上下 30%。この計画は 1 日を 1 日として並べた。オーナーが計画を読むまで適用は始まらない（オーナーの命令 11-23）。develop の上だけで進め、main へは出さない（R-264）。push はオーナーの OK ごと。",
+        "siblingIndex": 134,
+        "grs": {
+          "style": {
+            "taskShape": "rectangle",
+            "fill": {
+              "color": {
+                "type": "theme"
+              },
+              "opacityPercent": 100
+            },
+            "stroke": {
+              "color": {
+                "type": "theme"
+              },
+              "opacityPercent": 100,
+              "widthPx": 1
+            }
+          },
+          "taskGroupId": "7c0e0000-0000-4000-8000-000000000032"
+        },
+        "predecessorLinks": [
+          {
+            "predecessorUid": 168,
+            "type": 1,
+            "linkLag": 0,
+            "lagFormat": 7
+          },
+          {
+            "predecessorUid": 179,
             "type": 1,
             "linkLag": 0,
             "lagFormat": 7
@@ -5514,7 +5565,7 @@
         "milestone": false,
         "percentComplete": 0,
         "notes": "【12-14 PMO】クリティカルチェーン（BOSS の決め 12-14）: 適用計画の見込みを半分にした。切った分の半分を 0.8.0 の前のプロジェクトバッファ（タスク 177）に置いた。基準線は 12-14 の物のまま（バッファの消費は基準線との差で見る）。\n【12-14 PMO】BOSS の決め（12-14）: 資源の円滑化とファストトラッキング。週の枠のリセット（12-16 19:00）の後に、N2〜N3 と並べて始める。前は N3 の後。担う者は道具の SUB（BOSS が立てる時に知らせる）。\n【12-14 PMO】apply-plan.md 13 章（12-14、公開の版）の日数 1.75 日で引き直した。前の段の終わりから並べた。\n道具の SUB。N4 と並べる。【仮置き】日数は適用計画（apply-plan.md、temp/c-records/ndd-anms036-plan の下。temp/ は git の外）の値。1 日は約 6 時間の仕事の日数で、誤差は上下 30%。この計画は 1 日を 1 日として並べた。オーナーが計画を読むまで適用は始まらない（オーナーの命令 11-23）。develop の上だけで進め、main へは出さない（R-264）。push はオーナーの OK ごと。",
-        "siblingIndex": 134,
+        "siblingIndex": 135,
         "grs": {
           "style": {
             "taskShape": "rectangle",
@@ -5546,12 +5597,12 @@
       {
         "uid": 172,
         "name": "🌑 N7: 独立レビュー、直し、ゲート（Critical 0、High は直すかオーナーの承認つきの受容）（0.875 日、適用計画 1.75 日の半分）",
-        "start": "2026-12-19T04:58:00",
-        "finish": "2026-12-20T01:58:00",
+        "start": "2026-12-18T04:59:00",
+        "finish": "2026-12-19T01:59:00",
         "milestone": false,
         "percentComplete": 0,
         "notes": "【12-14 PMO】クリティカルチェーン（BOSS の決め 12-14）: 適用計画の見込みを半分にした。切った分の半分を 0.8.0 の前のプロジェクトバッファ（タスク 177）に置いた。基準線は 12-14 の物のまま（バッファの消費は基準線との差で見る）。\n【12-14 PMO】apply-plan.md 13 章（12-14、公開の版）の日数 1.75 日で引き直した。前の段の終わりから並べた。\n読み手は別セッション（wb-design-review が向く）。0.8.0 の独立の再レビューも 1 回にまとめる。【仮置き】日数は適用計画（apply-plan.md、temp/c-records/ndd-anms036-plan の下。temp/ は git の外）の値。1 日は約 6 時間の仕事の日数で、誤差は上下 30%。この計画は 1 日を 1 日として並べた。オーナーが計画を読むまで適用は始まらない（オーナーの命令 11-23）。develop の上だけで進め、main へは出さない（R-264）。push はオーナーの OK ごと。",
-        "siblingIndex": 135,
+        "siblingIndex": 136,
         "grs": {
           "style": {
             "taskShape": "rectangle",
@@ -5601,8 +5652,8 @@
       {
         "uid": 177,
         "name": "🌑 プロジェクトバッファ（クリティカルチェーン、3.0 日）",
-        "start": "2026-12-20T01:58:00",
-        "finish": "2026-12-23T01:58:00",
+        "start": "2026-12-19T01:59:00",
+        "finish": "2026-12-22T01:59:00",
         "milestone": false,
         "percentComplete": 0,
         "notes": "【12-14 PMO】BOSS の決め（12-14）: クリティカルチェーン。チェーン N2・N3・N5・N7 で切った 6.0 日の半分を切り上げて 3.0 日。前の段が遅れたら、このバッファの長さを縮めて 0.8.0 の始まりを守る。消費は 12-14 の基準線との差で見る。",
@@ -5633,7 +5684,7 @@
             "lagFormat": 7
           }
         ],
-        "siblingIndex": 136
+        "siblingIndex": 137
       }
     ],
     "taskGroups": [
@@ -7743,6 +7794,22 @@
         "name": "pmo-claude"
       },
       "changeDescription": "N2 finished at commit 09d619f (12-14 07:58). Put owner task 175 (chapter 1 GQA) first, added task 178 (adversarial review of the name candidates by another session, 0.25 day, placeholder) before owner task 174 (names GQA), and placed 174 after 175. Moved N3-N7, the buffer and 0.8.0 to start as soon as their predecessors finish; 0.8.0 now ends 2027-01-01T13:58:00."
+    },
+    {
+      "changedAt": "2026-12-13T23:00:00Z",
+      "changedBy": {
+        "editorType": "agent",
+        "name": "pmo-claude"
+      },
+      "changeDescription": "Owner task 175 started at 12-14 07:59 (chapter 1 GQA, CGQA questions 74-77, placed by the BOSS); later tasks moved 1 minute; 0.8.0 ends 2027-01-01T13:59:00. Task 174 stays after 175 (the owner reads one GQA at a time, BOSS decision)."
+    },
+    {
+      "changedAt": "2026-12-13T23:00:00Z",
+      "changedBy": {
+        "editorType": "agent",
+        "name": "pmo-claude"
+      },
+      "changeDescription": "Fast tracking (BOSS decision): split N3 into N3a (task 168, the part that needs no owner answer, 1.0 day, started 08:00 beside task 175) and N3b (task 179, use case marks, goal traces, terms and names, 0.75 day, after tasks 174 and 175). Day split estimated from n3-prep.md chapter 3. N4b and N5 now follow N3b; 0.8.0 ends 2026-12-31T13:59:00."
     }
   ]
 }
