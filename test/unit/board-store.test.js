@@ -1,8 +1,10 @@
 "use strict";
 
+// Summary: Unit tests of BoardStore: merge rules, the Item view, figure stamps, and pruning.
+
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { isElement, isNewer, mergeElements, toItems, boundsOf, pruneDeleted } = require("../../skills/debug-board-server/scripts/lib/board-store");
+const { isElement, isNewer, mergeElements, toItems, boundsOf, pruneDeleted, bump, figureStampsDropped } = require("../../skills/debug-board-server/scripts/lib/board-store");
 
 // @purity pure
 function element(id, version, versionNonce, extra = {}) {
@@ -45,7 +47,7 @@ test("toItems leaves out deleted elements and marks Answers (FR-014)", () => {
   assert.deepEqual(items.map((i) => [i.id, i.isAnswer]), [["a", false], ["c", true], ["d", false]]);
   assert.deepEqual(items[0], {
     id: "a", type: "text", x: 1, y: 2, width: 3, height: 4, text: "t", containerId: null, updatedMs: 10, isAnswer: false,
-    byClaude: false, angle: 0, strokeColor: null, backgroundColor: null,
+    byClaude: false, angle: 0, strokeColor: null, backgroundColor: null, figure: null,
   });
   assert.equal(items[2].text, null);
   assert.equal(items[2].containerId, "box");
@@ -64,4 +66,38 @@ test("toItems gives arrows and lines their points and the size of their points (
   assert.deepEqual([a.points, a.width, a.height], [[[0, 0], [-40, 20]], 40, 20]);
   assert.deepEqual(boundsOf(a), { x: -39, y: 2, width: 40, height: 20 });
   assert.equal("points" in toItems(new Map([["t", element("t", 1, 1)]]))[0], false, "only arrows and lines have points");
+});
+
+// Spec: FR-624
+test("toItems shows the figure id of an Item, and the verticalAlign of a bound text", () => {
+  const board = new Map([
+    ["box", element("box", 1, 1, { type: "rectangle", text: undefined, customData: { grwbKind: "claudeItem", grwbFigure: "fig-7" } })],
+    ["lbl", element("lbl", 1, 1, { containerId: "box", verticalAlign: "top" })],
+    ["free", element("free", 1, 1, { verticalAlign: "top", customData: { grwbFigure: "" } })],
+  ]);
+  const [box, lbl, free] = toItems(board);
+  assert.equal(box.figure, "fig-7");
+  assert.equal(lbl.verticalAlign, "top");
+  assert.equal("verticalAlign" in free, false, "only a bound text tells its verticalAlign");
+  assert.equal(free.figure, null, "an empty figure id counts as none");
+});
+
+// Spec: FR-626
+test("figureStampsDropped drops the figure id and the Mermaid kind of an Element id that the Board does not hold", () => {
+  const known = element("known", 1, 1, { customData: { grwbFigure: "fig-1", grwbMermaid: "flowchart" } });
+  const board = new Map([["known", known]]);
+  const pasted = element("pasted", 1, 1, { customData: { grwbKind: "claudeItem", grwbFigure: "fig-9", grwbMermaid: "er" } });
+  const plain = element("plain", 1, 1);
+  const out = figureStampsDropped([known, pasted, plain], board);
+  assert.equal(out[0], known, "a known Element keeps its stamp");
+  assert.deepEqual(out[1].customData, { grwbKind: "claudeItem" });
+  assert.equal(out[2], plain);
+  assert.deepEqual(pasted.customData.grwbFigure, "fig-9", "the input stays as it was");
+});
+
+// Spec: FR-102
+test("bump gives a copy with the patch, the next version, the nonce, and the time", () => {
+  const before = element("a", 3, 9);
+  assert.deepEqual(bump(before, { x: 50 }, 777, 4), { ...before, x: 50, version: 4, versionNonce: 4, updated: 777 });
+  assert.equal(before.version, 3);
 });

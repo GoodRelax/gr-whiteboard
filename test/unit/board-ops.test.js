@@ -1,6 +1,6 @@
 "use strict";
 
-// BoardOps: the rules of spec 4.11 (draw, edit, delete, undo, Origin, result filters).
+// Summary: Unit tests of BoardOps: the rules of draw, mermaid, edit, delete, undo, the Origin, and the result filters.
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
@@ -96,7 +96,7 @@ test("checkDraw: ids are unique, not on the Board, and arrows bind to shapes onl
   const box = { id: "web", type: "rectangle", x: 0, y: 0 };
   assert.equal(errorOf(() => ops.checkDraw({ elements: [box, box] }, new Map(), MAX)).field, "id");
   assert.deepEqual(errorOf(() => ops.checkDraw({ elements: [box] }, board([el("web")]), MAX)), { code: "DuplicateId", status: 409, ids: ["web"] });
-  // A deleted Element does not hold its id; the reply tells its version (R-184).
+  // Why: A deleted Element does not hold its id; the reply tells its version (R-184).
   assert.deepEqual(ops.checkDraw({ elements: [box] }, board([el("web", { isDeleted: true, version: 4 })]), MAX).reused, { web: 4 });
   assert.deepEqual(ops.checkDraw({ elements: [box] }, new Map(), MAX).reused, {});
   const arrow = (end) => ({ type: "arrow", x: 0, y: 0, end: { id: end } });
@@ -109,7 +109,7 @@ test("checkDraw: ids are unique, not on the Board, and arrows bind to shapes onl
 });
 
 test("checkMermaid takes 1 to 20000 characters that are not blank (FR-093)", () => {
-  assert.deepEqual(ops.checkMermaid({ source: "graph LR; A-->B" }), { source: "graph LR; A-->B", at: null });
+  assert.deepEqual(ops.checkMermaid({ source: "graph LR; A-->B" }), { source: "graph LR; A-->B", at: null, kind: "flowchart" });
   for (const source of [undefined, "", "   ", "x".repeat(20001), 5]) {
     assert.equal(errorOf(() => ops.checkMermaid({ source })).code, "InvalidSource");
   }
@@ -187,13 +187,13 @@ test("checkEdit checks fields, unknown Items, types, and typing (FR-097)", () =>
   assert.equal(errorOf(() => check([{ id: "t1", strokeWidth: 2 }])).field, "strokeWidth");
   assert.equal(errorOf(() => check([{ id: "arr", fillStyle: "solid" }])).field, "fillStyle");
   assert.deepEqual(errorOf(() => check([{ id: "t1", text: "x" }], new Set(["t1"]))), { code: "ItemBusy", status: 409, ids: ["t1"] });
-  // Typing in the label makes the shape busy too.
+  // Why: Typing in the label makes the shape busy too.
   assert.equal(errorOf(() => check([{ id: "web", x: 5 }], new Set(["lbl"]))).code, "ItemBusy");
 });
 
 test("checkDeleteBody needs ids or all, not both (4.8 InvalidIds)", () => {
-  assert.deepEqual(ops.checkDeleteBody({ ids: ["a", "a", "b"] }), { ids: ["a", "b"], all: false, confirm: false });
-  assert.deepEqual(ops.checkDeleteBody({ all: true, confirm: true }), { ids: null, all: true, confirm: true });
+  assert.deepEqual(ops.checkDeleteBody({ ids: ["a", "a", "b"] }), { ids: ["a", "b"], figure: null, all: false, confirm: false });
+  assert.deepEqual(ops.checkDeleteBody({ all: true, confirm: true }), { ids: null, figure: null, all: true, confirm: true });
   for (const body of [{}, { ids: [] }, { ids: ["a"], all: true }, { ids: "a" }, { ids: [""] }, { ids: new Array(2001).fill("a") }]) {
     assert.equal(errorOf(() => ops.checkDeleteBody(body)).code, "InvalidIds", JSON.stringify(body).slice(0, 40));
   }
@@ -291,7 +291,7 @@ test("filterDrawResult marks new Elements, keeps Board targets as they are, and 
   assert.equal(ops.filterDrawResult([el("img", { type: "image" })], onBoard, [], true).added.length, 1, "mermaid may add an image");
   assert.equal(errorOf(() => ops.filterDrawResult([el("f", { type: "embeddable" })], onBoard, [], true)).code, "JobFailed");
   assert.equal(errorOf(() => ops.filterDrawResult([], onBoard, [], false)).code, "JobFailed");
-  // The id of a deleted Element: added only above the tombstone's version (R-184).
+  // Why: The id of a deleted Element: added only above the tombstone's version (R-184).
   const gone = new Map([["g", el("g", { isDeleted: true, version: 3 })]]);
   assert.equal(ops.filterDrawResult([el("g", { version: 4 })], gone, [], false).added.length, 1);
   assert.equal(errorOf(() => ops.filterDrawResult([el("g", { version: 3 })], gone, [], false)).code, "JobFailed");
@@ -309,4 +309,160 @@ test("filterEditResult takes only the listed Items, their labels, and their arro
   const out = ops.filterEditResult(result, onBoard, ["db"]);
   assert.deepEqual(out.map((e) => e.id), ["db", "lbl", "w2d"]);
   assert.deepEqual(out.map((e) => e.customData && e.customData.grwbKind), ["claudeItem", undefined, undefined]);
+});
+
+// Spec: FR-263
+test("checkDraw takes the outline arrowheads, elbowed on an arrow, and roundness", () => {
+  const ok = [
+    { type: "arrow", x: 0, y: 0, startArrowhead: "diamond_outline", endArrowhead: "triangle_outline", elbowed: true },
+    { type: "line", x: 0, y: 0, roundness: { type: 2 } },
+    { type: "rectangle", x: 0, y: 0, roundness: { type: 3 } },
+    { type: "diamond", x: 0, y: 0, roundness: null },
+  ];
+  assert.equal(ops.checkDraw({ elements: ok }, new Map(), MAX).skeletons.length, 4);
+  for (const [skeleton, field] of [
+    [{ type: "line", x: 0, y: 0, elbowed: true }, "elbowed"],
+    [{ type: "arrow", x: 0, y: 0, elbowed: "yes" }, "elbowed"],
+    [{ type: "text", x: 0, y: 0, text: "t", roundness: null }, "roundness"],
+    [{ type: "rectangle", x: 0, y: 0, roundness: { type: 1 } }, "roundness"],
+    [{ type: "rectangle", x: 0, y: 0, roundness: { type: 3, value: 8 } }, "roundness"],
+    [{ type: "arrow", x: 0, y: 0, endArrowhead: "diamond" }, "endArrowhead"],
+  ]) {
+    assert.equal(errorOf(() => ops.checkDraw({ elements: [skeleton] }, new Map(), MAX)).field, field, JSON.stringify(skeleton));
+  }
+});
+
+// Spec: FR-637
+test("checkMermaid and mermaidKindOf give the kind of the figure from the first word", () => {
+  const kinds = {
+    "graph TD\nA-->B": "flowchart", "flowchart LR\nA-->B": "flowchart", "sequenceDiagram\nA->>B: x": "sequence",
+    "classDiagram\nA <|-- B": "class", "stateDiagram-v2\n[*] --> A": "state", "stateDiagram\n[*] --> A": "state",
+    "erDiagram\nA ||--o{ B : x": "er", "pie\n\"a\" : 1": null, "%% note\n\nflowchart TD\nA-->B": "flowchart",
+  };
+  for (const [source, kind] of Object.entries(kinds)) assert.equal(ops.checkMermaid({ source }).kind, kind, source);
+  assert.equal(ops.mermaidKindOf("---\ntitle: x\n---\nclassDiagram-v2\nA <|-- B"), "class", "after front matter");
+  assert.equal(ops.mermaidKindOf("gantt\ntitle x"), null);
+  assert.equal(ops.mermaidKindOf(""), null);
+});
+
+// Spec: FR-265
+test("checkEdit takes points on a line or an arrow, by the rule of 5.10.1", () => {
+  const onBoard = board([el("ln", { type: "line" }), el("ar", { type: "arrow" }), el("bx")]);
+  const check = (changes) => ops.checkEdit({ changes }, onBoard, new Set(), MAX);
+  assert.equal(check([{ id: "ln", points: [[0, 0], [10, 20], [30, 0]] }]).length, 1);
+  assert.equal(check([{ id: "ar", points: [[0, 0], [100000, -100000]] }]).length, 1);
+  assert.equal(errorOf(() => check([{ id: "bx", points: [[0, 0], [1, 1]] }])).field, "points");
+  for (const points of [[[0, 0]], new Array(101).fill([0, 0]), [[0, 0], [0, 100001]], [[0, 0], [1]], "x"]) {
+    assert.equal(errorOf(() => check([{ id: "ln", points }])).field, "points", JSON.stringify(points).slice(0, 30));
+  }
+});
+
+// Spec: FR-097
+test("checkEdit refuses a move of the label of a shape and names the shape to move (row 42)", () => {
+  const onBoard = board([el("web"), el("lbl", { type: "text", containerId: "web", text: "Web" }), el("free", { type: "text", text: "x" })]);
+  const check = (changes) => ops.checkEdit({ changes }, onBoard, new Set(), MAX);
+  for (const field of ["dx", "dy", "x", "y"]) {
+    assert.deepEqual(errorOf(() => check([{ id: "lbl", [field]: 10 }])), { code: "InvalidChanges", status: 400, index: 0, field, container: "web" });
+  }
+  assert.equal(check([{ id: "lbl", text: "Web 2", strokeColor: "#e03131" }]).length, 1, "a label still takes its text and color");
+  assert.equal(check([{ id: "free", dx: 10 }]).length, 1, "a free text moves");
+});
+
+// Why: A table of lines t1 with 2 x 2 cells, at (0, 0), 100 px a column and 50 px a row.
+function tableBoard(extra = []) {
+  const list = [];
+  for (let r = 0; r <= 2; r += 1) list.push(el(`t1-h${r}`, { type: "line", y: r * 50, width: 200, height: 0, points: [[0, 0], [200, 0]] }));
+  for (let c = 0; c <= 2; c += 1) list.push(el(`t1-v${c}`, { type: "line", x: c * 100, width: 0, height: 100, points: [[0, 0], [0, 100]] }));
+  list.push(el("t1-r1c1", { type: "text", x: 20, y: 20, text: "a" }), el("t1-r2c2", { type: "text", x: 120, y: 70, text: "b" }));
+  return board([...list, ...extra]);
+}
+
+// Spec: FR-618
+test("checkEdit replies ItemBusy to a cell text change while a Person types in any Item of the same table", () => {
+  const onBoard = tableBoard([el("typed", { type: "text", x: 130, y: 10, text: "new" }), el("away", { type: "text", x: 900, y: 0, text: "x" })]);
+  const check = (changes, busy) => ops.checkEdit({ changes }, onBoard, new Set(busy), MAX);
+  assert.deepEqual(errorOf(() => check([{ id: "t1-r1c1", text: "A" }], ["t1-r2c2"])), { code: "ItemBusy", status: 409, ids: ["t1-r1c1"] });
+  assert.equal(errorOf(() => check([{ id: "t1-r1c1", text: "A" }], ["typed"])).code, "ItemBusy", "a new text inside the table");
+  assert.equal(check([{ id: "t1-r1c1", text: "A" }], ["away"]).length, 1);
+  assert.equal(check([{ id: "t1-r1c1", strokeColor: "#e03131" }], ["t1-r2c2"]).length, 1, "only a text change waits");
+});
+
+// Why: A Board with the figure fig-3 (a box with a label, an arrow, a free text) and an Item of no figure.
+function figureBoard() {
+  const fig = { customData: { grwbKind: "claudeItem", grwbFigure: "fig-3" } };
+  return board([
+    el("b1", fig), el("b1l", { ...fig, type: "text", containerId: "b1", text: "B1" }),
+    el("ar", { ...fig, type: "arrow" }), el("tx", { ...fig, type: "text", text: "note" }),
+    el("gone", { ...fig, isDeleted: true }), el("person"),
+  ]);
+}
+
+// Spec: FR-261, FR-627, FR-629
+test("checkEdit with figure gives one Change per Item, moves without the labels, and fills only shapes", () => {
+  const changes = ops.checkEdit({ figure: "fig-3", change: { dx: 10, strokeColor: "#e03131", backgroundColor: "#ffc9c9", fillStyle: "solid" } },
+    figureBoard(), new Set(), MAX);
+  assert.deepEqual(changes, [
+    { id: "b1", dx: 10, strokeColor: "#e03131", backgroundColor: "#ffc9c9", fillStyle: "solid" },
+    { id: "b1l", strokeColor: "#e03131" },
+    { id: "ar", dx: 10, strokeColor: "#e03131", backgroundColor: "#ffc9c9" },
+    { id: "tx", dx: 10, strokeColor: "#e03131" },
+  ]);
+});
+
+// Spec: FR-628, FR-629
+test("checkEdit with figure refuses an unknown figure, other fields, and changes with it", () => {
+  const onBoard = figureBoard();
+  const check = (body) => errorOf(() => ops.checkEdit(body, onBoard, new Set(), MAX));
+  assert.deepEqual(check({ figure: "fig-9", change: { dx: 1 } }), { code: "UnknownFigure", status: 409, figure: "fig-9" });
+  assert.equal(check({ figure: "fig-3", change: { text: "x" } }).field, "text");
+  assert.equal(check({ figure: "fig-3", change: {} }).field, "change");
+  assert.equal(check({ figure: "", change: { dx: 1 } }).field, "figure");
+  assert.equal(check({ figure: "fig-3", change: { dx: 1 }, changes: [] }).field, "figure");
+  assert.equal(check({ figure: "fig-3", change: { dx: "far" } }).field, "dx");
+  assert.equal(check({ figure: "fig-3", change: { dx: 1 } }), null);
+});
+
+// Spec: FR-629
+test("checkEdit with figure has no limit of 200 Changes", () => {
+  const list = [];
+  for (let i = 0; i < 300; i += 1) list.push(el(`e${i}`, { customData: { grwbFigure: "fig-1" } }));
+  assert.equal(ops.checkEdit({ figure: "fig-1", change: { dy: 5 } }, board(list), new Set(), MAX).length, 300);
+});
+
+// Spec: FR-261, FR-627, FR-628, FR-630
+test("checkDeleteBody and planDelete take a figure, with the labels and the confirm rule", () => {
+  assert.deepEqual(ops.checkDeleteBody({ figure: "fig-3" }), { ids: null, figure: "fig-3", all: false, confirm: false });
+  for (const body of [{ figure: "" }, { figure: "fig-3", ids: ["a"] }, { figure: "fig-3", all: true }, { figure: 3 }]) {
+    assert.equal(errorOf(() => ops.checkDeleteBody(body)).code, "InvalidIds", JSON.stringify(body));
+  }
+  const plan = ops.planDelete(figureBoard(), { figure: "fig-3", ids: null, all: false, confirm: false }, new Set(), 9, () => 1);
+  assert.deepEqual(plan.ids.sort(), ["ar", "b1", "b1l", "tx"]);
+  assert.equal(plan.count, 3, "a label counts with its shape");
+  assert.deepEqual(errorOf(() => ops.planDelete(figureBoard(), { figure: "fig-8" }, new Set(), 9, () => 1)),
+    { code: "UnknownFigure", status: 409, figure: "fig-8" });
+  const many = board(Array.from({ length: 21 }, (_, i) => el(`m${i}`, { customData: { grwbFigure: "fig-5" } })));
+  assert.equal(errorOf(() => ops.planDelete(many, { figure: "fig-5" }, new Set(), 9, () => 1)).code, "ConfirmNeeded");
+  assert.equal(ops.planDelete(many, { figure: "fig-5", confirm: true }, new Set(), 9, () => 1).count, 21);
+});
+
+// Spec: FR-260, FR-624, FR-627
+test("figureIdsOf and itemsOfFigure read the figure ids of live Elements", () => {
+  const onBoard = figureBoard();
+  assert.deepEqual(ops.figureIdsOf([...onBoard.values(), el("z", { customData: { grwbFigure: "fig-10" } })]), ["fig-10", "fig-3"]);
+  assert.deepEqual(ops.itemsOfFigure(onBoard, "fig-3"), ["b1", "b1l", "ar", "tx"]);
+  assert.deepEqual(ops.itemsOfFigure(new Map(), "fig-3"), []);
+});
+
+// Spec: FR-623, FR-637, FR-626
+test("filterDrawResult stamps the figure id and the Mermaid kind, and replaces stamps that the Page sent", () => {
+  const result = [el("n1", { customData: { grwbFigure: "fig-99", grwbMermaid: "er", other: 1 } }), el("n2")];
+  const { added } = ops.filterDrawResult(result, new Map(), [], true, "fig-4", "flowchart");
+  assert.deepEqual(added.map((e) => e.customData), [
+    { other: 1, grwbKind: "claudeItem", grwbFigure: "fig-4", grwbMermaid: "flowchart" },
+    { grwbKind: "claudeItem", grwbFigure: "fig-4", grwbMermaid: "flowchart" },
+  ]);
+  const plain = ops.filterDrawResult([el("n3", { customData: { grwbFigure: "fig-99" } })], new Map(), [], false);
+  assert.deepEqual(plain.added[0].customData, { grwbKind: "claudeItem" }, "no figure id given: no stamp");
+  const noKind = ops.filterDrawResult([el("n4")], new Map(), [], false, "fig-5");
+  assert.deepEqual(noKind.added[0].customData, { grwbKind: "claudeItem", grwbFigure: "fig-5" });
 });

@@ -1,8 +1,10 @@
 "use strict";
 
+// Summary: Unit tests of AnswerPlacement: the Board Point of an Answer.
+
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { placeAnswer, clearOfItems, estimateSize } = require("../../skills/debug-board-server/scripts/lib/answer-placement");
+const { placeAnswer, clearOfItems, estimateSize, obstacleBoxes } = require("../../skills/debug-board-server/scripts/lib/answer-placement");
 
 // @purity pure
 function item(id, x, y, height, updatedMs, type = "text") {
@@ -36,7 +38,7 @@ test("only own items: below the newest own item, with no indent", () => {
 
 test("a point on an existing item moves below it (FR-029)", () => {
   const items = [item("a", 0, 100, 25, 1), item("b", 0, 165, 50, 2)];
-  // (5, 110) is on "a"; below "a" is (5, 165), which is on "b"; below "b" is free.
+  // Why: (5, 110) is on "a"; below "a" is (5, 165), which is on "b"; below "b" is free.
   assert.deepEqual(clearOfItems({ x: 5, y: 110 }, items, 40), { x: 5, y: 255 });
   assert.deepEqual(clearOfItems({ x: 500, y: 110 }, items, 40), { x: 500, y: 110 });
 });
@@ -58,4 +60,107 @@ test("estimateSize counts a Chinese or Japanese character as one em (FR-120)", (
 test("a vertical line covers the place of an Answer by its points, not its old width and height (FR-119, FR-120)", () => {
   const line = { id: "v", type: "line", x: 500, y: 0, width: 100, height: 0, points: [[0, 0], [0, 730]], updatedMs: 1 };
   assert.deepEqual(clearOfItems({ x: 450, y: 300 }, [line], 10, { width: 100, height: 25 }), { x: 450, y: 741 });
+});
+
+function box(id, x, y, width, height, extra = {}) {
+  return { id, type: "rectangle", x, y, width, height, text: null, containerId: null, updatedMs: 1, backgroundColor: "transparent", ...extra };
+}
+
+function text(id, x, y, width, height, updatedMs, extra = {}) {
+  return { id, type: "text", x, y, width, height, text: "t", containerId: null, updatedMs, isAnswer: false, byClaude: false, ...extra };
+}
+
+function tableLines(prefix, x, y, width, height, cols, rows) {
+  const lines = [];
+  for (let r = 0; r <= rows; r += 1) {
+    lines.push({ id: `${prefix}-h${r}`, type: "line", x, y: y + (height / rows) * r, width, height: 0, points: [[0, 0], [width, 0]], updatedMs: 1 });
+  }
+  for (let c = 0; c <= cols; c += 1) {
+    lines.push({ id: `${prefix}-v${c}`, type: "line", x: x + (width / cols) * c, y, width: 0, height, points: [[0, 0], [0, height]], updatedMs: 1 });
+  }
+  return lines;
+}
+
+const SIZE = { width: 100, height: 25 };
+
+// Spec: FR-253, FR-419
+test("the inside of a large rectangle with no label and no fill is free; its border is not", () => {
+  const frame = box("big", 0, 0, 600, 400);
+  assert.deepEqual(clearOfItems({ x: 100, y: 100 }, [frame], 10, SIZE), { x: 100, y: 100 });
+  assert.deepEqual(clearOfItems({ x: 100, y: -10 }, [frame], 10, SIZE), { x: 100, y: 11 }, "the top border pushes the Answer in");
+  assert.deepEqual(clearOfItems({ x: 100, y: 100 }, [box("filled", 0, 0, 600, 400, { backgroundColor: "#ffc9c9" })], 10, SIZE), { x: 100, y: 411 });
+  assert.deepEqual(clearOfItems({ x: 100, y: 100 }, [box("labeled", 0, 0, 600, 400), text("l", 280, 190, 40, 20, 1, { containerId: "labeled" })], 10, SIZE),
+    { x: 100, y: 411 }, "a label makes it an ordinary box");
+  assert.deepEqual(clearOfItems({ x: 10, y: 10 }, [box("small", 0, 0, 90, 400)], 10, SIZE), { x: 10, y: 411 }, "smaller than the Answer");
+});
+
+// Spec: FR-253, FR-419
+test("a frame (a rectangle with a top label that holds other Items) is free inside", () => {
+  const frame = box("sub", 0, 0, 600, 400);
+  const title = text("st", 270, 5, 60, 25, 1, { containerId: "sub", verticalAlign: "top" });
+  const inner = box("node", 50, 60, 100, 60, { backgroundColor: "#fff" });
+  assert.deepEqual(clearOfItems({ x: 300, y: 200 }, [frame, title, inner], 10, SIZE), { x: 300, y: 200 });
+  assert.deepEqual(clearOfItems({ x: 280, y: 10 }, [frame, title, inner], 10, SIZE), { x: 280, y: 41 }, "the title is still an obstacle");
+  const empty = [frame, title];
+  assert.deepEqual(clearOfItems({ x: 300, y: 200 }, empty, 10, SIZE), { x: 300, y: 411 }, "a top label with nothing inside is no frame");
+  const middle = [frame, { ...title, verticalAlign: "middle" }, inner];
+  assert.deepEqual(clearOfItems({ x: 300, y: 200 }, middle, 10, SIZE), { x: 300, y: 411 });
+});
+
+// Spec: FR-189
+test("a table of lines is one obstacle, so an Answer never lands in an empty cell", () => {
+  const lines = tableLines("t1", 0, 0, 400, 300, 4, 3);
+  const boxes = obstacleBoxes(lines, SIZE);
+  assert.deepEqual(boxes, [{ id: "t1", x: 0, y: 0, width: 400, height: 300 }]);
+  assert.deepEqual(clearOfItems({ x: 150, y: 120 }, lines, 10, SIZE), { x: 150, y: 311 });
+  assert.deepEqual(obstacleBoxes([], SIZE), [], "empty Board");
+});
+
+// Spec: FR-254
+test("an Answer goes just below the answered text, one step to the right", () => {
+  const items = [text("q", 100, 100, 200, 50, 5), text("older", 100, 0, 80, 25, 1)];
+  assert.deepEqual(placeAnswer(items, new Set(), 8, 170, SIZE, { answeredId: "q", stepPx: 40 }), { x: 140, y: 158 });
+  assert.deepEqual(placeAnswer(items, new Set(), 8, 170, SIZE, { answeredId: "q" }), { x: 140, y: 158 }, "default step 40");
+});
+
+// Spec: FR-254
+test("without an answered text on the Board, the rule of 5.5 holds", () => {
+  const items = [text("q", 400, 100, 10, 25, 5)];
+  assert.deepEqual(placeAnswer(items, new Set(), 10, 100, { width: 0, height: 0 }, { answeredId: "gone" }), { x: 300, y: 135 });
+});
+
+// Spec: FR-420, FR-421
+test("a taken spot moves the Answer down to the first free spot at the same x, never onto a text of a Person", () => {
+  const items = [text("q", 100, 100, 200, 50, 5), text("next", 100, 160, 200, 50, 6), box("pic", 500, 0, 100, 100)];
+  assert.deepEqual(placeAnswer(items, new Set(), 8, 170, SIZE, { answeredId: "q" }), { x: 140, y: 218 });
+});
+
+// Spec: FR-422
+test("when the free spot lies more than 600 px below, the Answer goes into the talk column left of the drawings", () => {
+  const items = [
+    text("t0", 0, 0, 200, 25, 1),
+    text("a0", 40, 33, 200, 25, 2, { isAnswer: true, byClaude: true }),
+    box("diagram", 400, 0, 600, 2000, { backgroundColor: "#fff" }),
+    text("q", 500, 100, 100, 25, 9),
+  ];
+  const point = placeAnswer(items, new Set(["a0"]), 8, 170, SIZE, { answeredId: "q" });
+  assert.deepEqual(point, { x: 40, y: 66 });
+});
+
+// Spec: FR-422
+test("with no talk column, the Answer goes just left of the drawings at the height of the answered text", () => {
+  const items = [box("diagram", 400, 0, 600, 2000, { backgroundColor: "#fff" }), text("q", 500, 100, 100, 25, 9)];
+  assert.deepEqual(placeAnswer(items, new Set(), 8, 170, SIZE, { answeredId: "q" }), { x: 290, y: 100 });
+});
+
+// Spec: FR-254
+test("a text inside a shape counts as its shape", () => {
+  const items = [box("shape", 100, 100, 200, 100, { backgroundColor: "#fff" }), text("q", 150, 140, 100, 20, 9, { containerId: "shape" })];
+  assert.deepEqual(placeAnswer(items, new Set(), 8, 170, SIZE, { answeredId: "q" }), { x: 140, y: 208 });
+});
+
+// Spec: FR-427
+test("estimateSize uses the line height of the Board", () => {
+  assert.deepEqual(estimateSize("ab\nabcd", 20, 1.6), { width: 44, height: 64 });
+  assert.deepEqual(estimateSize("ab", 20), { width: 22, height: 25 }, "1.25 without a Board line height");
 });

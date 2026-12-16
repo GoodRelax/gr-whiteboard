@@ -1,14 +1,22 @@
 "use strict";
 
-// BoardStore (Entity). Holds the Board: every Excalidraw element, deleted ones too,
-// so that all pages agree on what was deleted. See spec 3.3.
+// Summary: BoardStore (Entity) holds the Board, every Excalidraw element with the deleted ones, so all Pages agree on what was deleted.
 
 const MAX_ID_CHARS = 64;
-// The marker that Answers carry, so they are never reported as Messages (FR-014).
+// Spec: FR-614
+// Why: The largest width or height of an Item in px, also of a grown table.
+const MAX_SIZE = 20000;
+// Spec: FR-014
+// Why: Answers carry this mark, so they are never reported as Messages.
 const ANSWER_MARK = "answer";
-// The marker that Claude Items carry: Elements that the Agent drew with draw or mermaid (FR-091).
+// Spec: FR-091
+// Why: Claude Items carry this mark: Elements that the Agent drew with draw or mermaid.
 const CLAUDE_MARK = "claudeItem";
 const LINEAR_TYPES = Object.freeze(["arrow", "line"]);
+// Spec: FR-623, FR-637
+// Why: The keys of `customData` that hold the figure id and the Mermaid kind of a figure.
+const FIGURE_KEY = "grwbFigure";
+const MERMAID_KEY = "grwbMermaid";
 
 // @purity pure
 function isElement(value) {
@@ -19,7 +27,7 @@ function isElement(value) {
     && Number.isFinite(value.versionNonce);
 }
 
-// Excalidraw's rule: the higher version wins; for the same version, the lower versionNonce wins.
+// Why: Excalidraw's rule: the higher version wins; for the same version, the lower versionNonce wins.
 // @purity pure
 function isNewer(incoming, current) {
   if (!current) return true;
@@ -27,8 +35,8 @@ function isNewer(incoming, current) {
   return incoming.versionNonce < current.versionNonce;
 }
 
-// Changes `elements` (a Map of id -> element) and returns the elements of `incoming` that changed it.
-// The caller sends them to the other pages.
+// Why: Changes `elements` (a Map of id -> element) and returns the elements of `incoming` that changed it;
+// the caller sends them to the other pages.
 // @purity non-pure
 function mergeElements(elements, incoming) {
   const changed = [];
@@ -41,16 +49,49 @@ function mergeElements(elements, incoming) {
   return changed;
 }
 
+// Why: A copy of `element` with `patch`, a new version, a new versionNonce, and `updated` now, so the
+// change wins the merge on every Page.
+// @purity pure
+function bump(element, patch, nowMs, nonce) {
+  return { ...element, ...patch, version: element.version + 1, versionNonce: nonce, updated: nowMs };
+}
+
 // @purity pure
 function isAnswer(element) {
   return Boolean(element.customData && element.customData.grwbKind === ANSWER_MARK);
 }
 
-// Answers and Claude Items are "by Claude" (FR-091, FR-108).
+// Spec: FR-091, FR-108
+// Why: Answers and Claude Items are "by Claude".
 // @purity pure
 function isByClaude(element) {
   const mark = element.customData && element.customData.grwbKind;
   return mark === ANSWER_MARK || mark === CLAUDE_MARK;
+}
+
+// Spec: FR-623, FR-624
+// @purity pure
+function figureIdOf(element) {
+  const figure = element && element.customData ? element.customData[FIGURE_KEY] : undefined;
+  return typeof figure === "string" && figure !== "" ? figure : null;
+}
+
+// Spec: FR-626
+// Why: An Element id that the Server has never seen comes from a Page (a paste, a drop, a hand-made
+// Item), so it brings no figure id and no Mermaid kind: a figure id of another Board, or one that a Page
+// made up, would join the Item to a figure that it is not part of. Elements that the Board holds keep
+// theirs, and a Job result is stamped after this drop. Elements without a stamp stay the same object.
+// @purity pure
+function figureStampsDropped(incoming, elements) {
+  return incoming.map((element) => {
+    // @purity pure
+    if (!element || !element.customData || elements.has(element.id)) return element;
+    if (!(FIGURE_KEY in element.customData) && !(MERMAID_KEY in element.customData)) return element;
+    const customData = { ...element.customData };
+    delete customData[FIGURE_KEY];
+    delete customData[MERMAID_KEY];
+    return { ...element, customData };
+  });
 }
 
 // @purity pure
@@ -58,7 +99,8 @@ function boundId(binding) {
   return binding && typeof binding.elementId === "string" ? binding.elementId : null;
 }
 
-// The points of an arrow or line, relative to its x and y, rounded to 0.1 px (FR-119). Null when there are none.
+// Spec: FR-119
+// Why: The points of an arrow or line, relative to its x and y, rounded to 0.1 px; null when there are none.
 // @purity pure
 function pointsOf(element) {
   if (!Array.isArray(element.points)) return null;
@@ -68,8 +110,9 @@ function pointsOf(element) {
   return points.length > 0 ? points : null;
 }
 
-// The box of an Item on the Board. For an arrow or line, the box of its points:
-// its width and height can be old, and its points can go left of or above x and y (FR-119).
+// Spec: FR-119
+// Why: For an arrow or line the box is the box of its points: its width and height can be old, and its
+// points can go left of or above x and y.
 // @purity pure
 function boundsOf(item) {
   if (!Array.isArray(item.points) || item.points.length === 0) {
@@ -82,7 +125,9 @@ function boundsOf(item) {
   return { x: item.x + minX, y: item.y + minY, width: Math.max(...xs) - minX, height: Math.max(...ys) - minY };
 }
 
-// The Item view of the Board (spec 3.4): no deleted elements, numbers only where needed.
+// Spec: FR-624
+// Why: The Item view of the Board: no deleted elements, numbers only where needed. A bound text also
+// tells its `verticalAlign`, so the placement can tell a frame title (top) from a box label.
 // @purity pure
 function toItems(elements) {
   const items = [];
@@ -103,7 +148,9 @@ function toItems(elements) {
       angle: Number(element.angle) || 0,
       strokeColor: typeof element.strokeColor === "string" ? element.strokeColor : null,
       backgroundColor: typeof element.backgroundColor === "string" ? element.backgroundColor : null,
+      figure: figureIdOf(element),
     };
+    if (item.containerId && typeof element.verticalAlign === "string") item.verticalAlign = element.verticalAlign;
     if (LINEAR_TYPES.includes(element.type)) {
       item.startId = boundId(element.startBinding);
       item.endId = boundId(element.endBinding);
@@ -120,10 +167,13 @@ function toItems(elements) {
   return items;
 }
 
-// Deleted elements are kept for a while, so that a page that was away also deletes them.
+// Why: Deleted elements are kept for a while, so that a page that was away also deletes them.
 // @purity pure
 function pruneDeleted(list, nowMs, keepMs) {
   return list.filter((element) => !(element.isDeleted && nowMs - (Number(element.updated) || 0) > keepMs));
 }
 
-module.exports = { ANSWER_MARK, CLAUDE_MARK, isElement, isByClaude, isNewer, mergeElements, toItems, boundsOf, pruneDeleted };
+module.exports = {
+  ANSWER_MARK, CLAUDE_MARK, FIGURE_KEY, MERMAID_KEY, MAX_SIZE,
+  isElement, isByClaude, isNewer, mergeElements, bump, figureIdOf, figureStampsDropped, toItems, boundsOf, pruneDeleted,
+};
