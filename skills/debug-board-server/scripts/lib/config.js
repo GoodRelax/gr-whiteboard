@@ -1,13 +1,14 @@
 "use strict";
 
-// Reads the Server settings from command-line flags. See spec 4.2.
+// Summary: Config reads the Server settings from command-line flags (5.1 of the spec).
+// Spec: FR-131, FR-237, FR-319
 
 const path = require("path");
 
 const INTEGER_SETTINGS = Object.freeze([
   { name: "port", flag: "--port", defaultValue: 47830, min: 1024, max: 65535 },
   { name: "controlPort", flag: "--control-port", defaultValue: 47831, min: 1024, max: 65535 },
-  // 0.7.1 (NG-3, FR-166): LAN mode only; plain http with only GET /ca.crt, for an iPad to install the CA.
+  // Why: LAN mode only; plain http with only GET /ca.crt, for an iPad to install the CA (0.7.1, FR-166).
   { name: "caPort", flag: "--ca-port", defaultValue: 47832, min: 1024, max: 65535 },
   { name: "tickMs", flag: "--tick-ms", defaultValue: 250, min: 50, max: 10000 },
   { name: "settleMs", flag: "--settle-ms", defaultValue: 1500, min: 0, max: 60000 },
@@ -17,14 +18,21 @@ const INTEGER_SETTINGS = Object.freeze([
   { name: "answerGapPx", flag: "--answer-gap-px", defaultValue: 12, min: 0, max: 1000 },
   { name: "answerIndentPx", flag: "--answer-indent-px", defaultValue: 170, min: 0, max: 2000 },
   { name: "undoDepth", flag: "--undo-depth", defaultValue: 20, min: 1, max: 100 },
-  // 0.6.1 (R-039): stop after this many minutes without a touch on a Page or a call of the Agent; 0 = never.
+  // Why: Unload a Board after this many minutes without a touch; 0 never (R-039, FR-159).
   { name: "idleStopMin", flag: "--idle-stop-min", defaultValue: 60, min: 0, max: 1440 },
-  // For tests: the idle time in ms; more than 0 wins over --idle-stop-min.
+  // Why: For tests, the idle time in ms; above 0 it wins over --idle-stop-min.
   { name: "idleStopMs", flag: "--idle-stop-ms", defaultValue: 0, min: 0, max: 86400000 },
+  // Spec: FR-237, FR-752
+  { name: "emptyStopMs", flag: "--empty-stop-ms", defaultValue: 60000, min: 1000, max: 600000 },
 ]);
 
-// Flags that take no value.
-const SWITCHES = new Set(["--lan", "--check"]);
+// Spec: FR-319
+const NUMBER_SETTINGS = Object.freeze([
+  { name: "lineHeight", flag: "--line-height", defaultValue: 1.6, min: 1, max: 3 },
+]);
+
+// Why: Flags that take no value, so a switch never eats the next flag (`--no-board` FR-767, `--show-link` FR-267).
+const SWITCHES = new Set(["--lan", "--check", "--no-board", "--show-link"]);
 
 // @purity pure
 function readFlags(argv) {
@@ -53,17 +61,33 @@ function parseInteger(raw, setting) {
   return { ok: true, value };
 }
 
-// Returns { ok: true, config } or { ok: false, reason, message, logPath }.
-// `tempDir` and `skillDir` are passed in so this function stays pure.
-// `logPath` is in the failure result too, so the failure can be written to the log.
+// @purity pure
+function parseNumber(raw, setting) {
+  if (raw === undefined) return { ok: true, value: setting.defaultValue };
+  const value = Number(raw);
+  if (typeof raw !== "string" || raw.trim() === "" || !Number.isFinite(value) || value < setting.min || value > setting.max) {
+    return { ok: false, message: `${setting.flag} must be a number from ${setting.min} to ${setting.max}` };
+  }
+  return { ok: true, value };
+}
+
+// Summary: parseConfig shall return { ok: true, config } or { ok: false, reason, message, logPath }.
+// Spec: FR-131, FR-889
+// Why: `tempDir` and `skillDir` are passed in so this function stays pure; `logPath` is in a failure too, for the log.
+// Why: `dataRoot` is the Data Root of 5.4; `dataDir` keeps the same folder for the callers of 0.7.15 and the status reply.
 // @purity pure
 function parseConfig(argv, tempDir, skillDir) {
   const flags = readFlags(argv);
-  const dataDir = path.resolve(flags.get("--data") || path.join(skillDir, ".data"));
-  const logPath = path.join(dataDir, "server.log");
-  const config = { dataDir, logPath, lan: flags.get("--lan") === "true" };
+  const dataRoot = path.resolve(flags.get("--data") || path.join(skillDir, ".data"));
+  const logPath = path.join(dataRoot, "server.log");
+  const config = { dataRoot, dataDir: dataRoot, logPath, lan: flags.get("--lan") === "true" };
   for (const setting of INTEGER_SETTINGS) {
     const result = parseInteger(flags.get(setting.flag), setting);
+    if (!result.ok) return { ok: false, reason: "InvalidConfig", message: result.message, logPath };
+    config[setting.name] = result.value;
+  }
+  for (const setting of NUMBER_SETTINGS) {
+    const result = parseNumber(flags.get(setting.flag), setting);
     if (!result.ok) return { ok: false, reason: "InvalidConfig", message: result.message, logPath };
     config[setting.name] = result.value;
   }
