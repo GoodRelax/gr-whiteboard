@@ -12,4 +12,16 @@ function noId() {
   return [];
 }
 
-module.exports = { missing, noId };
+// Spec: UC-1.RJ2
+// @purity pure
+function missingMark() {
+  return [];
+}
+
+// Spec: OPI-1
+// @purity pure
+function openItemAsSpec() {
+  return [];
+}
+
+module.exports = { missing, noId, missingMark, openItemAsSpec };

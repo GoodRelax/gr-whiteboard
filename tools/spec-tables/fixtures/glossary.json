@@ -1,0 +1,20 @@
+{
+  "terms": [
+    {
+      "key": "board",
+      "id": "W-1",
+      "label": { "en": "Board", "ja": "board-ja" },
+      "definition": { "en": "One named set of Elements | with a Token." },
+      "avoid": ["canvas", "sheet"],
+      "renames": [{ "from": "room", "version": "20261213T231500Z", "reason": { "en": "A room is a place." }, "basis": "R-100" }],
+      "checkedBasis": "R-275"
+    },
+    {
+      "key": "boardId",
+      "label": { "en": "boardId" },
+      "definition": { "en": "The name of a Board in a URL." },
+      "xForms": ["boardId", "board_id"],
+      "provisional": "OPI-2"
+    }
+  ]
+}

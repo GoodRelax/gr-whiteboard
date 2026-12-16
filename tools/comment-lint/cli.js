@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 "use strict";
 
-// Summary: The command line of comment-lint: reads files, runs the judge and prints the report.
+// Summary: The command line of comment-lint: reads code and prompt files, runs the judge and prints the report.
 // Exit codes: 0 no violation (or none over the baseline), 1 violations, 2 a tool error.
 // Temporary: The summary has two sentences. Until: The design of comment-lint is in a specification.
 
@@ -10,12 +10,14 @@ const path = require("node:path");
 const { ConfigError, normalizeConfig } = require("./lib/config");
 const { ParseError, parseSource } = require("./lib/acorn-adapter");
 const { judgeFile } = require("./lib/judge");
-const { extractSpecIds } = require("./lib/rules/spec");
-const { matchesAny } = require("./lib/glob");
+const { readHtmlComments } = require("./lib/markdown-adapter");
+const { readSpecSource } = require("./lib/spec-source");
+const { globToRegExp, matchesAny } = require("./lib/glob");
 const { baselineDocument, compareToBaseline, violationsOver } = require("./lib/baseline");
 const { formatText, formatJson } = require("./lib/format");
 
 const EXTENSIONS = new Set([".js", ".cjs", ".mjs"]);
+const PROMPT_EXTENSION = ".md";
 const DEFAULT_CONFIG = path.join(__dirname, "comment-lint.config.json");
 const USAGE = `usage: node cli.js [--json] [--config <file>] [--no-baseline] [--update-baseline] [file or folder ...]
   --json             print the report as JSON
@@ -88,22 +90,57 @@ function collectFiles(target, config, found) {
     if (matchesAny(relative, config.exclude) || matchesAny(`${relative}/`, config.exclude)) continue;
     if (entry.isDirectory()) collectFiles(full, config, found);
     else if (entry.isFile() && EXTENSIONS.has(path.extname(entry.name))) found.add(full);
+    else if (entry.isFile() && path.extname(entry.name) === PROMPT_EXTENSION && matchesAny(relative, config.promptFiles)) found.add(full);
   }
 }
 
 // @purity semi-pure-mutable
-function readSpecIds(config) {
-  const ids = new Set();
-  for (const file of config.specFiles) {
-    let text;
-    try {
-      text = fs.readFileSync(file, "utf8");
-    } catch (error) {
-      throw new ConfigError(`cannot read the specification ${file}: ${error.message}`);
-    }
-    for (const id of extractSpecIds(text, config.specIdPattern)) ids.add(id);
+function walkFiles(dir, found) {
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) walkFiles(full, found);
+    else if (entry.isFile()) found.push(full);
   }
-  return ids;
+  return found;
+}
+
+// @purity semi-pure-mutable
+function expandFileGlobs(root, patterns, name) {
+  const files = new Set();
+  for (const pattern of patterns) {
+    if (!/[*?]/.test(pattern)) {
+      files.add(path.resolve(root, pattern));
+      continue;
+    }
+    // Why: Only the folders before the first wildcard can hold a match, so the walk starts there.
+    const parts = pattern.split("/");
+    const base = path.resolve(root, ...parts.slice(0, parts.findIndex((part) => /[*?]/.test(part))));
+    const matcher = globToRegExp(pattern);
+    const matched = fs.existsSync(base) ? walkFiles(base, []).filter((file) => matcher.test(slashPath(root, file))) : [];
+    if (matched.length === 0) throw new ConfigError(`${name}: ${pattern} matches no file`);
+    for (const file of matched) files.add(file);
+  }
+  return [...files].sort();
+}
+
+// @purity semi-pure-mutable
+function readTexts(files, what) {
+  const texts = [];
+  for (const file of files) {
+    try {
+      texts.push(fs.readFileSync(file, "utf8"));
+    } catch (error) {
+      throw new ConfigError(`cannot read the ${what} ${file}: ${error.message}`);
+    }
+  }
+  return texts;
+}
+
+// @purity semi-pure-mutable
+function loadSpecSource(config) {
+  const specTexts = readTexts(expandFileGlobs(config.root, config.specFiles, "spec.files"), "specification");
+  const mentionTexts = readTexts(expandFileGlobs(config.root, config.openItemMentionFiles, "spec.openItemMentionFiles"), "file");
+  return readSpecSource(specTexts, mentionTexts, config.specIdPattern);
 }
 
 // @purity semi-pure-mutable
@@ -118,19 +155,20 @@ function readBaseline(file) {
 
 // @purity semi-pure-mutable
 function lintFiles(files, config, cwd) {
-  const specIds = readSpecIds(config);
+  const specSource = loadSpecSource(config);
   const violations = [];
   const errors = [];
   for (const file of files) {
     const relative = slashPath(config.root, file);
     const display = slashPath(cwd, file);
     try {
-      const input = parseSource(fs.readFileSync(file, "utf8"), path.extname(file));
+      const source = fs.readFileSync(file, "utf8");
+      const input = path.extname(file) === PROMPT_EXTENSION ? readHtmlComments(source) : parseSource(source, path.extname(file));
       const found = judgeFile(input, {
         kinds: config.kinds,
         allowShebang: config.allowShebang,
         licenseHeaderPattern: config.licenseHeaderPattern,
-        specIds,
+        specSource,
         specIdPattern: config.specIdPattern,
         isPurityExemptFile: matchesAny(relative, config.purityExclude),
         exemptSingleExpressionLambdas: config.exemptSingleExpressionLambdas,

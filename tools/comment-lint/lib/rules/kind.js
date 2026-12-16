@@ -1,8 +1,8 @@
 "use strict";
 
-// Summary: Rule R3-comment-kind (kind): every comment line belongs to a unit that starts with a kind.
+// Summary: Item kind (R3 Comments (Kinds)): every comment line belongs to a unit that starts with a kind.
 
-const RULE_ID = "R3-comment-kind";
+const ITEM = "kind";
 
 // @purity pure
 function judgeKind(splitRuns) {
@@ -13,11 +13,10 @@ function judgeKind(splitRuns) {
       // Why: One report per block of adjacent stray lines keeps a long untyped comment to one finding.
       if (stray.line !== previousLine + 1) {
         violations.push({
-          rule: RULE_ID,
-          check: "kind",
+          item: ITEM,
           line: stray.line,
           column: stray.column,
-          message: "comment does not start with a kind (Why:, Spec:, Summary:, Temporary:, Section:, Consistency:, @purity, or a kind from the config)",
+          message: "comment does not start with a kind (Why:, Spec:, Summary:, Temporary:, Unimplemented:, Provisional:, Section:, Consistency:, @purity, or a kind from the config)",
         });
       }
       previousLine = stray.line;
@@ -26,4 +25,4 @@ function judgeKind(splitRuns) {
   return violations;
 }
 
-module.exports = { RULE_ID, judgeKind };
+module.exports = { ITEM, judgeKind };

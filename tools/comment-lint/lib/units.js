@@ -1,7 +1,7 @@
 "use strict";
 
 // Summary: Splits the comments of one file into runs and kind units, with no parser involved.
-// A comment is { line, column, endLine, style, text, isTrailing }; style is line, block, jsdoc or hashbang.
+// A comment is { line, column, endLine, style, text, isTrailing, openerLength? }; style is line, block, jsdoc or hashbang.
 // Temporary: The summary has two sentences. Until: The design of comment-lint is in a specification.
 
 const BUILT_IN_KINDS = Object.freeze([
@@ -9,6 +9,8 @@ const BUILT_IN_KINDS = Object.freeze([
   Object.freeze({ name: "Spec", pattern: /^Spec:/, continues: true }),
   Object.freeze({ name: "Summary", pattern: /^Summary:/, continues: true }),
   Object.freeze({ name: "Temporary", pattern: /^Temporary:/, continues: true }),
+  Object.freeze({ name: "Unimplemented", pattern: /^Unimplemented:/, continues: true }),
+  Object.freeze({ name: "Provisional", pattern: /^Provisional:/, continues: true }),
   Object.freeze({ name: "Section", pattern: /^Section:/, continues: false }),
   Object.freeze({ name: "Consistency", pattern: /^Consistency:/, continues: true }),
   Object.freeze({ name: "@purity", pattern: /^@purity(?:\s|$)/, continues: false }),
@@ -31,9 +33,14 @@ function stripLinePrefix(rawLine, style, lineIndex) {
 }
 
 // @purity pure
+function openerLengthOf(comment) {
+  return comment.openerLength === undefined ? 2 : comment.openerLength;
+}
+
+// @purity pure
 function sourceColumn(comment, lineIndex, offsetInLine) {
-  // Why: The text of a comment starts after its two-character opener, but its later lines start at column 1.
-  return lineIndex === 0 ? comment.column + 2 + offsetInLine : 1 + offsetInLine;
+  // Why: The text of a comment starts after its opener (two characters in code, four for <!-- in Markdown), but its later lines start at column 1.
+  return lineIndex === 0 ? comment.column + openerLengthOf(comment) + offsetInLine : 1 + offsetInLine;
 }
 
 // @purity pure
@@ -98,4 +105,4 @@ function splitUnits(run, kinds) {
   };
 }
 
-module.exports = { BUILT_IN_KINDS, commentLines, groupRuns, splitUnits, stripLinePrefix };
+module.exports = { BUILT_IN_KINDS, commentLines, openerLengthOf, groupRuns, splitUnits, stripLinePrefix };

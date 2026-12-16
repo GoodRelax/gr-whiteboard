@@ -1,8 +1,8 @@
 "use strict";
 
-// Summary: Rule R3-comment-spec: every ID of a Spec unit is found in the specification.
+// Summary: Item spec-id (R3 Comments (Spec)): every ID of a Spec unit is found in the specification.
 
-const RULE_ID = "R3-comment-spec";
+const ITEM = "spec-id";
 
 // @purity pure
 function extractSpecIds(text, idPattern) {
@@ -20,7 +20,7 @@ function judgeSpec(units, specIds, idPattern) {
     const ids = [...extractSpecIds(body, idPattern)];
     if (ids.length === 0) {
       violations.push({
-        rule: RULE_ID,
+        item: ITEM,
         line: unit.line,
         column: unit.column,
         message: `Spec comment has no ID of the form /${idPattern.source}/`,
@@ -30,7 +30,7 @@ function judgeSpec(units, specIds, idPattern) {
     for (const id of ids) {
       if (specIds.has(id)) continue;
       violations.push({
-        rule: RULE_ID,
+        item: ITEM,
         line: unit.line,
         column: unit.column,
         message: `Spec ID ${id} is not in the specification`,
@@ -40,4 +40,4 @@ function judgeSpec(units, specIds, idPattern) {
   return violations;
 }
 
-module.exports = { RULE_ID, extractSpecIds, judgeSpec };
+module.exports = { ITEM, extractSpecIds, judgeSpec };

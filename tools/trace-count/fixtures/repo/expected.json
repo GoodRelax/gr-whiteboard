@@ -1,0 +1,14 @@
+{
+  "noParent": ["ISS-2", "UC-2", "FR-5", "SCN-2"],
+  "noChild": ["ISS-2", "GL-2", "UC-2"],
+  "leafGaps": [
+    { "id": "FR-3", "hasImplementation": true, "hasCheck": false },
+    { "id": "FR-6", "hasImplementation": true, "hasCheck": false },
+    { "id": "FR-7", "hasImplementation": false, "hasCheck": false }
+  ],
+  "otherParentGaps": [
+    { "id": "IMPS-1", "hasImplementation": true, "hasTest": false }
+  ],
+  "unknownParents": ["UC-9.OK"],
+  "totalGaps": 11
+}

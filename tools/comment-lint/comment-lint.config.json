@@ -1,7 +1,8 @@
 {
   "root": "../..",
-  "paths": ["skills", "test", "tools/comment-lint"],
-  "exclude": ["**/node_modules/**", "tools/comment-lint/fixtures/**", ".claude/**"],
+  "paths": ["skills", "test", "tools"],
+  "exclude": ["**/node_modules/**", "tools/*/fixtures/**", ".claude/**"],
+  "promptFiles": ["skills/**/*.md"],
   "extraKinds": [
     { "name": "eslint-directive", "pattern": "^(eslint-disable|eslint-enable|eslint-disable-next-line|eslint-disable-line|eslint |global |exported )" },
     { "name": "ts-directive", "pattern": "^@ts-(ignore|expect-error|nocheck|check)\\b" },
@@ -10,11 +11,12 @@
   "allowShebang": true,
   "licenseHeaderPattern": "(Copyright|Licensed under|@license)",
   "spec": {
-    "files": ["docs/spec-ch1-2.md", "docs/spec-ch3.md", "docs/spec-ch4-5.md", "docs/spec-ch6.md", "docs/spec-ch7.md", "docs/design-060-mcp-en.md"],
-    "idPattern": "\\b(?:FR|NFR|ADR|SC|IC|UAT)-\\d{3}[a-z]?\\b"
+    "files": ["docs/spec-ch1-2.md", "docs/spec-ch3.md", "docs/spec-ch4-5.md", "docs/spec-ch6.md", "docs/spec-ch7.md"],
+    "idPattern": "(?<![\\w-])(?:UC-\\d+(?:\\.(?:OK|RJ\\d+))?|(?:BG|C|PUR|AN|ISS|CH|GL|G|APR|SCP|CST|B|LM|L|NTN|UCF|FR|NFR|ADR|IMPS|SCN|SC|UAT)-\\d+[a-z]?)(?![\\w-])",
+    "openItemMentionFiles": ["docs/spec-changelog*.md"]
   },
   "purity": {
-    "exclude": ["test/**", "**/*.test.js", "**/*.test.cjs", "**/*.test.mjs", "tools/comment-lint/test/**"],
+    "exclude": ["test/**", "**/*.test.js", "**/*.test.cjs", "**/*.test.mjs", "tools/*/test/**"],
     "exemptSingleExpressionLambdas": true
   },
   "baseline": "tools/comment-lint/baseline.json"

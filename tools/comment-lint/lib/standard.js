@@ -1,31 +1,35 @@
 "use strict";
 
-// Summary: The review standard this lint follows, and the table of its rule IDs.
+// Summary: The review standard this lint follows, and the table of its items and checklist rows.
 const TOOL_NAME = "comment-lint";
-const TOOL_VERSION = "1.0.0";
+const TOOL_VERSION = "2.0.0";
 
 const STANDARD = Object.freeze({
   repository: "GoodRelax/gr-sw-maker",
-  commit: "51958f0",
-  file: "process-rules/review-standards-ja.md",
-  version: "2026-11-08T10:11:13+09:00",
+  tag: "v0.36",
+  commit: "d4ae5fd",
+  file: "process-rules/review-standards-en.md",
+  version: "20261213T150146Z",
 });
 
-// Why: The standard numbers no items, so each rule ID is the name of its checklist row.
-// The output must be ASCII, so each rule has an ASCII alias; the README maps them back.
-const RULES = Object.freeze({
-  "R3-comment-kind": Object.freeze({ checklistRow: "R3 \u30b3\u30e1\u30f3\u30c8\uff08\u7a2e\u985e\uff09", severity: "MUST", line: 877 }),
-  "R3-comment-spec": Object.freeze({ checklistRow: "R3 \u30b3\u30e1\u30f3\u30c8\uff08Spec\uff09", severity: "MUST", line: 879 }),
-  "R3-comment-summary": Object.freeze({ checklistRow: "R3 \u30b3\u30e1\u30f3\u30c8\uff08Summary\uff09", severity: "SHOULD", line: 880 }),
-  "R3-comment-temporary": Object.freeze({ checklistRow: "R3 \u30b3\u30e1\u30f3\u30c8\uff08Temporary\uff09", severity: "MUST", line: 881 }),
-  "R7-purity-tag": Object.freeze({ checklistRow: "R7 @purity \u30bf\u30b0", severity: "MUST", line: 906 }),
+// Why: Ruling R-259 names each rule by an item key and the English name of its checklist row, as GRSMD does.
+// Several items can share one row; line is the row in the English file of the standard.
+const ITEMS = Object.freeze({
+  "kind": Object.freeze({ rule: "R3 Comments (Kinds)", level: "MUST", line: 1165 }),
+  "english": Object.freeze({ rule: "R3 Comments (Kinds)", level: "MUST", line: 1165 }),
+  "spec-id": Object.freeze({ rule: "R3 Comments (Spec)", level: "MUST", line: 1167 }),
+  "temporary": Object.freeze({ rule: "R3 Comments (Temporary)", level: "MUST", line: 1168 }),
+  "open-item": Object.freeze({ rule: "R3 Comments (Unimplemented and Provisional)", level: "MUST", line: 1169 }),
+  "closed-open-item": Object.freeze({ rule: "R3 Comments (Unimplemented and Provisional)", level: "MUST", line: 1169 }),
+  "summary": Object.freeze({ rule: "R3 Comments (Summary)", level: "SHOULD", line: 1170 }),
+  "purity": Object.freeze({ rule: "R7 `@purity` Tag", level: "MUST", line: 1197 }),
 });
 
-const RULE_IDS = Object.freeze(Object.keys(RULES));
+const ITEM_KEYS = Object.freeze(Object.keys(ITEMS));
 
 // @purity pure
 function headerLine() {
-  return `${TOOL_NAME} ${TOOL_VERSION} standard ${STANDARD.repository}@${STANDARD.commit} ${STANDARD.file} version ${STANDARD.version}`;
+  return `${TOOL_NAME} ${TOOL_VERSION} standard ${STANDARD.repository}@${STANDARD.tag} (${STANDARD.commit}) ${STANDARD.file} version ${STANDARD.version}`;
 }
 
-module.exports = { TOOL_NAME, TOOL_VERSION, STANDARD, RULES, RULE_IDS, headerLine };
+module.exports = { TOOL_NAME, TOOL_VERSION, STANDARD, ITEMS, ITEM_KEYS, headerLine };

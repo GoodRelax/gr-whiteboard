@@ -1,9 +1,10 @@
 {
   "standard": {
     "repository": "GoodRelax/gr-sw-maker",
-    "commit": "51958f0",
-    "file": "process-rules/review-standards-ja.md",
-    "version": "2026-11-08T10:11:13+09:00"
+    "tag": "v0.36",
+    "commit": "d4ae5fd",
+    "file": "process-rules/review-standards-en.md",
+    "version": "20261213T150146Z"
   },
   "config": "comment-lint.config.json",
   "errors": [
@@ -15,54 +16,72 @@
     "parsing/pass-module.mjs": [],
     "parsing/pass-script.cjs": [],
     "parsing/pass-shebang.js": [],
+    "prompt/fail-skill.md": [
+      { "line": 3, "column": 6, "item": "spec-id" },
+      { "line": 6, "column": 6, "item": "kind" },
+      { "line": 8, "column": 6, "item": "closed-open-item" }
+    ],
+    "prompt/pass-skill.md": [],
     "r3-english/fail-japanese.js": [
-      { "line": 3, "column": 27, "rule": "R3-comment-kind", "check": "english" },
-      { "line": 10, "column": 23, "rule": "R3-comment-kind", "check": "english" }
+      { "line": 3, "column": 27, "item": "english" },
+      { "line": 10, "column": 23, "item": "english" }
     ],
     "r3-english/pass-ascii.js": [],
     "r3-kind/fail-after-purity.js": [
-      { "line": 4, "column": 4, "rule": "R3-comment-kind", "check": "kind" }
+      { "line": 4, "column": 4, "item": "kind" }
     ],
     "r3-kind/fail-in-test.excluded.js": [
-      { "line": 6, "column": 4, "rule": "R3-comment-kind", "check": "kind" }
+      { "line": 6, "column": 4, "item": "kind" }
     ],
     "r3-kind/fail-untyped.js": [
-      { "line": 3, "column": 4, "rule": "R3-comment-kind", "check": "kind" },
-      { "line": 7, "column": 20, "rule": "R3-comment-kind", "check": "kind" },
-      { "line": 10, "column": 4, "rule": "R3-comment-kind", "check": "kind" }
+      { "line": 3, "column": 4, "item": "kind" },
+      { "line": 7, "column": 20, "item": "kind" },
+      { "line": 10, "column": 4, "item": "kind" }
     ],
     "r3-kind/pass-continuation.js": [],
     "r3-kind/pass-kinds.js": [],
+    "r3-open-item/fail-open-item.js": [
+      { "line": 3, "column": 4, "item": "open-item" },
+      { "line": 9, "column": 4, "item": "open-item" },
+      { "line": 15, "column": 4, "item": "open-item" },
+      { "line": 21, "column": 4, "item": "open-item" },
+      { "line": 27, "column": 4, "item": "open-item" },
+      { "line": 33, "column": 4, "item": "closed-open-item" },
+      { "line": 39, "column": 4, "item": "open-item" }
+    ],
+    "r3-open-item/pass-open-item.js": [],
     "r3-spec/fail-spec.js": [
-      { "line": 3, "column": 4, "rule": "R3-comment-spec" },
-      { "line": 9, "column": 4, "rule": "R3-comment-spec" }
+      { "line": 3, "column": 4, "item": "spec-id" },
+      { "line": 9, "column": 4, "item": "spec-id" },
+      { "line": 15, "column": 4, "item": "spec-id" },
+      { "line": 21, "column": 4, "item": "spec-id" }
     ],
     "r3-spec/pass-spec-in-test.excluded.js": [],
     "r3-spec/pass-spec.js": [],
     "r3-summary/fail-summary.js": [
-      { "line": 3, "column": 4, "rule": "R3-comment-summary" },
-      { "line": 9, "column": 4, "rule": "R3-comment-summary" },
-      { "line": 16, "column": 4, "rule": "R3-comment-summary" }
+      { "line": 3, "column": 4, "item": "summary" },
+      { "line": 9, "column": 4, "item": "summary" },
+      { "line": 16, "column": 4, "item": "summary" }
     ],
     "r3-summary/pass-summary.js": [],
     "r3-temporary/fail-temporary.js": [
-      { "line": 3, "column": 4, "rule": "R3-comment-temporary" },
-      { "line": 9, "column": 4, "rule": "R3-comment-temporary" },
-      { "line": 15, "column": 4, "rule": "R3-comment-temporary" }
+      { "line": 3, "column": 4, "item": "temporary" },
+      { "line": 9, "column": 4, "item": "temporary" },
+      { "line": 15, "column": 4, "item": "temporary" }
     ],
     "r3-temporary/pass-temporary.js": [],
     "r7-purity/fail-legacy.excluded.js": [
-      { "line": 3, "column": 4, "rule": "R7-purity-tag" }
+      { "line": 3, "column": 4, "item": "purity" }
     ],
     "r7-purity/fail-purity.js": [
-      { "line": 3, "column": 1, "rule": "R7-purity-tag" },
-      { "line": 7, "column": 4, "rule": "R7-purity-tag" },
-      { "line": 14, "column": 1, "rule": "R7-purity-tag" },
-      { "line": 18, "column": 4, "rule": "R7-purity-tag" },
-      { "line": 23, "column": 4, "rule": "R7-purity-tag" },
-      { "line": 29, "column": 3, "rule": "R7-purity-tag" },
-      { "line": 35, "column": 4, "rule": "R7-purity-tag" },
-      { "line": 40, "column": 21, "rule": "R7-purity-tag" }
+      { "line": 3, "column": 1, "item": "purity" },
+      { "line": 7, "column": 4, "item": "purity" },
+      { "line": 14, "column": 1, "item": "purity" },
+      { "line": 18, "column": 4, "item": "purity" },
+      { "line": 23, "column": 4, "item": "purity" },
+      { "line": 29, "column": 3, "item": "purity" },
+      { "line": 35, "column": 4, "item": "purity" },
+      { "line": 40, "column": 21, "item": "purity" }
     ],
     "r7-purity/pass-purity.js": [],
     "r7-purity/pass-untagged.excluded.js": []

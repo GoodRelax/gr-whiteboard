@@ -8,6 +8,7 @@ const { judgeEnglish } = require("./rules/english");
 const { judgeSpec } = require("./rules/spec");
 const { judgeSummary } = require("./rules/summary");
 const { judgeTemporary } = require("./rules/temporary");
+const { judgeOpenItems } = require("./rules/open-item");
 const { judgePurity } = require("./rules/purity");
 
 // @purity pure
@@ -29,7 +30,7 @@ function skippedComments(comments, options) {
 
 // @purity pure
 function compareViolations(left, right) {
-  return left.line - right.line || left.column - right.column || left.rule.localeCompare(right.rule);
+  return left.line - right.line || left.column - right.column || left.item.localeCompare(right.item);
 }
 
 // @purity pure
@@ -42,9 +43,10 @@ function judgeFile(input, options) {
   return [
     ...judgeKind(splitRuns),
     ...judgeEnglish(kept),
-    ...judgeSpec(units, options.specIds, options.specIdPattern),
+    ...judgeSpec(units, options.specSource.ids, options.specIdPattern),
     ...judgeSummary(runUnits),
     ...judgeTemporary(units),
+    ...judgeOpenItems(units, options.specSource),
     ...judgePurity(input.comments, input.functions, {
       isExemptFile: options.isPurityExemptFile,
       exemptSingleExpressionLambdas: options.exemptSingleExpressionLambdas,

@@ -8,8 +8,9 @@
     "node": ">=20"
   },
   "scripts": {
-    "test": "node --test",
-    "lint:comments": "node tools/comment-lint/cli.js"
+    "test": "node --test && node tools/trace-count/cli.js",
+    "lint:comments": "node tools/comment-lint/cli.js",
+    "trace:count": "node tools/trace-count/cli.js"
   },
   "devDependencies": {
     "acorn": "8.19.0"

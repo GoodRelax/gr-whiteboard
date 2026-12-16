@@ -2,6 +2,7 @@
   "root": ".",
   "paths": ["."],
   "exclude": [],
+  "promptFiles": ["prompt/**/*.md"],
   "extraKinds": [
     { "name": "eslint-directive", "pattern": "^eslint-" }
   ],
@@ -9,7 +10,8 @@
   "licenseHeaderPattern": "Copyright",
   "spec": {
     "files": ["spec.md"],
-    "idPattern": "\\b(?:FR|NFR)-\\d{3}[a-z]?\\b"
+    "idPattern": "(?<![\\w-])(?:UC-\\d+(?:\\.(?:OK|RJ\\d+))?|(?:FR|NFR|IMPS)-\\d+[a-z]?)(?![\\w-])",
+    "openItemMentionFiles": ["changelog.md"]
   },
   "purity": {
     "exclude": ["**/*.excluded.js"],

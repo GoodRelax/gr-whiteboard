@@ -2,18 +2,14 @@
 
 // Summary: Formats a lint report as text lines or as JSON with the same content, all in ASCII.
 
-const { TOOL_NAME, TOOL_VERSION, STANDARD, RULES, RULE_IDS, headerLine } = require("./standard");
+const { TOOL_NAME, TOOL_VERSION, STANDARD, ITEMS, ITEM_KEYS, headerLine } = require("./standard");
 
 // @purity pure
 function totalsOf(violations) {
-  const byRule = {};
-  for (const rule of RULE_IDS) byRule[rule] = 0;
-  const byCheck = { kind: 0, english: 0 };
-  for (const violation of violations) {
-    byRule[violation.rule] += 1;
-    if (violation.check !== undefined) byCheck[violation.check] += 1;
-  }
-  return { violations: violations.length, files: new Set(violations.map((violation) => violation.file)).size, byRule, byCheck };
+  const byItem = {};
+  for (const item of ITEM_KEYS) byItem[item] = 0;
+  for (const violation of violations) byItem[violation.item] += 1;
+  return { violations: violations.length, files: new Set(violations.map((violation) => violation.file)).size, byItem };
 }
 
 // @purity pure
@@ -21,14 +17,14 @@ function formatText(report) {
   const lines = [headerLine()];
   for (const error of report.errors) lines.push(`${error.display}:${error.line}:${error.column}: error ${error.message}`);
   for (const violation of report.shown) {
-    lines.push(`${violation.display}:${violation.line}:${violation.column}: ${violation.rule} ${violation.message}`);
+    lines.push(`${violation.display}:${violation.line}:${violation.column}: ${violation.item} [${ITEMS[violation.item].rule}] ${violation.message}`);
   }
   const totals = totalsOf(report.violations);
-  const byRule = RULE_IDS.map((rule) => `${rule} ${totals.byRule[rule]}`).join(", ");
-  let summary = `${totals.violations} violations in ${totals.files} of ${report.fileCount} files (${byRule})`;
+  const byItem = ITEM_KEYS.map((item) => `${item} ${totals.byItem[item]}`).join(", ");
+  let summary = `${totals.violations} violations in ${totals.files} of ${report.fileCount} files (${byItem})`;
   if (report.baseline !== null) {
-    summary += `; ${report.shown.length} violations over the baseline in ${report.baseline.over.length} file/rule pairs`;
-    if (report.baseline.under.length > 0) summary += `; ${report.baseline.under.length} file/rule pairs are below the baseline (run with --update-baseline to lower it)`;
+    summary += `; ${report.shown.length} violations over the baseline in ${report.baseline.over.length} file/item pairs`;
+    if (report.baseline.under.length > 0) summary += `; ${report.baseline.under.length} file/item pairs are below the baseline (run with --update-baseline to lower it)`;
   }
   if (report.errors.length > 0) summary += `; ${report.errors.length} errors`;
   lines.push(summary);
@@ -37,11 +33,8 @@ function formatText(report) {
 
 // @purity pure
 function jsonViolation(violation) {
-  const entry = { file: violation.display, line: violation.line, column: violation.column, rule: violation.rule };
-  if (violation.check !== undefined) entry.check = violation.check;
-  entry.severity = RULES[violation.rule].severity;
-  entry.message = violation.message;
-  return entry;
+  const { rule, level } = ITEMS[violation.item];
+  return { file: violation.display, line: violation.line, column: violation.column, item: violation.item, rule, level, message: violation.message };
 }
 
 // @purity pure

@@ -1,8 +1,8 @@
 "use strict";
 
-// Summary: Rule R3-comment-summary: a Summary unit has at most 3 sentences, and 2 or 3 need a Temporary right after.
+// Summary: Item summary (R3 Comments (Summary)): a Summary unit has at most 3 sentences, and 2 or 3 need a Temporary right after.
 
-const RULE_ID = "R3-comment-summary";
+const ITEM = "summary";
 const MAX_SENTENCES = 3;
 const ABBREVIATIONS = Object.freeze(["e.g.", "i.e.", "etc.", "vs.", "cf.", "approx."]);
 
@@ -26,14 +26,14 @@ function judgeSummary(runUnits) {
       const hasTemporary = next !== undefined && next.kind === "Temporary" && next.line === lastLine + 1;
       if (count > MAX_SENTENCES) {
         violations.push({
-          rule: RULE_ID,
+          item: ITEM,
           line: unit.line,
           column: unit.column,
           message: `Summary has ${count} sentences; split the processing (at most ${MAX_SENTENCES})`,
         });
       } else if (count >= 2 && !hasTemporary) {
         violations.push({
-          rule: RULE_ID,
+          item: ITEM,
           line: unit.line,
           column: unit.column,
           message: `Summary has ${count} sentences but no Temporary on the next line`,
@@ -44,4 +44,4 @@ function judgeSummary(runUnits) {
   return violations;
 }
 
-module.exports = { RULE_ID, countSentences, judgeSummary };
+module.exports = { ITEM, countSentences, judgeSummary };

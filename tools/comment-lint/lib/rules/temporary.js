@@ -1,8 +1,8 @@
 "use strict";
 
-// Summary: Rule R3-comment-temporary: a Temporary unit has a reason and then Until: with a condition.
+// Summary: Item temporary (R3 Comments (Temporary)): a Temporary unit has a reason and then Until: with a condition.
 
-const RULE_ID = "R3-comment-temporary";
+const ITEM = "temporary";
 
 // @purity pure
 function judgeTemporary(units) {
@@ -15,9 +15,9 @@ function judgeTemporary(units) {
     if (at < 0) message = "Temporary has no Until: <condition>";
     else if (body.slice(0, at).trim() === "") message = "Temporary has no reason before Until:";
     else if (body.slice(at + "Until:".length).replace(/[.\s]/g, "") === "") message = "Temporary has an empty Until: condition";
-    if (message !== null) violations.push({ rule: RULE_ID, line: unit.line, column: unit.column, message });
+    if (message !== null) violations.push({ item: ITEM, line: unit.line, column: unit.column, message });
   }
   return violations;
 }
 
-module.exports = { RULE_ID, judgeTemporary };
+module.exports = { ITEM, judgeTemporary };

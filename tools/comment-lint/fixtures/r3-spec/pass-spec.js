@@ -12,4 +12,10 @@ function readFast() {
   return [];
 }
 
-module.exports = { readAll, readFast };
+// Spec: UC-1.OK, UC-1.RJ1, FR-3, IMPS-1
+// @purity pure
+function readNamed() {
+  return [];
+}
+
+module.exports = { readAll, readFast, readNamed };
