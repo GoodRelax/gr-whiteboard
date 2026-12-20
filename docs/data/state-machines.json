@@ -215,14 +215,14 @@
         {
           "source": "Queued",
           "target": "Running",
-          "trigger": "LeaderFree",
+          "trigger": "LeaderFreed",
           "guard": "first in queue",
           "effect": "answer: choose Board Point; draw, mermaid: choose the Origin (5.10.4); send `job` to the Leader; start timer (mermaid, import, export: 2 x `jobTimeoutMs`)"
         },
         {
           "source": "Running",
           "target": "Done",
-          "trigger": "JobOk",
+          "trigger": "JobSucceeded",
           "effect": "answer: merge the Answer, send the Answer to the other Pages, send AnswerPosted; draw, edit, mermaid: filter the result (FR-099, 5.10), write the Snapshot (FR-102), merge, put into the Baseline, send to the other Pages, send OperationApplied; start the next Job"
         },
         {
@@ -234,7 +234,7 @@
         {
           "source": "Running",
           "target": "Ended",
-          "trigger": "JobTimeout",
+          "trigger": "JobTimedOut",
           "effect": "send AnswerFailed (answer) or OperationFailed (draw, edit, mermaid); start the next Job"
         },
         {
@@ -246,25 +246,25 @@
         {
           "source": "Queued",
           "target": "Ended",
-          "trigger": "BoardUnloading",
+          "trigger": "BoardUnloadStarted",
           "effect": "reject `Stopping` on a Server stop, `BoardStopped` on an unload"
         },
         {
           "source": "Running",
           "target": "Ended",
-          "trigger": "BoardUnloading",
+          "trigger": "BoardUnloadStarted",
           "effect": "reject `Stopping` on a Server stop, `BoardStopped` on an unload"
         }
       ],
       "unhandled": [
         {
           "source": "Running",
-          "trigger": "LeaderFree",
+          "trigger": "LeaderFreed",
           "handling": "ignore"
         },
         {
           "source": "Queued",
-          "trigger": "JobOk",
+          "trigger": "JobSucceeded",
           "handling": "error"
         },
         {
@@ -274,7 +274,7 @@
         },
         {
           "source": "Queued",
-          "trigger": "JobTimeout",
+          "trigger": "JobTimedOut",
           "handling": "error"
         },
         {
@@ -284,7 +284,7 @@
         }
       ],
       "xTriggerNotes": {
-        "LeaderFree": "a Leader exists and no Job runs"
+        "LeaderFreed": "a Leader exists and no Job runs"
       }
     },
     {
@@ -336,27 +336,27 @@
         {
           "source": "New",
           "target": "Reported",
-          "trigger": "Settled",
+          "trigger": "TextSettled",
           "guard": "not blank and not typing",
           "effect": "reportedText = text, send MessageReceived"
         },
         {
           "source": "New",
           "target": "New",
-          "trigger": "Settled",
+          "trigger": "TextSettled",
           "guard": "blank or typing"
         },
         {
           "source": "Changed",
           "target": "Reported",
-          "trigger": "Settled",
+          "trigger": "TextSettled",
           "guard": "not blank and not typing",
           "effect": "reportedText = text, send MessageEdited"
         },
         {
           "source": "Changed",
           "target": "Changed",
-          "trigger": "Settled",
+          "trigger": "TextSettled",
           "guard": "blank or typing"
         },
         {
@@ -388,7 +388,7 @@
         },
         {
           "source": "Reported",
-          "trigger": "Settled",
+          "trigger": "TextSettled",
           "handling": "ignore"
         }
       ]
@@ -829,12 +829,12 @@
         {
           "source": "Counting",
           "target": "Stopped",
-          "trigger": "BoardUnloading"
+          "trigger": "BoardUnloadStarted"
         },
         {
           "source": "Warned",
           "target": "Stopped",
-          "trigger": "BoardUnloading"
+          "trigger": "BoardUnloadStarted"
         }
       ],
       "unhandled": [
@@ -896,13 +896,13 @@
         {
           "source": "Connecting",
           "target": "Retrying",
-          "trigger": "StreamStale",
+          "trigger": "StreamStalled",
           "effect": "start RetryTimer"
         },
         {
           "source": "Connected",
           "target": "Retrying",
-          "trigger": "StreamStale",
+          "trigger": "StreamStalled",
           "effect": "start RetryTimer"
         },
         {
@@ -965,12 +965,12 @@
         },
         {
           "source": "Retrying",
-          "trigger": "StreamStale",
+          "trigger": "StreamStalled",
           "handling": "ignore"
         },
         {
           "source": "Closed",
-          "trigger": "StreamStale",
+          "trigger": "StreamStalled",
           "handling": "ignore"
         },
         {
@@ -1001,7 +1001,7 @@
         }
       ],
       "xTriggerNotes": {
-        "StreamStale": "50 s",
+        "StreamStalled": "50 s",
         "RetryTimerExpired": "5 s"
       }
     },
@@ -1108,7 +1108,7 @@
         }
       ],
       "xTriggerNotes": {
-        "ConnectRefused": "404, 409"
+        "ConnectRefused": "any 4xx"
       }
     }
   ]

@@ -1,6 +1,6 @@
 # gr-whiteboard - Specification (Chapters 1 and 2)
 
-**Version:** 20261220T091326Z
+**Version:** 20261220T092805Z
 **Template:** ANMS v0.36
 **Changelog:** spec-changelog.md
 
@@ -87,13 +87,11 @@
 
 | ID | Approach | Basis |
 | --- | -------- | ----- |
-| APR-1 | A small Node.js program (the Server) serves a web page with the Excalidraw component. The Server keeps the Board, sends changes between Pages, and saves the Board to a JSON file. The product uses no part of excalidraw.com. | R-001, ADR-001, ADR-002 |
-| APR-2 | The Server reads the Board, so the Server can tell Claude Code about new text (Events, one JSON line each, in a log file and in the watch stream). | ADR-002, ADR-014 |
-| APR-3 | Claude Code sends Answers to the Server. One browser page (the Leader) puts each Answer on the Board, because only a browser can measure text. | R-007, ADR-003 |
-| APR-4 | Claude Code also draws, changes, and deletes Items, like a Person (0.5.0). The Leader lays out new drawings and Mermaid diagrams, because only a browser can measure text. The Server keeps a Snapshot before each Operation, so `undo` can take the Operation back. | ADR-009, ADR-010, ADR-011 |
-| APR-5 | Six Skills: `debug-board-server` runs the board, and `talk-on-board` talks on the board (R-016; names from 0.7.0, R-047). `consult-on-board`, `five-whys`, `four-forms`, and `issue-driven` lead a person through a thinking method (0.7.13 to 0.7.16). | R-016, R-047, ADR-007 |
+| APR-1 | A small Node.js program (the Server) serves a web page with the Excalidraw component. The Server keeps the Board, sends changes between Pages, and saves the Board to a JSON file. The product uses no part of excalidraw.com. Context: the excalidraw.com terms do not allow bots and scripts, or making and sharing them. Self-hosting the MIT component is allowed. Decision: the Server serves its own Page with `@excalidraw/excalidraw`. Nothing calls excalidraw.com (R-001, R-011). Result: we must sync Pages ourselves. The name does not start with "Excalidraw" (R-002). Sync of the Pages: Context: Pages must see each other's changes. The Agent must see text without a browser. Decision: the Server keeps every Element. Pages get changes with Server-Sent Events and send changes with POST. Node only, no dependencies. Alternatives: WebSocket (needs a library or much code); a Page as the main copy (the Agent could not read the Board while no Page is open). Result: the merge rule must match Excalidraw (IMPS-20). | R-001, R-002, R-011 |
 | APR-6 | The product code will likely reach about 13,000 lines after 0.8.0, and one reading of the spec about 80,000 tokens. The AI in use reads 1,000,000 tokens at one time, so the spec and the product code exceed one tenth of the window. | R-286 |
 | APR-7 | The project keeps the glossary, the ID registry, and the state transition tables in JSON files under `docs/data/`, and generates the tables of the spec from the JSON. | R-286 |
+| APR-8 | The component comes from esm.sh, in fixed versions. Decision: no build and no install for the default mode (R-005). Versions are in the URLs. Result: L-1. The Content Security Policy allows esm.sh and nothing else outside. | R-005 |
+| APR-9 | Mermaid diagrams come from `@excalidraw/mermaid-to-excalidraw` of esm.sh (0.5.0). Context: ruling R-015 of 2026-10-31 (option b): Claude draws with JSON and with Mermaid. The owner: specs come with Mermaid. Decision: the Leader loads `@excalidraw/mermaid-to-excalidraw` 2.2.2 with `mermaid` 11.13.0 from esm.sh at the first Mermaid Job (NFR-009, ruling R-022). The Server lets through only six diagram types and no style, class, link, or configuration statements (FR-093a). Version 2.2.2 is the version that Excalidraw 0.18.1 itself uses, so its Skeletons fit our Excalidraw. Alternatives: Mermaid in the Server (needs a DOM and many dependencies); a newer package version (2.3.0 and 3.x are younger than two weeks; 2.3.0 with `mermaid` 11.17.2 also gives pictures for state, class, and ER); `mermaid` 11.17.2 with pictures for state, class, and ER, or with those three types as `draw` JSON (options b and c of R-022). Result: L-7 (some types become a picture). The page loads about 3 MB more at the first Mermaid Job. | R-015 (2026-10-31), R-022 |
 
 ### 1.8 Scope
 
@@ -126,20 +124,20 @@
 | --- | ----- | ------ | ---------- |
 | L-1 | The page loads React and Excalidraw from esm.sh (R-005). | Each page needs the internet when the page loads. If esm.sh is down, the page does not load. | Versions are fixed. The browser cache helps. A later version may serve the files from the Server. |
 | L-2 | A self-signed certificate. | Browsers warn on the first visit in LAN mode. | The Skill tells the user how to continue (FR-058). |
-| L-3 | When two people change the same item at the same time, the higher version wins (FR-021). | One change can be lost. | Same rule as Excalidraw. |
+| L-3 | When two people change the same item at the same time, the higher version wins (IMPS-20). | One change can be lost. | Same rule as Excalidraw. |
 | L-4 | Answers do not wrap. | Long lines are wide. | The Skill tells the Agent to use short lines. |
-| L-5 | Answers need an open page (the Leader). | With no page open, Answers wait in a queue. | `say` replies 202 `queued` (FR-025). |
+| L-5 | Answers need an open page (the Leader). | With no page open, Answers wait in a queue. | `say` replies 202 `queued` (IMPS-28). |
 | L-6 | The Token is in the URL. | The Token stays in the browser history. | The Skill tells the user not to share the link. |
 | L-7 | The Server takes six Mermaid types (FR-093a). Mermaid to Excalidraw makes shapes for flowchart, sequence, class, ER, and state diagrams (package 2.2.2 with `mermaid` 11.13.0). Mermaid sources carry no colors or styles. | A pie becomes one picture; a Person cannot change the parts of the picture one by one. Other types (for example gantt, mindmap) get `InvalidSource`. | FR-093a, FR-095. The Agent writes other diagrams as `draw` JSON and sets colors with `edit`. |
 | L-8 | `undo` takes back only the Operations of Claude, one at a time, the last 20 (`undoDepth`). | `undo` leaves the changes of a Person as the changes are. A Person uses Ctrl+Z on the Page for the changes of the Person. | FR-103, FR-104. |
-| L-9 | Draw, edit, and Mermaid Operations need an open Page (the Leader lays out the drawings). | With no Page, the Operations fail with `NoPage`; the Operations do not wait in the queue. | FR-087. Delete and undo run on the Server and need no Page. |
+| L-9 | Draw, edit, and Mermaid Operations need an open Page (the Leader lays out the drawings). | With no Page, the Operations fail with `NoPage`; the Operations do not wait in the queue. | IMPS-84. Delete and undo run on the Server and need no Page. |
 | L-10 | An Unloaded Board does not load from a Page (FR-212, R-237). | A Person with the link sees the stopped mark until Claude opens the Board. | `open_board` restarts the Board; the Page reconnects without help. |
 | L-11 | A `.excalidraw` file holds the PNG of an imported SVG only. | After save and load, or the idle copy of FR-161, the link is gone, and `export_svg` writes the PNG. | Stated in the `export_svg` reply (`png_kept`). |
 | L-12 | If the original SVG changes or moves after the import, the hash differs. | `export_svg` keeps the PNG for the picture. A swapped file never enters an export. | Reply line, FR-285. |
 | L-13 | `export_png` uses the Board PNG of an imported SVG: at most 2000 px on the long side. | A large `scale` makes the picture soft. | ADR-020; `export_svg` keeps the original. |
 | L-14 | A Page of 0.7.x that stays open after the update keeps asking `/api/stream`. | The Page shows the broken chain until the Person reloads the Page. | The reload goes through `GET /` to `/b/default/` (FR-205). |
 | L-15 | A copy of a Figure on the Page by a Person has no figure id (FR-260). | `figure` leaves the copy out. | Stated in the Skill. |
-| L-16 | (R-246) A running session keeps the old `mcp.js` until the session restarts. The old `mcp.js` can start an old Server, which makes a new empty `board/` with a new Token, also after the migration. | The new `board/` folder is not part of the Data Root of 0.8.0, and no step migrates the folder. | The update note says: restart every session. FR-204 does not run again, because `data-version.json` exists. A Server of 0.8.0 that finds a `board/` folder beside `data-version.json` says so in the `open_board` reply (`oldBoardFolder=true`). |
+| L-16 | (R-246) A running session keeps the old `mcp.js` until the session restarts. The old `mcp.js` can start an old Server, which makes a new empty `board/` with a new Token, also after the migration. | The new `board/` folder is not part of the Data Root of 0.8.0, and no step migrates the folder. | The update note says: restart every session. IMPS-256 does not run again, because `data-version.json` exists. A Server of 0.8.0 that finds a `board/` folder beside `data-version.json` says so in the `open_board` reply (`oldBoardFolder=true`). |
 | L-17 | (R-246) Chrome slows the timers of a tab hidden for a long time to about one a minute. | The 5 s retry can miss the 6 s wait of FR-234, and a second tab opens. | Accepted: two tabs of one Board work. |
 | L-18 | (R-253) A copy of a table on the Page by a Person gets new ids. | The copy is loose lines: `find_cell` and growth skip the copy. | `load_excalidraw` keeps tables (FR-274); a hand copy does not. |
 
@@ -163,7 +161,10 @@ The source of the glossary is `docs/data/glossary.json`. The table below is gene
 | stoppedBoard | Stopped Board | A Board which a Page cannot reach: the Server is not running, or the Board is Unloaded. | — | — | — | OPI-2 |
 | currentBoard | Current Board | The Board which the MCP Server of one session uses when a tool call has no `board`. | — | — | — | OPI-2 |
 | watcher | Watcher | One open watch stream of one Board, with a Watcher name. | — | — | — | OPI-2 |
-| watcherName | Watcher name | The name which a session gives the session on a Board (`--as`): 1 to 32 characters, without white space, `>`, or U+FF1E. | — | — | — | OPI-2 |
+| watcherName | Watcher name | The name which a session gives the session on a Board (`--as`): 1 to 32 characters, without white space, control characters, `>`, or U+FF1E. | — | — | — | OPI-2 |
+| answeredId | Answered Message ID | The ID of the Message which an Answer answers; `write_answer` hands the ID to the Server (FR-254). | — | — | — | OPI-2 |
+| isTable | Table mark of a drawing | The mark in the body of `draw` which says that the Skeletons are a table and keep the line height 1.25 (FR-426). | — | — | — | OPI-2 |
+| topIndex | Highest layer index | The highest layer `index` of the Elements on the Board, above which a loaded file goes (FR-274). | — | — | — | OPI-2 |
 | address | Address | The end of a Message which names who answers: `> name`, one or more times. | — | — | — | OPI-2 |
 | statusMark | Status mark | The one glyph slot of the palette which always shows the state of the Board. | — | — | — | OPI-2 |
 | figure | Figure | All Elements of one drawing Operation. The id of a Figure is `fig-<opId>`, in `customData.grwbFigure`. As an identifier, `figure` holds the id of a Figure. | — | — | — | OPI-2 |
@@ -174,7 +175,7 @@ The source of the glossary is `docs/data/glossary.json`. The table below is gene
 | textItem | Text Item | An Item of type `text`. | — | — | — | OPI-2 |
 | drawing | Drawing | An Item which is not text: a pen line (`freedraw`), a shape, an arrow, or a line. | — | — | — | OPI-2 |
 | page | Page | One open browser tab with the Board URL. As an identifier, `page` holds the ID of a Page in the Board API (query and body), and the page number of a long reply in the tools `read_board` and `read_messages`. | — | — | — | OPI-2 |
-| leader | Leader | The Page of one Board which runs the Jobs of the Board: writes Answers, lays out drawings, and takes Screenshots. The Leader is the first Page on screen (FR-034). | — | — | — | OPI-2 |
+| leader | Leader | The Page of one Board which runs the Jobs of the Board: writes Answers, lays out drawings, and takes Screenshots. The Leader is the first Page on screen (IMPS-46). | — | — | — | OPI-2 |
 | person | Person | A human who writes on the Board. | — | — | — | OPI-2 |
 | message | Message | A Text Item written by a Person (not an Answer). As an identifier, `message` is the Event and reply field which holds the text of an error. | — | — | — | OPI-2 |
 | answer | Answer | A Text Item written for the Agent. An Answer has `customData.grwbKind = "answer"`. | — | — | — | OPI-2 |
@@ -243,13 +244,13 @@ The source of the glossary is `docs/data/glossary.json`. The table below is gene
 | v1Debug | `POST /v1/debug` | The request with which the MCP Server writes one line to the debug log. | — | — | — | OPI-2 |
 | v1Boards | `GET /v1/boards`, `POST /v1/boards`, `DELETE /v1/boards/<id>` | The list of Boards: list the Boards (GET), create a Board (POST), or delete a Board (DELETE with the Board ID). | — | — | — | OPI-2 |
 | v1BoardsOpen | `POST /v1/boards/<id>/open` | The request to load a Board and get the Board URL for the opener. | — | — | — | OPI-2 |
-| v1BoardsLink | `GET /v1/boards/<id>/link` | The request for the Board URL of a Board, without loading the Board (FR-300). | — | — | — | OPI-2 |
+| v1BoardsLink | `GET /v1/boards/<id>/link` | The request for the Board URL of a Board, without loading the Board (IMPS-440). | — | — | — | OPI-2 |
 | v1BoardsClose | `POST /v1/boards/<id>/close` | The request to unload a Board. | — | — | — | OPI-2 |
 | v1BoardsArchive | `POST /v1/boards/<id>/archive` | The request to archive a Board. | — | — | — | OPI-2 |
 | v1BoardsRestore | `/restore` | The request `POST /v1/boards/<id>/restore` to bring an archived Board back. | — | — | — | OPI-2 |
 | v1BoardsRename | `POST /v1/boards/<id>/rename` | The request to change the Board ID or the Board title of a Board. | — | — | — | OPI-2 |
 | v1BoardsStatus | `GET /v1/boards/<id>/status` | The request for the state of one Board. | — | — | — | OPI-2 |
-| v1BoardsWatch | `GET /v1/boards/<id>/watch` | The watch stream of one Board: one JSON line per Event (FR-217). | — | — | — | OPI-2 |
+| v1BoardsWatch | `GET /v1/boards/<id>/watch` | The watch stream of one Board: one JSON line per Event (IMPS-297). | — | — | — | OPI-2 |
 | v1BoardsBoard | `GET /v1/boards/<id>/board` | The request for the Items of a Board. | — | — | — | OPI-2 |
 | v1BoardsSends | `GET /v1/boards/<id>/sends` | The request for the kept Sends of a Board (FR-240). | — | — | — | OPI-2 |
 | v1BoardsExcalidraw | `GET /v1/boards/<id>/excalidraw` | The request for the Board as the content of a `.excalidraw` file (FR-273). | — | — | — | OPI-2 |
@@ -268,7 +269,7 @@ The source of the glossary is `docs/data/glossary.json`. The table below is gene
 | watchers | `watchers` | The Watchers of a Board: `{count, names}` in a reply and in the stream event `watchers`, or the number of Watchers in a text reply. | — | — | — | OPI-2 |
 | moved | `moved` | In the stream, the event which tells a Page that the Board moved to a new Board ID; in the reply of `write_answer`, the mark that the Answer went lower than the asked place. | — | — | — | OPI-2 |
 | unmatched | `unmatched` | The stream event which lists the Address names which no Watcher of the Board has (FR-224). | — | — | — | OPI-2 |
-| bye | `bye` | The last stream event to a Page before the Server closes the stream (FR-231). | — | — | — | OPI-2 |
+| bye | `bye` | The last stream event to a Page before the Server closes the stream (IMPS-324). | — | — | — | OPI-2 |
 | t | `t` | The query which holds the Token of a Page (`?t=`); the Board URL holds the Token after `#t=`. | — | — | — | OPI-2 |
 | value | `value` | The new value in a stream event (example: `lineHeight {value}`). | — | — | — | OPI-2 |
 | v | `v` | The version of the format of a reply, an Event, or a stored file. | — | — | — | OPI-2 |
@@ -463,21 +464,21 @@ The source of the glossary is `docs/data/glossary.json`. The table below is gene
 | answerFailed | `AnswerFailed` | The Event when the Leader could not write an Answer. | — | — | — | OPI-2 |
 | saveFailed | `SaveFailed` | The Event, and the error code, when the Server could not save a Board. | — | — | — | OPI-2 |
 | fileRejected | `FileRejected` | The Event when the Server refused an image file (FR-083). | — | — | — | OPI-2 |
-| jobRetried | `JobRetried` | The Event when a Job moved to the next Leader (FR-086). | — | — | — | OPI-2 |
+| jobRetried | `JobRetried` | The Event when a Job moved to the next Leader (IMPS-54). | — | — | — | OPI-2 |
 | operationApplied | `OperationApplied` | The Event when the Server applied an Operation. | — | — | — | OPI-2 |
 | operationFailed | `OperationFailed` | The Event when an Operation failed. | — | — | — | OPI-2 |
 | operationUndone | `OperationUndone` | The Event when `undo` took back an Operation. | — | — | — | OPI-2 |
 | boardWarning | `BoardWarning` | The Event of a problem with a Board which the Server worked around (example: `board.json` could not be read, and the Board started empty under a new file name). | — | — | — | OPI-2 |
-| watchStarted | `WatchStarted` | The line which the client prints when a watch stream starts (FR-217). | — | — | — | OPI-2 |
+| watchStarted | `WatchStarted` | The line which the client prints when a watch stream starts (IMPS-297). | — | — | — | OPI-2 |
 | boardLoaded | `BoardLoaded` | The Event when the Server loaded a Board. | — | — | — | OPI-2 |
 | boardRenamed | `BoardRenamed` | The Event when a Board got a new Board ID. | — | — | — | OPI-2 |
 | boardArchived | `BoardArchived` | The Event when a Board was archived; as an error code, the reply when a call needs a Board which is archived (409, `next: call restore_board`). | — | — | — | OPI-2 |
 | boardDeleted | `BoardDeleted` | The Event when a Board was deleted. | — | — | — | OPI-2 |
 | boardUnloaded | `BoardUnloaded` | The Event when the Server unloaded a Board (FR-162). | — | — | — | OPI-2 |
 | watchLost | `WatchLost` | The line which the client prints when a watch stream broke (FR-219). | — | — | — | OPI-2 |
-| watchReplaced | `WatchReplaced` | The last line of a watch stream which a new stream of the same Watcher replaced (FR-218). | — | — | — | OPI-2 |
+| watchReplaced | `WatchReplaced` | The last line of a watch stream which a new stream of the same Watcher replaced (IMPS-299). | — | — | — | OPI-2 |
 | dataVersionJson | `data-version.json` | The file which holds the version of the layout of the Data Root. | — | — | — | OPI-2 |
-| migrationLock | `migration.lock` | The lock file of a running migration (FR-204). | — | — | — | OPI-2 |
+| migrationLock | `migration.lock` | The lock file of a running migration (IMPS-256). | — | — | — | OPI-2 |
 | serverLog | `server.log` | The log file of the Events, emptied at each start. | — | — | — | OPI-2 |
 | debugLog | `debug.log` | The debug log, as JSON lines (FR-287 to FR-292). | — | — | — | OPI-2 |
 | aliasesJson | `aliases.json` | The file of the Board ID Redirects from old Board IDs. | — | — | — | OPI-2 |
@@ -524,7 +525,7 @@ The source of the glossary is `docs/data/glossary.json`. The table below is gene
 | importUnsupported | `ImportUnsupported` | The error code when the Leader cannot render an imported picture (422). | — | — | — | OPI-2 |
 | invalidBoardId | `InvalidBoardId` | The error code when a Board ID breaks the rule of FR-201. | — | — | — | OPI-2 |
 | invalidRegion | `InvalidRegion` | The error code when a Region is not a valid area. | — | — | — | OPI-2 |
-| renameFailed | `RenameFailed` | The error code when the rename of a Board Folder failed 3 times; the Server took the Board ID Redirect back. | — | — | — | OPI-2 |
+| renameFailed | `RenameFailed` | The error code when the rename of a Board Folder failed 5 times; the Server took the Board ID Redirect back. | — | — | — | OPI-2 |
 | tooManyBoards | `TooManyBoards` | The error code when a 51st stored Board is asked for. | — | — | — | OPI-2 |
 | unknownFigure | `UnknownFigure` | The error code when a `figure` has no Items on the Board. | — | — | — | OPI-2 |
 | unsupportedDataVersion | `UnsupportedDataVersion` | The error code when a stored file has a `v` above what the Server knows. | — | — | — | OPI-2 |
@@ -536,7 +537,7 @@ The source of the glossary is `docs/data/glossary.json`. The table below is gene
 | waitTimeout | `WaitTimeout` | The error code when `client.js wait` finds no `ServerReady` or `ServerFailed` within `--timeout-ms` (exit code 1). | — | — | — | OPI-2 |
 | clientError | `ClientError` | The error code when `client.js` gets no reply of `draw`, `edit`, or `mermaid` in time. | — | — | — | OPI-2 |
 | noBoard | `NoBoard` | The error code when a tool call has no `board` and the session has no Current Board. | — | — | — | OPI-2 |
-| serverOutdated | `ServerOutdated` | The error code when the running Server has another version than the plugin (FR-243). | — | — | — | OPI-2 |
+| serverOutdated | `ServerOutdated` | The error code when the running Server has another version than the plugin (IMPS-342). | — | — | — | OPI-2 |
 | runningInOtherMode | `RunningInOtherMode` | The error code when a Server in the other mode (LAN or local) runs with a Loaded Board. | — | — | — | OPI-2 |
 | lanSetupFailed | `LanSetupFailed` | The error code when the setup of LAN mode failed. | — | — | — | OPI-2 |
 | unknownTool | `UnknownTool` | The error code when the MCP Server has no tool of the name. | — | — | — | OPI-2 |
@@ -556,8 +557,10 @@ The source of the glossary is `docs/data/glossary.json`. The table below is gene
 | NTN-2 | English is the source of truth of the spec, the changelog, and the text for each language in JSON. The Japanese labels of the glossary are translations. |
 | NTN-3 | The spec uses plain English. Sentences are short. Words are common. Each term has one meaning (see 1.11). |
 | NTN-4 | Ruling IDs (`R-xxx`, see A.4) refer to the rulings of the owner in the design Q&A of the whiteboard team. R-001 to R-018 are the rulings of 2026-10-30. The change table of 0.3.1 and later requirements also name the rulings R-011 to R-016 of 2026-10-31; a reference to one of the rulings of 2026-10-31 always carries the words "ruling of 2026-10-31". |
-| NTN-5 | IDs from the earlier template keep the earlier form (example: `FR-001`, `C-1`, `G-1`, `B-1`, `L-1`, `SC-001`, `UAT-01`, `ADR-000`). Each new ID has the form `PREFIX-number` with no leading zeros, and the number of a new ID is above the numbers of the earlier IDs of the same prefix (example: `FR-373` after `FR-372`). |
+| NTN-5 | IDs from the earlier template keep the earlier form (example: `FR-001`, `C-1`, `G-1`, `B-1`, `L-1`, `SC-001`, `UAT-01`, `ADR-000`). Each new ID has the form `PREFIX-number` with no leading zeros, and the number of a new ID is above the numbers of the earlier IDs of the same prefix (example: `IMPS-2` after `IMPS-527`). |
 | NTN-6 | Besides the comment kinds of the NDD review standard (`Why:`, `Spec:`, `Summary:`, `Temporary:`, `Unimplemented:`, `Provisional:`, and the R7 comments `@purity`, `Section:`, and `Consistency:`), the code uses the extra kinds in `extraKinds` of `tools/comment-lint/comment-lint.config.json`: `eslint-directive`, `ts-directive`, and `spdx`. A comment of two or more lines writes the kind on the first line with content (for JSDoc, the line after `/**`). |
+| NTN-7 | A place or a size on the Board uses the scene unit of Excalidraw. At a zoom of 100%, one scene unit shows as one CSS pixel. The spec writes `px` for the scene unit when a sentence is about a place or a size on the Board. |
+| NTN-8 | The terms of the spec reside in `docs/data/glossary.json`, as the rows `terms[]` of ANMS v0.36 (earlier the first requirement on the terms file; R-251, R-286). |
 
 ## Chapter 2. Use Cases
 
