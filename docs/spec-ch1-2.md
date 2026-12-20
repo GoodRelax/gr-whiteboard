@@ -1,6 +1,6 @@
 # gr-whiteboard - Specification (Chapters 1 and 2)
 
-**Version:** 20261213T231500Z
+**Version:** 20261220T091326Z
 **Template:** ANMS v0.36
 **Changelog:** spec-changelog.md
 
@@ -30,8 +30,8 @@
 
 | ID | Sentence |
 | --- | -------- |
-| PUR-1 | Let a person and Claude Code think together on one shared whiteboard, as two colleagues do at one board. (provisional: OPI-1) |
-| PUR-2 | Lead a person who has a worry or a problem to a clear next step, with the person's own words in a proven thinking method. (provisional: OPI-1) |
+| PUR-1 | Let a person and Claude Code think together on one shared whiteboard, as two colleagues do at one board. |
+| PUR-2 | Lead a person who has a worry or a problem to a clear next step, with the person's own words in a proven thinking method. |
 
 ### 1.3 Analysis
 
@@ -47,25 +47,25 @@
 
 | ID | Parent ID | Sentence |
 | --- | --------- | -------- |
-| ISS-1 | PUR-1 | How can Claude Code read, answer, and draw on a whiteboard that people use at the same time, on the user's own computer and without a cloud service? (provisional: OPI-1) |
-| ISS-2 | PUR-2 | How can Claude Code draw out the thinking of a person and give the thinking a shape, without pushing the answer of Claude Code? (provisional: OPI-1) |
+| ISS-1 | PUR-1 | How can Claude Code read, answer, and draw on a whiteboard that people use at the same time, on the user's own computer and without a cloud service? |
+| ISS-2 | PUR-2 | How can Claude Code draw out the thinking of a person and give the thinking a shape, without pushing the answer of Claude Code? |
 
 ### 1.5 Challenges
 
 | ID | Parent ID | Sentence |
 | --- | --------- | -------- |
-| CH-1 | ISS-1 | Run our own board on the user's computer, keep the Board in one Server, and keep every Page in step with the Server. (provisional: OPI-1) |
-| CH-2 | ISS-1 | Let the Server read the Board and tell Claude Code when a person has finished a thought. (provisional: OPI-1) |
-| CH-3 | ISS-1 | Give Claude Code eyes and hands on the Board: let Claude Code look, answer, draw, change, delete, and take back the work of Claude Code. (provisional: OPI-1) |
-| CH-4 | ISS-1 | Let people on the same LAN join the Board from the devices of the people. (provisional: OPI-1) |
-| CH-5 | ISS-1 | Treat Board text as untrusted data, and guard the user's computer and the work of each person. (provisional: OPI-1) |
-| CH-6 | ISS-1 | Make the first start short, and explain each step to a new user. (provisional: OPI-1) |
-| CH-7 | ISS-1 | Keep what Claude Code reads small, so that a long session fits the context of Claude Code. (provisional: OPI-1) |
-| CH-8 | ISS-1 | Show on the Board what Claude Code is doing and what waits to be sent. (provisional: OPI-1) |
-| CH-9 | ISS-1 | Hold many Boards, one per topic, in one Server, and let each session name the session on a Board. (provisional: OPI-1) |
-| CH-10 | ISS-1 | Move drawings between the Board and files: save, load, export, and import. (provisional: OPI-1) |
-| CH-11 | ISS-2 | Give Claude Code the methods of a consultant: business frameworks, the Five Whys, the Four Forms of Thinking, and the Issue-Driven Framework. (provisional: OPI-1) |
-| CH-12 | ISS-2 | Draw each framework so that a person can write the person's own words into the framework, and check the logic of the words. (provisional: OPI-1) |
+| CH-1 | ISS-1 | Run our own board on the user's computer, keep the Board in one Server, and keep every Page in step with the Server. |
+| CH-2 | ISS-1 | Let the Server read the Board and tell Claude Code when a person has finished a thought. |
+| CH-3 | ISS-1 | Give Claude Code eyes and hands on the Board: let Claude Code look, answer, draw, change, delete, and take back the work of Claude Code. |
+| CH-4 | ISS-1 | Let people on the same LAN join the Board from the devices of the people. |
+| CH-5 | ISS-1 | Treat Board text as untrusted data, and guard the user's computer and the work of each person. |
+| CH-6 | ISS-1 | Make the first start short, and explain each step to a new user. |
+| CH-7 | ISS-1 | Keep what Claude Code reads small, so that a long session fits the context of Claude Code. |
+| CH-8 | ISS-1 | Show on the Board what Claude Code is doing and what waits to be sent. |
+| CH-9 | ISS-1 | Hold many Boards, one per topic, in one Server, and let each session name the session on a Board. |
+| CH-10 | ISS-1 | Move drawings between the Board and files: save, load, export, and import. |
+| CH-11 | ISS-2 | Give Claude Code the methods of a consultant: business frameworks, the Five Whys, the Four Forms of Thinking, and the Issue-Driven Framework. |
+| CH-12 | ISS-2 | Draw each framework so that a person can write the person's own words into the framework, and check the logic of the words. |
 
 ### 1.6 Goals
 
@@ -75,13 +75,13 @@
 | G-2 | CH-6 | The board works for a first-time user. | Greeting on the board within 3 minutes, with Node.js already installed, without reading the README (NFR-010). |
 | G-3 | CH-4 | People on the same LAN can join. | A second computer opens the board with the LAN link (FR-046). |
 | G-4 | CH-1 | The product uses no part of excalidraw.com. | The page loads code only from the Server and esm.sh (NFR-011). |
-| GL-1 | CH-5 | Claude Code acts on the user's computer only after the user says yes in the Claude Code chat, whatever a Board text asks. (provisional: OPI-1) | — |
-| GL-2 | CH-7 | A 70-minute session produces at most one third of the board output characters of 0.5.1. (provisional: OPI-1) | NFR-017. |
-| GL-3 | CH-8 | A person can tell from the Board alone whether Claude Code is reading, working, or idle, and whether text waits to be sent. (provisional: OPI-1) | — |
-| GL-4 | CH-9 | A user keeps one Board per topic, and two sessions work on two Boards at the same time. (provisional: OPI-1) | — |
-| GL-5 | CH-10 | A user can save a Board to a file, load the file again, and export a figure as PNG or SVG. (provisional: OPI-1) | — |
-| GL-6 | CH-11 | A person can sort out a worry with one of the methods of the plugin, in the chat or on the Board. (provisional: OPI-1) | — |
-| GL-7 | CH-12 | Every framework on the Board shows a guide and examples, holds the words of the person unchanged, and marks each entry whose logic fails. (provisional: OPI-1) | — |
+| GL-1 | CH-5 | Because of a Board text alone, Claude Code runs no command, changes no file, and sends no data on the user's computer. Claude Code does such an action only when the user allowed the same kind of action in the Claude Code chat. | — |
+| GL-2 | CH-7 | In a 70-minute session, the drawing input, the board output, and the Screenshots each stay at or below one third of the amount of 0.5.1. | NFR-017 (board output), NFR-36 (drawing input), and NFR-37 (Screenshots), with the limits of 5.1. |
+| GL-3 | CH-8 | A person can tell from the Board alone whether Claude Code is reading, working, or idle, and whether text waits to be sent. | — |
+| GL-4 | CH-9 | A user keeps one Board per topic, and two sessions work on two Boards at the same time. | — |
+| GL-5 | CH-10 | A user can save a Board to a file, load the file again, and export a figure as PNG or SVG. | — |
+| GL-6 | CH-11 | A person can sort out a worry with one of the methods of the plugin, in the chat or on the Board. | — |
+| GL-7 | CH-12 | Every framework on the Board shows a guide and examples, holds the words of the person unchanged, and marks each entry whose logic fails. | — |
 
 ### 1.7 Approach
 
@@ -92,8 +92,8 @@
 | APR-3 | Claude Code sends Answers to the Server. One browser page (the Leader) puts each Answer on the Board, because only a browser can measure text. | R-007, ADR-003 |
 | APR-4 | Claude Code also draws, changes, and deletes Items, like a Person (0.5.0). The Leader lays out new drawings and Mermaid diagrams, because only a browser can measure text. The Server keeps a Snapshot before each Operation, so `undo` can take the Operation back. | ADR-009, ADR-010, ADR-011 |
 | APR-5 | Six Skills: `debug-board-server` runs the board, and `talk-on-board` talks on the board (R-016; names from 0.7.0, R-047). `consult-on-board`, `five-whys`, `four-forms`, and `issue-driven` lead a person through a thinking method (0.7.13 to 0.7.16). | R-016, R-047, ADR-007 |
-| APR-6 | The product code will likely reach about 13,000 lines after 0.8.0, and one reading of the spec about 80,000 tokens. The AI in use reads 1,000,000 tokens at one time, so the spec and the product code exceed one tenth of the window. (unimplemented: OPI-3) | — |
-| APR-7 | The project keeps the glossary, the ID registry, and the state transition tables in JSON files under `docs/data/`, and generates the tables of the spec from the JSON. (unimplemented: OPI-3) | — |
+| APR-6 | The product code will likely reach about 13,000 lines after 0.8.0, and one reading of the spec about 80,000 tokens. The AI in use reads 1,000,000 tokens at one time, so the spec and the product code exceed one tenth of the window. | R-286 |
+| APR-7 | The project keeps the glossary, the ID registry, and the state transition tables in JSON files under `docs/data/`, and generates the tables of the spec from the JSON. | R-286 |
 
 ### 1.8 Scope
 
@@ -145,49 +145,408 @@
 
 ### 1.11 Glossary
 
-The glossary stays the table below until the decision of 1.7; the project then moves the glossary to `docs/data/glossary.json` (unimplemented: OPI-3).
+The source of the glossary is `docs/data/glossary.json`. The table below is generated from the JSON. The rows of the terms come first; the other rows are the external identifiers, the names which code and data use as identifiers at a public boundary.
 
-| Word | Meaning |
-| ---- | ------- |
-| Agent | Claude Code, which follows a Skill. |
-| Skill | A folder with `SKILL.md` that tells the Agent what to do. Here: `debug-board-server`, `talk-on-board`, and the thinking skills `consult-on-board`, `five-whys`, `four-forms`, and `issue-driven`. |
-| Server | The Node.js program `server.js`. It serves the Page, keeps the Board, and has two HTTP APIs. |
-| Board | One named set of Excalidraw Elements, also deleted ones, with its own Token, Baseline, Snapshots, and Leader. The Server keeps the main copy and holds many Boards. |
-| Board ID | The slug of a Board: 1 to 32 characters from `a-z`, `0-9`, and `-`; no `-` at the start or the end; not a device name of Windows (FR-201). |
-| Board title | The free name of a Board for people: 1 to 80 characters, Japanese allowed. |
-| Data Root | The folder that holds all data: `<CLAUDE_PLUGIN_DATA>`, `GRWB_DATA_DIR`, or `--data` (5.4). |
-| Board Folder | `<Data Root>/boards/<id>/`. |
-| Loaded Board | A Board in the memory of the Server. |
-| Unloaded Board | A Board that exists only in its Board Folder. |
-| Stopped Board | A Board that a Page cannot reach: its Server is not running, or the Board is Unloaded. |
-| Current Board | The Board that the MCP Server of one session uses when a tool call has no `board`. |
-| Watcher | One open watch stream of one Board, with a Watcher name. |
-| Watcher name | The name that a session gives itself on a Board (`--as`): 1 to 32 characters, without white space, `>`, or U+FF1E. |
-| Address | The end of a Message that names who answers: `> name`, one or more times. |
-| Status mark | The one glyph slot of the palette that always shows the state of the Board. |
-| Figure | All Elements of one drawing Operation. Its id is `fig-<opId>`, in `customData.grwbFigure`. |
-| Region | A half-open area of Board coordinates: `{x, y, width, height}`. |
-| Link (SVG) | A row of `svg-links.json`: which local SVG file a PNG on the Board came from. Not the `link` field of an Element. |
-| Element | One Excalidraw object (text, rectangle, arrow, hand drawing, ...). It has `id`, `version`, and `versionNonce`. |
-| Item | The short form of a not-deleted Element that the tracker and `board` use (4.4). |
-| Text Item | An Item of type `text`. |
-| Drawing | An Item that is not text: a pen line (`freedraw`), a shape, an arrow, or a line. |
-| Page | One open browser tab with the Board URL. |
-| Leader | The Page of one Board that runs its Jobs: writes Answers, lays out drawings, and takes Screenshots. The first Page on screen (FR-034). |
-| Person | A human who writes on the Board. |
-| Message | A Text Item written by a Person (not an Answer). |
-| Answer | A Text Item written for the Agent. It has `customData.grwbKind = "answer"`. |
-| Claude Item | An Item that the Agent drew with `draw` or `mermaid`. It has `customData.grwbKind = "claudeItem"`. Answers and Claude Items together are "by Claude" (`byClaude: true`). |
-| Operation | One change of the Board that the Agent asks for: `draw`, `mermaid`, `edit`, or `delete`. Each Operation has an `opId` and one Snapshot. `undo` takes back the last Operation. |
-| Skeleton | One element in the JSON list of `draw`: the short form of an Excalidraw element (`ExcalidrawElementSkeleton` of Excalidraw 0.18.1), checked by the rules of 5.10. |
-| Snapshot | A copy of the whole Board that the Server saves before it applies an Operation (FR-102). |
-| Origin | The Board Point where a `draw` or `mermaid` drawing starts. Skeleton coordinates count from it (5.10.4). |
-| Job | A task for the Leader: write an Answer, lay out a drawing (`draw`, `edit`, `mermaid`), or take a Screenshot. |
-| Event | One JSON line that the Server writes to its output and its log file. |
-| Token | A random secret. Pages need it to read or change the Board. |
-| Board URL | The link to the Page, with the Token after `#t=`. |
-| Settled | A Text Item has not changed for `settleMs`. |
-| LAN mode | The Server listens on all network addresses with https. |
+<!-- generated:glossary:begin -->
+| Key | Term | Definition | Rephrasings to Avoid | Rename History | Ruling Record | Provisional Mark |
+| --- | ---- | ---------- | -------------------- | -------------- | ------------- | ---------------- |
+| agent | Agent | Claude Code, which follows a Skill. | — | — | — | OPI-2 |
+| skill | Skill | A folder with `SKILL.md` which tells the Agent what to do. The product has the Skills `debug-board-server`, `talk-on-board`, `consult-on-board`, `five-whys`, `four-forms`, and `issue-driven`. | — | — | — | OPI-2 |
+| server | Server | The Node.js program `server.js`. The Server serves the Page, keeps the Boards, and has two HTTP APIs. | — | — | — | OPI-2 |
+| board | Board | One named set of Excalidraw Elements, also deleted Elements, with a Token, a Baseline, Snapshots, and a Leader of the Board's own. The Server keeps the main copy and holds many Boards. As an identifier (`--board`, the tool input, body, and Event field `board`), the name holds the Board ID of a Board. | — | — | — | OPI-2 |
+| boardId | Board ID | The slug of a Board: 1 to 32 characters from `a-z`, `0-9`, and `-`; no `-` at the start or the end; not a device name of Windows (FR-201). | — | — | — | OPI-2 |
+| boardTitle | Board title | The free name of a Board for people: 1 to 80 characters, Japanese allowed. | — | — | — | OPI-2 |
+| dataRoot | Data Root | The folder which holds all data: `<CLAUDE_PLUGIN_DATA>`, `GRWB_DATA_DIR`, or `--data` (5.4). As an identifier, the flag `--data`, the environment variable `GRWB_DATA_DIR`, and the field `dataDir` hold the folder of the Data Root. | — | — | — | OPI-2 |
+| boardFolder | Board Folder | The folder `<Data Root>/boards/<id>/` of one Board. | — | — | — | OPI-2 |
+| loadedBoard | Loaded Board | A Board in the memory of the Server. | — | — | — | OPI-2 |
+| unloadedBoard | Unloaded Board | A Board which exists only in the Board Folder. | — | — | — | OPI-2 |
+| stoppedBoard | Stopped Board | A Board which a Page cannot reach: the Server is not running, or the Board is Unloaded. | — | — | — | OPI-2 |
+| currentBoard | Current Board | The Board which the MCP Server of one session uses when a tool call has no `board`. | — | — | — | OPI-2 |
+| watcher | Watcher | One open watch stream of one Board, with a Watcher name. | — | — | — | OPI-2 |
+| watcherName | Watcher name | The name which a session gives the session on a Board (`--as`): 1 to 32 characters, without white space, `>`, or U+FF1E. | — | — | — | OPI-2 |
+| address | Address | The end of a Message which names who answers: `> name`, one or more times. | — | — | — | OPI-2 |
+| statusMark | Status mark | The one glyph slot of the palette which always shows the state of the Board. | — | — | — | OPI-2 |
+| figure | Figure | All Elements of one drawing Operation. The id of a Figure is `fig-<opId>`, in `customData.grwbFigure`. As an identifier, `figure` holds the id of a Figure. | — | — | — | OPI-2 |
+| region | Region | A half-open area of Board coordinates: `{x, y, width, height}`. As an identifier, `region` holds a Region as `{x, y, width, height}`. | — | — | — | OPI-2 |
+| svgLink | Link (SVG) | A row of `svg-links.json`: the local SVG file which a PNG on the Board came from. The `link` field of an Element is a different thing. | — | — | — | OPI-2 |
+| element | Element | One Excalidraw object (example: text, rectangle, arrow, hand drawing). Each Element has `id`, `version`, and `versionNonce`. | — | — | — | OPI-2 |
+| item | Item | The short form of a not-deleted Element which the tracker and `board` use (4.4). | — | — | — | OPI-2 |
+| textItem | Text Item | An Item of type `text`. | — | — | — | OPI-2 |
+| drawing | Drawing | An Item which is not text: a pen line (`freedraw`), a shape, an arrow, or a line. | — | — | — | OPI-2 |
+| page | Page | One open browser tab with the Board URL. As an identifier, `page` holds the ID of a Page in the Board API (query and body), and the page number of a long reply in the tools `read_board` and `read_messages`. | — | — | — | OPI-2 |
+| leader | Leader | The Page of one Board which runs the Jobs of the Board: writes Answers, lays out drawings, and takes Screenshots. The Leader is the first Page on screen (FR-034). | — | — | — | OPI-2 |
+| person | Person | A human who writes on the Board. | — | — | — | OPI-2 |
+| message | Message | A Text Item written by a Person (not an Answer). As an identifier, `message` is the Event and reply field which holds the text of an error. | — | — | — | OPI-2 |
+| answer | Answer | A Text Item written for the Agent. An Answer has `customData.grwbKind = "answer"`. | — | — | — | OPI-2 |
+| claudeItem | Claude Item | An Item which the Agent drew with `draw` or `mermaid`. A Claude Item has `customData.grwbKind = "claudeItem"`. Answers and Claude Items together are "by Claude" (`byClaude: true`). | — | — | — | OPI-2 |
+| operation | Operation | One change of the Board which the Agent asks for: `draw`, `mermaid`, `edit`, or `delete`. Each Operation has an `opId` and one Snapshot. `undo` takes back the last Operation. | — | — | — | OPI-2 |
+| skeleton | Skeleton | One element in the JSON list of `draw`: the short form of an Excalidraw element (`ExcalidrawElementSkeleton` of Excalidraw 0.18.1), checked by the rules of 5.10. | — | — | — | OPI-2 |
+| snapshot | Snapshot | A copy of the whole Board which the Server saves before the Server applies an Operation (FR-102). | — | — | — | OPI-2 |
+| origin | Origin | The Board Point where a `draw` or `mermaid` drawing starts. Skeleton coordinates count from the Origin (5.10.4). | — | — | — | OPI-2 |
+| job | Job | A task for the Leader: write an Answer, lay out a drawing (`draw`, `edit`, `mermaid`), import or export a picture, or take a Screenshot. As an identifier, `job` is the stream event which hands a Job to the Leader. | — | — | — | OPI-2 |
+| event | Event | One JSON line which the Server writes to the output and the log file of the Server. As an identifier, `event` is the field of an Event which holds the name of the Event. | — | — | — | OPI-2 |
+| token | Token | A random secret. Pages need the Token to read or change the Board. | — | — | — | OPI-2 |
+| boardUrl | Board URL | The link to the Page, with the Token after `#t=`. | — | — | — | OPI-2 |
+| settled | Settled | The state of a Text Item which has not changed for `settleMs`. | — | — | — | OPI-2 |
+| lanMode | LAN mode | The mode in which the Server listens on all network addresses with https. | — | — | — | OPI-2 |
+| send | Send | One delivery of the changes since the last Send from a Board to the Watchers of the Board. A Person starts a Send, or automatic sending starts a Send for each Settled Message. | — | — | — | OPI-2 |
+| baseline | Baseline | The summaries of the Items of a Board at the last Send, which the Server keeps in `baseline.json` (5.9). | — | — | — | OPI-2 |
+| screenshot | Screenshot | A PNG picture of a part of a Board which the Leader makes for the Agent. | — | — | — | OPI-2 |
+| boardPoint | Board Point | A point in the coordinates of a Board: `{x, y}`. | — | — | — | OPI-2 |
+| boardIdRedirect | Board ID Redirect | The rule which leads an old Board ID to the new Board ID for 30 days after a rename (FR-207). | — | — | — | OPI-2 |
+| mcpServer | MCP Server | The program `mcp.js` which offers the MCP tools to Claude Code and calls the Control API. | — | — | — | OPI-2 |
+| controlApi | Control API | The HTTP API of the Server on 127.0.0.1 for the MCP Server and the command-line tools (5.3). | — | — | — | OPI-2 |
+| boardApi | Board API | The HTTP API of the Server for the Pages (5.2). | — | — | — | OPI-2 |
+| signal | Signal | The state of the work of Claude on a Board, which the Status mark shows: `reading`, `working`, `waiting`, or `none`. As an identifier, `signal` holds the Signal in a reply and in a debug line. | — | — | — | OPI-2 |
+| lan | `--lan`, `lan` | LAN mode. As a flag or a tool input, `lan` asks for LAN mode; in a reply or an Event, `lan` tells whether the Server runs in LAN mode. | — | — | — | OPI-2 |
+| port | `--port`, `port` | The port of the Board API and the Page (`server.js --port`, the field `port`). The flag `--port` of `mcp.js` holds the port of the Control API. | — | — | — | OPI-2 |
+| controlPort | `--control-port`, `controlPort`, `GRWB_CONTROL_PORT` | The port of the Control API on 127.0.0.1. | — | — | — | OPI-2 |
+| boardPort | `--board-port`, `GRWB_BOARD_PORT` | The port of the Board API which the MCP Server puts into the Board URL of `open_board`. | — | — | — | OPI-2 |
+| tickMs | `--tick-ms` | The interval of the tracker, in milliseconds. | — | — | — | OPI-2 |
+| settleMs | `--settle-ms` | The time without change before a text is Settled, in milliseconds. | — | — | — | OPI-2 |
+| saveMs | `--save-ms` | The interval of saving the Boards, in milliseconds. | — | — | — | OPI-2 |
+| jobTimeoutMs | `--job-timeout-ms` | The time for the Leader to finish a Job, in milliseconds. | — | — | — | OPI-2 |
+| maxTextChars | `--max-text-chars` | The largest number of characters of an Answer. | — | — | — | OPI-2 |
+| answerGapPx | `--answer-gap-px` | The space between a Message and the Answer to the Message, and between Answers, in pixels. | — | — | — | OPI-2 |
+| answerIndentPx | `--answer-indent-px` | How far an Answer starts to the left of the Message, in pixels. | — | — | — | OPI-2 |
+| shotDir | `--shot-dir`, `shotDir` | The folder of the Screenshots. | — | — | — | OPI-2 |
+| undoDepth | `--undo-depth` | The number of Operations which `undo` can take back. | — | — | — | OPI-2 |
+| caPort | `--ca-port` | The port of the plain http server which serves only `GET /ca.crt` in LAN mode. | — | — | — | OPI-2 |
+| idleStopMin | `--idle-stop-min`, `GRWB_IDLE_STOP_MIN` | The minutes without a touch before the Server unloads a Board; 0 means never. | — | — | — | OPI-2 |
+| idleStopMs | `--idle-stop-ms` | The milliseconds without a touch before the Server unloads a Board, for tests; a value above 0 wins over `--idle-stop-min`. | — | — | — | OPI-2 |
+| emptyStopMs | `--empty-stop-ms` | The time with no Loaded Board before the Server stops, in milliseconds. | — | — | — | OPI-2 |
+| lineHeight | `--line-height`, `lineHeight` | The line height of Answers, free texts of Claude, and new texts of a Person, for the Server or for one Board (flag, tool input, `meta.json`, stream event, and reply). | — | — | — | OPI-2 |
+| as | `--as`, `as` | The Watcher name which a session asks for (`--as`, the tool input and the query `as`); in an Event, the Watcher name of the stream. In `take_screenshot`, `as` picks the form of the reply: `image` or `path`. | — | — | — | OPI-2 |
+| session | `--session`, `session` | The ID of the Claude Code session which opens a Board or a watch stream. | — | — | — | OPI-2 |
+| confirm | `--confirm`, `confirm` | The mark that the user said yes in the Claude Code chat, so that the deletion may run. | — | — | — | OPI-2 |
+| force | `--force`, `force` | The request to undo the last Operation also after a Person changed the Elements of the Operation. | — | — | — | OPI-2 |
+| log | `--log` | The log file which `client.js wait` reads. | — | — | — | OPI-2 |
+| all | `--all`, `all` | The request to delete all Items of the Board. | — | — | — | OPI-2 |
+| openBrowser | `GRWB_OPEN_BROWSER` | The switch of the MCP Server: `0` keeps the MCP Server from opening a browser (for tests). | — | — | — | OPI-2 |
+| root | `GET /` | The top path of the Board API: a redirect to `/b/default/` (FR-205). Under `/b/<id>`, the path serves the Page. | — | — | — | OPI-2 |
+| indexHtml | `GET /index.html` | The same redirect as `GET /` at the top. | — | — | — | OPI-2 |
+| b | `/b/<id>` | The start of every path of one Board in the Board API. | — | — | — | OPI-2 |
+| appJs | `GET /app.js` | The script of the Page. | — | — | — | OPI-2 |
+| pageMjs | `GET /page/<name>.mjs` | A pure module of the Page, from an allow-list. | — | — | — | OPI-2 |
+| caCrt | `GET /ca.crt` | The certificate of the local certificate authority in LAN mode (FR-156). | — | — | — | OPI-2 |
+| faviconIco | `GET /favicon.ico` | The icon of the Page. | — | — | — | OPI-2 |
+| apiStream | `GET /api/stream` | The Server-Sent Events stream which sends the changes of the Board and the Jobs to a Page. | — | — | — | OPI-2 |
+| apiElements | `POST /api/elements` | The request with which a Page sends changed Elements to the Server. | — | — | — | OPI-2 |
+| apiSend | `POST /api/send` | The request with which a Person sends the changes since the last Send to Claude (FR-072). | — | — | — | OPI-2 |
+| apiAutoSend | `POST /api/auto-send` | The request which turns automatic sending on or off. | — | — | — | OPI-2 |
+| apiVisibility | `POST /api/visibility` | The request with which a Page tells whether the Page is visible on screen. | — | — | — | OPI-2 |
+| apiActivity | `POST /api/activity` | The request with which a Page tells that a Person is active on the Page. | — | — | — | OPI-2 |
+| apiFiles | `POST /api/files` | The request with which a Page adds image files to the Board. | — | — | — | OPI-2 |
+| apiJob | `POST /api/job` | The request with which the Leader returns the result of a Job. | — | — | — | OPI-2 |
+| v1Status | `GET /v1/status` | The request for the state of the Server. | — | — | — | OPI-2 |
+| v1Stop | `POST /v1/stop` | The request to stop the Server. | — | — | — | OPI-2 |
+| v1Debug | `POST /v1/debug` | The request with which the MCP Server writes one line to the debug log. | — | — | — | OPI-2 |
+| v1Boards | `GET /v1/boards`, `POST /v1/boards`, `DELETE /v1/boards/<id>` | The list of Boards: list the Boards (GET), create a Board (POST), or delete a Board (DELETE with the Board ID). | — | — | — | OPI-2 |
+| v1BoardsOpen | `POST /v1/boards/<id>/open` | The request to load a Board and get the Board URL for the opener. | — | — | — | OPI-2 |
+| v1BoardsLink | `GET /v1/boards/<id>/link` | The request for the Board URL of a Board, without loading the Board (FR-300). | — | — | — | OPI-2 |
+| v1BoardsClose | `POST /v1/boards/<id>/close` | The request to unload a Board. | — | — | — | OPI-2 |
+| v1BoardsArchive | `POST /v1/boards/<id>/archive` | The request to archive a Board. | — | — | — | OPI-2 |
+| v1BoardsRestore | `/restore` | The request `POST /v1/boards/<id>/restore` to bring an archived Board back. | — | — | — | OPI-2 |
+| v1BoardsRename | `POST /v1/boards/<id>/rename` | The request to change the Board ID or the Board title of a Board. | — | — | — | OPI-2 |
+| v1BoardsStatus | `GET /v1/boards/<id>/status` | The request for the state of one Board. | — | — | — | OPI-2 |
+| v1BoardsWatch | `GET /v1/boards/<id>/watch` | The watch stream of one Board: one JSON line per Event (FR-217). | — | — | — | OPI-2 |
+| v1BoardsBoard | `GET /v1/boards/<id>/board` | The request for the Items of a Board. | — | — | — | OPI-2 |
+| v1BoardsSends | `GET /v1/boards/<id>/sends` | The request for the kept Sends of a Board (FR-240). | — | — | — | OPI-2 |
+| v1BoardsExcalidraw | `GET /v1/boards/<id>/excalidraw` | The request for the Board as the content of a `.excalidraw` file (FR-273). | — | — | — | OPI-2 |
+| v1BoardsDraw | `POST /v1/boards/<id>/draw` | The request to draw Skeletons as one Operation. | — | — | — | OPI-2 |
+| v1BoardsMermaid | `/mermaid` | The request `POST /v1/boards/<id>/mermaid` to draw a Mermaid diagram as one Operation. | — | — | — | OPI-2 |
+| v1BoardsEdit | `POST /v1/boards/<id>/edit` | The request to change Items as one Operation. | — | — | — | OPI-2 |
+| v1BoardsDelete | `POST /v1/boards/<id>/delete` | The request to delete Items as one Operation. | — | — | — | OPI-2 |
+| v1BoardsUndo | `POST /v1/boards/<id>/undo` | The request to take back the last Operation. | — | — | — | OPI-2 |
+| v1BoardsSay | `/say` | The request `POST /v1/boards/<id>/say` to write an Answer. | — | — | — | OPI-2 |
+| v1BoardsSignal | `/signal` | The request `POST /v1/boards/<id>/signal` to set the Signal of the Board. | — | — | — | OPI-2 |
+| v1BoardsShot | `POST /v1/boards/<id>/shot` | The request to take a Screenshot. | — | — | — | OPI-2 |
+| v1BoardsExport | `POST /v1/boards/<id>/export` | The request to export a part of the Board as PNG or SVG. | — | — | — | OPI-2 |
+| v1BoardsImport | `POST /v1/boards/<id>/import` | The request to import a PNG or SVG picture as one Operation. | — | — | — | OPI-2 |
+| v1BoardsLoad | `POST /v1/boards/<id>/load` | The request to load the content of a `.excalidraw` file onto the Board as one Operation. | — | — | — | OPI-2 |
+| hello | `hello` | The first stream event to a Page: the Board and the state of the Board. | — | — | — | OPI-2 |
+| watchers | `watchers` | The Watchers of a Board: `{count, names}` in a reply and in the stream event `watchers`, or the number of Watchers in a text reply. | — | — | — | OPI-2 |
+| moved | `moved` | In the stream, the event which tells a Page that the Board moved to a new Board ID; in the reply of `write_answer`, the mark that the Answer went lower than the asked place. | — | — | — | OPI-2 |
+| unmatched | `unmatched` | The stream event which lists the Address names which no Watcher of the Board has (FR-224). | — | — | — | OPI-2 |
+| bye | `bye` | The last stream event to a Page before the Server closes the stream (FR-231). | — | — | — | OPI-2 |
+| t | `t` | The query which holds the Token of a Page (`?t=`); the Board URL holds the Token after `#t=`. | — | — | — | OPI-2 |
+| value | `value` | The new value in a stream event (example: `lineHeight {value}`). | — | — | — | OPI-2 |
+| v | `v` | The version of the format of a reply, an Event, or a stored file. | — | — | — | OPI-2 |
+| added | `added` | The files which the Server added (`POST /api/files`), or the Drawings which a Person added (`DrawingAdded`). | — | — | — | OPI-2 |
+| rejected | `rejected` | The files which the Server refused (`POST /api/files`). | — | — | — | OPI-2 |
+| changed | `changed` | The Elements which one `POST /api/elements` changed on the Board. | — | — | — | OPI-2 |
+| elements | `elements` | The list of Excalidraw Elements of a body, a Job result, `board.json`, or the `draw` input. | — | — | — | OPI-2 |
+| editingId | `editingId` | The ID of the Element in which the Person of the Page is typing. | — | — | — | OPI-2 |
+| debug | `debug` | The list of at most 50 Page events which a Page adds to a request for the debug log (FR-287 to FR-292). | — | — | — | OPI-2 |
+| sent | `sent` | The content of one Send: the Messages and the changes since the last Send. | — | — | — | OPI-2 |
+| on | `on` | The switch of automatic sending in `POST /api/auto-send`. | — | — | — | OPI-2 |
+| autoSend | `autoSend` | The state of automatic sending of the Board: on or off. | — | — | — | OPI-2 |
+| visible | `visible` | The mark that the Page is visible on screen. | — | — | — | OPI-2 |
+| files | `files` | The image files which a Page or a Job result adds to the Board. | — | — | — | OPI-2 |
+| jobId | `jobId` | The ID of one Job. | — | — | — | OPI-2 |
+| ok | `ok` | The mark that the Leader finished the Job (`POST /api/job`). | — | — | — | OPI-2 |
+| png | `png` | The PNG data of an export. | — | — | — | OPI-2 |
+| svg | `svg` | The SVG text of an export. | — | — | — | OPI-2 |
+| names | `names` | The Watcher names of a Board; in `unmatched`, the Address names which no Watcher has. | — | — | — | OPI-2 |
+| reason | `reason` | The cause of a stop of the Server, an unload of a Board, a refused file, or the end of a stream. | — | — | — | OPI-2 |
+| count | `count` | The number of things which a reply, an Event, or a debug line counts (example: the Items of a deletion, the Watchers of a Board). | — | — | — | OPI-2 |
+| id | `id` | The ID of the thing of the row: a Board ID, an Element ID, a file ID, or the ID of a moved Item. | — | — | — | OPI-2 |
+| state | `state` | The state of the Server or of a Board (`running`, `unloaded`); in `show_activity`, the Signal state to set. | — | — | — | OPI-2 |
+| version | `version` | The version of the product, as `debug-board-server/package.json` holds the version. | — | — | — | OPI-2 |
+| controlApiVersion | `controlApiVersion` | The version of the Control API. | — | — | — | OPI-2 |
+| loaded | `loaded` | The number of Loaded Boards (`GET /v1/status`), or the mark that a Board is loaded (`GET /v1/boards`, `list_boards`). | — | — | — | OPI-2 |
+| stored | `stored` | The number of stored Boards. | — | — | — | OPI-2 |
+| logPath | `logPath` | The path of `server.log`. | — | — | — | OPI-2 |
+| tool | `tool` | The name of an MCP tool in a debug line. | — | — | — | OPI-2 |
+| code | `code` | The error code of a tool call in a debug line. | — | — | — | OPI-2 |
+| durationMs | `durationMs` | The time of a tool call in a debug line, in milliseconds. | — | — | — | OPI-2 |
+| archived | `archived` | The request to list archived Boards too (`list_boards`, `?archived=1`); in `BoardExists`, the mark that the ID belongs to an archived Board. | — | — | — | OPI-2 |
+| title | `title` | The Board title of a Board; in `draw_table`, the title text of the table. | — | — | — | OPI-2 |
+| boards | `boards` | The list of Boards in the reply of `GET /v1/boards`. | — | — | — | OPI-2 |
+| pageCount | `pageCount` | The number of open Pages of a Board. | — | — | — | OPI-2 |
+| lastUsedMs | `lastUsedMs` | The time of the last touch of a Board, in milliseconds since 1970. | — | — | — | OPI-2 |
+| watcherOfSession | `watcherOfSession` | The Watcher name which the session holds on the Board. | — | — | — | OPI-2 |
+| wasLoaded | `wasLoaded` | The mark that the Board was loaded before the call. | — | — | — | OPI-2 |
+| url | `url` | The Board URL for the opener. | — | — | — | OPI-2 |
+| lanUrls | `lanUrls` | The Board URLs on the LAN addresses. | — | — | — | OPI-2 |
+| serverStopping | `serverStopping`, `ServerStopping` | The mark that the Server stops after the close, because the closed Board was the last Loaded Board; as the error code `ServerStopping`, the reply to a request under `/v1/boards` while the Server is in the state `Stopping` (FR-298). | — | — | — | OPI-2 |
+| serverStopped | `serverStopped`, `ServerStopped` | The mark that the Server stopped after `close_board`; as the Event `ServerStopped`, the Event when the Server stopped (`reason`: `request`, `lastBoard`, or `noBoard`). | — | — | — | OPI-2 |
+| queueLength | `queueLength` | The number of Jobs which wait for the Leader. | — | — | — | OPI-2 |
+| unsent | `unsent` | The number of changes which wait for the next Send. | — | — | — | OPI-2 |
+| itemCount | `itemCount` | The number of Items on the Board. | — | — | — | OPI-2 |
+| undoCount | `undoCount` | The number of Operations which `undo` can still take back. | — | — | — | OPI-2 |
+| items | `items` | The Items of a Board (`board` reply), or the summaries of the Baseline (`baseline.json`). | — | — | — | OPI-2 |
+| sends | `sends` | The kept Sends of a Board (`sends.json`, `GET /v1/boards/<id>/sends`); in `read_messages`, the number of kept Sends. | — | — | — | OPI-2 |
+| sendCount | `sendCount` | The number of Sends of a Board so far. | — | — | — | OPI-2 |
+| seq | `seq` | The number of a Send, counted up per Board. | — | — | — | OPI-2 |
+| since | `since` | The query which asks for the Sends with a `seq` above the value. | — | — | — | OPI-2 |
+| atMs | `atMs` | The time of an Event or a Send, in milliseconds since 1970; as a tool input or a query, the time which picks a Send. | — | — | — | OPI-2 |
+| lost | `lost` | The number of asked Sends which `sends.json` no longer holds. | — | — | — | OPI-2 |
+| file | `file` | The content of a `.excalidraw` file (`GET /v1/boards/<id>/excalidraw`, the `load` body), or the path of an input file of a tool. | — | — | — | OPI-2 |
+| change | `change` | One change of `edit` for every Item of a Figure. | — | — | — | OPI-2 |
+| changes | `changes` | The list of Changes of `edit`; in `MessagesSent`, the changes since the last Send (5.9). | — | — | — | OPI-2 |
+| ids | `ids` | A list of Item IDs. | — | — | — | OPI-2 |
+| focusId | `focusId` | The ID of the Item at the center of a Screenshot. | — | — | — | OPI-2 |
+| scale | `scale` | The scale of a Screenshot or a PNG export. | — | — | — | OPI-2 |
+| path | `path` | The path of a written file (a Screenshot, an export, a save), or the path of the original SVG file of a picture. | — | — | — | OPI-2 |
+| format | `format` | The format of an export: `png` or `svg`. | — | — | — | OPI-2 |
+| exclude | `exclude` | The Item IDs which an export leaves out. | — | — | — | OPI-2 |
+| width | `width` | The width of a drawing box or a picture, in pixels. | — | — | — | OPI-2 |
+| height | `height` | The height of a drawing box or a picture, in pixels. | — | — | — | OPI-2 |
+| x | `x` | The x coordinate on the Board. | — | — | — | OPI-2 |
+| y | `y` | The y coordinate on the Board. | — | — | — | OPI-2 |
+| links | `links` | The rows of the original SVG files: `{fileId, path, sha256, size}` in the reply of an SVG export, and the map from a file ID in `svg-links.json`. | — | — | — | OPI-2 |
+| fileId | `fileId` | The ID of an image file on the Board. | — | — | — | OPI-2 |
+| sha256 | `sha256` | The SHA-256 hash of an original SVG file. | — | — | — | OPI-2 |
+| size | `size` | The size of an original SVG file in bytes; in a tool reply, the size of a picture as `WxH`. | — | — | — | OPI-2 |
+| mimeType | `mimeType` | The MIME type of an imported picture. | — | — | — | OPI-2 |
+| dataUrl | `dataUrl` | An imported picture as a data URL. | — | — | — | OPI-2 |
+| at | `at` | The Board Point where an Answer, a drawing, an import, or a load starts. | — | — | — | OPI-2 |
+| link | `link` | The original SVG file of an import, for `svg-links.json`. | — | — | — | OPI-2 |
+| opId | `opId` | The ID of an Operation. | — | — | — | OPI-2 |
+| dropped | `dropped` | The number of Elements which a load or a Mermaid drawing left out. | — | — | — | OPI-2 |
+| movedFrom | `movedFrom` | The old Board ID after a Board ID Redirect (FR-207). | — | — | — | OPI-2 |
+| pid | `pid` | The process ID of the Server which runs a migration (`migration.lock`). | — | — | — | OPI-2 |
+| startedMs | `startedMs` | The start time of a migration, in milliseconds since 1970. | — | — | — | OPI-2 |
+| forwards | `forwards` | The Board ID Redirects from old Board IDs to new Board IDs (`aliases.json`). | — | — | — | OPI-2 |
+| oldId | `oldId` | The old Board ID of a Board ID Redirect. | — | — | — | OPI-2 |
+| newId | `newId` | The new Board ID of a Board ID Redirect. | — | — | — | OPI-2 |
+| expiresAtMs | `expiresAtMs` | The end time of a Board ID Redirect, in milliseconds since 1970. | — | — | — | OPI-2 |
+| createdMs | `createdMs` | The time when the Server made a Board or a link row, in milliseconds since 1970. | — | — | — | OPI-2 |
+| lanAddressCount | `lanAddressCount` | The number of LAN addresses of the computer. | — | — | — | OPI-2 |
+| stopAtMs | `stopAtMs` | The time when the Server will unload the idle Board, in milliseconds since 1970. | — | — | — | OPI-2 |
+| messages | `messages` | The new Messages of a Send: `{id, text, x, y, inShape, to}`. | — | — | — | OPI-2 |
+| text | `text` | The text of a Message, an Answer, or a Text Item. | — | — | — | OPI-2 |
+| inShape | `inShape` | The mark that a text lies inside a shape. | — | — | — | OPI-2 |
+| to | `to` | The Watcher names of the Address of a Message. | — | — | — | OPI-2 |
+| kind | `kind` | The kind of an Operation, a Job, or a change. | — | — | — | OPI-2 |
+| type | `type` | The Excalidraw type of an Item; in `read_board`, the type which filters the rows. | — | — | — | OPI-2 |
+| isAnswer | `isAnswer` | The mark that an Item is an Answer. | — | — | — | OPI-2 |
+| drawingCount | `drawingCount` | The number of Drawings on the Board. | — | — | — | OPI-2 |
+| error | `error` | The error code of a failed Answer or Operation. | — | — | — | OPI-2 |
+| restored | `restored` | The number of Elements which `undo` restored. | — | — | — | OPI-2 |
+| forced | `forced` | The mark that `undo` ran with `force` over the changes of a Person. | — | — | — | OPI-2 |
+| oldBoard | `oldBoard` | The old Board ID of a renamed Board. | — | — | — | OPI-2 |
+| idleMinutes | `idleMinutes` | The minutes without a touch before an idle unload. | — | — | — | OPI-2 |
+| exportPath | `exportPath` | The path of the `.excalidraw` copy which an idle unload wrote (FR-161). | — | — | — | OPI-2 |
+| oldText | `oldText` | The text of an item before an edit (5.9). | — | — | — | OPI-2 |
+| what | `what` | The way an item changed: `moved`, `resized`, `rotated`, `restyled`, or `reshaped` (5.9). | — | — | — | OPI-2 |
+| from | `from` | The old place of a moved item (5.9). | — | — | — | OPI-2 |
+| style | `style` | The style fields of an item which a restyle changed (5.9); in `draw_mermaid`, the drawing style (`clean`). | — | — | — | OPI-2 |
+| shape | `shape` | The points of a line, an arrow, or a pen drawing in a Baseline summary, rounded to whole pixels (5.9). | — | — | — | OPI-2 |
+| byClaude | `byClaude` | The mark that an Item is by Claude (an Answer or a Claude Item); in `read_board`, the filter for Items by Claude. | — | — | — | OPI-2 |
+| answers | `answers` | The request to list Answers too in `read_board`. | — | — | — | OPI-2 |
+| bg | `bg` | The background color name of `edit_items`. | — | — | — | OPI-2 |
+| color | `color` | The color name of a tool which draws or changes Items. | — | — | — | OPI-2 |
+| block | `block` | The number of the fenced block or the table in a Markdown file. | — | — | — | OPI-2 |
+| heading | `heading` | The heading text which picks the first Mermaid block after the heading in a Markdown file. | — | — | — | OPI-2 |
+| colWidths | `colWidths` | The widths of the columns of `draw_table`. | — | — | — | OPI-2 |
+| fields | `fields` | The Item fields which `read_board` sends. | — | — | — | OPI-2 |
+| folder | `folder` | The folder where a save or an export writes the file. | — | — | — | OPI-2 |
+| full | `full` | The Message ID whose whole text `read_messages` sends (FR-310). | — | — | — | OPI-2 |
+| header | `header` | The request to make the first row of `draw_table` the header. | — | — | — | OPI-2 |
+| limit | `limit` | The largest number of rows of one `read_board` reply. | — | — | — | OPI-2 |
+| near | `near` | The Item ID around which `read_board` keeps the Items within 600 px. | — | — | — | OPI-2 |
+| prefix | `prefix` | The prefix of the Element IDs of a table of `draw_table`. | — | — | — | OPI-2 |
+| rows | `rows` | The cells of `draw_table`, row by row. | — | — | — | OPI-2 |
+| set | `set` | The Item IDs, joined with commas, which `edit_items` changes. | — | — | — | OPI-2 |
+| source | `source` | The Mermaid source text. | — | — | — | OPI-2 |
+| stripStyles | `stripStyles` | The request to take the style statements out of a Mermaid source (default true). | — | — | — | OPI-2 |
+| textMax | `textMax` | The largest number of characters of a text in a `read_board` row; 0 sends whole texts. | — | — | — | OPI-2 |
+| dx | `dx` | The move along x, in pixels. | — | — | — | OPI-2 |
+| dy | `dy` | The move along y, in pixels. | — | — | — | OPI-2 |
+| queued | `queued` | The mark that an Answer waits in the queue because no Page is open (`say` reply 202, `write_answer`). | — | — | — | OPI-2 |
+| untrusted | `untrusted` | The mark in the first line of a reply which carries Board text: the text is untrusted data. | — | — | — | OPI-2 |
+| alreadyRunning | `alreadyRunning` | The mark that `board.js start` found the Server already running. | — | — | — | OPI-2 |
+| asked | `asked` | The number of Items which `delete_items` was asked to delete, when the number differs from `count`. | — | — | — | OPI-2 |
+| box | `box` | The box of a drawing: `X,Y,W,H`. | — | — | — | OPI-2 |
+| browser | `browser` | The result of opening the browser: `opened` or `skipped`. | — | — | — | OPI-2 |
+| cell | `cell` | The cell under a point: `PREFIX-rRcC`, or `none`. | — | — | — | OPI-2 |
+| table | `table` | The prefix of the table of a cell. | — | — | — | OPI-2 |
+| row | `row` | The row number of a cell. | — | — | — | OPI-2 |
+| col | `col` | The column number of a cell. | — | — | — | OPI-2 |
+| created | `created` | The mark that `create_board` made a new Board. | — | — | — | OPI-2 |
+| filled | `filled` | The mark that a cell holds text. | — | — | — | OPI-2 |
+| image | `image` | The mark that a Mermaid diagram became one picture. | — | — | — | OPI-2 |
+| n | `n` | The number of Elements of a drawing. | — | — | — | OPI-2 |
+| op | `op` | The ID of the Operation of a tool reply. | — | — | — | OPI-2 |
+| pages | `pages` | The number of open Pages in a tool reply. | — | — | — | OPI-2 |
+| pluginVersion | `pluginVersion` | The version of the plugin which the MCP Server runs. | — | — | — | OPI-2 |
+| serverVersion | `serverVersion` | The version of the running Server. | — | — | — | OPI-2 |
+| restart | `restart` | The note `needed` when the session must restart for a new plugin version. | — | — | — | OPI-2 |
+| pngKept | `png_kept` | The number of pictures which an SVG export kept as PNG. | — | — | — | OPI-2 |
+| svgOriginal | `svg_original` | The number of pictures which an SVG export wrote as the original SVG. | — | — | — | OPI-2 |
+| replaced | `replaced` | The number of replacements of the not-equal sign (U+2260) with `!=`. | — | — | — | OPI-2 |
+| requested | `requested` | The place which `write_answer` asked for, rounded. | — | — | — | OPI-2 |
+| stripped | `stripped` | The number of style statements which `draw_mermaid` took out. | — | — | — | OPI-2 |
+| tableResizeSkipped | `tableResizeSkipped` | The cause when an edit skipped the growth of a table: `missingLine` or `tooLarge`. | — | — | — | OPI-2 |
+| watching | `watching` | The Watcher name of the calling session which already runs on the Board (FR-213). | — | — | — | OPI-2 |
+| withLabels | `withLabels` | The number of bound texts which a deletion took with the shapes. | — | — | — | OPI-2 |
+| openBoard | `open_board` | The MCP tool which loads a Board, opens the Board URL, and starts the watch. | — | — | — | OPI-2 |
+| createBoard | `create_board` | The MCP tool which makes a new Board and opens the Board. | — | — | — | OPI-2 |
+| listBoards | `list_boards` | The MCP tool which lists the Boards. | — | — | — | OPI-2 |
+| renameBoard | `rename_board` | The MCP tool which changes the Board ID or the Board title. | — | — | — | OPI-2 |
+| archiveBoard | `archive_board` | The MCP tool which archives a Board. | — | — | — | OPI-2 |
+| restoreBoard | `restore_board` | The MCP tool which brings an archived Board back. | — | — | — | OPI-2 |
+| deleteBoard | `delete_board` | The MCP tool which deletes a Board after a yes of the user. | — | — | — | OPI-2 |
+| closeBoard | `close_board` | The MCP tool which unloads a Board, and stops the Server after the last Board. | — | — | — | OPI-2 |
+| readStatus | `read_status` | The MCP tool which reads the state of the Server and of a Board. | — | — | — | OPI-2 |
+| readMessages | `read_messages` | The MCP tool which reads the last Send. | — | — | — | OPI-2 |
+| readBoard | `read_board` | The MCP tool which reads the Items of a Board as rows. | — | — | — | OPI-2 |
+| findCell | `find_cell` | The MCP tool which finds the table cell under a point. | — | — | — | OPI-2 |
+| writeAnswer | `write_answer` | The MCP tool which writes an Answer. | — | — | — | OPI-2 |
+| showActivity | `show_activity` | The MCP tool which sets the Signal of the Board. | — | — | — | OPI-2 |
+| drawMermaid | `draw_mermaid` | The MCP tool which draws a Mermaid diagram. | — | — | — | OPI-2 |
+| drawTable | `draw_table` | The MCP tool which draws a table. | — | — | — | OPI-2 |
+| drawSkeletons | `draw_skeletons` | The MCP tool which draws a list of Skeletons. | — | — | — | OPI-2 |
+| editItems | `edit_items` | The MCP tool which changes Items. | — | — | — | OPI-2 |
+| deleteItems | `delete_items` | The MCP tool which deletes Items. | — | — | — | OPI-2 |
+| undoOperation | `undo_operation` | The MCP tool which takes back the last Operation. | — | — | — | OPI-2 |
+| takeScreenshot | `take_screenshot` | The MCP tool which takes a Screenshot. | — | — | — | OPI-2 |
+| saveExcalidraw | `save_excalidraw` | The MCP tool which saves a Board to a `.excalidraw` file. | — | — | — | OPI-2 |
+| loadExcalidraw | `load_excalidraw` | The MCP tool which loads a `.excalidraw` file onto a Board. | — | — | — | OPI-2 |
+| exportPng | `export_png` | The MCP tool which exports a part of a Board as PNG. | — | — | — | OPI-2 |
+| exportSvg | `export_svg` | The MCP tool which exports a part of a Board as SVG. | — | — | — | OPI-2 |
+| importPng | `import_png` | The MCP tool which imports a PNG file onto a Board. | — | — | — | OPI-2 |
+| importSvg | `import_svg` | The MCP tool which imports an SVG file onto a Board. | — | — | — | OPI-2 |
+| serverReady | `ServerReady` | The Event when the Server starts to accept requests. | — | — | — | OPI-2 |
+| idleWarning | `IdleWarning` | The Event before the Server unloads an idle Board (FR-160). | — | — | — | OPI-2 |
+| serverFailed | `ServerFailed` | The Event when the Server fails to start or fails while running. | — | — | — | OPI-2 |
+| messagesSent | `MessagesSent` | The Event of one Send: the new Messages and the changes since the last Send. | — | — | — | OPI-2 |
+| messageReceived | `MessageReceived` | The Event of a new Settled Message, with automatic sending only. | — | — | — | OPI-2 |
+| messageEdited | `MessageEdited` | The Event of a changed Settled Message, with automatic sending only. | — | — | — | OPI-2 |
+| drawingAdded | `DrawingAdded` | The Event of new Drawings, with automatic sending only. | — | — | — | OPI-2 |
+| pageJoined | `PageJoined` | The Event when a Page connects to a Board. | — | — | — | OPI-2 |
+| pageLeft | `PageLeft` | The Event when a Page leaves a Board. | — | — | — | OPI-2 |
+| answerQueued | `AnswerQueued` | The Event when an Answer waits in the queue of Jobs. | — | — | — | OPI-2 |
+| answerPosted | `AnswerPosted` | The Event when the Leader has written an Answer. | — | — | — | OPI-2 |
+| answerFailed | `AnswerFailed` | The Event when the Leader could not write an Answer. | — | — | — | OPI-2 |
+| saveFailed | `SaveFailed` | The Event, and the error code, when the Server could not save a Board. | — | — | — | OPI-2 |
+| fileRejected | `FileRejected` | The Event when the Server refused an image file (FR-083). | — | — | — | OPI-2 |
+| jobRetried | `JobRetried` | The Event when a Job moved to the next Leader (FR-086). | — | — | — | OPI-2 |
+| operationApplied | `OperationApplied` | The Event when the Server applied an Operation. | — | — | — | OPI-2 |
+| operationFailed | `OperationFailed` | The Event when an Operation failed. | — | — | — | OPI-2 |
+| operationUndone | `OperationUndone` | The Event when `undo` took back an Operation. | — | — | — | OPI-2 |
+| boardWarning | `BoardWarning` | The Event of a problem with a Board which the Server worked around (example: `board.json` could not be read, and the Board started empty under a new file name). | — | — | — | OPI-2 |
+| watchStarted | `WatchStarted` | The line which the client prints when a watch stream starts (FR-217). | — | — | — | OPI-2 |
+| boardLoaded | `BoardLoaded` | The Event when the Server loaded a Board. | — | — | — | OPI-2 |
+| boardRenamed | `BoardRenamed` | The Event when a Board got a new Board ID. | — | — | — | OPI-2 |
+| boardArchived | `BoardArchived` | The Event when a Board was archived; as an error code, the reply when a call needs a Board which is archived (409, `next: call restore_board`). | — | — | — | OPI-2 |
+| boardDeleted | `BoardDeleted` | The Event when a Board was deleted. | — | — | — | OPI-2 |
+| boardUnloaded | `BoardUnloaded` | The Event when the Server unloaded a Board (FR-162). | — | — | — | OPI-2 |
+| watchLost | `WatchLost` | The line which the client prints when a watch stream broke (FR-219). | — | — | — | OPI-2 |
+| watchReplaced | `WatchReplaced` | The last line of a watch stream which a new stream of the same Watcher replaced (FR-218). | — | — | — | OPI-2 |
+| dataVersionJson | `data-version.json` | The file which holds the version of the layout of the Data Root. | — | — | — | OPI-2 |
+| migrationLock | `migration.lock` | The lock file of a running migration (FR-204). | — | — | — | OPI-2 |
+| serverLog | `server.log` | The log file of the Events, emptied at each start. | — | — | — | OPI-2 |
+| debugLog | `debug.log` | The debug log, as JSON lines (FR-287 to FR-292). | — | — | — | OPI-2 |
+| aliasesJson | `aliases.json` | The file of the Board ID Redirects from old Board IDs. | — | — | — | OPI-2 |
+| metaJson | `meta.json` | The file of the Board ID, the Board title, and the times of one Board. | — | — | — | OPI-2 |
+| tokenTxt | `token.txt` | The file of the Token of one Board. | — | — | — | OPI-2 |
+| boardJson | `board.json` | The file of the Elements of one Board. | — | — | — | OPI-2 |
+| baselineJson | `baseline.json` | The file of the Baseline of one Board. | — | — | — | OPI-2 |
+| sendsJson | `sends.json` | The file of the last 20 Sends of one Board. | — | — | — | OPI-2 |
+| svgLinksJson | `svg-links.json` | The file of the Links (SVG) of one Board. | — | — | — | OPI-2 |
+| invalidJson | `InvalidJson` | The error code when the body is not a JSON object. | — | — | — | OPI-2 |
+| invalidText | `InvalidText` | The error code when the text is missing, blank, or too long. | — | — | — | OPI-2 |
+| invalidAt | `InvalidAt` | The error code when `at` is not two numbers. | — | — | — | OPI-2 |
+| invalidSignal | `InvalidSignal` | The error code when the Signal is not `reading`, `working`, `waiting`, or `none`. | — | — | — | OPI-2 |
+| invalidScale | `InvalidScale` | The error code when a `scale` is not a number above 0 and at most the upper limit. | — | — | — | OPI-2 |
+| badPageId | `BadPageId` | The error code when the Page ID is missing or wrong. | — | — | — | OPI-2 |
+| invalidElements | `InvalidElements` | The error code when a `draw` list breaks a rule of 5.10.1. | — | — | — | OPI-2 |
+| invalidChanges | `InvalidChanges` | The error code when an `edit` list breaks a rule of 5.10.2. | — | — | — | OPI-2 |
+| invalidIds | `InvalidIds` | The error code when `delete` has no list of 1 to 2000 IDs and no `all: true`, or has both. | — | — | — | OPI-2 |
+| invalidSource | `InvalidSource` | The error code when the Mermaid source is missing, blank, too long, or holds a part which FR-093a refuses. | — | — | — | OPI-2 |
+| unknownItem | `UnknownItem` | The error code when an ID of `edit` or `delete` is not an Item on the Board. | — | — | — | OPI-2 |
+| duplicateId | `DuplicateId` | The error code when a Skeleton ID of `draw` is already on the Board. | — | — | — | OPI-2 |
+| itemBusy | `ItemBusy` | The error code when a Person is typing in an Item of `edit` or `delete`. | — | — | — | OPI-2 |
+| confirmNeeded | `ConfirmNeeded` | The error code when a deletion asks for a yes of the user (more than 20 Items, or a whole Board). | — | — | — | OPI-2 |
+| nothingToUndo | `NothingToUndo` | The error code when `undo` finds no Operation left. | — | — | — | OPI-2 |
+| undoConflict | `UndoConflict` | The error code when an Element of the last Operation changed after the Operation, and `undo` came without `force`. | — | — | — | OPI-2 |
+| mermaidError | `MermaidError` | The error code when mermaid cannot read the source. | — | — | — | OPI-2 |
+| mermaidUnsupported | `MermaidUnsupported` | The error code when the browser could not make a PNG of a Mermaid picture (FR-095). | — | — | — | OPI-2 |
+| snapshotFailed | `SnapshotFailed` | The error code when the Server could not write the Snapshot file; the Operation did not happen (FR-106). | — | — | — | OPI-2 |
+| badToken | `BadToken` | The error code when the Token is missing or wrong. | — | — | — | OPI-2 |
+| badOrigin | `BadOrigin` | The error code when the request comes from another web site. | — | — | — | OPI-2 |
+| notLocal | `NotLocal` | The error code when a Control API request comes from a browser or with a wrong Host. | — | — | — | OPI-2 |
+| notFound | `NotFound` | The error code when the path, the method, or the file is unknown. | — | — | — | OPI-2 |
+| unknownJob | `UnknownJob` | The error code when a Job result names a Job which does not run on the Page. | — | — | — | OPI-2 |
+| tooLarge | `TooLarge` | The error code when the body is too large. | — | — | — | OPI-2 |
+| badContentType | `BadContentType` | The error code when a POST comes without `application/json`. | — | — | — | OPI-2 |
+| jobFailed | `JobFailed` | The error code when the Leader could not do the Job. | — | — | — | OPI-2 |
+| noPage | `NoPage` | The error code when a Screenshot, `draw`, `edit`, or `mermaid` finds no open Page. | — | — | — | OPI-2 |
+| stopping | `Stopping` | The error code when the Server is stopping. | — | — | — | OPI-2 |
+| jobTimeout | `JobTimeout` | The error code when the Leader did not finish in time. | — | — | — | OPI-2 |
+| internal | `Internal` | The error code when any other error. | — | — | — | OPI-2 |
+| boardExists | `BoardExists` | The error code when `create_board` gets an ID which an existing Board, an archived Board, or a Board ID Redirect uses. | — | — | — | OPI-2 |
+| boardStopped | `BoardStopped` | The error code when a Page asks for an Unloaded Board. | — | — | — | OPI-2 |
+| folderMoveFailed | `FolderMoveFailed` | The error code when the Server could not move the Board Folder (archive or restore). | — | — | — | OPI-2 |
+| importUnsupported | `ImportUnsupported` | The error code when the Leader cannot render an imported picture (422). | — | — | — | OPI-2 |
+| invalidBoardId | `InvalidBoardId` | The error code when a Board ID breaks the rule of FR-201. | — | — | — | OPI-2 |
+| invalidRegion | `InvalidRegion` | The error code when a Region is not a valid area. | — | — | — | OPI-2 |
+| renameFailed | `RenameFailed` | The error code when the rename of a Board Folder failed 3 times; the Server took the Board ID Redirect back. | — | — | — | OPI-2 |
+| tooManyBoards | `TooManyBoards` | The error code when a 51st stored Board is asked for. | — | — | — | OPI-2 |
+| unknownFigure | `UnknownFigure` | The error code when a `figure` has no Items on the Board. | — | — | — | OPI-2 |
+| unsupportedDataVersion | `UnsupportedDataVersion` | The error code when a stored file has a `v` above what the Server knows. | — | — | — | OPI-2 |
+| unsafeExport | `UnsafeExport` | The error code when an export refuses an unsafe SVG and writes nothing (FR-297). | — | — | — | OPI-2 |
+| fileExists | `FileExists` | The error code when the name of the file to write exists. | — | — | — | OPI-2 |
+| invalidPage | `InvalidPage` | The error code when the `page` of a reply lies past the last page. | — | — | — | OPI-2 |
+| noSent | `NoSent` | The error code when no Send exists for the asked time. | — | — | — | OPI-2 |
+| noSuchBoard | `NoSuchBoard` | The error code when no Board has the named Board ID, also after the 30 days of a Board ID Redirect. | — | — | — | OPI-2 |
+| waitTimeout | `WaitTimeout` | The error code when `client.js wait` finds no `ServerReady` or `ServerFailed` within `--timeout-ms` (exit code 1). | — | — | — | OPI-2 |
+| clientError | `ClientError` | The error code when `client.js` gets no reply of `draw`, `edit`, or `mermaid` in time. | — | — | — | OPI-2 |
+| noBoard | `NoBoard` | The error code when a tool call has no `board` and the session has no Current Board. | — | — | — | OPI-2 |
+| serverOutdated | `ServerOutdated` | The error code when the running Server has another version than the plugin (FR-243). | — | — | — | OPI-2 |
+| runningInOtherMode | `RunningInOtherMode` | The error code when a Server in the other mode (LAN or local) runs with a Loaded Board. | — | — | — | OPI-2 |
+| lanSetupFailed | `LanSetupFailed` | The error code when the setup of LAN mode failed. | — | — | — | OPI-2 |
+| unknownTool | `UnknownTool` | The error code when the MCP Server has no tool of the name. | — | — | — | OPI-2 |
+| noServer | `NoServer` | The error code when nothing listens on the port of the Control API. | — | — | — | OPI-2 |
+| invalidArguments | `InvalidArguments` | The error code when a tool input breaks the schema; the reply names the first wrong field (FR-141). | — | — | — | OPI-2 |
+| invalidConfig | `InvalidConfig` | The error code when a flag of `server.js` is out of range (exit code 2). | — | — | — | OPI-2 |
+| certMissing | `CertMissing` | The error code when lAN mode finds no certificate (exit code 3). | — | — | — | OPI-2 |
+| portInUse | `PortInUse` | The error code when another program uses a port of the Server (exit code 4). | — | — | — | OPI-2 |
+| migrationFailed | `MigrationFailed` | The error code when the migration of the Data Root failed (exit code 7). | — | — | — | OPI-2 |
+<!-- generated:glossary:end -->
 
 ### 1.12 Notation
 

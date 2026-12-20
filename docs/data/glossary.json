@@ -1,0 +1,6301 @@
+{
+  "terms": [
+    {
+      "key": "agent",
+      "label": {
+        "en": "Agent",
+        "ja": "エージェント"
+      },
+      "definition": {
+        "en": "Claude Code, which follows a Skill."
+      },
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "skill",
+      "label": {
+        "en": "Skill",
+        "ja": "スキル"
+      },
+      "definition": {
+        "en": "A folder with `SKILL.md` which tells the Agent what to do. The product has the Skills `debug-board-server`, `talk-on-board`, `consult-on-board`, `five-whys`, `four-forms`, and `issue-driven`."
+      },
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "server",
+      "label": {
+        "en": "Server",
+        "ja": "サーバー"
+      },
+      "definition": {
+        "en": "The Node.js program `server.js`. The Server serves the Page, keeps the Boards, and has two HTTP APIs."
+      },
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "board",
+      "label": {
+        "en": "Board",
+        "ja": "ボード"
+      },
+      "definition": {
+        "en": "One named set of Excalidraw Elements, also deleted Elements, with a Token, a Baseline, Snapshots, and a Leader of the Board's own. The Server keeps the main copy and holds many Boards. As an identifier (`--board`, the tool input, body, and Event field `board`), the name holds the Board ID of a Board."
+      },
+      "xForms": [
+        "--board",
+        "board"
+      ],
+      "xKinds": [
+        "controlApiField",
+        "eventField",
+        "flag",
+        "toolInput",
+        "toolReplyKey"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "boardId",
+      "label": {
+        "en": "Board ID",
+        "ja": "ボード ID"
+      },
+      "definition": {
+        "en": "The slug of a Board: 1 to 32 characters from `a-z`, `0-9`, and `-`; no `-` at the start or the end; not a device name of Windows (FR-201)."
+      },
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "boardTitle",
+      "label": {
+        "en": "Board title",
+        "ja": "ボードの題名"
+      },
+      "definition": {
+        "en": "The free name of a Board for people: 1 to 80 characters, Japanese allowed."
+      },
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "dataRoot",
+      "label": {
+        "en": "Data Root",
+        "ja": "データルート"
+      },
+      "definition": {
+        "en": "The folder which holds all data: `<CLAUDE_PLUGIN_DATA>`, `GRWB_DATA_DIR`, or `--data` (5.4). As an identifier, the flag `--data`, the environment variable `GRWB_DATA_DIR`, and the field `dataDir` hold the folder of the Data Root."
+      },
+      "xForms": [
+        "--data",
+        "GRWB_DATA_DIR",
+        "dataDir"
+      ],
+      "xKinds": [
+        "controlApiField",
+        "env",
+        "flag"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "boardFolder",
+      "label": {
+        "en": "Board Folder",
+        "ja": "ボードフォルダー"
+      },
+      "definition": {
+        "en": "The folder `<Data Root>/boards/<id>/` of one Board."
+      },
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "loadedBoard",
+      "label": {
+        "en": "Loaded Board",
+        "ja": "読み込み済みのボード"
+      },
+      "definition": {
+        "en": "A Board in the memory of the Server."
+      },
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "unloadedBoard",
+      "label": {
+        "en": "Unloaded Board",
+        "ja": "未読み込みのボード"
+      },
+      "definition": {
+        "en": "A Board which exists only in the Board Folder."
+      },
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "stoppedBoard",
+      "label": {
+        "en": "Stopped Board",
+        "ja": "停止中のボード"
+      },
+      "definition": {
+        "en": "A Board which a Page cannot reach: the Server is not running, or the Board is Unloaded."
+      },
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "currentBoard",
+      "label": {
+        "en": "Current Board",
+        "ja": "現在のボード"
+      },
+      "definition": {
+        "en": "The Board which the MCP Server of one session uses when a tool call has no `board`."
+      },
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "watcher",
+      "label": {
+        "en": "Watcher",
+        "ja": "ウォッチャー"
+      },
+      "definition": {
+        "en": "One open watch stream of one Board, with a Watcher name."
+      },
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "watcherName",
+      "label": {
+        "en": "Watcher name",
+        "ja": "ウォッチャー名"
+      },
+      "definition": {
+        "en": "The name which a session gives the session on a Board (`--as`): 1 to 32 characters, without white space, `>`, or U+FF1E."
+      },
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "address",
+      "label": {
+        "en": "Address",
+        "ja": "宛名"
+      },
+      "definition": {
+        "en": "The end of a Message which names who answers: `> name`, one or more times."
+      },
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "statusMark",
+      "label": {
+        "en": "Status mark",
+        "ja": "状態マーク"
+      },
+      "definition": {
+        "en": "The one glyph slot of the palette which always shows the state of the Board."
+      },
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "figure",
+      "label": {
+        "en": "Figure",
+        "ja": "図"
+      },
+      "definition": {
+        "en": "All Elements of one drawing Operation. The id of a Figure is `fig-<opId>`, in `customData.grwbFigure`. As an identifier, `figure` holds the id of a Figure."
+      },
+      "xForms": [
+        "figure"
+      ],
+      "xKinds": [
+        "controlApiField",
+        "toolInput",
+        "toolReplyKey"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "region",
+      "label": {
+        "en": "Region",
+        "ja": "領域"
+      },
+      "definition": {
+        "en": "A half-open area of Board coordinates: `{x, y, width, height}`. As an identifier, `region` holds a Region as `{x, y, width, height}`."
+      },
+      "xForms": [
+        "region"
+      ],
+      "xKinds": [
+        "controlApiField",
+        "toolInput"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "svgLink",
+      "label": {
+        "en": "Link (SVG)",
+        "ja": "SVG の出どころ"
+      },
+      "definition": {
+        "en": "A row of `svg-links.json`: the local SVG file which a PNG on the Board came from. The `link` field of an Element is a different thing."
+      },
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "element",
+      "label": {
+        "en": "Element",
+        "ja": "要素"
+      },
+      "definition": {
+        "en": "One Excalidraw object (example: text, rectangle, arrow, hand drawing). Each Element has `id`, `version`, and `versionNonce`."
+      },
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "item",
+      "label": {
+        "en": "Item",
+        "ja": "アイテム"
+      },
+      "definition": {
+        "en": "The short form of a not-deleted Element which the tracker and `board` use (4.4)."
+      },
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "textItem",
+      "label": {
+        "en": "Text Item",
+        "ja": "テキストアイテム"
+      },
+      "definition": {
+        "en": "An Item of type `text`."
+      },
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "drawing",
+      "label": {
+        "en": "Drawing",
+        "ja": "描画アイテム"
+      },
+      "definition": {
+        "en": "An Item which is not text: a pen line (`freedraw`), a shape, an arrow, or a line."
+      },
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "page",
+      "label": {
+        "en": "Page",
+        "ja": "ページ"
+      },
+      "definition": {
+        "en": "One open browser tab with the Board URL. As an identifier, `page` holds the ID of a Page in the Board API (query and body), and the page number of a long reply in the tools `read_board` and `read_messages`."
+      },
+      "xForms": [
+        "page"
+      ],
+      "xKinds": [
+        "boardApiField",
+        "boardApiQuery",
+        "toolInput"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "leader",
+      "label": {
+        "en": "Leader",
+        "ja": "ジョブ実行ページ"
+      },
+      "definition": {
+        "en": "The Page of one Board which runs the Jobs of the Board: writes Answers, lays out drawings, and takes Screenshots. The Leader is the first Page on screen (FR-034)."
+      },
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "person",
+      "label": {
+        "en": "Person",
+        "ja": "参加者"
+      },
+      "definition": {
+        "en": "A human who writes on the Board."
+      },
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "message",
+      "label": {
+        "en": "Message",
+        "ja": "メッセージ"
+      },
+      "definition": {
+        "en": "A Text Item written by a Person (not an Answer). As an identifier, `message` is the Event and reply field which holds the text of an error."
+      },
+      "xForms": [
+        "message"
+      ],
+      "xKinds": [
+        "eventField"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "answer",
+      "label": {
+        "en": "Answer",
+        "ja": "回答"
+      },
+      "definition": {
+        "en": "A Text Item written for the Agent. An Answer has `customData.grwbKind = \"answer\"`."
+      },
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "claudeItem",
+      "label": {
+        "en": "Claude Item",
+        "ja": "Claude の描いたアイテム"
+      },
+      "definition": {
+        "en": "An Item which the Agent drew with `draw` or `mermaid`. A Claude Item has `customData.grwbKind = \"claudeItem\"`. Answers and Claude Items together are \"by Claude\" (`byClaude: true`)."
+      },
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "operation",
+      "label": {
+        "en": "Operation",
+        "ja": "操作"
+      },
+      "definition": {
+        "en": "One change of the Board which the Agent asks for: `draw`, `mermaid`, `edit`, or `delete`. Each Operation has an `opId` and one Snapshot. `undo` takes back the last Operation."
+      },
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "skeleton",
+      "label": {
+        "en": "Skeleton",
+        "ja": "スケルトン"
+      },
+      "definition": {
+        "en": "One element in the JSON list of `draw`: the short form of an Excalidraw element (`ExcalidrawElementSkeleton` of Excalidraw 0.18.1), checked by the rules of 5.10."
+      },
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "snapshot",
+      "label": {
+        "en": "Snapshot",
+        "ja": "スナップショット"
+      },
+      "definition": {
+        "en": "A copy of the whole Board which the Server saves before the Server applies an Operation (FR-102)."
+      },
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "origin",
+      "label": {
+        "en": "Origin",
+        "ja": "原点"
+      },
+      "definition": {
+        "en": "The Board Point where a `draw` or `mermaid` drawing starts. Skeleton coordinates count from the Origin (5.10.4)."
+      },
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "job",
+      "label": {
+        "en": "Job",
+        "ja": "ジョブ"
+      },
+      "definition": {
+        "en": "A task for the Leader: write an Answer, lay out a drawing (`draw`, `edit`, `mermaid`), import or export a picture, or take a Screenshot. As an identifier, `job` is the stream event which hands a Job to the Leader."
+      },
+      "xForms": [
+        "job"
+      ],
+      "xKinds": [
+        "specText"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "event",
+      "label": {
+        "en": "Event",
+        "ja": "イベント"
+      },
+      "definition": {
+        "en": "One JSON line which the Server writes to the output and the log file of the Server. As an identifier, `event` is the field of an Event which holds the name of the Event."
+      },
+      "xForms": [
+        "event"
+      ],
+      "xKinds": [
+        "specText"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "token",
+      "label": {
+        "en": "Token",
+        "ja": "トークン"
+      },
+      "definition": {
+        "en": "A random secret. Pages need the Token to read or change the Board."
+      },
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "boardUrl",
+      "label": {
+        "en": "Board URL",
+        "ja": "ボードの URL"
+      },
+      "definition": {
+        "en": "The link to the Page, with the Token after `#t=`."
+      },
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "settled",
+      "label": {
+        "en": "Settled",
+        "ja": "確定済み"
+      },
+      "definition": {
+        "en": "The state of a Text Item which has not changed for `settleMs`."
+      },
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "lanMode",
+      "label": {
+        "en": "LAN mode",
+        "ja": "LAN モード"
+      },
+      "definition": {
+        "en": "The mode in which the Server listens on all network addresses with https."
+      },
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "send",
+      "label": {
+        "en": "Send",
+        "ja": "送信"
+      },
+      "definition": {
+        "en": "One delivery of the changes since the last Send from a Board to the Watchers of the Board. A Person starts a Send, or automatic sending starts a Send for each Settled Message."
+      },
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "baseline",
+      "label": {
+        "en": "Baseline",
+        "ja": "ベースライン"
+      },
+      "definition": {
+        "en": "The summaries of the Items of a Board at the last Send, which the Server keeps in `baseline.json` (5.9)."
+      },
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "screenshot",
+      "label": {
+        "en": "Screenshot",
+        "ja": "スクリーンショット"
+      },
+      "definition": {
+        "en": "A PNG picture of a part of a Board which the Leader makes for the Agent."
+      },
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "boardPoint",
+      "label": {
+        "en": "Board Point",
+        "ja": "ボードの点"
+      },
+      "definition": {
+        "en": "A point in the coordinates of a Board: `{x, y}`."
+      },
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "boardIdRedirect",
+      "label": {
+        "en": "Board ID Redirect",
+        "ja": "ボード ID のリダイレクト"
+      },
+      "definition": {
+        "en": "The rule which leads an old Board ID to the new Board ID for 30 days after a rename (FR-207)."
+      },
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "mcpServer",
+      "label": {
+        "en": "MCP Server",
+        "ja": "MCP サーバー"
+      },
+      "definition": {
+        "en": "The program `mcp.js` which offers the MCP tools to Claude Code and calls the Control API."
+      },
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "controlApi",
+      "label": {
+        "en": "Control API",
+        "ja": "Control API"
+      },
+      "definition": {
+        "en": "The HTTP API of the Server on 127.0.0.1 for the MCP Server and the command-line tools (5.3)."
+      },
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "boardApi",
+      "label": {
+        "en": "Board API",
+        "ja": "Board API"
+      },
+      "definition": {
+        "en": "The HTTP API of the Server for the Pages (5.2)."
+      },
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "signal",
+      "label": {
+        "en": "Signal",
+        "ja": "合図"
+      },
+      "definition": {
+        "en": "The state of the work of Claude on a Board, which the Status mark shows: `reading`, `working`, `waiting`, or `none`. As an identifier, `signal` holds the Signal in a reply and in a debug line."
+      },
+      "xForms": [
+        "signal"
+      ],
+      "xKinds": [
+        "controlApiField",
+        "toolReplyKey"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "lan",
+      "label": {
+        "en": "--lan, lan"
+      },
+      "definition": {
+        "en": "LAN mode. As a flag or a tool input, `lan` asks for LAN mode; in a reply or an Event, `lan` tells whether the Server runs in LAN mode."
+      },
+      "xForms": [
+        "--lan",
+        "lan"
+      ],
+      "xKinds": [
+        "controlApiField",
+        "eventField",
+        "flag",
+        "toolInput",
+        "toolReplyKey"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "port",
+      "label": {
+        "en": "--port, port"
+      },
+      "definition": {
+        "en": "The port of the Board API and the Page (`server.js --port`, the field `port`). The flag `--port` of `mcp.js` holds the port of the Control API."
+      },
+      "xForms": [
+        "--port",
+        "port"
+      ],
+      "xKinds": [
+        "controlApiField",
+        "eventField",
+        "flag"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "controlPort",
+      "label": {
+        "en": "--control-port, controlPort, GRWB_CONTROL_PORT"
+      },
+      "definition": {
+        "en": "The port of the Control API on 127.0.0.1."
+      },
+      "xForms": [
+        "--control-port",
+        "controlPort",
+        "GRWB_CONTROL_PORT"
+      ],
+      "xKinds": [
+        "controlApiField",
+        "env",
+        "eventField",
+        "flag"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "boardPort",
+      "label": {
+        "en": "--board-port, GRWB_BOARD_PORT"
+      },
+      "definition": {
+        "en": "The port of the Board API which the MCP Server puts into the Board URL of `open_board`."
+      },
+      "xForms": [
+        "--board-port",
+        "GRWB_BOARD_PORT"
+      ],
+      "xKinds": [
+        "env",
+        "flag"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "tickMs",
+      "label": {
+        "en": "--tick-ms"
+      },
+      "definition": {
+        "en": "The interval of the tracker, in milliseconds."
+      },
+      "xForms": [
+        "--tick-ms"
+      ],
+      "xKinds": [
+        "flag"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "settleMs",
+      "label": {
+        "en": "--settle-ms"
+      },
+      "definition": {
+        "en": "The time without change before a text is Settled, in milliseconds."
+      },
+      "xForms": [
+        "--settle-ms"
+      ],
+      "xKinds": [
+        "flag"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "saveMs",
+      "label": {
+        "en": "--save-ms"
+      },
+      "definition": {
+        "en": "The interval of saving the Boards, in milliseconds."
+      },
+      "xForms": [
+        "--save-ms"
+      ],
+      "xKinds": [
+        "flag"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "jobTimeoutMs",
+      "label": {
+        "en": "--job-timeout-ms"
+      },
+      "definition": {
+        "en": "The time for the Leader to finish a Job, in milliseconds."
+      },
+      "xForms": [
+        "--job-timeout-ms"
+      ],
+      "xKinds": [
+        "flag"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "maxTextChars",
+      "label": {
+        "en": "--max-text-chars"
+      },
+      "definition": {
+        "en": "The largest number of characters of an Answer."
+      },
+      "xForms": [
+        "--max-text-chars"
+      ],
+      "xKinds": [
+        "flag"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "answerGapPx",
+      "label": {
+        "en": "--answer-gap-px"
+      },
+      "definition": {
+        "en": "The space between a Message and the Answer to the Message, and between Answers, in pixels."
+      },
+      "xForms": [
+        "--answer-gap-px"
+      ],
+      "xKinds": [
+        "flag"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "answerIndentPx",
+      "label": {
+        "en": "--answer-indent-px"
+      },
+      "definition": {
+        "en": "How far an Answer starts to the left of the Message, in pixels."
+      },
+      "xForms": [
+        "--answer-indent-px"
+      ],
+      "xKinds": [
+        "flag"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "shotDir",
+      "label": {
+        "en": "--shot-dir, shotDir"
+      },
+      "definition": {
+        "en": "The folder of the Screenshots."
+      },
+      "xForms": [
+        "--shot-dir",
+        "shotDir"
+      ],
+      "xKinds": [
+        "controlApiField",
+        "flag"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "undoDepth",
+      "label": {
+        "en": "--undo-depth"
+      },
+      "definition": {
+        "en": "The number of Operations which `undo` can take back."
+      },
+      "xForms": [
+        "--undo-depth"
+      ],
+      "xKinds": [
+        "flag"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "caPort",
+      "label": {
+        "en": "--ca-port"
+      },
+      "definition": {
+        "en": "The port of the plain http server which serves only `GET /ca.crt` in LAN mode."
+      },
+      "xForms": [
+        "--ca-port"
+      ],
+      "xKinds": [
+        "flag"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "idleStopMin",
+      "label": {
+        "en": "--idle-stop-min, GRWB_IDLE_STOP_MIN"
+      },
+      "definition": {
+        "en": "The minutes without a touch before the Server unloads a Board; 0 means never."
+      },
+      "xForms": [
+        "--idle-stop-min",
+        "GRWB_IDLE_STOP_MIN"
+      ],
+      "xKinds": [
+        "env",
+        "flag"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "idleStopMs",
+      "label": {
+        "en": "--idle-stop-ms"
+      },
+      "definition": {
+        "en": "The milliseconds without a touch before the Server unloads a Board, for tests; a value above 0 wins over `--idle-stop-min`."
+      },
+      "xForms": [
+        "--idle-stop-ms"
+      ],
+      "xKinds": [
+        "flag"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "emptyStopMs",
+      "label": {
+        "en": "--empty-stop-ms"
+      },
+      "definition": {
+        "en": "The time with no Loaded Board before the Server stops, in milliseconds."
+      },
+      "xForms": [
+        "--empty-stop-ms"
+      ],
+      "xKinds": [
+        "flag"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "lineHeight",
+      "label": {
+        "en": "--line-height, lineHeight"
+      },
+      "definition": {
+        "en": "The line height of Answers, free texts of Claude, and new texts of a Person, for the Server or for one Board (flag, tool input, `meta.json`, stream event, and reply)."
+      },
+      "xForms": [
+        "--line-height",
+        "lineHeight"
+      ],
+      "xKinds": [
+        "dataKey",
+        "flag",
+        "toolInput",
+        "toolReplyKey"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "as",
+      "label": {
+        "en": "--as, as"
+      },
+      "definition": {
+        "en": "The Watcher name which a session asks for (`--as`, the tool input and the query `as`); in an Event, the Watcher name of the stream. In `take_screenshot`, `as` picks the form of the reply: `image` or `path`."
+      },
+      "xForms": [
+        "--as",
+        "as"
+      ],
+      "xKinds": [
+        "controlApiQuery",
+        "eventField",
+        "flag",
+        "toolInput"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "session",
+      "label": {
+        "en": "--session, session"
+      },
+      "definition": {
+        "en": "The ID of the Claude Code session which opens a Board or a watch stream."
+      },
+      "xForms": [
+        "--session",
+        "session"
+      ],
+      "xKinds": [
+        "controlApiField",
+        "controlApiQuery",
+        "flag"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "confirm",
+      "label": {
+        "en": "--confirm, confirm"
+      },
+      "definition": {
+        "en": "The mark that the user said yes in the Claude Code chat, so that the deletion may run."
+      },
+      "xForms": [
+        "--confirm",
+        "confirm"
+      ],
+      "xKinds": [
+        "controlApiField",
+        "flag",
+        "toolInput"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "force",
+      "label": {
+        "en": "--force, force"
+      },
+      "definition": {
+        "en": "The request to undo the last Operation also after a Person changed the Elements of the Operation."
+      },
+      "xForms": [
+        "--force",
+        "force"
+      ],
+      "xKinds": [
+        "flag",
+        "toolInput"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "log",
+      "label": {
+        "en": "--log"
+      },
+      "definition": {
+        "en": "The log file which `client.js wait` reads."
+      },
+      "xForms": [
+        "--log"
+      ],
+      "xKinds": [
+        "flag"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "all",
+      "label": {
+        "en": "--all, all"
+      },
+      "definition": {
+        "en": "The request to delete all Items of the Board."
+      },
+      "xForms": [
+        "--all",
+        "all"
+      ],
+      "xKinds": [
+        "controlApiField",
+        "specText",
+        "toolInput"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "openBrowser",
+      "label": {
+        "en": "GRWB_OPEN_BROWSER"
+      },
+      "definition": {
+        "en": "The switch of the MCP Server: `0` keeps the MCP Server from opening a browser (for tests)."
+      },
+      "xForms": [
+        "GRWB_OPEN_BROWSER"
+      ],
+      "xKinds": [
+        "env"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "root",
+      "label": {
+        "en": "GET /"
+      },
+      "definition": {
+        "en": "The top path of the Board API: a redirect to `/b/default/` (FR-205). Under `/b/<id>`, the path serves the Page."
+      },
+      "xForms": [
+        "GET /"
+      ],
+      "xKinds": [
+        "boardApiPath"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "indexHtml",
+      "label": {
+        "en": "GET /index.html"
+      },
+      "definition": {
+        "en": "The same redirect as `GET /` at the top."
+      },
+      "xForms": [
+        "GET /index.html"
+      ],
+      "xKinds": [
+        "boardApiPath"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "b",
+      "label": {
+        "en": "/b/<id>"
+      },
+      "definition": {
+        "en": "The start of every path of one Board in the Board API."
+      },
+      "xForms": [
+        "/b/<id>"
+      ],
+      "xKinds": [
+        "boardApiPath"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "appJs",
+      "label": {
+        "en": "GET /app.js"
+      },
+      "definition": {
+        "en": "The script of the Page."
+      },
+      "xForms": [
+        "GET /app.js"
+      ],
+      "xKinds": [
+        "boardApiPath"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "pageMjs",
+      "label": {
+        "en": "GET /page/<name>.mjs"
+      },
+      "definition": {
+        "en": "A pure module of the Page, from an allow-list."
+      },
+      "xForms": [
+        "GET /page/<name>.mjs"
+      ],
+      "xKinds": [
+        "boardApiPath"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "caCrt",
+      "label": {
+        "en": "GET /ca.crt"
+      },
+      "definition": {
+        "en": "The certificate of the local certificate authority in LAN mode (FR-156)."
+      },
+      "xForms": [
+        "GET /ca.crt"
+      ],
+      "xKinds": [
+        "boardApiPath"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "faviconIco",
+      "label": {
+        "en": "GET /favicon.ico"
+      },
+      "definition": {
+        "en": "The icon of the Page."
+      },
+      "xForms": [
+        "GET /favicon.ico"
+      ],
+      "xKinds": [
+        "boardApiPath"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "apiStream",
+      "label": {
+        "en": "GET /api/stream"
+      },
+      "definition": {
+        "en": "The Server-Sent Events stream which sends the changes of the Board and the Jobs to a Page."
+      },
+      "xForms": [
+        "GET /api/stream"
+      ],
+      "xKinds": [
+        "boardApiPath"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "apiElements",
+      "label": {
+        "en": "POST /api/elements"
+      },
+      "definition": {
+        "en": "The request with which a Page sends changed Elements to the Server."
+      },
+      "xForms": [
+        "POST /api/elements"
+      ],
+      "xKinds": [
+        "boardApiPath"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "apiSend",
+      "label": {
+        "en": "POST /api/send"
+      },
+      "definition": {
+        "en": "The request with which a Person sends the changes since the last Send to Claude (FR-072)."
+      },
+      "xForms": [
+        "POST /api/send"
+      ],
+      "xKinds": [
+        "boardApiPath"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "apiAutoSend",
+      "label": {
+        "en": "POST /api/auto-send"
+      },
+      "definition": {
+        "en": "The request which turns automatic sending on or off."
+      },
+      "xForms": [
+        "POST /api/auto-send"
+      ],
+      "xKinds": [
+        "boardApiPath"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "apiVisibility",
+      "label": {
+        "en": "POST /api/visibility"
+      },
+      "definition": {
+        "en": "The request with which a Page tells whether the Page is visible on screen."
+      },
+      "xForms": [
+        "POST /api/visibility"
+      ],
+      "xKinds": [
+        "boardApiPath"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "apiActivity",
+      "label": {
+        "en": "POST /api/activity"
+      },
+      "definition": {
+        "en": "The request with which a Page tells that a Person is active on the Page."
+      },
+      "xForms": [
+        "POST /api/activity"
+      ],
+      "xKinds": [
+        "boardApiPath"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "apiFiles",
+      "label": {
+        "en": "POST /api/files"
+      },
+      "definition": {
+        "en": "The request with which a Page adds image files to the Board."
+      },
+      "xForms": [
+        "POST /api/files"
+      ],
+      "xKinds": [
+        "boardApiPath"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "apiJob",
+      "label": {
+        "en": "POST /api/job"
+      },
+      "definition": {
+        "en": "The request with which the Leader returns the result of a Job."
+      },
+      "xForms": [
+        "POST /api/job"
+      ],
+      "xKinds": [
+        "boardApiPath"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "v1Status",
+      "label": {
+        "en": "GET /v1/status"
+      },
+      "definition": {
+        "en": "The request for the state of the Server."
+      },
+      "xForms": [
+        "GET /v1/status"
+      ],
+      "xKinds": [
+        "controlApiPath"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "v1Stop",
+      "label": {
+        "en": "POST /v1/stop"
+      },
+      "definition": {
+        "en": "The request to stop the Server."
+      },
+      "xForms": [
+        "POST /v1/stop"
+      ],
+      "xKinds": [
+        "controlApiPath"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "v1Debug",
+      "label": {
+        "en": "POST /v1/debug"
+      },
+      "definition": {
+        "en": "The request with which the MCP Server writes one line to the debug log."
+      },
+      "xForms": [
+        "POST /v1/debug"
+      ],
+      "xKinds": [
+        "controlApiPath"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "v1Boards",
+      "label": {
+        "en": "GET /v1/boards, POST /v1/boards, DELETE /v1/boards/<id>"
+      },
+      "definition": {
+        "en": "The list of Boards: list the Boards (GET), create a Board (POST), or delete a Board (DELETE with the Board ID)."
+      },
+      "xForms": [
+        "GET /v1/boards",
+        "POST /v1/boards",
+        "DELETE /v1/boards/<id>"
+      ],
+      "xKinds": [
+        "controlApiPath"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "v1BoardsOpen",
+      "label": {
+        "en": "POST /v1/boards/<id>/open"
+      },
+      "definition": {
+        "en": "The request to load a Board and get the Board URL for the opener."
+      },
+      "xForms": [
+        "POST /v1/boards/<id>/open"
+      ],
+      "xKinds": [
+        "controlApiPath"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "v1BoardsLink",
+      "label": {
+        "en": "GET /v1/boards/<id>/link"
+      },
+      "definition": {
+        "en": "The request for the Board URL of a Board, without loading the Board (FR-300)."
+      },
+      "xForms": [
+        "GET /v1/boards/<id>/link"
+      ],
+      "xKinds": [
+        "controlApiPath"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "v1BoardsClose",
+      "label": {
+        "en": "POST /v1/boards/<id>/close"
+      },
+      "definition": {
+        "en": "The request to unload a Board."
+      },
+      "xForms": [
+        "POST /v1/boards/<id>/close"
+      ],
+      "xKinds": [
+        "controlApiPath"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "v1BoardsArchive",
+      "label": {
+        "en": "POST /v1/boards/<id>/archive"
+      },
+      "definition": {
+        "en": "The request to archive a Board."
+      },
+      "xForms": [
+        "POST /v1/boards/<id>/archive"
+      ],
+      "xKinds": [
+        "controlApiPath"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "v1BoardsRestore",
+      "label": {
+        "en": "/restore"
+      },
+      "definition": {
+        "en": "The request `POST /v1/boards/<id>/restore` to bring an archived Board back."
+      },
+      "xForms": [
+        "/restore"
+      ],
+      "xKinds": [
+        "controlApiPath"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "v1BoardsRename",
+      "label": {
+        "en": "POST /v1/boards/<id>/rename"
+      },
+      "definition": {
+        "en": "The request to change the Board ID or the Board title of a Board."
+      },
+      "xForms": [
+        "POST /v1/boards/<id>/rename"
+      ],
+      "xKinds": [
+        "controlApiPath"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "v1BoardsStatus",
+      "label": {
+        "en": "GET /v1/boards/<id>/status"
+      },
+      "definition": {
+        "en": "The request for the state of one Board."
+      },
+      "xForms": [
+        "GET /v1/boards/<id>/status"
+      ],
+      "xKinds": [
+        "controlApiPath"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "v1BoardsWatch",
+      "label": {
+        "en": "GET /v1/boards/<id>/watch"
+      },
+      "definition": {
+        "en": "The watch stream of one Board: one JSON line per Event (FR-217)."
+      },
+      "xForms": [
+        "GET /v1/boards/<id>/watch"
+      ],
+      "xKinds": [
+        "controlApiPath"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "v1BoardsBoard",
+      "label": {
+        "en": "GET /v1/boards/<id>/board"
+      },
+      "definition": {
+        "en": "The request for the Items of a Board."
+      },
+      "xForms": [
+        "GET /v1/boards/<id>/board"
+      ],
+      "xKinds": [
+        "controlApiPath"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "v1BoardsSends",
+      "label": {
+        "en": "GET /v1/boards/<id>/sends"
+      },
+      "definition": {
+        "en": "The request for the kept Sends of a Board (FR-240)."
+      },
+      "xForms": [
+        "GET /v1/boards/<id>/sends"
+      ],
+      "xKinds": [
+        "controlApiPath"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "v1BoardsExcalidraw",
+      "label": {
+        "en": "GET /v1/boards/<id>/excalidraw"
+      },
+      "definition": {
+        "en": "The request for the Board as the content of a `.excalidraw` file (FR-273)."
+      },
+      "xForms": [
+        "GET /v1/boards/<id>/excalidraw"
+      ],
+      "xKinds": [
+        "controlApiPath"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "v1BoardsDraw",
+      "label": {
+        "en": "POST /v1/boards/<id>/draw"
+      },
+      "definition": {
+        "en": "The request to draw Skeletons as one Operation."
+      },
+      "xForms": [
+        "POST /v1/boards/<id>/draw"
+      ],
+      "xKinds": [
+        "controlApiPath"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "v1BoardsMermaid",
+      "label": {
+        "en": "/mermaid"
+      },
+      "definition": {
+        "en": "The request `POST /v1/boards/<id>/mermaid` to draw a Mermaid diagram as one Operation."
+      },
+      "xForms": [
+        "/mermaid"
+      ],
+      "xKinds": [
+        "controlApiPath"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "v1BoardsEdit",
+      "label": {
+        "en": "POST /v1/boards/<id>/edit"
+      },
+      "definition": {
+        "en": "The request to change Items as one Operation."
+      },
+      "xForms": [
+        "POST /v1/boards/<id>/edit"
+      ],
+      "xKinds": [
+        "controlApiPath"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "v1BoardsDelete",
+      "label": {
+        "en": "POST /v1/boards/<id>/delete"
+      },
+      "definition": {
+        "en": "The request to delete Items as one Operation."
+      },
+      "xForms": [
+        "POST /v1/boards/<id>/delete"
+      ],
+      "xKinds": [
+        "controlApiPath"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "v1BoardsUndo",
+      "label": {
+        "en": "POST /v1/boards/<id>/undo"
+      },
+      "definition": {
+        "en": "The request to take back the last Operation."
+      },
+      "xForms": [
+        "POST /v1/boards/<id>/undo"
+      ],
+      "xKinds": [
+        "controlApiPath"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "v1BoardsSay",
+      "label": {
+        "en": "/say"
+      },
+      "definition": {
+        "en": "The request `POST /v1/boards/<id>/say` to write an Answer."
+      },
+      "xForms": [
+        "/say"
+      ],
+      "xKinds": [
+        "controlApiPath"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "v1BoardsSignal",
+      "label": {
+        "en": "/signal"
+      },
+      "definition": {
+        "en": "The request `POST /v1/boards/<id>/signal` to set the Signal of the Board."
+      },
+      "xForms": [
+        "/signal"
+      ],
+      "xKinds": [
+        "controlApiPath"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "v1BoardsShot",
+      "label": {
+        "en": "POST /v1/boards/<id>/shot"
+      },
+      "definition": {
+        "en": "The request to take a Screenshot."
+      },
+      "xForms": [
+        "POST /v1/boards/<id>/shot"
+      ],
+      "xKinds": [
+        "controlApiPath"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "v1BoardsExport",
+      "label": {
+        "en": "POST /v1/boards/<id>/export"
+      },
+      "definition": {
+        "en": "The request to export a part of the Board as PNG or SVG."
+      },
+      "xForms": [
+        "POST /v1/boards/<id>/export"
+      ],
+      "xKinds": [
+        "controlApiPath"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "v1BoardsImport",
+      "label": {
+        "en": "POST /v1/boards/<id>/import"
+      },
+      "definition": {
+        "en": "The request to import a PNG or SVG picture as one Operation."
+      },
+      "xForms": [
+        "POST /v1/boards/<id>/import"
+      ],
+      "xKinds": [
+        "controlApiPath"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "v1BoardsLoad",
+      "label": {
+        "en": "POST /v1/boards/<id>/load"
+      },
+      "definition": {
+        "en": "The request to load the content of a `.excalidraw` file onto the Board as one Operation."
+      },
+      "xForms": [
+        "POST /v1/boards/<id>/load"
+      ],
+      "xKinds": [
+        "controlApiPath"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "hello",
+      "label": {
+        "en": "hello"
+      },
+      "definition": {
+        "en": "The first stream event to a Page: the Board and the state of the Board."
+      },
+      "xForms": [
+        "hello"
+      ],
+      "xKinds": [
+        "specText"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "watchers",
+      "label": {
+        "en": "watchers"
+      },
+      "definition": {
+        "en": "The Watchers of a Board: `{count, names}` in a reply and in the stream event `watchers`, or the number of Watchers in a text reply."
+      },
+      "xForms": [
+        "watchers"
+      ],
+      "xKinds": [
+        "controlApiField",
+        "streamEvent",
+        "toolReplyKey"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "moved",
+      "label": {
+        "en": "moved"
+      },
+      "definition": {
+        "en": "In the stream, the event which tells a Page that the Board moved to a new Board ID; in the reply of `write_answer`, the mark that the Answer went lower than the asked place."
+      },
+      "xForms": [
+        "moved"
+      ],
+      "xKinds": [
+        "streamEvent",
+        "toolReplyKey"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "unmatched",
+      "label": {
+        "en": "unmatched"
+      },
+      "definition": {
+        "en": "The stream event which lists the Address names which no Watcher of the Board has (FR-224)."
+      },
+      "xForms": [
+        "unmatched"
+      ],
+      "xKinds": [
+        "streamEvent"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "bye",
+      "label": {
+        "en": "bye"
+      },
+      "definition": {
+        "en": "The last stream event to a Page before the Server closes the stream (FR-231)."
+      },
+      "xForms": [
+        "bye"
+      ],
+      "xKinds": [
+        "streamEvent"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "t",
+      "label": {
+        "en": "t"
+      },
+      "definition": {
+        "en": "The query which holds the Token of a Page (`?t=`); the Board URL holds the Token after `#t=`."
+      },
+      "xForms": [
+        "t"
+      ],
+      "xKinds": [
+        "boardApiQuery"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "value",
+      "label": {
+        "en": "value"
+      },
+      "definition": {
+        "en": "The new value in a stream event (example: `lineHeight {value}`)."
+      },
+      "xForms": [
+        "value"
+      ],
+      "xKinds": [
+        "boardApiField"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "v",
+      "label": {
+        "en": "v"
+      },
+      "definition": {
+        "en": "The version of the format of a reply, an Event, or a stored file."
+      },
+      "xForms": [
+        "v"
+      ],
+      "xKinds": [
+        "boardApiField",
+        "controlApiField",
+        "dataKey"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "added",
+      "label": {
+        "en": "added"
+      },
+      "definition": {
+        "en": "The files which the Server added (`POST /api/files`), or the Drawings which a Person added (`DrawingAdded`)."
+      },
+      "xForms": [
+        "added"
+      ],
+      "xKinds": [
+        "boardApiField",
+        "eventField"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "rejected",
+      "label": {
+        "en": "rejected"
+      },
+      "definition": {
+        "en": "The files which the Server refused (`POST /api/files`)."
+      },
+      "xForms": [
+        "rejected"
+      ],
+      "xKinds": [
+        "boardApiField"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "changed",
+      "label": {
+        "en": "changed"
+      },
+      "definition": {
+        "en": "The Elements which one `POST /api/elements` changed on the Board."
+      },
+      "xForms": [
+        "changed"
+      ],
+      "xKinds": [
+        "boardApiField"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "elements",
+      "label": {
+        "en": "elements"
+      },
+      "definition": {
+        "en": "The list of Excalidraw Elements of a body, a Job result, `board.json`, or the `draw` input."
+      },
+      "xForms": [
+        "elements"
+      ],
+      "xKinds": [
+        "boardApiField",
+        "dataKey",
+        "toolInput"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "editingId",
+      "label": {
+        "en": "editingId"
+      },
+      "definition": {
+        "en": "The ID of the Element in which the Person of the Page is typing."
+      },
+      "xForms": [
+        "editingId"
+      ],
+      "xKinds": [
+        "boardApiField"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "debug",
+      "label": {
+        "en": "debug"
+      },
+      "definition": {
+        "en": "The list of at most 50 Page events which a Page adds to a request for the debug log (FR-287 to FR-292)."
+      },
+      "xForms": [
+        "debug"
+      ],
+      "xKinds": [
+        "boardApiField"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "sent",
+      "label": {
+        "en": "sent"
+      },
+      "definition": {
+        "en": "The content of one Send: the Messages and the changes since the last Send."
+      },
+      "xForms": [
+        "sent"
+      ],
+      "xKinds": [
+        "boardApiField",
+        "controlApiField",
+        "dataKey"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "on",
+      "label": {
+        "en": "on"
+      },
+      "definition": {
+        "en": "The switch of automatic sending in `POST /api/auto-send`."
+      },
+      "xForms": [
+        "on"
+      ],
+      "xKinds": [
+        "boardApiField"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "autoSend",
+      "label": {
+        "en": "autoSend"
+      },
+      "definition": {
+        "en": "The state of automatic sending of the Board: on or off."
+      },
+      "xForms": [
+        "autoSend"
+      ],
+      "xKinds": [
+        "boardApiField",
+        "controlApiField"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "visible",
+      "label": {
+        "en": "visible"
+      },
+      "definition": {
+        "en": "The mark that the Page is visible on screen."
+      },
+      "xForms": [
+        "visible"
+      ],
+      "xKinds": [
+        "boardApiField"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "files",
+      "label": {
+        "en": "files"
+      },
+      "definition": {
+        "en": "The image files which a Page or a Job result adds to the Board."
+      },
+      "xForms": [
+        "files"
+      ],
+      "xKinds": [
+        "boardApiField"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "jobId",
+      "label": {
+        "en": "jobId"
+      },
+      "definition": {
+        "en": "The ID of one Job."
+      },
+      "xForms": [
+        "jobId"
+      ],
+      "xKinds": [
+        "boardApiField",
+        "eventField"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "ok",
+      "label": {
+        "en": "ok"
+      },
+      "definition": {
+        "en": "The mark that the Leader finished the Job (`POST /api/job`)."
+      },
+      "xForms": [
+        "ok"
+      ],
+      "xKinds": [
+        "boardApiField"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "png",
+      "label": {
+        "en": "png"
+      },
+      "definition": {
+        "en": "The PNG data of an export."
+      },
+      "xForms": [
+        "png"
+      ],
+      "xKinds": [
+        "boardApiField",
+        "controlApiField"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "svg",
+      "label": {
+        "en": "svg"
+      },
+      "definition": {
+        "en": "The SVG text of an export."
+      },
+      "xForms": [
+        "svg"
+      ],
+      "xKinds": [
+        "boardApiField",
+        "controlApiField"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "names",
+      "label": {
+        "en": "names"
+      },
+      "definition": {
+        "en": "The Watcher names of a Board; in `unmatched`, the Address names which no Watcher has."
+      },
+      "xForms": [
+        "names"
+      ],
+      "xKinds": [
+        "boardApiField",
+        "controlApiField",
+        "streamEventField",
+        "toolReplyKey"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "reason",
+      "label": {
+        "en": "reason"
+      },
+      "definition": {
+        "en": "The cause of a stop of the Server, an unload of a Board, a refused file, or the end of a stream."
+      },
+      "xForms": [
+        "reason"
+      ],
+      "xKinds": [
+        "boardApiField",
+        "eventField",
+        "streamEventField"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "count",
+      "label": {
+        "en": "count"
+      },
+      "definition": {
+        "en": "The number of things which a reply, an Event, or a debug line counts (example: the Items of a deletion, the Watchers of a Board)."
+      },
+      "xForms": [
+        "count"
+      ],
+      "xKinds": [
+        "boardApiField",
+        "controlApiField",
+        "eventField",
+        "streamEventField",
+        "toolReplyKey"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "id",
+      "label": {
+        "en": "id"
+      },
+      "definition": {
+        "en": "The ID of the thing of the row: a Board ID, an Element ID, a file ID, or the ID of a moved Item."
+      },
+      "xForms": [
+        "id"
+      ],
+      "xKinds": [
+        "boardApiField",
+        "controlApiField",
+        "dataKey",
+        "eventField",
+        "streamEventField",
+        "toolInput"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "state",
+      "label": {
+        "en": "state"
+      },
+      "definition": {
+        "en": "The state of the Server or of a Board (`running`, `unloaded`); in `show_activity`, the Signal state to set."
+      },
+      "xForms": [
+        "state"
+      ],
+      "xKinds": [
+        "controlApiField",
+        "toolInput",
+        "toolReplyKey"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "version",
+      "label": {
+        "en": "version"
+      },
+      "definition": {
+        "en": "The version of the product, as `debug-board-server/package.json` holds the version."
+      },
+      "xForms": [
+        "version"
+      ],
+      "xKinds": [
+        "controlApiField",
+        "eventField",
+        "toolReplyKey"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "controlApiVersion",
+      "label": {
+        "en": "controlApiVersion"
+      },
+      "definition": {
+        "en": "The version of the Control API."
+      },
+      "xForms": [
+        "controlApiVersion"
+      ],
+      "xKinds": [
+        "controlApiField"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "loaded",
+      "label": {
+        "en": "loaded"
+      },
+      "definition": {
+        "en": "The number of Loaded Boards (`GET /v1/status`), or the mark that a Board is loaded (`GET /v1/boards`, `list_boards`)."
+      },
+      "xForms": [
+        "loaded"
+      ],
+      "xKinds": [
+        "controlApiField"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "stored",
+      "label": {
+        "en": "stored"
+      },
+      "definition": {
+        "en": "The number of stored Boards."
+      },
+      "xForms": [
+        "stored"
+      ],
+      "xKinds": [
+        "controlApiField"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "logPath",
+      "label": {
+        "en": "logPath"
+      },
+      "definition": {
+        "en": "The path of `server.log`."
+      },
+      "xForms": [
+        "logPath"
+      ],
+      "xKinds": [
+        "controlApiField"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "tool",
+      "label": {
+        "en": "tool"
+      },
+      "definition": {
+        "en": "The name of an MCP tool in a debug line."
+      },
+      "xForms": [
+        "tool"
+      ],
+      "xKinds": [
+        "controlApiField"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "code",
+      "label": {
+        "en": "code"
+      },
+      "definition": {
+        "en": "The error code of a tool call in a debug line."
+      },
+      "xForms": [
+        "code"
+      ],
+      "xKinds": [
+        "controlApiField"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "durationMs",
+      "label": {
+        "en": "durationMs"
+      },
+      "definition": {
+        "en": "The time of a tool call in a debug line, in milliseconds."
+      },
+      "xForms": [
+        "durationMs"
+      ],
+      "xKinds": [
+        "controlApiField"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "archived",
+      "label": {
+        "en": "archived"
+      },
+      "definition": {
+        "en": "The request to list archived Boards too (`list_boards`, `?archived=1`); in `BoardExists`, the mark that the ID belongs to an archived Board."
+      },
+      "xForms": [
+        "archived"
+      ],
+      "xKinds": [
+        "controlApiQuery",
+        "toolInput"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "title",
+      "label": {
+        "en": "title"
+      },
+      "definition": {
+        "en": "The Board title of a Board; in `draw_table`, the title text of the table."
+      },
+      "xForms": [
+        "title"
+      ],
+      "xKinds": [
+        "controlApiField",
+        "dataKey",
+        "eventField",
+        "toolInput",
+        "toolReplyKey"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "boards",
+      "label": {
+        "en": "boards"
+      },
+      "definition": {
+        "en": "The list of Boards in the reply of `GET /v1/boards`."
+      },
+      "xForms": [
+        "boards"
+      ],
+      "xKinds": [
+        "controlApiField"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "pageCount",
+      "label": {
+        "en": "pageCount"
+      },
+      "definition": {
+        "en": "The number of open Pages of a Board."
+      },
+      "xForms": [
+        "pageCount"
+      ],
+      "xKinds": [
+        "controlApiField",
+        "eventField",
+        "toolReplyKey"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "lastUsedMs",
+      "label": {
+        "en": "lastUsedMs"
+      },
+      "definition": {
+        "en": "The time of the last touch of a Board, in milliseconds since 1970."
+      },
+      "xForms": [
+        "lastUsedMs"
+      ],
+      "xKinds": [
+        "controlApiField",
+        "dataKey"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "watcherOfSession",
+      "label": {
+        "en": "watcherOfSession"
+      },
+      "definition": {
+        "en": "The Watcher name which the session holds on the Board."
+      },
+      "xForms": [
+        "watcherOfSession"
+      ],
+      "xKinds": [
+        "controlApiField"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "wasLoaded",
+      "label": {
+        "en": "wasLoaded"
+      },
+      "definition": {
+        "en": "The mark that the Board was loaded before the call."
+      },
+      "xForms": [
+        "wasLoaded"
+      ],
+      "xKinds": [
+        "controlApiField",
+        "toolReplyKey"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "url",
+      "label": {
+        "en": "url"
+      },
+      "definition": {
+        "en": "The Board URL for the opener."
+      },
+      "xForms": [
+        "url"
+      ],
+      "xKinds": [
+        "controlApiField"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "lanUrls",
+      "label": {
+        "en": "lanUrls"
+      },
+      "definition": {
+        "en": "The Board URLs on the LAN addresses."
+      },
+      "xForms": [
+        "lanUrls"
+      ],
+      "xKinds": [
+        "controlApiField"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "serverStopping",
+      "label": {
+        "en": "serverStopping, ServerStopping"
+      },
+      "definition": {
+        "en": "The mark that the Server stops after the close, because the closed Board was the last Loaded Board; as the error code `ServerStopping`, the reply to a request under `/v1/boards` while the Server is in the state `Stopping` (FR-298)."
+      },
+      "xForms": [
+        "serverStopping",
+        "ServerStopping"
+      ],
+      "xKinds": [
+        "controlApiField",
+        "error"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "serverStopped",
+      "label": {
+        "en": "serverStopped, ServerStopped"
+      },
+      "definition": {
+        "en": "The mark that the Server stopped after `close_board`; as the Event `ServerStopped`, the Event when the Server stopped (`reason`: `request`, `lastBoard`, or `noBoard`)."
+      },
+      "xForms": [
+        "serverStopped",
+        "ServerStopped"
+      ],
+      "xKinds": [
+        "event",
+        "toolReplyKey"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "queueLength",
+      "label": {
+        "en": "queueLength"
+      },
+      "definition": {
+        "en": "The number of Jobs which wait for the Leader."
+      },
+      "xForms": [
+        "queueLength"
+      ],
+      "xKinds": [
+        "controlApiField",
+        "toolReplyKey"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "unsent",
+      "label": {
+        "en": "unsent"
+      },
+      "definition": {
+        "en": "The number of changes which wait for the next Send."
+      },
+      "xForms": [
+        "unsent"
+      ],
+      "xKinds": [
+        "controlApiField",
+        "toolReplyKey"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "itemCount",
+      "label": {
+        "en": "itemCount"
+      },
+      "definition": {
+        "en": "The number of Items on the Board."
+      },
+      "xForms": [
+        "itemCount"
+      ],
+      "xKinds": [
+        "controlApiField",
+        "eventField",
+        "toolReplyKey"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "undoCount",
+      "label": {
+        "en": "undoCount"
+      },
+      "definition": {
+        "en": "The number of Operations which `undo` can still take back."
+      },
+      "xForms": [
+        "undoCount"
+      ],
+      "xKinds": [
+        "controlApiField",
+        "toolReplyKey"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "items",
+      "label": {
+        "en": "items"
+      },
+      "definition": {
+        "en": "The Items of a Board (`board` reply), or the summaries of the Baseline (`baseline.json`)."
+      },
+      "xForms": [
+        "items"
+      ],
+      "xKinds": [
+        "controlApiField",
+        "dataKey"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "sends",
+      "label": {
+        "en": "sends"
+      },
+      "definition": {
+        "en": "The kept Sends of a Board (`sends.json`, `GET /v1/boards/<id>/sends`); in `read_messages`, the number of kept Sends."
+      },
+      "xForms": [
+        "sends"
+      ],
+      "xKinds": [
+        "controlApiField",
+        "dataKey",
+        "toolReplyKey"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "sendCount",
+      "label": {
+        "en": "sendCount"
+      },
+      "definition": {
+        "en": "The number of Sends of a Board so far."
+      },
+      "xForms": [
+        "sendCount"
+      ],
+      "xKinds": [
+        "dataKey"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "seq",
+      "label": {
+        "en": "seq"
+      },
+      "definition": {
+        "en": "The number of a Send, counted up per Board."
+      },
+      "xForms": [
+        "seq"
+      ],
+      "xKinds": [
+        "controlApiField",
+        "dataKey"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "since",
+      "label": {
+        "en": "since"
+      },
+      "definition": {
+        "en": "The query which asks for the Sends with a `seq` above the value."
+      },
+      "xForms": [
+        "since"
+      ],
+      "xKinds": [
+        "controlApiQuery"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "atMs",
+      "label": {
+        "en": "atMs"
+      },
+      "definition": {
+        "en": "The time of an Event or a Send, in milliseconds since 1970; as a tool input or a query, the time which picks a Send."
+      },
+      "xForms": [
+        "atMs"
+      ],
+      "xKinds": [
+        "controlApiField",
+        "dataKey",
+        "toolInput"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "lost",
+      "label": {
+        "en": "lost"
+      },
+      "definition": {
+        "en": "The number of asked Sends which `sends.json` no longer holds."
+      },
+      "xForms": [
+        "lost"
+      ],
+      "xKinds": [
+        "controlApiField",
+        "toolReplyKey"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "file",
+      "label": {
+        "en": "file"
+      },
+      "definition": {
+        "en": "The content of a `.excalidraw` file (`GET /v1/boards/<id>/excalidraw`, the `load` body), or the path of an input file of a tool."
+      },
+      "xForms": [
+        "file"
+      ],
+      "xKinds": [
+        "controlApiField",
+        "toolInput"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "change",
+      "label": {
+        "en": "change"
+      },
+      "definition": {
+        "en": "One change of `edit` for every Item of a Figure."
+      },
+      "xForms": [
+        "change"
+      ],
+      "xKinds": [
+        "controlApiField"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "changes",
+      "label": {
+        "en": "changes"
+      },
+      "definition": {
+        "en": "The list of Changes of `edit`; in `MessagesSent`, the changes since the last Send (5.9)."
+      },
+      "xForms": [
+        "changes"
+      ],
+      "xKinds": [
+        "controlApiField",
+        "eventField",
+        "toolInput"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "ids",
+      "label": {
+        "en": "ids"
+      },
+      "definition": {
+        "en": "A list of Item IDs."
+      },
+      "xForms": [
+        "ids"
+      ],
+      "xKinds": [
+        "controlApiField",
+        "eventField",
+        "toolInput",
+        "toolReplyKey"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "focusId",
+      "label": {
+        "en": "focusId"
+      },
+      "definition": {
+        "en": "The ID of the Item at the center of a Screenshot."
+      },
+      "xForms": [
+        "focusId"
+      ],
+      "xKinds": [
+        "controlApiField",
+        "toolInput"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "scale",
+      "label": {
+        "en": "scale"
+      },
+      "definition": {
+        "en": "The scale of a Screenshot or a PNG export."
+      },
+      "xForms": [
+        "scale"
+      ],
+      "xKinds": [
+        "controlApiField",
+        "toolInput"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "path",
+      "label": {
+        "en": "path"
+      },
+      "definition": {
+        "en": "The path of a written file (a Screenshot, an export, a save), or the path of the original SVG file of a picture."
+      },
+      "xForms": [
+        "path"
+      ],
+      "xKinds": [
+        "controlApiField",
+        "dataKey",
+        "toolReplyKey"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "format",
+      "label": {
+        "en": "format"
+      },
+      "definition": {
+        "en": "The format of an export: `png` or `svg`."
+      },
+      "xForms": [
+        "format"
+      ],
+      "xKinds": [
+        "controlApiField"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "exclude",
+      "label": {
+        "en": "exclude"
+      },
+      "definition": {
+        "en": "The Item IDs which an export leaves out."
+      },
+      "xForms": [
+        "exclude"
+      ],
+      "xKinds": [
+        "controlApiField",
+        "toolInput"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "width",
+      "label": {
+        "en": "width"
+      },
+      "definition": {
+        "en": "The width of a drawing box or a picture, in pixels."
+      },
+      "xForms": [
+        "width"
+      ],
+      "xKinds": [
+        "controlApiField"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "height",
+      "label": {
+        "en": "height"
+      },
+      "definition": {
+        "en": "The height of a drawing box or a picture, in pixels."
+      },
+      "xForms": [
+        "height"
+      ],
+      "xKinds": [
+        "controlApiField"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "x",
+      "label": {
+        "en": "x"
+      },
+      "definition": {
+        "en": "The x coordinate on the Board."
+      },
+      "xForms": [
+        "x"
+      ],
+      "xKinds": [
+        "controlApiField",
+        "eventField",
+        "toolInput"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "y",
+      "label": {
+        "en": "y"
+      },
+      "definition": {
+        "en": "The y coordinate on the Board."
+      },
+      "xForms": [
+        "y"
+      ],
+      "xKinds": [
+        "controlApiField",
+        "eventField",
+        "toolInput"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "links",
+      "label": {
+        "en": "links"
+      },
+      "definition": {
+        "en": "The rows of the original SVG files: `{fileId, path, sha256, size}` in the reply of an SVG export, and the map from a file ID in `svg-links.json`."
+      },
+      "xForms": [
+        "links"
+      ],
+      "xKinds": [
+        "controlApiField",
+        "dataKey"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "fileId",
+      "label": {
+        "en": "fileId"
+      },
+      "definition": {
+        "en": "The ID of an image file on the Board."
+      },
+      "xForms": [
+        "fileId"
+      ],
+      "xKinds": [
+        "controlApiField",
+        "dataKey"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "sha256",
+      "label": {
+        "en": "sha256"
+      },
+      "definition": {
+        "en": "The SHA-256 hash of an original SVG file."
+      },
+      "xForms": [
+        "sha256"
+      ],
+      "xKinds": [
+        "controlApiField",
+        "dataKey"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "size",
+      "label": {
+        "en": "size"
+      },
+      "definition": {
+        "en": "The size of an original SVG file in bytes; in a tool reply, the size of a picture as `WxH`."
+      },
+      "xForms": [
+        "size"
+      ],
+      "xKinds": [
+        "controlApiField",
+        "dataKey",
+        "toolReplyKey"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "mimeType",
+      "label": {
+        "en": "mimeType"
+      },
+      "definition": {
+        "en": "The MIME type of an imported picture."
+      },
+      "xForms": [
+        "mimeType"
+      ],
+      "xKinds": [
+        "controlApiField",
+        "dataKey"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "dataUrl",
+      "label": {
+        "en": "dataUrl"
+      },
+      "definition": {
+        "en": "An imported picture as a data URL."
+      },
+      "xForms": [
+        "dataUrl"
+      ],
+      "xKinds": [
+        "controlApiField"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "at",
+      "label": {
+        "en": "at"
+      },
+      "definition": {
+        "en": "The Board Point where an Answer, a drawing, an import, or a load starts."
+      },
+      "xForms": [
+        "at"
+      ],
+      "xKinds": [
+        "controlApiField",
+        "toolInput",
+        "toolReplyKey"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "link",
+      "label": {
+        "en": "link"
+      },
+      "definition": {
+        "en": "The original SVG file of an import, for `svg-links.json`."
+      },
+      "xForms": [
+        "link"
+      ],
+      "xKinds": [
+        "controlApiField"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "opId",
+      "label": {
+        "en": "opId"
+      },
+      "definition": {
+        "en": "The ID of an Operation."
+      },
+      "xForms": [
+        "opId"
+      ],
+      "xKinds": [
+        "controlApiField",
+        "eventField"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "dropped",
+      "label": {
+        "en": "dropped"
+      },
+      "definition": {
+        "en": "The number of Elements which a load or a Mermaid drawing left out."
+      },
+      "xForms": [
+        "dropped"
+      ],
+      "xKinds": [
+        "controlApiField",
+        "toolReplyKey"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "movedFrom",
+      "label": {
+        "en": "movedFrom"
+      },
+      "definition": {
+        "en": "The old Board ID after a Board ID Redirect (FR-207)."
+      },
+      "xForms": [
+        "movedFrom"
+      ],
+      "xKinds": [
+        "toolReplyKey"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "pid",
+      "label": {
+        "en": "pid"
+      },
+      "definition": {
+        "en": "The process ID of the Server which runs a migration (`migration.lock`)."
+      },
+      "xForms": [
+        "pid"
+      ],
+      "xKinds": [
+        "dataKey"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "startedMs",
+      "label": {
+        "en": "startedMs"
+      },
+      "definition": {
+        "en": "The start time of a migration, in milliseconds since 1970."
+      },
+      "xForms": [
+        "startedMs"
+      ],
+      "xKinds": [
+        "dataKey"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "forwards",
+      "label": {
+        "en": "forwards"
+      },
+      "definition": {
+        "en": "The Board ID Redirects from old Board IDs to new Board IDs (`aliases.json`)."
+      },
+      "xForms": [
+        "forwards"
+      ],
+      "xKinds": [
+        "dataKey"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "oldId",
+      "label": {
+        "en": "oldId"
+      },
+      "definition": {
+        "en": "The old Board ID of a Board ID Redirect."
+      },
+      "xForms": [
+        "oldId"
+      ],
+      "xKinds": [
+        "dataKey"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "newId",
+      "label": {
+        "en": "newId"
+      },
+      "definition": {
+        "en": "The new Board ID of a Board ID Redirect."
+      },
+      "xForms": [
+        "newId"
+      ],
+      "xKinds": [
+        "dataKey"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "expiresAtMs",
+      "label": {
+        "en": "expiresAtMs"
+      },
+      "definition": {
+        "en": "The end time of a Board ID Redirect, in milliseconds since 1970."
+      },
+      "xForms": [
+        "expiresAtMs"
+      ],
+      "xKinds": [
+        "dataKey"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "createdMs",
+      "label": {
+        "en": "createdMs"
+      },
+      "definition": {
+        "en": "The time when the Server made a Board or a link row, in milliseconds since 1970."
+      },
+      "xForms": [
+        "createdMs"
+      ],
+      "xKinds": [
+        "dataKey"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "lanAddressCount",
+      "label": {
+        "en": "lanAddressCount"
+      },
+      "definition": {
+        "en": "The number of LAN addresses of the computer."
+      },
+      "xForms": [
+        "lanAddressCount"
+      ],
+      "xKinds": [
+        "eventField"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "stopAtMs",
+      "label": {
+        "en": "stopAtMs"
+      },
+      "definition": {
+        "en": "The time when the Server will unload the idle Board, in milliseconds since 1970."
+      },
+      "xForms": [
+        "stopAtMs"
+      ],
+      "xKinds": [
+        "eventField"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "messages",
+      "label": {
+        "en": "messages"
+      },
+      "definition": {
+        "en": "The new Messages of a Send: `{id, text, x, y, inShape, to}`."
+      },
+      "xForms": [
+        "messages"
+      ],
+      "xKinds": [
+        "eventField"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "text",
+      "label": {
+        "en": "text"
+      },
+      "definition": {
+        "en": "The text of a Message, an Answer, or a Text Item."
+      },
+      "xForms": [
+        "text"
+      ],
+      "xKinds": [
+        "eventField",
+        "toolInput"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "inShape",
+      "label": {
+        "en": "inShape"
+      },
+      "definition": {
+        "en": "The mark that a text lies inside a shape."
+      },
+      "xForms": [
+        "inShape"
+      ],
+      "xKinds": [
+        "eventField"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "to",
+      "label": {
+        "en": "to"
+      },
+      "definition": {
+        "en": "The Watcher names of the Address of a Message."
+      },
+      "xForms": [
+        "to"
+      ],
+      "xKinds": [
+        "eventField",
+        "toolReplyKey"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "kind",
+      "label": {
+        "en": "kind"
+      },
+      "definition": {
+        "en": "The kind of an Operation, a Job, or a change."
+      },
+      "xForms": [
+        "kind"
+      ],
+      "xKinds": [
+        "eventField",
+        "toolReplyKey"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "type",
+      "label": {
+        "en": "type"
+      },
+      "definition": {
+        "en": "The Excalidraw type of an Item; in `read_board`, the type which filters the rows."
+      },
+      "xForms": [
+        "type"
+      ],
+      "xKinds": [
+        "eventField",
+        "toolInput"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "isAnswer",
+      "label": {
+        "en": "isAnswer"
+      },
+      "definition": {
+        "en": "The mark that an Item is an Answer."
+      },
+      "xForms": [
+        "isAnswer"
+      ],
+      "xKinds": [
+        "eventField"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "drawingCount",
+      "label": {
+        "en": "drawingCount"
+      },
+      "definition": {
+        "en": "The number of Drawings on the Board."
+      },
+      "xForms": [
+        "drawingCount"
+      ],
+      "xKinds": [
+        "eventField"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "error",
+      "label": {
+        "en": "error"
+      },
+      "definition": {
+        "en": "The error code of a failed Answer or Operation."
+      },
+      "xForms": [
+        "error"
+      ],
+      "xKinds": [
+        "eventField"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "restored",
+      "label": {
+        "en": "restored"
+      },
+      "definition": {
+        "en": "The number of Elements which `undo` restored."
+      },
+      "xForms": [
+        "restored"
+      ],
+      "xKinds": [
+        "eventField",
+        "toolReplyKey"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "forced",
+      "label": {
+        "en": "forced"
+      },
+      "definition": {
+        "en": "The mark that `undo` ran with `force` over the changes of a Person."
+      },
+      "xForms": [
+        "forced"
+      ],
+      "xKinds": [
+        "eventField"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "oldBoard",
+      "label": {
+        "en": "oldBoard"
+      },
+      "definition": {
+        "en": "The old Board ID of a renamed Board."
+      },
+      "xForms": [
+        "oldBoard"
+      ],
+      "xKinds": [
+        "eventField"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "idleMinutes",
+      "label": {
+        "en": "idleMinutes"
+      },
+      "definition": {
+        "en": "The minutes without a touch before an idle unload."
+      },
+      "xForms": [
+        "idleMinutes"
+      ],
+      "xKinds": [
+        "eventField"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "exportPath",
+      "label": {
+        "en": "exportPath"
+      },
+      "definition": {
+        "en": "The path of the `.excalidraw` copy which an idle unload wrote (FR-161)."
+      },
+      "xForms": [
+        "exportPath"
+      ],
+      "xKinds": [
+        "eventField"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "oldText",
+      "label": {
+        "en": "oldText"
+      },
+      "definition": {
+        "en": "The text of an item before an edit (5.9)."
+      },
+      "xForms": [
+        "oldText"
+      ],
+      "xKinds": [
+        "specText"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "what",
+      "label": {
+        "en": "what"
+      },
+      "definition": {
+        "en": "The way an item changed: `moved`, `resized`, `rotated`, `restyled`, or `reshaped` (5.9)."
+      },
+      "xForms": [
+        "what"
+      ],
+      "xKinds": [
+        "specText"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "from",
+      "label": {
+        "en": "from"
+      },
+      "definition": {
+        "en": "The old place of a moved item (5.9)."
+      },
+      "xForms": [
+        "from"
+      ],
+      "xKinds": [
+        "specText"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "style",
+      "label": {
+        "en": "style"
+      },
+      "definition": {
+        "en": "The style fields of an item which a restyle changed (5.9); in `draw_mermaid`, the drawing style (`clean`)."
+      },
+      "xForms": [
+        "style"
+      ],
+      "xKinds": [
+        "toolInput"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "shape",
+      "label": {
+        "en": "shape"
+      },
+      "definition": {
+        "en": "The points of a line, an arrow, or a pen drawing in a Baseline summary, rounded to whole pixels (5.9)."
+      },
+      "xForms": [
+        "shape"
+      ],
+      "xKinds": [
+        "specText"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "byClaude",
+      "label": {
+        "en": "byClaude"
+      },
+      "definition": {
+        "en": "The mark that an Item is by Claude (an Answer or a Claude Item); in `read_board`, the filter for Items by Claude."
+      },
+      "xForms": [
+        "byClaude"
+      ],
+      "xKinds": [
+        "toolInput"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "answers",
+      "label": {
+        "en": "answers"
+      },
+      "definition": {
+        "en": "The request to list Answers too in `read_board`."
+      },
+      "xForms": [
+        "answers"
+      ],
+      "xKinds": [
+        "toolInput"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "bg",
+      "label": {
+        "en": "bg"
+      },
+      "definition": {
+        "en": "The background color name of `edit_items`."
+      },
+      "xForms": [
+        "bg"
+      ],
+      "xKinds": [
+        "toolInput"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "color",
+      "label": {
+        "en": "color"
+      },
+      "definition": {
+        "en": "The color name of a tool which draws or changes Items."
+      },
+      "xForms": [
+        "color"
+      ],
+      "xKinds": [
+        "toolInput"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "block",
+      "label": {
+        "en": "block"
+      },
+      "definition": {
+        "en": "The number of the fenced block or the table in a Markdown file."
+      },
+      "xForms": [
+        "block"
+      ],
+      "xKinds": [
+        "toolInput"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "heading",
+      "label": {
+        "en": "heading"
+      },
+      "definition": {
+        "en": "The heading text which picks the first Mermaid block after the heading in a Markdown file."
+      },
+      "xForms": [
+        "heading"
+      ],
+      "xKinds": [
+        "toolInput"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "colWidths",
+      "label": {
+        "en": "colWidths"
+      },
+      "definition": {
+        "en": "The widths of the columns of `draw_table`."
+      },
+      "xForms": [
+        "colWidths"
+      ],
+      "xKinds": [
+        "toolInput"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "fields",
+      "label": {
+        "en": "fields"
+      },
+      "definition": {
+        "en": "The Item fields which `read_board` sends."
+      },
+      "xForms": [
+        "fields"
+      ],
+      "xKinds": [
+        "toolInput"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "folder",
+      "label": {
+        "en": "folder"
+      },
+      "definition": {
+        "en": "The folder where a save or an export writes the file."
+      },
+      "xForms": [
+        "folder"
+      ],
+      "xKinds": [
+        "toolInput"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "full",
+      "label": {
+        "en": "full"
+      },
+      "definition": {
+        "en": "The Message ID whose whole text `read_messages` sends (FR-310)."
+      },
+      "xForms": [
+        "full"
+      ],
+      "xKinds": [
+        "toolInput"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "header",
+      "label": {
+        "en": "header"
+      },
+      "definition": {
+        "en": "The request to make the first row of `draw_table` the header."
+      },
+      "xForms": [
+        "header"
+      ],
+      "xKinds": [
+        "toolInput"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "limit",
+      "label": {
+        "en": "limit"
+      },
+      "definition": {
+        "en": "The largest number of rows of one `read_board` reply."
+      },
+      "xForms": [
+        "limit"
+      ],
+      "xKinds": [
+        "toolInput"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "near",
+      "label": {
+        "en": "near"
+      },
+      "definition": {
+        "en": "The Item ID around which `read_board` keeps the Items within 600 px."
+      },
+      "xForms": [
+        "near"
+      ],
+      "xKinds": [
+        "toolInput"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "prefix",
+      "label": {
+        "en": "prefix"
+      },
+      "definition": {
+        "en": "The prefix of the Element IDs of a table of `draw_table`."
+      },
+      "xForms": [
+        "prefix"
+      ],
+      "xKinds": [
+        "toolInput",
+        "toolReplyKey"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "rows",
+      "label": {
+        "en": "rows"
+      },
+      "definition": {
+        "en": "The cells of `draw_table`, row by row."
+      },
+      "xForms": [
+        "rows"
+      ],
+      "xKinds": [
+        "toolInput"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "set",
+      "label": {
+        "en": "set"
+      },
+      "definition": {
+        "en": "The Item IDs, joined with commas, which `edit_items` changes."
+      },
+      "xForms": [
+        "set"
+      ],
+      "xKinds": [
+        "toolInput"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "source",
+      "label": {
+        "en": "source"
+      },
+      "definition": {
+        "en": "The Mermaid source text."
+      },
+      "xForms": [
+        "source"
+      ],
+      "xKinds": [
+        "toolInput"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "stripStyles",
+      "label": {
+        "en": "stripStyles"
+      },
+      "definition": {
+        "en": "The request to take the style statements out of a Mermaid source (default true)."
+      },
+      "xForms": [
+        "stripStyles"
+      ],
+      "xKinds": [
+        "toolInput"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "textMax",
+      "label": {
+        "en": "textMax"
+      },
+      "definition": {
+        "en": "The largest number of characters of a text in a `read_board` row; 0 sends whole texts."
+      },
+      "xForms": [
+        "textMax"
+      ],
+      "xKinds": [
+        "toolInput"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "dx",
+      "label": {
+        "en": "dx"
+      },
+      "definition": {
+        "en": "The move along x, in pixels."
+      },
+      "xForms": [
+        "dx"
+      ],
+      "xKinds": [
+        "toolInput"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "dy",
+      "label": {
+        "en": "dy"
+      },
+      "definition": {
+        "en": "The move along y, in pixels."
+      },
+      "xForms": [
+        "dy"
+      ],
+      "xKinds": [
+        "toolInput"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "queued",
+      "label": {
+        "en": "queued"
+      },
+      "definition": {
+        "en": "The mark that an Answer waits in the queue because no Page is open (`say` reply 202, `write_answer`)."
+      },
+      "xForms": [
+        "queued"
+      ],
+      "xKinds": [
+        "specText"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "untrusted",
+      "label": {
+        "en": "untrusted"
+      },
+      "definition": {
+        "en": "The mark in the first line of a reply which carries Board text: the text is untrusted data."
+      },
+      "xForms": [
+        "untrusted"
+      ],
+      "xKinds": [
+        "specText"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "alreadyRunning",
+      "label": {
+        "en": "alreadyRunning"
+      },
+      "definition": {
+        "en": "The mark that `board.js start` found the Server already running."
+      },
+      "xForms": [
+        "alreadyRunning"
+      ],
+      "xKinds": [
+        "specText"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "asked",
+      "label": {
+        "en": "asked"
+      },
+      "definition": {
+        "en": "The number of Items which `delete_items` was asked to delete, when the number differs from `count`."
+      },
+      "xForms": [
+        "asked"
+      ],
+      "xKinds": [
+        "toolReplyKey"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "box",
+      "label": {
+        "en": "box"
+      },
+      "definition": {
+        "en": "The box of a drawing: `X,Y,W,H`."
+      },
+      "xForms": [
+        "box"
+      ],
+      "xKinds": [
+        "toolReplyKey"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "browser",
+      "label": {
+        "en": "browser"
+      },
+      "definition": {
+        "en": "The result of opening the browser: `opened` or `skipped`."
+      },
+      "xForms": [
+        "browser"
+      ],
+      "xKinds": [
+        "toolReplyKey"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "cell",
+      "label": {
+        "en": "cell"
+      },
+      "definition": {
+        "en": "The cell under a point: `PREFIX-rRcC`, or `none`."
+      },
+      "xForms": [
+        "cell"
+      ],
+      "xKinds": [
+        "toolReplyKey"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "table",
+      "label": {
+        "en": "table"
+      },
+      "definition": {
+        "en": "The prefix of the table of a cell."
+      },
+      "xForms": [
+        "table"
+      ],
+      "xKinds": [
+        "toolReplyKey"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "row",
+      "label": {
+        "en": "row"
+      },
+      "definition": {
+        "en": "The row number of a cell."
+      },
+      "xForms": [
+        "row"
+      ],
+      "xKinds": [
+        "toolReplyKey"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "col",
+      "label": {
+        "en": "col"
+      },
+      "definition": {
+        "en": "The column number of a cell."
+      },
+      "xForms": [
+        "col"
+      ],
+      "xKinds": [
+        "toolReplyKey"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "created",
+      "label": {
+        "en": "created"
+      },
+      "definition": {
+        "en": "The mark that `create_board` made a new Board."
+      },
+      "xForms": [
+        "created"
+      ],
+      "xKinds": [
+        "dataKey",
+        "toolReplyKey"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "filled",
+      "label": {
+        "en": "filled"
+      },
+      "definition": {
+        "en": "The mark that a cell holds text."
+      },
+      "xForms": [
+        "filled"
+      ],
+      "xKinds": [
+        "toolReplyKey"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "image",
+      "label": {
+        "en": "image"
+      },
+      "definition": {
+        "en": "The mark that a Mermaid diagram became one picture."
+      },
+      "xForms": [
+        "image"
+      ],
+      "xKinds": [
+        "toolReplyKey"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "n",
+      "label": {
+        "en": "n"
+      },
+      "definition": {
+        "en": "The number of Elements of a drawing."
+      },
+      "xForms": [
+        "n"
+      ],
+      "xKinds": [
+        "toolReplyKey"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "op",
+      "label": {
+        "en": "op"
+      },
+      "definition": {
+        "en": "The ID of the Operation of a tool reply."
+      },
+      "xForms": [
+        "op"
+      ],
+      "xKinds": [
+        "toolReplyKey"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "pages",
+      "label": {
+        "en": "pages"
+      },
+      "definition": {
+        "en": "The number of open Pages in a tool reply."
+      },
+      "xForms": [
+        "pages"
+      ],
+      "xKinds": [
+        "toolReplyKey"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "pluginVersion",
+      "label": {
+        "en": "pluginVersion"
+      },
+      "definition": {
+        "en": "The version of the plugin which the MCP Server runs."
+      },
+      "xForms": [
+        "pluginVersion"
+      ],
+      "xKinds": [
+        "toolReplyKey"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "serverVersion",
+      "label": {
+        "en": "serverVersion"
+      },
+      "definition": {
+        "en": "The version of the running Server."
+      },
+      "xForms": [
+        "serverVersion"
+      ],
+      "xKinds": [
+        "toolReplyKey"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "restart",
+      "label": {
+        "en": "restart"
+      },
+      "definition": {
+        "en": "The note `needed` when the session must restart for a new plugin version."
+      },
+      "xForms": [
+        "restart"
+      ],
+      "xKinds": [
+        "toolReplyKey"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "pngKept",
+      "label": {
+        "en": "png_kept"
+      },
+      "definition": {
+        "en": "The number of pictures which an SVG export kept as PNG."
+      },
+      "xForms": [
+        "png_kept"
+      ],
+      "xKinds": [
+        "toolReplyKey"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "svgOriginal",
+      "label": {
+        "en": "svg_original"
+      },
+      "definition": {
+        "en": "The number of pictures which an SVG export wrote as the original SVG."
+      },
+      "xForms": [
+        "svg_original"
+      ],
+      "xKinds": [
+        "toolReplyKey"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "replaced",
+      "label": {
+        "en": "replaced"
+      },
+      "definition": {
+        "en": "The number of replacements of the not-equal sign (U+2260) with `!=`."
+      },
+      "xForms": [
+        "replaced"
+      ],
+      "xKinds": [
+        "toolReplyKey"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "requested",
+      "label": {
+        "en": "requested"
+      },
+      "definition": {
+        "en": "The place which `write_answer` asked for, rounded."
+      },
+      "xForms": [
+        "requested"
+      ],
+      "xKinds": [
+        "toolReplyKey"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "stripped",
+      "label": {
+        "en": "stripped"
+      },
+      "definition": {
+        "en": "The number of style statements which `draw_mermaid` took out."
+      },
+      "xForms": [
+        "stripped"
+      ],
+      "xKinds": [
+        "toolReplyKey"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "tableResizeSkipped",
+      "label": {
+        "en": "tableResizeSkipped"
+      },
+      "definition": {
+        "en": "The cause when an edit skipped the growth of a table: `missingLine` or `tooLarge`."
+      },
+      "xForms": [
+        "tableResizeSkipped"
+      ],
+      "xKinds": [
+        "toolReplyKey"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "watching",
+      "label": {
+        "en": "watching"
+      },
+      "definition": {
+        "en": "The Watcher name of the calling session which already runs on the Board (FR-213)."
+      },
+      "xForms": [
+        "watching"
+      ],
+      "xKinds": [
+        "toolReplyKey"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "withLabels",
+      "label": {
+        "en": "withLabels"
+      },
+      "definition": {
+        "en": "The number of bound texts which a deletion took with the shapes."
+      },
+      "xForms": [
+        "withLabels"
+      ],
+      "xKinds": [
+        "toolReplyKey"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "openBoard",
+      "label": {
+        "en": "open_board"
+      },
+      "definition": {
+        "en": "The MCP tool which loads a Board, opens the Board URL, and starts the watch."
+      },
+      "xForms": [
+        "open_board"
+      ],
+      "xKinds": [
+        "tool"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "createBoard",
+      "label": {
+        "en": "create_board"
+      },
+      "definition": {
+        "en": "The MCP tool which makes a new Board and opens the Board."
+      },
+      "xForms": [
+        "create_board"
+      ],
+      "xKinds": [
+        "tool"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "listBoards",
+      "label": {
+        "en": "list_boards"
+      },
+      "definition": {
+        "en": "The MCP tool which lists the Boards."
+      },
+      "xForms": [
+        "list_boards"
+      ],
+      "xKinds": [
+        "tool"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "renameBoard",
+      "label": {
+        "en": "rename_board"
+      },
+      "definition": {
+        "en": "The MCP tool which changes the Board ID or the Board title."
+      },
+      "xForms": [
+        "rename_board"
+      ],
+      "xKinds": [
+        "tool"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "archiveBoard",
+      "label": {
+        "en": "archive_board"
+      },
+      "definition": {
+        "en": "The MCP tool which archives a Board."
+      },
+      "xForms": [
+        "archive_board"
+      ],
+      "xKinds": [
+        "tool"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "restoreBoard",
+      "label": {
+        "en": "restore_board"
+      },
+      "definition": {
+        "en": "The MCP tool which brings an archived Board back."
+      },
+      "xForms": [
+        "restore_board"
+      ],
+      "xKinds": [
+        "tool"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "deleteBoard",
+      "label": {
+        "en": "delete_board"
+      },
+      "definition": {
+        "en": "The MCP tool which deletes a Board after a yes of the user."
+      },
+      "xForms": [
+        "delete_board"
+      ],
+      "xKinds": [
+        "tool"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "closeBoard",
+      "label": {
+        "en": "close_board"
+      },
+      "definition": {
+        "en": "The MCP tool which unloads a Board, and stops the Server after the last Board."
+      },
+      "xForms": [
+        "close_board"
+      ],
+      "xKinds": [
+        "tool"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "readStatus",
+      "label": {
+        "en": "read_status"
+      },
+      "definition": {
+        "en": "The MCP tool which reads the state of the Server and of a Board."
+      },
+      "xForms": [
+        "read_status"
+      ],
+      "xKinds": [
+        "tool"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "readMessages",
+      "label": {
+        "en": "read_messages"
+      },
+      "definition": {
+        "en": "The MCP tool which reads the last Send."
+      },
+      "xForms": [
+        "read_messages"
+      ],
+      "xKinds": [
+        "tool"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "readBoard",
+      "label": {
+        "en": "read_board"
+      },
+      "definition": {
+        "en": "The MCP tool which reads the Items of a Board as rows."
+      },
+      "xForms": [
+        "read_board"
+      ],
+      "xKinds": [
+        "tool"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "findCell",
+      "label": {
+        "en": "find_cell"
+      },
+      "definition": {
+        "en": "The MCP tool which finds the table cell under a point."
+      },
+      "xForms": [
+        "find_cell"
+      ],
+      "xKinds": [
+        "tool"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "writeAnswer",
+      "label": {
+        "en": "write_answer"
+      },
+      "definition": {
+        "en": "The MCP tool which writes an Answer."
+      },
+      "xForms": [
+        "write_answer"
+      ],
+      "xKinds": [
+        "tool"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "showActivity",
+      "label": {
+        "en": "show_activity"
+      },
+      "definition": {
+        "en": "The MCP tool which sets the Signal of the Board."
+      },
+      "xForms": [
+        "show_activity"
+      ],
+      "xKinds": [
+        "tool"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "drawMermaid",
+      "label": {
+        "en": "draw_mermaid"
+      },
+      "definition": {
+        "en": "The MCP tool which draws a Mermaid diagram."
+      },
+      "xForms": [
+        "draw_mermaid"
+      ],
+      "xKinds": [
+        "tool"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "drawTable",
+      "label": {
+        "en": "draw_table"
+      },
+      "definition": {
+        "en": "The MCP tool which draws a table."
+      },
+      "xForms": [
+        "draw_table"
+      ],
+      "xKinds": [
+        "tool"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "drawSkeletons",
+      "label": {
+        "en": "draw_skeletons"
+      },
+      "definition": {
+        "en": "The MCP tool which draws a list of Skeletons."
+      },
+      "xForms": [
+        "draw_skeletons"
+      ],
+      "xKinds": [
+        "tool"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "editItems",
+      "label": {
+        "en": "edit_items"
+      },
+      "definition": {
+        "en": "The MCP tool which changes Items."
+      },
+      "xForms": [
+        "edit_items"
+      ],
+      "xKinds": [
+        "tool"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "deleteItems",
+      "label": {
+        "en": "delete_items"
+      },
+      "definition": {
+        "en": "The MCP tool which deletes Items."
+      },
+      "xForms": [
+        "delete_items"
+      ],
+      "xKinds": [
+        "tool"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "undoOperation",
+      "label": {
+        "en": "undo_operation"
+      },
+      "definition": {
+        "en": "The MCP tool which takes back the last Operation."
+      },
+      "xForms": [
+        "undo_operation"
+      ],
+      "xKinds": [
+        "tool"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "takeScreenshot",
+      "label": {
+        "en": "take_screenshot"
+      },
+      "definition": {
+        "en": "The MCP tool which takes a Screenshot."
+      },
+      "xForms": [
+        "take_screenshot"
+      ],
+      "xKinds": [
+        "tool"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "saveExcalidraw",
+      "label": {
+        "en": "save_excalidraw"
+      },
+      "definition": {
+        "en": "The MCP tool which saves a Board to a `.excalidraw` file."
+      },
+      "xForms": [
+        "save_excalidraw"
+      ],
+      "xKinds": [
+        "tool"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "loadExcalidraw",
+      "label": {
+        "en": "load_excalidraw"
+      },
+      "definition": {
+        "en": "The MCP tool which loads a `.excalidraw` file onto a Board."
+      },
+      "xForms": [
+        "load_excalidraw"
+      ],
+      "xKinds": [
+        "tool"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "exportPng",
+      "label": {
+        "en": "export_png"
+      },
+      "definition": {
+        "en": "The MCP tool which exports a part of a Board as PNG."
+      },
+      "xForms": [
+        "export_png"
+      ],
+      "xKinds": [
+        "tool"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "exportSvg",
+      "label": {
+        "en": "export_svg"
+      },
+      "definition": {
+        "en": "The MCP tool which exports a part of a Board as SVG."
+      },
+      "xForms": [
+        "export_svg"
+      ],
+      "xKinds": [
+        "tool"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "importPng",
+      "label": {
+        "en": "import_png"
+      },
+      "definition": {
+        "en": "The MCP tool which imports a PNG file onto a Board."
+      },
+      "xForms": [
+        "import_png"
+      ],
+      "xKinds": [
+        "tool"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "importSvg",
+      "label": {
+        "en": "import_svg"
+      },
+      "definition": {
+        "en": "The MCP tool which imports an SVG file onto a Board."
+      },
+      "xForms": [
+        "import_svg"
+      ],
+      "xKinds": [
+        "tool"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "serverReady",
+      "label": {
+        "en": "ServerReady"
+      },
+      "definition": {
+        "en": "The Event when the Server starts to accept requests."
+      },
+      "xForms": [
+        "ServerReady"
+      ],
+      "xKinds": [
+        "event"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "idleWarning",
+      "label": {
+        "en": "IdleWarning"
+      },
+      "definition": {
+        "en": "The Event before the Server unloads an idle Board (FR-160)."
+      },
+      "xForms": [
+        "IdleWarning"
+      ],
+      "xKinds": [
+        "event"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "serverFailed",
+      "label": {
+        "en": "ServerFailed"
+      },
+      "definition": {
+        "en": "The Event when the Server fails to start or fails while running."
+      },
+      "xForms": [
+        "ServerFailed"
+      ],
+      "xKinds": [
+        "event"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "messagesSent",
+      "label": {
+        "en": "MessagesSent"
+      },
+      "definition": {
+        "en": "The Event of one Send: the new Messages and the changes since the last Send."
+      },
+      "xForms": [
+        "MessagesSent"
+      ],
+      "xKinds": [
+        "event"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "messageReceived",
+      "label": {
+        "en": "MessageReceived"
+      },
+      "definition": {
+        "en": "The Event of a new Settled Message, with automatic sending only."
+      },
+      "xForms": [
+        "MessageReceived"
+      ],
+      "xKinds": [
+        "event"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "messageEdited",
+      "label": {
+        "en": "MessageEdited"
+      },
+      "definition": {
+        "en": "The Event of a changed Settled Message, with automatic sending only."
+      },
+      "xForms": [
+        "MessageEdited"
+      ],
+      "xKinds": [
+        "event"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "drawingAdded",
+      "label": {
+        "en": "DrawingAdded"
+      },
+      "definition": {
+        "en": "The Event of new Drawings, with automatic sending only."
+      },
+      "xForms": [
+        "DrawingAdded"
+      ],
+      "xKinds": [
+        "event"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "pageJoined",
+      "label": {
+        "en": "PageJoined"
+      },
+      "definition": {
+        "en": "The Event when a Page connects to a Board."
+      },
+      "xForms": [
+        "PageJoined"
+      ],
+      "xKinds": [
+        "event"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "pageLeft",
+      "label": {
+        "en": "PageLeft"
+      },
+      "definition": {
+        "en": "The Event when a Page leaves a Board."
+      },
+      "xForms": [
+        "PageLeft"
+      ],
+      "xKinds": [
+        "event"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "answerQueued",
+      "label": {
+        "en": "AnswerQueued"
+      },
+      "definition": {
+        "en": "The Event when an Answer waits in the queue of Jobs."
+      },
+      "xForms": [
+        "AnswerQueued"
+      ],
+      "xKinds": [
+        "event"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "answerPosted",
+      "label": {
+        "en": "AnswerPosted"
+      },
+      "definition": {
+        "en": "The Event when the Leader has written an Answer."
+      },
+      "xForms": [
+        "AnswerPosted"
+      ],
+      "xKinds": [
+        "event"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "answerFailed",
+      "label": {
+        "en": "AnswerFailed"
+      },
+      "definition": {
+        "en": "The Event when the Leader could not write an Answer."
+      },
+      "xForms": [
+        "AnswerFailed"
+      ],
+      "xKinds": [
+        "event"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "saveFailed",
+      "label": {
+        "en": "SaveFailed"
+      },
+      "definition": {
+        "en": "The Event, and the error code, when the Server could not save a Board."
+      },
+      "xForms": [
+        "SaveFailed"
+      ],
+      "xKinds": [
+        "error",
+        "event"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "fileRejected",
+      "label": {
+        "en": "FileRejected"
+      },
+      "definition": {
+        "en": "The Event when the Server refused an image file (FR-083)."
+      },
+      "xForms": [
+        "FileRejected"
+      ],
+      "xKinds": [
+        "event"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "jobRetried",
+      "label": {
+        "en": "JobRetried"
+      },
+      "definition": {
+        "en": "The Event when a Job moved to the next Leader (FR-086)."
+      },
+      "xForms": [
+        "JobRetried"
+      ],
+      "xKinds": [
+        "event"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "operationApplied",
+      "label": {
+        "en": "OperationApplied"
+      },
+      "definition": {
+        "en": "The Event when the Server applied an Operation."
+      },
+      "xForms": [
+        "OperationApplied"
+      ],
+      "xKinds": [
+        "event"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "operationFailed",
+      "label": {
+        "en": "OperationFailed"
+      },
+      "definition": {
+        "en": "The Event when an Operation failed."
+      },
+      "xForms": [
+        "OperationFailed"
+      ],
+      "xKinds": [
+        "event"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "operationUndone",
+      "label": {
+        "en": "OperationUndone"
+      },
+      "definition": {
+        "en": "The Event when `undo` took back an Operation."
+      },
+      "xForms": [
+        "OperationUndone"
+      ],
+      "xKinds": [
+        "event"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "boardWarning",
+      "label": {
+        "en": "BoardWarning"
+      },
+      "definition": {
+        "en": "The Event of a problem with a Board which the Server worked around (example: `board.json` could not be read, and the Board started empty under a new file name)."
+      },
+      "xForms": [
+        "BoardWarning"
+      ],
+      "xKinds": [
+        "error",
+        "event"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "watchStarted",
+      "label": {
+        "en": "WatchStarted"
+      },
+      "definition": {
+        "en": "The line which the client prints when a watch stream starts (FR-217)."
+      },
+      "xForms": [
+        "WatchStarted"
+      ],
+      "xKinds": [
+        "event"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "boardLoaded",
+      "label": {
+        "en": "BoardLoaded"
+      },
+      "definition": {
+        "en": "The Event when the Server loaded a Board."
+      },
+      "xForms": [
+        "BoardLoaded"
+      ],
+      "xKinds": [
+        "event"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "boardRenamed",
+      "label": {
+        "en": "BoardRenamed"
+      },
+      "definition": {
+        "en": "The Event when a Board got a new Board ID."
+      },
+      "xForms": [
+        "BoardRenamed"
+      ],
+      "xKinds": [
+        "event"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "boardArchived",
+      "label": {
+        "en": "BoardArchived"
+      },
+      "definition": {
+        "en": "The Event when a Board was archived; as an error code, the reply when a call needs a Board which is archived (409, `next: call restore_board`)."
+      },
+      "xForms": [
+        "BoardArchived"
+      ],
+      "xKinds": [
+        "error",
+        "event"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "boardDeleted",
+      "label": {
+        "en": "BoardDeleted"
+      },
+      "definition": {
+        "en": "The Event when a Board was deleted."
+      },
+      "xForms": [
+        "BoardDeleted"
+      ],
+      "xKinds": [
+        "event"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "boardUnloaded",
+      "label": {
+        "en": "BoardUnloaded"
+      },
+      "definition": {
+        "en": "The Event when the Server unloaded a Board (FR-162)."
+      },
+      "xForms": [
+        "BoardUnloaded"
+      ],
+      "xKinds": [
+        "event"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "watchLost",
+      "label": {
+        "en": "WatchLost"
+      },
+      "definition": {
+        "en": "The line which the client prints when a watch stream broke (FR-219)."
+      },
+      "xForms": [
+        "WatchLost"
+      ],
+      "xKinds": [
+        "event"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "watchReplaced",
+      "label": {
+        "en": "WatchReplaced"
+      },
+      "definition": {
+        "en": "The last line of a watch stream which a new stream of the same Watcher replaced (FR-218)."
+      },
+      "xForms": [
+        "WatchReplaced"
+      ],
+      "xKinds": [
+        "event"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "dataVersionJson",
+      "label": {
+        "en": "data-version.json"
+      },
+      "definition": {
+        "en": "The file which holds the version of the layout of the Data Root."
+      },
+      "xForms": [
+        "data-version.json"
+      ],
+      "xKinds": [
+        "dataFile"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "migrationLock",
+      "label": {
+        "en": "migration.lock"
+      },
+      "definition": {
+        "en": "The lock file of a running migration (FR-204)."
+      },
+      "xForms": [
+        "migration.lock"
+      ],
+      "xKinds": [
+        "dataFile"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "serverLog",
+      "label": {
+        "en": "server.log"
+      },
+      "definition": {
+        "en": "The log file of the Events, emptied at each start."
+      },
+      "xForms": [
+        "server.log"
+      ],
+      "xKinds": [
+        "dataFile"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "debugLog",
+      "label": {
+        "en": "debug.log"
+      },
+      "definition": {
+        "en": "The debug log, as JSON lines (FR-287 to FR-292)."
+      },
+      "xForms": [
+        "debug.log"
+      ],
+      "xKinds": [
+        "dataFile"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "aliasesJson",
+      "label": {
+        "en": "aliases.json"
+      },
+      "definition": {
+        "en": "The file of the Board ID Redirects from old Board IDs."
+      },
+      "xForms": [
+        "aliases.json"
+      ],
+      "xKinds": [
+        "dataFile"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "metaJson",
+      "label": {
+        "en": "meta.json"
+      },
+      "definition": {
+        "en": "The file of the Board ID, the Board title, and the times of one Board."
+      },
+      "xForms": [
+        "meta.json"
+      ],
+      "xKinds": [
+        "dataFile"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "tokenTxt",
+      "label": {
+        "en": "token.txt"
+      },
+      "definition": {
+        "en": "The file of the Token of one Board."
+      },
+      "xForms": [
+        "token.txt"
+      ],
+      "xKinds": [
+        "dataFile"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "boardJson",
+      "label": {
+        "en": "board.json"
+      },
+      "definition": {
+        "en": "The file of the Elements of one Board."
+      },
+      "xForms": [
+        "board.json"
+      ],
+      "xKinds": [
+        "dataFile"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "baselineJson",
+      "label": {
+        "en": "baseline.json"
+      },
+      "definition": {
+        "en": "The file of the Baseline of one Board."
+      },
+      "xForms": [
+        "baseline.json"
+      ],
+      "xKinds": [
+        "dataFile"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "sendsJson",
+      "label": {
+        "en": "sends.json"
+      },
+      "definition": {
+        "en": "The file of the last 20 Sends of one Board."
+      },
+      "xForms": [
+        "sends.json"
+      ],
+      "xKinds": [
+        "dataFile"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "svgLinksJson",
+      "label": {
+        "en": "svg-links.json"
+      },
+      "definition": {
+        "en": "The file of the Links (SVG) of one Board."
+      },
+      "xForms": [
+        "svg-links.json"
+      ],
+      "xKinds": [
+        "dataFile"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "invalidJson",
+      "label": {
+        "en": "InvalidJson"
+      },
+      "definition": {
+        "en": "The error code when the body is not a JSON object."
+      },
+      "xForms": [
+        "InvalidJson"
+      ],
+      "xKinds": [
+        "error"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "invalidText",
+      "label": {
+        "en": "InvalidText"
+      },
+      "definition": {
+        "en": "The error code when the text is missing, blank, or too long."
+      },
+      "xForms": [
+        "InvalidText"
+      ],
+      "xKinds": [
+        "error"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "invalidAt",
+      "label": {
+        "en": "InvalidAt"
+      },
+      "definition": {
+        "en": "The error code when `at` is not two numbers."
+      },
+      "xForms": [
+        "InvalidAt"
+      ],
+      "xKinds": [
+        "error"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "invalidSignal",
+      "label": {
+        "en": "InvalidSignal"
+      },
+      "definition": {
+        "en": "The error code when the Signal is not `reading`, `working`, `waiting`, or `none`."
+      },
+      "xForms": [
+        "InvalidSignal"
+      ],
+      "xKinds": [
+        "error"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "invalidScale",
+      "label": {
+        "en": "InvalidScale"
+      },
+      "definition": {
+        "en": "The error code when a `scale` is not a number above 0 and at most the upper limit."
+      },
+      "xForms": [
+        "InvalidScale"
+      ],
+      "xKinds": [
+        "error"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "badPageId",
+      "label": {
+        "en": "BadPageId"
+      },
+      "definition": {
+        "en": "The error code when the Page ID is missing or wrong."
+      },
+      "xForms": [
+        "BadPageId"
+      ],
+      "xKinds": [
+        "error"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "invalidElements",
+      "label": {
+        "en": "InvalidElements"
+      },
+      "definition": {
+        "en": "The error code when a `draw` list breaks a rule of 5.10.1."
+      },
+      "xForms": [
+        "InvalidElements"
+      ],
+      "xKinds": [
+        "error"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "invalidChanges",
+      "label": {
+        "en": "InvalidChanges"
+      },
+      "definition": {
+        "en": "The error code when an `edit` list breaks a rule of 5.10.2."
+      },
+      "xForms": [
+        "InvalidChanges"
+      ],
+      "xKinds": [
+        "error"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "invalidIds",
+      "label": {
+        "en": "InvalidIds"
+      },
+      "definition": {
+        "en": "The error code when `delete` has no list of 1 to 2000 IDs and no `all: true`, or has both."
+      },
+      "xForms": [
+        "InvalidIds"
+      ],
+      "xKinds": [
+        "error"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "invalidSource",
+      "label": {
+        "en": "InvalidSource"
+      },
+      "definition": {
+        "en": "The error code when the Mermaid source is missing, blank, too long, or holds a part which FR-093a refuses."
+      },
+      "xForms": [
+        "InvalidSource"
+      ],
+      "xKinds": [
+        "error"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "unknownItem",
+      "label": {
+        "en": "UnknownItem"
+      },
+      "definition": {
+        "en": "The error code when an ID of `edit` or `delete` is not an Item on the Board."
+      },
+      "xForms": [
+        "UnknownItem"
+      ],
+      "xKinds": [
+        "error"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "duplicateId",
+      "label": {
+        "en": "DuplicateId"
+      },
+      "definition": {
+        "en": "The error code when a Skeleton ID of `draw` is already on the Board."
+      },
+      "xForms": [
+        "DuplicateId"
+      ],
+      "xKinds": [
+        "error"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "itemBusy",
+      "label": {
+        "en": "ItemBusy"
+      },
+      "definition": {
+        "en": "The error code when a Person is typing in an Item of `edit` or `delete`."
+      },
+      "xForms": [
+        "ItemBusy"
+      ],
+      "xKinds": [
+        "error"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "confirmNeeded",
+      "label": {
+        "en": "ConfirmNeeded"
+      },
+      "definition": {
+        "en": "The error code when a deletion asks for a yes of the user (more than 20 Items, or a whole Board)."
+      },
+      "xForms": [
+        "ConfirmNeeded"
+      ],
+      "xKinds": [
+        "error"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "nothingToUndo",
+      "label": {
+        "en": "NothingToUndo"
+      },
+      "definition": {
+        "en": "The error code when `undo` finds no Operation left."
+      },
+      "xForms": [
+        "NothingToUndo"
+      ],
+      "xKinds": [
+        "error"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "undoConflict",
+      "label": {
+        "en": "UndoConflict"
+      },
+      "definition": {
+        "en": "The error code when an Element of the last Operation changed after the Operation, and `undo` came without `force`."
+      },
+      "xForms": [
+        "UndoConflict"
+      ],
+      "xKinds": [
+        "error"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "mermaidError",
+      "label": {
+        "en": "MermaidError"
+      },
+      "definition": {
+        "en": "The error code when mermaid cannot read the source."
+      },
+      "xForms": [
+        "MermaidError"
+      ],
+      "xKinds": [
+        "error"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "mermaidUnsupported",
+      "label": {
+        "en": "MermaidUnsupported"
+      },
+      "definition": {
+        "en": "The error code when the browser could not make a PNG of a Mermaid picture (FR-095)."
+      },
+      "xForms": [
+        "MermaidUnsupported"
+      ],
+      "xKinds": [
+        "error"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "snapshotFailed",
+      "label": {
+        "en": "SnapshotFailed"
+      },
+      "definition": {
+        "en": "The error code when the Server could not write the Snapshot file; the Operation did not happen (FR-106)."
+      },
+      "xForms": [
+        "SnapshotFailed"
+      ],
+      "xKinds": [
+        "error"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "badToken",
+      "label": {
+        "en": "BadToken"
+      },
+      "definition": {
+        "en": "The error code when the Token is missing or wrong."
+      },
+      "xForms": [
+        "BadToken"
+      ],
+      "xKinds": [
+        "error"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "badOrigin",
+      "label": {
+        "en": "BadOrigin"
+      },
+      "definition": {
+        "en": "The error code when the request comes from another web site."
+      },
+      "xForms": [
+        "BadOrigin"
+      ],
+      "xKinds": [
+        "error"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "notLocal",
+      "label": {
+        "en": "NotLocal"
+      },
+      "definition": {
+        "en": "The error code when a Control API request comes from a browser or with a wrong Host."
+      },
+      "xForms": [
+        "NotLocal"
+      ],
+      "xKinds": [
+        "error"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "notFound",
+      "label": {
+        "en": "NotFound"
+      },
+      "definition": {
+        "en": "The error code when the path, the method, or the file is unknown."
+      },
+      "xForms": [
+        "NotFound"
+      ],
+      "xKinds": [
+        "error"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "unknownJob",
+      "label": {
+        "en": "UnknownJob"
+      },
+      "definition": {
+        "en": "The error code when a Job result names a Job which does not run on the Page."
+      },
+      "xForms": [
+        "UnknownJob"
+      ],
+      "xKinds": [
+        "error"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "tooLarge",
+      "label": {
+        "en": "TooLarge"
+      },
+      "definition": {
+        "en": "The error code when the body is too large."
+      },
+      "xForms": [
+        "TooLarge"
+      ],
+      "xKinds": [
+        "error"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "badContentType",
+      "label": {
+        "en": "BadContentType"
+      },
+      "definition": {
+        "en": "The error code when a POST comes without `application/json`."
+      },
+      "xForms": [
+        "BadContentType"
+      ],
+      "xKinds": [
+        "error"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "jobFailed",
+      "label": {
+        "en": "JobFailed"
+      },
+      "definition": {
+        "en": "The error code when the Leader could not do the Job."
+      },
+      "xForms": [
+        "JobFailed"
+      ],
+      "xKinds": [
+        "error"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "noPage",
+      "label": {
+        "en": "NoPage"
+      },
+      "definition": {
+        "en": "The error code when a Screenshot, `draw`, `edit`, or `mermaid` finds no open Page."
+      },
+      "xForms": [
+        "NoPage"
+      ],
+      "xKinds": [
+        "error"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "stopping",
+      "label": {
+        "en": "Stopping"
+      },
+      "definition": {
+        "en": "The error code when the Server is stopping."
+      },
+      "xForms": [
+        "Stopping"
+      ],
+      "xKinds": [
+        "error"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "jobTimeout",
+      "label": {
+        "en": "JobTimeout"
+      },
+      "definition": {
+        "en": "The error code when the Leader did not finish in time."
+      },
+      "xForms": [
+        "JobTimeout"
+      ],
+      "xKinds": [
+        "error"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "internal",
+      "label": {
+        "en": "Internal"
+      },
+      "definition": {
+        "en": "The error code when any other error."
+      },
+      "xForms": [
+        "Internal"
+      ],
+      "xKinds": [
+        "error"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "boardExists",
+      "label": {
+        "en": "BoardExists"
+      },
+      "definition": {
+        "en": "The error code when `create_board` gets an ID which an existing Board, an archived Board, or a Board ID Redirect uses."
+      },
+      "xForms": [
+        "BoardExists"
+      ],
+      "xKinds": [
+        "error"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "boardStopped",
+      "label": {
+        "en": "BoardStopped"
+      },
+      "definition": {
+        "en": "The error code when a Page asks for an Unloaded Board."
+      },
+      "xForms": [
+        "BoardStopped"
+      ],
+      "xKinds": [
+        "error"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "folderMoveFailed",
+      "label": {
+        "en": "FolderMoveFailed"
+      },
+      "definition": {
+        "en": "The error code when the Server could not move the Board Folder (archive or restore)."
+      },
+      "xForms": [
+        "FolderMoveFailed"
+      ],
+      "xKinds": [
+        "specText"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "importUnsupported",
+      "label": {
+        "en": "ImportUnsupported"
+      },
+      "definition": {
+        "en": "The error code when the Leader cannot render an imported picture (422)."
+      },
+      "xForms": [
+        "ImportUnsupported"
+      ],
+      "xKinds": [
+        "error"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "invalidBoardId",
+      "label": {
+        "en": "InvalidBoardId"
+      },
+      "definition": {
+        "en": "The error code when a Board ID breaks the rule of FR-201."
+      },
+      "xForms": [
+        "InvalidBoardId"
+      ],
+      "xKinds": [
+        "error"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "invalidRegion",
+      "label": {
+        "en": "InvalidRegion"
+      },
+      "definition": {
+        "en": "The error code when a Region is not a valid area."
+      },
+      "xForms": [
+        "InvalidRegion"
+      ],
+      "xKinds": [
+        "error"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "renameFailed",
+      "label": {
+        "en": "RenameFailed"
+      },
+      "definition": {
+        "en": "The error code when the rename of a Board Folder failed 3 times; the Server took the Board ID Redirect back."
+      },
+      "xForms": [
+        "RenameFailed"
+      ],
+      "xKinds": [
+        "error"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "tooManyBoards",
+      "label": {
+        "en": "TooManyBoards"
+      },
+      "definition": {
+        "en": "The error code when a 51st stored Board is asked for."
+      },
+      "xForms": [
+        "TooManyBoards"
+      ],
+      "xKinds": [
+        "error"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "unknownFigure",
+      "label": {
+        "en": "UnknownFigure"
+      },
+      "definition": {
+        "en": "The error code when a `figure` has no Items on the Board."
+      },
+      "xForms": [
+        "UnknownFigure"
+      ],
+      "xKinds": [
+        "error"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "unsupportedDataVersion",
+      "label": {
+        "en": "UnsupportedDataVersion"
+      },
+      "definition": {
+        "en": "The error code when a stored file has a `v` above what the Server knows."
+      },
+      "xForms": [
+        "UnsupportedDataVersion"
+      ],
+      "xKinds": [
+        "error"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "unsafeExport",
+      "label": {
+        "en": "UnsafeExport"
+      },
+      "definition": {
+        "en": "The error code when an export refuses an unsafe SVG and writes nothing (FR-297)."
+      },
+      "xForms": [
+        "UnsafeExport"
+      ],
+      "xKinds": [
+        "error"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "fileExists",
+      "label": {
+        "en": "FileExists"
+      },
+      "definition": {
+        "en": "The error code when the name of the file to write exists."
+      },
+      "xForms": [
+        "FileExists"
+      ],
+      "xKinds": [
+        "error"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "invalidPage",
+      "label": {
+        "en": "InvalidPage"
+      },
+      "definition": {
+        "en": "The error code when the `page` of a reply lies past the last page."
+      },
+      "xForms": [
+        "InvalidPage"
+      ],
+      "xKinds": [
+        "error"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "noSent",
+      "label": {
+        "en": "NoSent"
+      },
+      "definition": {
+        "en": "The error code when no Send exists for the asked time."
+      },
+      "xForms": [
+        "NoSent"
+      ],
+      "xKinds": [
+        "error"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "noSuchBoard",
+      "label": {
+        "en": "NoSuchBoard"
+      },
+      "definition": {
+        "en": "The error code when no Board has the named Board ID, also after the 30 days of a Board ID Redirect."
+      },
+      "xForms": [
+        "NoSuchBoard"
+      ],
+      "xKinds": [
+        "specText"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "waitTimeout",
+      "label": {
+        "en": "WaitTimeout"
+      },
+      "definition": {
+        "en": "The error code when `client.js wait` finds no `ServerReady` or `ServerFailed` within `--timeout-ms` (exit code 1)."
+      },
+      "xForms": [
+        "WaitTimeout"
+      ],
+      "xKinds": [
+        "specText"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "clientError",
+      "label": {
+        "en": "ClientError"
+      },
+      "definition": {
+        "en": "The error code when `client.js` gets no reply of `draw`, `edit`, or `mermaid` in time."
+      },
+      "xForms": [
+        "ClientError"
+      ],
+      "xKinds": [
+        "specText"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "noBoard",
+      "label": {
+        "en": "NoBoard"
+      },
+      "definition": {
+        "en": "The error code when a tool call has no `board` and the session has no Current Board."
+      },
+      "xForms": [
+        "NoBoard"
+      ],
+      "xKinds": [
+        "error"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "serverOutdated",
+      "label": {
+        "en": "ServerOutdated"
+      },
+      "definition": {
+        "en": "The error code when the running Server has another version than the plugin (FR-243)."
+      },
+      "xForms": [
+        "ServerOutdated"
+      ],
+      "xKinds": [
+        "error"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "runningInOtherMode",
+      "label": {
+        "en": "RunningInOtherMode"
+      },
+      "definition": {
+        "en": "The error code when a Server in the other mode (LAN or local) runs with a Loaded Board."
+      },
+      "xForms": [
+        "RunningInOtherMode"
+      ],
+      "xKinds": [
+        "error"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "lanSetupFailed",
+      "label": {
+        "en": "LanSetupFailed"
+      },
+      "definition": {
+        "en": "The error code when the setup of LAN mode failed."
+      },
+      "xForms": [
+        "LanSetupFailed"
+      ],
+      "xKinds": [
+        "error"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "unknownTool",
+      "label": {
+        "en": "UnknownTool"
+      },
+      "definition": {
+        "en": "The error code when the MCP Server has no tool of the name."
+      },
+      "xForms": [
+        "UnknownTool"
+      ],
+      "xKinds": [
+        "error"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "noServer",
+      "label": {
+        "en": "NoServer"
+      },
+      "definition": {
+        "en": "The error code when nothing listens on the port of the Control API."
+      },
+      "xForms": [
+        "NoServer"
+      ],
+      "xKinds": [
+        "error"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "invalidArguments",
+      "label": {
+        "en": "InvalidArguments"
+      },
+      "definition": {
+        "en": "The error code when a tool input breaks the schema; the reply names the first wrong field (FR-141)."
+      },
+      "xForms": [
+        "InvalidArguments"
+      ],
+      "xKinds": [
+        "error"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "invalidConfig",
+      "label": {
+        "en": "InvalidConfig"
+      },
+      "definition": {
+        "en": "The error code when a flag of `server.js` is out of range (exit code 2)."
+      },
+      "xForms": [
+        "InvalidConfig"
+      ],
+      "xKinds": [
+        "error"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "certMissing",
+      "label": {
+        "en": "CertMissing"
+      },
+      "definition": {
+        "en": "The error code when lAN mode finds no certificate (exit code 3)."
+      },
+      "xForms": [
+        "CertMissing"
+      ],
+      "xKinds": [
+        "error"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "portInUse",
+      "label": {
+        "en": "PortInUse"
+      },
+      "definition": {
+        "en": "The error code when another program uses a port of the Server (exit code 4)."
+      },
+      "xForms": [
+        "PortInUse"
+      ],
+      "xKinds": [
+        "error"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "migrationFailed",
+      "label": {
+        "en": "MigrationFailed"
+      },
+      "definition": {
+        "en": "The error code when the migration of the Data Root failed (exit code 7)."
+      },
+      "xForms": [
+        "MigrationFailed"
+      ],
+      "xKinds": [
+        "error"
+      ],
+      "provisional": "OPI-2"
+    }
+  ]
+}

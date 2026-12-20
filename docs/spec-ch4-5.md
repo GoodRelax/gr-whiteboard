@@ -209,6 +209,8 @@ Job: `id` (integer, from 1), `kind` (`answer`, `shot`, and from 0.5.0 `draw`, `e
 
 Operation (0.5.0): `opId` (integer, from 1, kept across restarts), `kind` (`draw`, `mermaid`, `edit`, `delete`), `atMs`, `changed` (list of `{id, version}`: each Element that the Operation added, changed, or deleted, with its `version` after the Operation), and the Snapshot file. OperationLog keeps a list of at most `undoDepth` Operations; `undo` takes the last one.
 
+The source of the state transition tables is `docs/data/state-machines.json`. The tables of 4.4.1 to 4.4.9 are generated from the JSON. A cell holds the next state, the guard in `[ ]`, and the effect after `/`. Legend: `-` keeps the state, `ignore` drops the event, `error` marks an event which the state never expects, and `final` marks a final state, which takes no event.
+
 #### 4.4.1 ServerStateMachine (`currentServerState`)
 
 ```mermaid
@@ -227,16 +229,18 @@ stateDiagram-v2
     Failed --> [*] : exit 2, 3, 4, 6, or 7
 ```
 
-| Event \ State | Starting | Waiting | Serving | Stopping |
-|:---|:---|:---|:---|:---|
-| StartFailed | Failed / send ServerFailed, exit by reason | error | error | error |
-| ListenCompleted | Waiting / start EmptyServerTimer, send ServerReady | error | error | ignore |
-| BoardLoaded | error | Serving / stop EmptyServerTimer | ignore | error |
-| LastBoardUnloaded | error | error | Stopping / reason lastBoard | ignore |
-| EmptyTimerExpired | ignore | Stopping / reason noBoard | ignore | ignore |
-| StopRequested | Stopping / reason request | Stopping / reason request | Stopping / reason request | ignore |
-| Saved | error | error | error | Stopped / send ServerStopped, exit 0 |
-| LifecycleRequested | error | - / run it | - / run it | - / reply 503 ServerStopping |
+<!-- generated:ServerStateMachine:begin -->
+| Event \ State | Starting | Waiting | Serving | Stopping | Stopped | Failed |
+| --- | --- | --- | --- | --- | --- | --- |
+| StartFailed | Failed / send ServerFailed, exit by reason | error | error | error | final | final |
+| ListenCompleted | Waiting / start EmptyServerTimer, send ServerReady | error | error | ignore | final | final |
+| BoardLoaded | error | Serving / stop EmptyServerTimer | ignore | error | final | final |
+| LastBoardUnloaded | error | error | Stopping / reason lastBoard | ignore | final | final |
+| EmptyTimerExpired | ignore | Stopping / reason noBoard | ignore | ignore | final | final |
+| StopRequested | Stopping / reason request | Stopping / reason request | Stopping / reason request | ignore | final | final |
+| Saved | error | error | error | Stopped / send ServerStopped, exit 0 | final | final |
+| LifecycleRequested | error | - / run the request | - / run the request | - / reply 503 ServerStopping | final | final |
+<!-- generated:ServerStateMachine:end -->
 
 Fault: migration runs before the ports bind (ADR-023), so `MigrationFailed` is a `StartFailed` in `Starting`. 32 cells. `LifecycleRequested` is any request under `/v1/boards`. In `Stopping`, the order is: reject Jobs, `bye`, save, `ServerStopped`, end watch streams, close the ports (FR-006, FR-298).
 
@@ -258,14 +262,16 @@ stateDiagram-v2
     Ended --> [*] : rejected
 ```
 
-| Event \ State | Queued | Running |
-| ------------- | ------ | ------- |
-| LeaderFree (a Leader exists and no Job runs) | Running [first in queue] / answer: choose Board Point; draw, mermaid: choose the Origin (5.10.4); send `job` to the Leader; start timer (mermaid, import, export: 2 x `jobTimeoutMs`) | - |
-| JobOk         | - | Done / answer: merge the Answer, send it to other Pages, send AnswerPosted; draw, edit, mermaid: filter the result (FR-099, 5.10), write the Snapshot (FR-102), merge, put into the Baseline, send to other Pages, send OperationApplied; start the next Job |
-| JobFailed     | - | Ended / send AnswerFailed (answer) or OperationFailed (draw, edit, mermaid); start the next Job |
-| JobTimeout    | - | Ended / send AnswerFailed (answer) or OperationFailed (draw, edit, mermaid); start the next Job |
-| LeaderLeft    | - | Queued [front of queue] / stop timer; the next Page becomes Leader |
-| BoardUnloading | Ended / reject `Stopping` on a Server stop, `BoardStopped` on an unload | Ended / reject `Stopping` on a Server stop, `BoardStopped` on an unload |
+<!-- generated:JobStateMachine:begin -->
+| Event \ State | Queued | Running | Done | Ended |
+| --- | --- | --- | --- | --- |
+| LeaderFree (a Leader exists and no Job runs) | Running [first in queue] / answer: choose Board Point; draw, mermaid: choose the Origin (5.10.4); send `job` to the Leader; start timer (mermaid, import, export: 2 x `jobTimeoutMs`) | ignore | final | final |
+| JobOk | error | Done / answer: merge the Answer, send the Answer to the other Pages, send AnswerPosted; draw, edit, mermaid: filter the result (FR-099, 5.10), write the Snapshot (FR-102), merge, put into the Baseline, send to the other Pages, send OperationApplied; start the next Job | final | final |
+| JobFailed | error | Ended / send AnswerFailed (answer) or OperationFailed (draw, edit, mermaid); start the next Job | final | final |
+| JobTimeout | error | Ended / send AnswerFailed (answer) or OperationFailed (draw, edit, mermaid); start the next Job | final | final |
+| LeaderLeft | ignore | Queued / front of queue; stop timer; the next Page becomes Leader | final | final |
+| BoardUnloading | Ended / reject `Stopping` on a Server stop, `BoardStopped` on an unload | Ended / reject `Stopping` on a Server stop, `BoardStopped` on an unload | final | final |
+<!-- generated:JobStateMachine:end -->
 
 #### 4.4.3 TrackedTextStateMachine (one for each Text Item that is not an Answer)
 
@@ -284,16 +290,18 @@ stateDiagram-v2
     Changed --> [*] : ItemDeleted
 ```
 
-| Event \ State | New | Reported | Changed |
-| ------------- | --- | -------- | ------- |
-| TextChanged   | - / pendingText = text, pendingSinceMs = now | Changed / pendingText = text, pendingSinceMs = now | - / pendingText = text, pendingSinceMs = now |
-| TextRestored  | - | - | Reported / pendingText = null |
-| Settled       | Reported [not blank and not typing] / reportedText = text, send MessageReceived; - [blank or typing] | - | Reported [not blank and not typing] / reportedText = text, send MessageEdited; - [blank or typing] |
-| ItemDeleted   | removed / - | removed / - | removed / - |
+<!-- generated:TrackedTextStateMachine:begin -->
+| Event \ State | New | Reported | Changed | Removed |
+| --- | --- | --- | --- | --- |
+| TextChanged | - / pendingText = text, pendingSinceMs = now | Changed / pendingText = text, pendingSinceMs = now | - / pendingText = text, pendingSinceMs = now | final |
+| TextRestored | ignore | ignore | Reported / pendingText = null | final |
+| Settled | Reported [not blank and not typing] / reportedText = text, send MessageReceived; - [blank or typing] | ignore | Reported [not blank and not typing] / reportedText = text, send MessageEdited; - [blank or typing] | final |
+| ItemDeleted | Removed | Removed | Removed | final |
+<!-- generated:TrackedTextStateMachine:end -->
 
 A Snapshot write that fails (FR-106) turns JobOk into Ended with `SnapshotFailed`.
 
-#### 4.4.4 OperationLog (0.5.0)
+#### 4.4.4 OperationLogStateMachine (0.5.0)
 
 ```mermaid
 stateDiagram-v2
@@ -306,11 +314,12 @@ stateDiagram-v2
     Holding --> Holding : UndoConflict [no force] / change nothing
 ```
 
+<!-- generated:OperationLogStateMachine:begin -->
 | Event \ State | Empty | Holding |
-| ------------- | ----- | ------- |
-| OperationApplied | Holding / write Snapshot, add the Operation | - / write Snapshot, add the Operation; remove the oldest Operation and its file above `undoDepth` |
-| UndoRequested [no conflict, or force] | - / reply 409 `NothingToUndo` | - or Empty / restore the Elements of the last Operation (FR-103), remove it and its file, send OperationUndone |
-| UndoRequested [conflict, no force] | - | - / reply 409 `UndoConflict` with the IDs |
+| --- | --- | --- |
+| OperationApplied | Holding / write Snapshot, add the Operation | - / write Snapshot, add the Operation; remove the oldest Operation and the file of the oldest Operation above `undoDepth` |
+| UndoRequested | - / reply 409 `NothingToUndo` | - [no conflict or force, and more than one Operation left] / restore the Elements of the last Operation (FR-103), remove the Operation and the file of the Operation, send OperationUndone; Empty [no conflict or force, and one Operation left] / restore the Elements of the last Operation (FR-103), remove the Operation and the file of the Operation, send OperationUndone; - [conflict and no force] / reply 409 `UndoConflict` with the IDs |
+<!-- generated:OperationLogStateMachine:end -->
 
 `Settled` happens when `nowMs - pendingSinceMs >= settleMs`. `TextRestored` happens when the text becomes the same as `reportedText` again. "Typing" means the ID is in `editingIds`: some Page has it open in the text editor (FR-013). A Text Item that first appears with `updatedMs < notBeforeMs` starts in Reported (FR-009a).
 
@@ -329,14 +338,16 @@ stateDiagram-v2
     Archived --> [*] : DeleteRequested
 ```
 
-| Event \ State | Unloaded | Loaded | Archived |
-|:---|:---|:---|:---|
-| LoadRequested | Loaded [data readable] / read files, evict by FR-211, start IdleTimer, send BoardLoaded; - [`v` unknown] / reply UnsupportedDataVersion | - / touch, reply `wasLoaded: true` | - / reply BoardArchived |
-| UnloadRequested(reason) | ignore, reply `wasLoaded: false` | Unloaded [saved] / steps of the order of an unload (4.5); - [save failed] / send SaveFailed, restart IdleTimer | error reply NoSuchBoard |
-| ArchiveRequested | Archived [moved] / move folder; - [move failed] / reply FolderMoveFailed | Archived [saved, moved] / steps of the order of an unload (4.5), move folder; Unloaded [saved, move failed] / steps of the order of an unload (4.5), reply FolderMoveFailed; - [save failed] / reply SaveFailed | error reply NoSuchBoard |
-| RestoreRequested | error reply BoardExists | error reply BoardExists | Unloaded [stored < 50, moved] / move folder; - [move failed] / reply FolderMoveFailed; - [else] / reply TooManyBoards |
-| DeleteRequested | removed [confirm, moved] / move to `.trash/`, rmSync, drop forwards; - [move failed] / reply FolderMoveFailed; - [no confirm] / reply ConfirmNeeded | removed [confirm, moved] / reject Jobs, `bye deleted`, end streams, move to `.trash/`, rmSync, drop forwards; Unloaded [confirm, move failed] / steps of the order of an unload (4.5), reply FolderMoveFailed; - [no confirm] / reply ConfirmNeeded | removed [confirm, moved] / move to `.trash/`, rmSync; - [move failed] / reply FolderMoveFailed; - [no confirm] / reply ConfirmNeeded |
-| RenameRequested | - [free ID] / forward, move folder, update meta; - [clash] / reply BoardExists; - [rename failed] / reply RenameFailed | - [free ID] / save, forward, move folder, `session.relocate`, `moved`, `BoardRenamed`; - [clash] / reply BoardExists; - [rename failed] / reply RenameFailed | error reply NoSuchBoard |
+<!-- generated:BoardLifecycleStateMachine:begin -->
+| Event \ State | Unloaded | Loaded | Archived | Removed |
+| --- | --- | --- | --- | --- |
+| LoadRequested | Loaded [data readable] / read files, evict by FR-211, start IdleTimer, send BoardLoaded; - [`v` unknown] / reply UnsupportedDataVersion | - / touch, reply `wasLoaded: true` | - / reply BoardArchived | final |
+| UnloadRequested (with a reason) | ignore / reply `wasLoaded: false` | Unloaded [saved] / steps of the order of an unload (4.5); - [save failed] / send SaveFailed, restart IdleTimer | error / reply NoSuchBoard | final |
+| ArchiveRequested | Archived [moved] / move folder; - [move failed] / reply FolderMoveFailed | Archived [saved, moved] / steps of the order of an unload (4.5), move folder; Unloaded [saved, move failed] / steps of the order of an unload (4.5), reply FolderMoveFailed; - [save failed] / reply SaveFailed | error / reply NoSuchBoard | final |
+| RestoreRequested | error / reply BoardExists | error / reply BoardExists | Unloaded [`stored < 50`, moved] / move folder; - [`stored < 50`, move failed] / reply FolderMoveFailed; - [else] / reply TooManyBoards | final |
+| DeleteRequested | Removed [confirm, moved] / move to `.trash/`, rmSync, drop forwards; - [confirm, move failed] / reply FolderMoveFailed; - [no confirm] / reply ConfirmNeeded | Removed [confirm, moved] / reject Jobs, `bye deleted`, end streams, move to `.trash/`, rmSync, drop forwards; Unloaded [confirm, move failed] / steps of the order of an unload (4.5), reply FolderMoveFailed; - [no confirm] / reply ConfirmNeeded | Removed [confirm, moved] / move to `.trash/`, rmSync; - [confirm, move failed] / reply FolderMoveFailed; - [no confirm] / reply ConfirmNeeded | final |
+| RenameRequested | - [free ID] / forward, move folder, update meta; - [clash] / reply BoardExists; - [rename failed] / reply RenameFailed | - [free ID] / save, forward, move folder, `session.relocate`, `moved`, `BoardRenamed`; - [clash] / reply BoardExists; - [rename failed] / reply RenameFailed | error / reply NoSuchBoard | final |
+<!-- generated:BoardLifecycleStateMachine:end -->
 
 35 cells with guards. Every action is synchronous (ADR-013). Delete moves the folder to `<Data Root>/.trash/<id>-<ms>/` first (5.4), so a lock of another program leaves a whole Board, not a half-deleted one. A `.trash` folder that `rmSync` could not finish goes at the next start. `CreateRequested` is outside the table: it is the initial transition, with the guards `isBoardId`, ID free, and `stored < 50`. It makes the folder with `mkdirSync` without `recursive`, so a clash fails at once.
 
@@ -355,47 +366,54 @@ stateDiagram-v2
     GraceWaiting --> Unwatched : WatcherGraceTimerExpired
 ```
 
+<!-- generated:WatcherPresenceStateMachine:begin -->
 | Event \ State | Unwatched | Watched | GraceWaiting |
-|:---|:---|:---|:---|
+| --- | --- | --- | --- |
 | WatcherJoined | Watched / send `watchers` | - / send `watchers` | Watched / stop timer, send `watchers` |
-| WatcherLeft [others remain] | error | - / send `watchers` | error |
-| WatcherLeft [last one] | error | GraceWaiting / start WatcherGraceTimer | error |
+| WatcherLeft | error | - [others remain] / send `watchers`; GraceWaiting [last one] / start WatcherGraceTimer | error |
 | WatcherGraceTimerExpired | ignore | ignore | Unwatched / send `watchers {count: 0}`, set Signal `none` |
+<!-- generated:WatcherPresenceStateMachine:end -->
 
 12 cells. A stream replaced by its own session (a re-armed Monitor) raises no `WatcherLeft`. An unload ends the machine from any state: the session goes away, with its timer.
 
 #### 4.4.7 IdleTimerStateMachine (`currentIdleTimerState`), one per Loaded Board
 
-| Event \ State | Counting | Warned |
-|:---|:---|:---|
-| Touched | - / restart | Counting / clear warning, restart |
-| WarnTimerExpired | Warned / send IdleWarning, `idle` | ignore |
-| IdleTimerExpired | error | - / raise UnloadRequested(idle) |
+<!-- generated:IdleTimerStateMachine:begin -->
+| Event \ State | Counting | Warned | Stopped |
+| --- | --- | --- | --- |
+| Touched | - / restart | Counting / clear warning, restart | final |
+| WarnTimerExpired | Warned / send IdleWarning, `idle` | ignore | final |
+| IdleTimerExpired | error | - / raise UnloadRequested(idle) | final |
+| BoardUnloading | Stopped | Stopped | final |
+<!-- generated:IdleTimerStateMachine:end -->
 
 The states are the existing behavior of `idle-timer.js`, and it starts in Counting. `Stopped` is its final state at unload.
 
 #### 4.4.8 PageConnectionStateMachine (`currentPageConnectionState`), in `app.js`
 
+<!-- generated:PageConnectionStateMachine:begin -->
 | Event \ State | Connecting | Connected | Retrying | Closed |
-|:---|:---|:---|:---|:---|
+| --- | --- | --- | --- | --- |
 | HelloReceived | Connected / flush, show state | - / flush | Connected / flush | error |
-| StreamFailed | Retrying / start RetryTimer | Retrying / start RetryTimer | - | ignore |
+| StreamFailed | Retrying / start RetryTimer | Retrying / start RetryTimer | ignore | ignore |
 | StreamStale (50 s) | Retrying / start RetryTimer | Retrying / start RetryTimer | ignore | ignore |
-| ByeReceived [reason archived or deleted] | Closed / notice | Closed / notice | Closed / notice | ignore |
-| ByeReceived [other reason] | Retrying / start RetryTimer | Retrying / start RetryTimer | ignore | ignore |
+| ByeReceived | Closed [reason archived or deleted] / notice; Retrying [other reason] / start RetryTimer | Closed [reason archived or deleted] / notice; Retrying [other reason] / start RetryTimer | Closed [reason archived or deleted] / notice; ignore [other reason] | ignore |
 | RetryTimerExpired (5 s) | ignore | ignore | Connecting / open stream | ignore |
+<!-- generated:PageConnectionStateMachine:end -->
 
 `Connected` is what `isConnected` of `statusMarkOf` reads. Send is pressable only in `Connected` (FR-232). 24 cells with guards; `connection-state.mjs` in `page/lib` holds the table, so unit tests walk it.
 
 #### 4.4.9 WatchClientStateMachine (`currentWatchClientState`), in `client.js`
 
-| Event \ State | Connecting | Streaming | Retrying |
-|:---|:---|:---|:---|
-| StreamOpened | Streaming / print WatchStarted | error | Streaming |
-| LastLineReceived | error | ended / print it, exit 0 | error |
-| StreamBroken | Retrying / start 10 s timer | Retrying / start 10 s timer | - / try again after 1 s |
-| ConnectRefused (404, 409) | ended / print the error line, exit 1 | error | ended / print WatchLost, exit 1 |
-| RetryTimerExpired | ignore | ignore | ended / print WatchLost, exit 1 |
+<!-- generated:WatchClientStateMachine:begin -->
+| Event \ State | Connecting | Streaming | Retrying | Ended |
+| --- | --- | --- | --- | --- |
+| StreamOpened | Streaming / print WatchStarted | error | Streaming | final |
+| LastLineReceived | error | Ended / print the last line, exit 0 | error | final |
+| StreamBroken | Retrying / start 10 s timer | Retrying / start 10 s timer | - / try again after 1 s | final |
+| ConnectRefused (404, 409) | Ended / print the error line, exit 1 | error | Ended / print WatchLost, exit 1 | final |
+| RetryTimerExpired | ignore | ignore | Ended / print WatchLost, exit 1 | final |
+<!-- generated:WatchClientStateMachine:end -->
 
 15 cells.
 
@@ -833,6 +851,14 @@ Flags of `server.js` (and of `board.js start`, which passes them on):
 | `--idle-stop-min` | 60 | 0-1440 | Unload a Board after this many minutes without a touch; 0 never (FR-159). `--idle-stop-ms` (0-86400000) wins when above 0; for tests. |
 | `--empty-stop-ms` | 60000 | 1000-600000 | Stop after this time with no Loaded Board (FR-237). |
 | `--line-height` | 1.6 | 1.0-3.0 | Default line height of Answers, free texts of Claude, and new texts of a Person; open_board lineHeight sets it per Board (FR-319, R-269, R-271). |
+
+Limits of one session (no flag). The analysis of NFR-017, NFR-36, and NFR-37 compares the 70-minute K session with the limits. Each limit is one third of the amount of 0.5.1, rounded down (R-285).
+
+| Name | Value | Unit | Amount of 0.5.1 |
+| ---- | ----- | ---- | --------------- |
+| Session Board Output Limit | 19600 | characters | 58800 |
+| Session Drawing Input Limit | 25533 | characters | 76600 |
+| Session Screenshot Limit | 6 | Screenshots | 19 |
 
 ### 5.2 Board API (port `--port`)
 

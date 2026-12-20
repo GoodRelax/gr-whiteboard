@@ -207,6 +207,8 @@ The table lists each requirement which inspection, analysis, or demonstration ch
 | NFR-28 | Inspection | Review SUB (an AI in a separate session) |
 | NFR-29 | Inspection | Review SUB (an AI in a separate session) |
 | NFR-017 | Analysis | Review SUB (an AI in a separate session); the BOSS receives the result |
+| NFR-36 | Analysis | Review SUB (an AI in a separate session); the BOSS receives the result |
+| NFR-37 | Analysis | Review SUB (an AI in a separate session); the BOSS receives the result |
 | NFR-019 | Demonstration | The BOSS demonstrates; the owner watches in the user acceptance test |
 | NFR-020 | Demonstration | The BOSS demonstrates; the owner watches in the user acceptance test |
 | NFR-34 | Demonstration | The BOSS demonstrates; the owner watches in the user acceptance test |
@@ -1135,7 +1137,7 @@ Feature: Talk with Claude Code on a local whiteboard
       When the Server starts
       Then boards/default/ is whole and board.migrated exists
 
-    Scenario: SC-188 The tool list stays small (traces: NFR-018, FR-216c)
+    Scenario: SC-188 The tool list stays small (traces: NFR-018, NFR-33)
       When a test reads tools/list
       Then it has 27 tools and at most 13000 bytes
       And each description is one line of at most 120 characters
@@ -1312,7 +1314,7 @@ Feature: Talk with Claude Code on a local whiteboard
         | pie        | moves the picture                   | movedTogether, no shot       |
 
     Scenario: SC-214 Terms and tooltips stay in step (traces: FR-306, FR-307)
-      Given a term in the glossary with no row in docs/terms.json
+      Given a term in the glossary with no row in docs/data/glossary.json
       When npm test runs
       Then the test names the term and fails
 

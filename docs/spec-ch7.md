@@ -47,15 +47,15 @@ First file: [spec-ch1-2.md](spec-ch1-2.md)
 
 | ID | Undecided point | Places searched | Decider | Provisional handling (first candidate and reasons) | Tests to fix on reversal |
 | -- | --------------- | --------------- | ------- | ------------------------------------------------- | ------------------------ |
-| OPI-1 | The wording of the facts BG-1 to BG-8, the Purposes, the Issues, the Challenges, and the Goals GL-1 to GL-7 of Chapter 1. Ruling R-274 gives the owner the AI draft to read once, to fix the words, and to add facts. | Chapter 1 of the spec of 0.7.16, the earlier draft of Chapter 1, the change set of 0.8.0, the four thinking skills, ruling R-274 | Owner | First candidate: the AI draft in Chapter 1 (two Purposes, two Issues, twelve Challenges, eleven Goals, and the facts BG-1 to BG-8). Reasons: the draft rests on the earlier background, the rulings of the owner, the change set of 0.8.0, and the thinking skills, and every Challenge has a Goal. Second candidate: one Purpose (PUR-1), with the thinking skills as a Challenge under ISS-1. | None: Chapter 1 holds no tested behavior. |
-| OPI-2 | The names of the glossary (1.11): the Japanese labels and the definitions of the 39 terms, the three Event names which are not in the past tense, the 25 Boolean names, and the external identifiers. Ruling R-275 puts every name through the name gate of the owner. | 1.11, 5.1 to 5.7, 5.11, ruling R-275, ruling R-276 | Owner | First candidate: keep every current English name, and use the Japanese labels of the AI draft. Reasons: the names ship in 0.7.16, and the rename candidates of the Event names and the Boolean names need the choice of the owner. | The tests which use a renamed identifier; the search of the Renaming Steps of ANMS lists the tests. |
-| OPI-3 | The estimated line count, the window size of the AI in use, and the decision on whether to keep the glossary, the ID registry, and the state transition tables in JSON or a DB (1.7). | 1.7, the product code of 0.7.16, the change set of 0.8.0, ANMS v0.36 | Owner | First candidate: JSON files under `docs/data/` (APR-7). Reasons: the product code of 0.8.0 (about 13,000 lines) and the spec (about 80,000 tokens) exceed one tenth of a window of 1,000,000 tokens; JSON keeps the product free of a build step and of new dependencies, and git shows each change as text. | — |
+| OPI-1 | The wording of the facts BG-1 to BG-8 of Chapter 1. Ruling R-274 gives the owner the AI draft to read once, to fix the words, and to add facts. | Chapter 1 of the spec of 0.7.16, the earlier draft of Chapter 1, the change set of 0.8.0, the four thinking skills, ruling R-274 | Owner | First candidate: the facts BG-1 to BG-8 in 1.1. Reasons: the facts rest on the earlier background, the rulings of the owner, the change set of 0.8.0, and the thinking skills. Second candidate: keep only C-1 to C-4 and BG-9 to BG-11, and leave out BG-1 to BG-8. | None: Chapter 1 holds no tested behavior. |
+| OPI-2 | The names of the glossary (1.11): the Japanese labels and the definitions of the 48 terms, the three Event names which are not in the past tense, the 25 Boolean names, and the external identifiers. Ruling R-275 puts every name through the name gate of the owner. | 1.11, 5.1 to 5.7, 5.11, ruling R-275, ruling R-276 | Owner | First candidate: keep every current English name, and use the Japanese labels of the AI draft. Reasons: the names ship in 0.7.16, and the rename candidates of the Event names and the Boolean names need the choice of the owner. | The tests which use a renamed identifier; the search of the Renaming Steps of ANMS lists the tests. |
 | OPI-4 | The place of the review findings (RVF) and of the change requests (CR) of the project (A.4). | A.4, the records of the project | Owner | First candidate: records outside the repository, beside the rulings of the owner. Reasons: the project keeps the rulings (R) outside the repository today. | None: the place of a record holds no tested behavior. |
 
 ### A.4 ID Registry
 
-The table below is the ID registry. The project keeps the ID registry as a table until the decision of 1.7, and then moves the ID registry to `docs/data/id-registry.json` (unimplemented: OPI-3).
+The source of the ID registry is `docs/data/id-registry.json`. The table below is generated from the JSON.
 
+<!-- generated:id-registry:begin -->
 | prefix | standsFor | meaning | section |
 | ------ | --------- | ------- | ------- |
 | BG | Background | A fact of the background | 1.1 |
@@ -90,4 +90,4 @@ The table below is the ID registry. The project keeps the ID registry as a table
 | IC | Icon (gr-scheduler) | An icon ID of the gr-scheduler project, quoted as the source of a design of the palette | The specification of gr-scheduler (another project) |
 | RVF | Review Finding | A finding of a review of the spec or the code | Records of the project outside the repository (provisional: OPI-4) |
 | CR | Change Request | A request to change the spec | Records of the project outside the repository (provisional: OPI-4) |
-
+<!-- generated:id-registry:end -->

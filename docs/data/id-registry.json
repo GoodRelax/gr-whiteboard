@@ -1,0 +1,196 @@
+{
+  "prefixes": [
+    {
+      "prefix": "BG",
+      "standsFor": "Background",
+      "meaning": "A fact of the background",
+      "section": "1.1"
+    },
+    {
+      "prefix": "C",
+      "standsFor": "Challenge (ANMS v0.34)",
+      "meaning": "A fact of the background from the earlier template (section 1.2 Problems of the earlier spec); kept in the earlier form",
+      "section": "1.1"
+    },
+    {
+      "prefix": "PUR",
+      "standsFor": "Purpose",
+      "meaning": "A reason for the project",
+      "section": "1.2"
+    },
+    {
+      "prefix": "AN",
+      "standsFor": "Analysis",
+      "meaning": "An observation which derives the Issues",
+      "section": "1.3"
+    },
+    {
+      "prefix": "ISS",
+      "standsFor": "Issue",
+      "meaning": "An essential question worth answering to achieve a Purpose",
+      "section": "1.4"
+    },
+    {
+      "prefix": "CH",
+      "standsFor": "Challenge",
+      "meaning": "What the project takes on to solve an Issue",
+      "section": "1.5"
+    },
+    {
+      "prefix": "GL",
+      "standsFor": "Goal",
+      "meaning": "The state after a Challenge",
+      "section": "1.6"
+    },
+    {
+      "prefix": "G",
+      "standsFor": "Goal (earlier template)",
+      "meaning": "A Goal from the earlier template; kept in the earlier form",
+      "section": "1.6"
+    },
+    {
+      "prefix": "APR",
+      "standsFor": "Approach",
+      "meaning": "A technology choice which affects the whole project",
+      "section": "1.7"
+    },
+    {
+      "prefix": "SCP",
+      "standsFor": "Scope",
+      "meaning": "An item in scope or out of scope",
+      "section": "1.8"
+    },
+    {
+      "prefix": "CST",
+      "standsFor": "Constraint",
+      "meaning": "A constraint which the project keeps",
+      "section": "1.9"
+    },
+    {
+      "prefix": "B",
+      "standsFor": "Boundary (earlier template)",
+      "meaning": "A constraint from the earlier template (section 1.6 Rules that must not be broken of the earlier spec); kept in the earlier form",
+      "section": "1.9"
+    },
+    {
+      "prefix": "LM",
+      "standsFor": "Limitation",
+      "meaning": "A known compromise, or a deferred MAY or SHOULD requirement",
+      "section": "1.10"
+    },
+    {
+      "prefix": "L",
+      "standsFor": "Limit (earlier template)",
+      "meaning": "A limitation from the earlier template; kept in the earlier form",
+      "section": "1.10"
+    },
+    {
+      "prefix": "NTN",
+      "standsFor": "Notation",
+      "meaning": "A rule of notation",
+      "section": "1.12"
+    },
+    {
+      "prefix": "UC",
+      "standsFor": "Use Case",
+      "meaning": "A use case; marks UC-n.OK and UC-n.RJn",
+      "section": "2.1"
+    },
+    {
+      "prefix": "UCF",
+      "standsFor": "Use Case Flow",
+      "meaning": "A series of connected use cases",
+      "section": "2.2"
+    },
+    {
+      "prefix": "FR",
+      "standsFor": "Functional Requirement",
+      "meaning": "A functional requirement; earlier IDs keep the form FR-001",
+      "section": "3.1"
+    },
+    {
+      "prefix": "NFR",
+      "standsFor": "Non-Functional Requirement",
+      "meaning": "A non-functional requirement; earlier IDs keep the form NFR-001",
+      "section": "3.2"
+    },
+    {
+      "prefix": "ADR",
+      "standsFor": "Architecture Decision Record",
+      "meaning": "A design decision; ADR-000 is the comparison with the minimum configuration",
+      "section": "4.6"
+    },
+    {
+      "prefix": "IMPS",
+      "standsFor": "Implementation Specification",
+      "meaning": "An implementation specification in natural language",
+      "section": "Chapter 5"
+    },
+    {
+      "prefix": "SCN",
+      "standsFor": "Scenario",
+      "meaning": "A Gherkin scenario",
+      "section": "6.2"
+    },
+    {
+      "prefix": "SC",
+      "standsFor": "Scenario (earlier template)",
+      "meaning": "A scenario from the earlier template; kept in the earlier form",
+      "section": "6.2"
+    },
+    {
+      "prefix": "UAT",
+      "standsFor": "User Acceptance Test",
+      "meaning": "A step of the user acceptance test of 0.4.1 and 0.5.0",
+      "section": "6.3"
+    },
+    {
+      "prefix": "OPI",
+      "standsFor": "Open Item",
+      "meaning": "An undecided point",
+      "section": "A.3"
+    },
+    {
+      "prefix": "R",
+      "standsFor": "Ruling",
+      "meaning": "A ruling of the owner",
+      "section": "The design Q&A of the whiteboard team, kept by the owner outside the repository"
+    },
+    {
+      "prefix": "NG",
+      "standsFor": "No Good",
+      "meaning": "A failed check of the user acceptance test of 0.7.0",
+      "section": "The test record of the user acceptance test of 0.7.0, kept outside the repository"
+    },
+    {
+      "prefix": "H",
+      "standsFor": "High",
+      "meaning": "A finding of severity High of the design review of 0.8.0",
+      "section": "The design review record of 0.8.0, kept outside the repository"
+    },
+    {
+      "prefix": "GW",
+      "standsFor": "GRSMD and Whiteboard link",
+      "meaning": "A decision of the requirements of the link between GRSMD and the whiteboard",
+      "section": "The link requirements record, kept outside the repository"
+    },
+    {
+      "prefix": "IC",
+      "standsFor": "Icon (gr-scheduler)",
+      "meaning": "An icon ID of the gr-scheduler project, quoted as the source of a design of the palette",
+      "section": "The specification of gr-scheduler (another project)"
+    },
+    {
+      "prefix": "RVF",
+      "standsFor": "Review Finding",
+      "meaning": "A finding of a review of the spec or the code",
+      "section": "Records of the project outside the repository (provisional: OPI-4)"
+    },
+    {
+      "prefix": "CR",
+      "standsFor": "Change Request",
+      "meaning": "A request to change the spec",
+      "section": "Records of the project outside the repository (provisional: OPI-4)"
+    }
+  ]
+}
