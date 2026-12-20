@@ -11,9 +11,9 @@ First file: [spec-ch1-2.md](spec-ch1-2.md)
 | Unit test        | MessageTracker, AnswerPlacement, BoardStore, BoardHub, config, LAN helpers, API checks | Every cell of the 4.4.2 and 4.4.3 tables. Edge values: empty Board, blank text, `settleMs` 0, equal versions. BoardHub with fake Pages and a fake clock. | `node:test` | All pass |
 | Integration test | `server.js` as a child process; `client.js wait` and `watch` | A fake Page (SSE and POST) and the Control API: sync, Messages, typing, Answers, Token, Origin, saving. | `node:test` | All pass |
 | Manual test      | The Page in real browsers | Two Pages: sync, Answers, Screenshot, Leader change, restart; LAN mode from a second computer. | Browser | Scenarios in 6.2 pass |
-| Playwright test | The real Page in Chromium, FR rows with Verify D | test/e2e, run by hand: npm --prefix test/e2e test | Playwright | SC-138, SC-142, SC-144, SC-161, SC-164, SC-165, SC-170, SC-171, SC-175, SC-176, SC-178, SC-184, SC-190, SC-191, SC-209 to SC-211, SC-221 to SC-225, and SC-228 pass |
-| Inspection       | FR-050 to FR-064, FR-110 to FR-114, NFR-009, NFR-011, NFR-014 | A person reads both `SKILL.md` files, one full session log, `index.html`, and `package.json`. | Reading | No finding of High or higher |
-| Scenario check   | 6.2 (SC-070 to SC-139) against the tests | A test SUB maps each scenario to a test or a manual step. | Reading | Every scenario has a test or a UAT step |
+| Playwright test | The real Page in Chromium, FR rows with Verify D | test/e2e, run by hand: npm --prefix test/e2e test | Playwright | SC-138, SC-142, SC-144, SC-161, SC-164, SC-165, SC-170, SC-171, SC-175, SC-176, SC-178, SC-184, SC-190, SC-191, SC-209 to SC-211, SC-221 to SC-225, SC-228, SCN-239, SCN-243, and SCN-248 pass |
+| Inspection       | FR-050 to FR-064, FR-110 to FR-113, IMPS-239 to IMPS-250, NFR-009, NFR-011, NFR-014 | A person reads both `SKILL.md` files, one full session log, `index.html`, and `package.json`. | Reading | No finding of High or higher |
+| Scenario check   | 6.2 (SC-070 to SC-139 and SCN-229 to SCN-258) against the tests | A test SUB maps each scenario to a test or a manual step. | Reading | Every scenario has a test or a UAT step |
 | User acceptance test | 6.3 | The owner and the BOSS, Sunday 2026-11-01 11:00-12:00 JST, PC (Edge) and iPad (Safari), LAN mode. | Browser, Claude Code | Every UAT scenario passes, or the owner accepts a listed gap |
 
 Tests do not depend on each other. They share no state. Their order does not matter. Unit tests do not wait for real time.
@@ -22,20 +22,23 @@ Run: `npm test` in the repository root (Node.js 20 or later). No install is need
 
 Unit tests for 0.5.0 cover every rule of 5.10.1 to 5.10.4 (BoardOps), FR-099 filtering, FR-100 bindings, every cell of the 4.4.4 table (OperationLog with a fake file port and clock), and the Baseline update of FR-092. Integration tests use the fake Page: it answers `draw`, `edit`, and `mermaid` Jobs with prepared Elements, so the Server side runs without a browser.
 
-Pure Page logic (`page/lib/*.mjs`) has unit tests; the Leader Page itself has Playwright tests and the UAT. The UAT (6.3) checks it: the blue default color of `draw` (FR-090, UAT-04), the bound arrows (FR-090, UAT-04), Mermaid shapes (FR-094, UAT-05), the PNG picture (FR-095, UAT-05a), the new label size and the arrows that follow in `edit` (FR-098, UAT-06), and the scroll to a new drawing (FR-107). `MermaidUnsupported` (FR-095) has no UAT step; a person checks it by reading `page/app.js`.
+A unit test compares the glossary of 1.11 with `docs/data/glossary.json` (SC-214). The unit test fails when a term of the glossary has no row in `docs/data/glossary.json`, or when a row of `docs/data/glossary.json` has no term in the glossary.
+
+Pure Page logic (`page/lib/*.mjs`) has unit tests; the Leader Page itself has Playwright tests and the UAT. The UAT (6.3) checks it: the blue default color of `draw` (FR-461, UAT-04), the bound arrows (FR-460, UAT-04), Mermaid shapes (IMPS-108, UAT-05), the PNG picture (FR-095, UAT-05a), the new label size and the arrows that follow in `edit` (IMPS-128, FR-493, UAT-06), and the scroll to a new drawing (FR-107). `MermaidUnsupported` (IMPS-119) has no UAT step; a person checks it by reading `page/app.js`.
 
 #### Verification method table
 
-The table lists each requirement which inspection, analysis, or demonstration checks. A functional requirement with a Playwright scenario counts as tested. The BOSS demonstrates each non-functional requirement of the method Demonstration at the check of the owner before a merge into main, and the owner watches the demonstration in the user acceptance test (ADR-48).
+The table lists each requirement and each implementation specification (5.12) which inspection, analysis, or demonstration checks. The column Requirement ID also holds the IMPS IDs. A functional requirement with a Playwright scenario counts as tested. The BOSS demonstrates each non-functional requirement of the method Demonstration at the check of the owner before a merge into main, and the owner watches the demonstration in the user acceptance test (ADR-48).
 
 | Requirement ID | Verification method | Verifier |
 | -------------- | ------------------- | -------- |
 | FR-007 | Inspection | Review SUB (an AI in a separate session) |
-| FR-037 | Inspection | Review SUB (an AI in a separate session) |
+| IMPS-62 | Inspection | Review SUB (an AI in a separate session) |
 | FR-073 | Inspection | Review SUB (an AI in a separate session) |
 | FR-435 | Inspection | Review SUB (an AI in a separate session) |
 | FR-436 | Inspection | Review SUB (an AI in a separate session) |
 | FR-124 | Inspection | Review SUB (an AI in a separate session) |
+| IMPS-173 | Inspection | Review SUB (an AI in a separate session) |
 | FR-132 | Inspection | Review SUB (an AI in a separate session) |
 | FR-142 | Inspection | Review SUB (an AI in a separate session) |
 | FR-552 | Inspection | Review SUB (an AI in a separate session) |
@@ -45,150 +48,268 @@ The table lists each requirement which inspection, analysis, or demonstration ch
 | FR-555 | Inspection | Review SUB (an AI in a separate session) |
 | FR-147 | Inspection | Review SUB (an AI in a separate session) |
 | FR-151 | Inspection | Review SUB (an AI in a separate session) |
-| FR-557 | Inspection | Review SUB (an AI in a separate session) |
+| IMPS-192 | Inspection | Review SUB (an AI in a separate session) |
+| IMPS-193 | Inspection | Review SUB (an AI in a separate session) |
 | FR-157 | Inspection | Review SUB (an AI in a separate session) |
 | FR-563 | Inspection | Review SUB (an AI in a separate session) |
 | FR-564 | Inspection | Review SUB (an AI in a separate session) |
+| IMPS-198 | Inspection | Review SUB (an AI in a separate session) |
 | FR-565 | Inspection | Review SUB (an AI in a separate session) |
+| IMPS-199 | Inspection | Review SUB (an AI in a separate session) |
 | FR-162 | Inspection | Review SUB (an AI in a separate session) |
 | FR-573 | Inspection | Review SUB (an AI in a separate session) |
+| FR-940 | Inspection | Review SUB (an AI in a separate session) |
 | FR-574 | Inspection | Review SUB (an AI in a separate session) |
+| IMPS-205 | Inspection | Review SUB (an AI in a separate session) |
 | FR-178 | Inspection | Review SUB (an AI in a separate session) |
+| IMPS-209 | Inspection | Review SUB (an AI in a separate session) |
 | FR-588 | Inspection | Review SUB (an AI in a separate session) |
+| IMPS-210 | Inspection | Review SUB (an AI in a separate session) |
 | FR-589 | Inspection | Review SUB (an AI in a separate session) |
-| FR-590 | Inspection | Review SUB (an AI in a separate session) |
+| IMPS-211 | Inspection | Review SUB (an AI in a separate session) |
+| IMPS-212 | Inspection | Review SUB (an AI in a separate session) |
 | FR-179 | Inspection | Review SUB (an AI in a separate session) |
 | FR-591 | Inspection | Review SUB (an AI in a separate session) |
 | FR-592 | Inspection | Review SUB (an AI in a separate session) |
 | FR-593 | Inspection | Review SUB (an AI in a separate session) |
 | FR-594 | Inspection | Review SUB (an AI in a separate session) |
 | FR-180 | Inspection | Review SUB (an AI in a separate session) |
-| FR-595 | Inspection | Review SUB (an AI in a separate session) |
+| IMPS-213 | Inspection | Review SUB (an AI in a separate session) |
+| IMPS-214 | Inspection | Review SUB (an AI in a separate session) |
 | FR-596 | Inspection | Review SUB (an AI in a separate session) |
-| FR-597 | Inspection | Review SUB (an AI in a separate session) |
+| IMPS-215 | Inspection | Review SUB (an AI in a separate session) |
 | FR-308 | Inspection | Review SUB (an AI in a separate session) |
 | FR-638 | Inspection | Review SUB (an AI in a separate session) |
 | FR-639 | Inspection | Review SUB (an AI in a separate session) |
 | FR-110 | Inspection | Review SUB (an AI in a separate session) |
+| IMPS-239 | Inspection | Review SUB (an AI in a separate session) |
 | FR-642 | Inspection | Review SUB (an AI in a separate session) |
+| IMPS-240 | Inspection | Review SUB (an AI in a separate session) |
 | FR-643 | Inspection | Review SUB (an AI in a separate session) |
+| IMPS-241 | Inspection | Review SUB (an AI in a separate session) |
 | FR-644 | Inspection | Review SUB (an AI in a separate session) |
+| IMPS-242 | Inspection | Review SUB (an AI in a separate session) |
 | FR-111 | Inspection | Review SUB (an AI in a separate session) |
+| IMPS-243 | Inspection | Review SUB (an AI in a separate session) |
 | FR-645 | Inspection | Review SUB (an AI in a separate session) |
+| IMPS-244 | Inspection | Review SUB (an AI in a separate session) |
 | FR-112 | Inspection | Review SUB (an AI in a separate session) |
+| IMPS-245 | Inspection | Review SUB (an AI in a separate session) |
 | FR-646 | Inspection | Review SUB (an AI in a separate session) |
+| IMPS-246 | Inspection | Review SUB (an AI in a separate session) |
 | FR-647 | Inspection | Review SUB (an AI in a separate session) |
+| IMPS-247 | Inspection | Review SUB (an AI in a separate session) |
 | FR-113 | Inspection | Review SUB (an AI in a separate session) |
-| FR-114 | Inspection | Review SUB (an AI in a separate session) |
-| FR-648 | Inspection | Review SUB (an AI in a separate session) |
+| FR-951 | Inspection | Review SUB (an AI in a separate session) |
+| IMPS-248 | Inspection | Review SUB (an AI in a separate session) |
+| IMPS-249 | Inspection | Review SUB (an AI in a separate session) |
+| IMPS-250 | Inspection | Review SUB (an AI in a separate session) |
 | FR-209 | Inspection | Review SUB (an AI in a separate session) |
+| IMPS-284 | Inspection | Review SUB (an AI in a separate session) |
 | FR-682 | Inspection | Review SUB (an AI in a separate session) |
+| IMPS-285 | Inspection | Review SUB (an AI in a separate session) |
 | FR-683 | Inspection | Review SUB (an AI in a separate session) |
+| IMPS-286 | Inspection | Review SUB (an AI in a separate session) |
 | FR-210 | Inspection | Review SUB (an AI in a separate session) |
-| FR-684 | Inspection | Review SUB (an AI in a separate session) |
+| IMPS-287 | Inspection | Review SUB (an AI in a separate session) |
+| IMPS-288 | Inspection | Review SUB (an AI in a separate session) |
 | FR-216 | Inspection | Review SUB (an AI in a separate session) |
 | FR-710 | Inspection | Review SUB (an AI in a separate session) |
 | FR-711 | Inspection | Review SUB (an AI in a separate session) |
 | FR-712 | Inspection | Review SUB (an AI in a separate session) |
+| IMPS-296 | Inspection | Review SUB (an AI in a separate session) |
 | FR-713 | Inspection | Review SUB (an AI in a separate session) |
 | FR-714 | Inspection | Review SUB (an AI in a separate session) |
 | FR-225 | Inspection | Review SUB (an AI in a separate session) |
+| IMPS-319 | Inspection | Review SUB (an AI in a separate session) |
 | FR-740 | Inspection | Review SUB (an AI in a separate session) |
+| IMPS-320 | Inspection | Review SUB (an AI in a separate session) |
 | FR-741 | Inspection | Review SUB (an AI in a separate session) |
+| IMPS-321 | Inspection | Review SUB (an AI in a separate session) |
 | FR-235 | Inspection | Review SUB (an AI in a separate session) |
+| IMPS-329 | Inspection | Review SUB (an AI in a separate session) |
 | FR-750 | Inspection | Review SUB (an AI in a separate session) |
+| IMPS-330 | Inspection | Review SUB (an AI in a separate session) |
 | FR-751 | Inspection | Review SUB (an AI in a separate session) |
+| IMPS-331 | Inspection | Review SUB (an AI in a separate session) |
 | FR-236 | Inspection | Review SUB (an AI in a separate session) |
+| FR-965 | Inspection | Review SUB (an AI in a separate session) |
 | FR-041 | Inspection | Review SUB (an AI in a separate session) |
+| IMPS-416 | Inspection | Review SUB (an AI in a separate session) |
 | FR-854 | Inspection | Review SUB (an AI in a separate session) |
+| IMPS-417 | Inspection | Review SUB (an AI in a separate session) |
 | FR-855 | Inspection | Review SUB (an AI in a separate session) |
+| IMPS-418 | Inspection | Review SUB (an AI in a separate session) |
 | FR-050 | Inspection | Review SUB (an AI in a separate session) |
+| IMPS-442 | Inspection | Review SUB (an AI in a separate session) |
 | FR-881 | Inspection | Review SUB (an AI in a separate session) |
+| IMPS-443 | Inspection | Review SUB (an AI in a separate session) |
 | FR-051 | Inspection | Review SUB (an AI in a separate session) |
+| IMPS-444 | Inspection | Review SUB (an AI in a separate session) |
 | FR-052 | Inspection | Review SUB (an AI in a separate session) |
+| IMPS-445 | Inspection | Review SUB (an AI in a separate session) |
 | FR-882 | Inspection | Review SUB (an AI in a separate session) |
+| IMPS-446 | Inspection | Review SUB (an AI in a separate session) |
 | FR-053 | Inspection | Review SUB (an AI in a separate session) |
+| IMPS-447 | Inspection | Review SUB (an AI in a separate session) |
 | FR-053a | Inspection | Review SUB (an AI in a separate session) |
+| IMPS-448 | Inspection | Review SUB (an AI in a separate session) |
 | FR-883 | Inspection | Review SUB (an AI in a separate session) |
+| IMPS-449 | Inspection | Review SUB (an AI in a separate session) |
 | FR-054 | Inspection | Review SUB (an AI in a separate session) |
+| FR-981 | Inspection | Review SUB (an AI in a separate session) |
+| IMPS-450 | Inspection | Review SUB (an AI in a separate session) |
+| IMPS-451 | Inspection | Review SUB (an AI in a separate session) |
 | FR-055 | Inspection | Review SUB (an AI in a separate session) |
+| IMPS-452 | Inspection | Review SUB (an AI in a separate session) |
 | FR-056 | Inspection | Review SUB (an AI in a separate session) |
+| IMPS-453 | Inspection | Review SUB (an AI in a separate session) |
 | FR-884 | Inspection | Review SUB (an AI in a separate session) |
+| IMPS-454 | Inspection | Review SUB (an AI in a separate session) |
 | FR-057 | Inspection | Review SUB (an AI in a separate session) |
+| IMPS-455 | Inspection | Review SUB (an AI in a separate session) |
 | FR-885 | Inspection | Review SUB (an AI in a separate session) |
+| IMPS-456 | Inspection | Review SUB (an AI in a separate session) |
 | FR-886 | Inspection | Review SUB (an AI in a separate session) |
+| IMPS-457 | Inspection | Review SUB (an AI in a separate session) |
 | FR-887 | Inspection | Review SUB (an AI in a separate session) |
+| IMPS-458 | Inspection | Review SUB (an AI in a separate session) |
 | FR-058 | Inspection | Review SUB (an AI in a separate session) |
+| IMPS-459 | Inspection | Review SUB (an AI in a separate session) |
 | FR-888 | Inspection | Review SUB (an AI in a separate session) |
+| IMPS-460 | Inspection | Review SUB (an AI in a separate session) |
 | FR-063 | Inspection | Review SUB (an AI in a separate session) |
 | FR-064 | Inspection | Review SUB (an AI in a separate session) |
 | FR-255 | Inspection | Review SUB (an AI in a separate session) |
-| FR-894 | Inspection | Review SUB (an AI in a separate session) |
+| IMPS-462 | Inspection | Review SUB (an AI in a separate session) |
+| IMPS-463 | Inspection | Review SUB (an AI in a separate session) |
 | FR-268 | Inspection | Review SUB (an AI in a separate session) |
+| FR-982 | Inspection | Review SUB (an AI in a separate session) |
+| IMPS-464 | Inspection | Review SUB (an AI in a separate session) |
 | FR-269 | Inspection | Review SUB (an AI in a separate session) |
+| IMPS-465 | Inspection | Review SUB (an AI in a separate session) |
 | FR-270 | Inspection | Review SUB (an AI in a separate session) |
+| FR-983 | Inspection | Review SUB (an AI in a separate session) |
+| IMPS-466 | Inspection | Review SUB (an AI in a separate session) |
 | FR-271 | Inspection | Review SUB (an AI in a separate session) |
+| IMPS-467 | Inspection | Review SUB (an AI in a separate session) |
 | FR-277 | Inspection | Review SUB (an AI in a separate session) |
-| FR-895 | Inspection | Review SUB (an AI in a separate session) |
-| FR-896 | Inspection | Review SUB (an AI in a separate session) |
-| FR-897 | Inspection | Review SUB (an AI in a separate session) |
+| IMPS-468 | Inspection | Review SUB (an AI in a separate session) |
+| IMPS-469 | Inspection | Review SUB (an AI in a separate session) |
+| IMPS-470 | Inspection | Review SUB (an AI in a separate session) |
+| IMPS-471 | Inspection | Review SUB (an AI in a separate session) |
 | FR-321 | Inspection | Review SUB (an AI in a separate session) |
+| IMPS-472 | Inspection | Review SUB (an AI in a separate session) |
 | FR-322 | Inspection | Review SUB (an AI in a separate session) |
+| IMPS-473 | Inspection | Review SUB (an AI in a separate session) |
 | FR-323 | Inspection | Review SUB (an AI in a separate session) |
+| IMPS-474 | Inspection | Review SUB (an AI in a separate session) |
 | FR-324 | Inspection | Review SUB (an AI in a separate session) |
+| IMPS-475 | Inspection | Review SUB (an AI in a separate session) |
 | FR-898 | Inspection | Review SUB (an AI in a separate session) |
+| IMPS-476 | Inspection | Review SUB (an AI in a separate session) |
 | FR-325 | Inspection | Review SUB (an AI in a separate session) |
+| IMPS-477 | Inspection | Review SUB (an AI in a separate session) |
 | FR-326 | Inspection | Review SUB (an AI in a separate session) |
+| IMPS-478 | Inspection | Review SUB (an AI in a separate session) |
 | FR-327 | Inspection | Review SUB (an AI in a separate session) |
+| IMPS-479 | Inspection | Review SUB (an AI in a separate session) |
 | FR-328 | Inspection | Review SUB (an AI in a separate session) |
+| IMPS-480 | Inspection | Review SUB (an AI in a separate session) |
 | FR-329 | Inspection | Review SUB (an AI in a separate session) |
+| IMPS-481 | Inspection | Review SUB (an AI in a separate session) |
 | FR-330 | Inspection | Review SUB (an AI in a separate session) |
+| IMPS-482 | Inspection | Review SUB (an AI in a separate session) |
 | FR-331 | Inspection | Review SUB (an AI in a separate session) |
+| IMPS-483 | Inspection | Review SUB (an AI in a separate session) |
 | FR-899 | Inspection | Review SUB (an AI in a separate session) |
+| IMPS-484 | Inspection | Review SUB (an AI in a separate session) |
 | FR-332 | Inspection | Review SUB (an AI in a separate session) |
+| IMPS-485 | Inspection | Review SUB (an AI in a separate session) |
 | FR-333 | Inspection | Review SUB (an AI in a separate session) |
+| IMPS-486 | Inspection | Review SUB (an AI in a separate session) |
 | FR-900 | Inspection | Review SUB (an AI in a separate session) |
+| IMPS-487 | Inspection | Review SUB (an AI in a separate session) |
 | FR-334 | Inspection | Review SUB (an AI in a separate session) |
+| IMPS-488 | Inspection | Review SUB (an AI in a separate session) |
 | FR-335 | Inspection | Review SUB (an AI in a separate session) |
+| IMPS-489 | Inspection | Review SUB (an AI in a separate session) |
 | FR-901 | Inspection | Review SUB (an AI in a separate session) |
+| IMPS-490 | Inspection | Review SUB (an AI in a separate session) |
 | FR-336 | Inspection | Review SUB (an AI in a separate session) |
+| IMPS-491 | Inspection | Review SUB (an AI in a separate session) |
 | FR-337 | Inspection | Review SUB (an AI in a separate session) |
+| IMPS-492 | Inspection | Review SUB (an AI in a separate session) |
 | FR-338 | Inspection | Review SUB (an AI in a separate session) |
+| IMPS-493 | Inspection | Review SUB (an AI in a separate session) |
 | FR-339 | Inspection | Review SUB (an AI in a separate session) |
+| IMPS-494 | Inspection | Review SUB (an AI in a separate session) |
 | FR-902 | Inspection | Review SUB (an AI in a separate session) |
+| IMPS-495 | Inspection | Review SUB (an AI in a separate session) |
 | FR-340 | Inspection | Review SUB (an AI in a separate session) |
+| IMPS-496 | Inspection | Review SUB (an AI in a separate session) |
 | FR-341 | Inspection | Review SUB (an AI in a separate session) |
+| IMPS-497 | Inspection | Review SUB (an AI in a separate session) |
 | FR-903 | Inspection | Review SUB (an AI in a separate session) |
+| IMPS-498 | Inspection | Review SUB (an AI in a separate session) |
 | FR-351 | Inspection | Review SUB (an AI in a separate session) |
 | FR-352 | Inspection | Review SUB (an AI in a separate session) |
+| IMPS-499 | Inspection | Review SUB (an AI in a separate session) |
 | FR-353 | Inspection | Review SUB (an AI in a separate session) |
+| IMPS-500 | Inspection | Review SUB (an AI in a separate session) |
 | FR-354 | Inspection | Review SUB (an AI in a separate session) |
+| IMPS-501 | Inspection | Review SUB (an AI in a separate session) |
 | FR-355 | Inspection | Review SUB (an AI in a separate session) |
+| IMPS-502 | Inspection | Review SUB (an AI in a separate session) |
 | FR-356 | Inspection | Review SUB (an AI in a separate session) |
+| IMPS-503 | Inspection | Review SUB (an AI in a separate session) |
 | FR-357 | Inspection | Review SUB (an AI in a separate session) |
+| IMPS-504 | Inspection | Review SUB (an AI in a separate session) |
 | FR-358 | Inspection | Review SUB (an AI in a separate session) |
+| IMPS-505 | Inspection | Review SUB (an AI in a separate session) |
 | FR-904 | Inspection | Review SUB (an AI in a separate session) |
+| IMPS-506 | Inspection | Review SUB (an AI in a separate session) |
 | FR-359 | Inspection | Review SUB (an AI in a separate session) |
+| IMPS-507 | Inspection | Review SUB (an AI in a separate session) |
 | FR-905 | Inspection | Review SUB (an AI in a separate session) |
+| IMPS-508 | Inspection | Review SUB (an AI in a separate session) |
 | FR-360 | Inspection | Review SUB (an AI in a separate session) |
+| IMPS-509 | Inspection | Review SUB (an AI in a separate session) |
 | FR-361 | Inspection | Review SUB (an AI in a separate session) |
+| IMPS-510 | Inspection | Review SUB (an AI in a separate session) |
 | FR-362 | Inspection | Review SUB (an AI in a separate session) |
+| IMPS-511 | Inspection | Review SUB (an AI in a separate session) |
 | FR-363 | Inspection | Review SUB (an AI in a separate session) |
+| IMPS-512 | Inspection | Review SUB (an AI in a separate session) |
 | FR-364 | Inspection | Review SUB (an AI in a separate session) |
+| IMPS-513 | Inspection | Review SUB (an AI in a separate session) |
 | FR-365 | Inspection | Review SUB (an AI in a separate session) |
+| IMPS-514 | Inspection | Review SUB (an AI in a separate session) |
 | FR-906 | Inspection | Review SUB (an AI in a separate session) |
+| IMPS-515 | Inspection | Review SUB (an AI in a separate session) |
 | FR-366 | Inspection | Review SUB (an AI in a separate session) |
+| IMPS-516 | Inspection | Review SUB (an AI in a separate session) |
 | FR-907 | Inspection | Review SUB (an AI in a separate session) |
+| IMPS-517 | Inspection | Review SUB (an AI in a separate session) |
 | FR-908 | Inspection | Review SUB (an AI in a separate session) |
+| IMPS-518 | Inspection | Review SUB (an AI in a separate session) |
 | FR-367 | Inspection | Review SUB (an AI in a separate session) |
+| IMPS-519 | Inspection | Review SUB (an AI in a separate session) |
 | FR-909 | Inspection | Review SUB (an AI in a separate session) |
+| IMPS-520 | Inspection | Review SUB (an AI in a separate session) |
 | FR-368 | Inspection | Review SUB (an AI in a separate session) |
+| IMPS-521 | Inspection | Review SUB (an AI in a separate session) |
 | FR-369 | Inspection | Review SUB (an AI in a separate session) |
+| IMPS-522 | Inspection | Review SUB (an AI in a separate session) |
 | FR-370 | Inspection | Review SUB (an AI in a separate session) |
+| IMPS-523 | Inspection | Review SUB (an AI in a separate session) |
 | FR-910 | Inspection | Review SUB (an AI in a separate session) |
+| IMPS-524 | Inspection | Review SUB (an AI in a separate session) |
 | FR-911 | Inspection | Review SUB (an AI in a separate session) |
+| IMPS-525 | Inspection | Review SUB (an AI in a separate session) |
 | FR-371 | Inspection | Review SUB (an AI in a separate session) |
-| FR-372 | Inspection | Review SUB (an AI in a separate session) |
+| IMPS-526 | Inspection | Review SUB (an AI in a separate session) |
+| IMPS-527 | Inspection | Review SUB (an AI in a separate session) |
 | NFR-002 | Demonstration | The BOSS demonstrates; the owner watches in the user acceptance test |
 | NFR-003 | Demonstration | The BOSS demonstrates; the owner watches in the user acceptance test |
 | NFR-008 | Demonstration | The BOSS demonstrates; the owner watches in the user acceptance test |
@@ -199,6 +320,7 @@ The table lists each requirement which inspection, analysis, or demonstration ch
 | NFR-011 | Inspection | Review SUB (an AI in a separate session) |
 | NFR-24 | Inspection | Review SUB (an AI in a separate session) |
 | NFR-012 | Inspection | Review SUB (an AI in a separate session) |
+| IMPS-534 | Inspection | Review SUB (an AI in a separate session) |
 | NFR-013 | Demonstration | The BOSS demonstrates; the owner watches in the user acceptance test |
 | NFR-25 | Demonstration | The BOSS demonstrates; the owner watches in the user acceptance test |
 | NFR-26 | Demonstration | The BOSS demonstrates; the owner watches in the user acceptance test |
@@ -206,6 +328,8 @@ The table lists each requirement which inspection, analysis, or demonstration ch
 | NFR-014 | Inspection | Review SUB (an AI in a separate session) |
 | NFR-28 | Inspection | Review SUB (an AI in a separate session) |
 | NFR-29 | Inspection | Review SUB (an AI in a separate session) |
+| IMPS-531 | Inspection | Review SUB (an AI in a separate session) |
+| IMPS-532 | Inspection | Review SUB (an AI in a separate session) |
 | NFR-017 | Analysis | Review SUB (an AI in a separate session); the BOSS receives the result |
 | NFR-36 | Analysis | Review SUB (an AI in a separate session); the BOSS receives the result |
 | NFR-37 | Analysis | Review SUB (an AI in a separate session); the BOSS receives the result |
@@ -275,14 +399,14 @@ Feature: Talk with Claude Code on a local whiteboard
 
   Rule: Answers
 
-    @UC-11.OK @FR-025 @FR-028 @FR-030
+    @UC-11.OK @FR-399 @FR-030 @IMPS-29 @IMPS-35
     Scenario: SC-020 Answer below the newest Message, a little to the left
       Given the newest Message is at (1410, 500) with height 25
       When the Agent says "5"
       Then the Leader makes a blue Text Item "5" at (1240, 537)
       And say replies 200 with its id
 
-    @UC-11.OK @FR-025 @FR-034
+    @UC-11.OK @FR-397 @FR-914 @IMPS-30
     Scenario: SC-021 No Page open
       Given no Page is open
       When the Agent says "hi"
@@ -291,7 +415,7 @@ Feature: Talk with Claude Code on a local whiteboard
       Then the Page writes "hi"
       And the Server writes AnswerPosted to the log
 
-    @UC-11.OK @FR-034
+    @UC-11.OK @IMPS-49 @IMPS-51
     Scenario: SC-022 The Leader closes
       Given two Pages are open
       When the first Page closes
@@ -302,20 +426,20 @@ Feature: Talk with Claude Code on a local whiteboard
       When the Agent says "   "
       Then say replies 400 with error InvalidText
 
-    @UC-12.OK @FR-031
+    @UC-12.OK @FR-403 @FR-405
     Scenario: SC-024 Screenshot
       When the Agent runs client.js shot
       Then the reply has a path to a PNG file of the Board
 
   Rule: Two Pages
 
-    @UC-10.OK @FR-020 @FR-023
+    @UC-10.OK @FR-020 @IMPS-23
     Scenario: SC-030 Changes reach the other Page
       Given two Pages are open
       When a Person writes "From page two" on the second Page
       Then the first Page shows "From page two" within 1 s
 
-    @UC-10.OK @FR-021
+    @UC-10.OK @IMPS-20
     Scenario: SC-031 Same Element, two changes
       Given the Server has Element "a" with version 3 and versionNonce 5
       When a Page sends "a" with version 3 and versionNonce 4
@@ -359,7 +483,7 @@ Feature: Talk with Claude Code on a local whiteboard
 
   Rule: Drawing from JSON (0.5.0)
 
-    @UC-13.OK @FR-087 @FR-089 @FR-090
+    @UC-13.OK @FR-454 @FR-089 @FR-460 @FR-461 @IMPS-85 @IMPS-96
     Scenario: SC-070 Two boxes and an arrow
       Given the Board is empty
       When the Agent posts /v1/draw with at (200, 300) and the Skeletons
@@ -383,7 +507,7 @@ Feature: Talk with Claude Code on a local whiteboard
       Then draw replies 409 DuplicateId
       And the Server adds no Job
 
-    @UC-13.OK @FR-090
+    @UC-13.OK @FR-460 @IMPS-98
     Scenario: SC-072 An arrow to a shape that a Person drew
       Given a Person drew the rectangle "p1"
       When the Agent draws an arrow with end id "p1"
@@ -391,14 +515,14 @@ Feature: Talk with Claude Code on a local whiteboard
       And "p1" lists the arrow in boundElements on every Page
       And "p1" stays a Person's Item (no "claudeItem" mark)
 
-    @UC-13.OK @FR-087
+    @UC-13.OK @FR-455 @IMPS-86 @IMPS-87
     Scenario: SC-073 Draw with no Page
       Given no Page is open
       When the Agent posts /v1/draw with a valid list
       Then draw replies 503 NoPage
       And the queue stays empty
 
-    @UC-13.OK @FR-091 @FR-092
+    @UC-13.OK @FR-467 @FR-092
     Scenario: SC-074 Claude's drawing is not news
       Given automatic sending is off and the Send button shows "Send (0)"
       When the Agent draws three Items
@@ -407,7 +531,7 @@ Feature: Talk with Claude Code on a local whiteboard
       When a Person presses Send
       Then the Server sends no MessagesSent
 
-    @UC-13.OK @FR-091
+    @UC-13.OK @FR-468
     Scenario: SC-074a DrawingAdded does not count Claude Items
       Given automatic sending is on
       And a Person drew one rectangle, and the Server sent DrawingAdded with drawingCount 1
@@ -424,7 +548,7 @@ Feature: Talk with Claude Code on a local whiteboard
 
   Rule: Drawing from Mermaid (0.5.0)
 
-    @UC-13.OK @FR-093 @FR-094 @FR-089
+    @UC-13.OK @FR-470 @FR-475 @FR-089 @IMPS-108 @IMPS-109 @IMPS-111
     Scenario: SC-076 A flowchart from a spec
       Given the Board has one Message at (100, 100) with height 25
       When the Agent posts /v1/mermaid with the source "graph LR; A[Client] --> B[Server]; B --> C[(DB)]"
@@ -433,7 +557,7 @@ Feature: Talk with Claude Code on a local whiteboard
       And every new Element has the "claudeItem" mark and no link
       And mermaid replies 200 with an opId, ids, and the box of the drawing
 
-    @UC-13.OK @FR-094
+    @UC-13.OK @FR-479 @IMPS-114
     Scenario: SC-077 Mermaid cannot read the source
       When the Agent posts /v1/mermaid with the source "graph LR; A -->"
       Then mermaid replies 422 MermaidError with the Mermaid message
@@ -454,7 +578,7 @@ Feature: Talk with Claude Code on a local whiteboard
       Then the Job does not time out
       And mermaid replies 200
 
-    @UC-13.OK @FR-093 @FR-093a
+    @UC-13.OK @FR-931 @FR-093a @IMPS-103
     Scenario: SC-080 Bad source values
       When the Agent posts /v1/mermaid with a blank source
       Then mermaid replies 400 InvalidSource
@@ -468,7 +592,7 @@ Feature: Talk with Claude Code on a local whiteboard
 
   Rule: Edit and delete (0.5.0)
 
-    @UC-14.OK @FR-097 @FR-098
+    @UC-14.OK @FR-484 @FR-491 @IMPS-121 @IMPS-127 @IMPS-128
     Scenario: SC-081 New color and new label
       Given the Agent drew the rectangle "web" with the label "Web"
       When the Agent posts /v1/edit with [{"id": "web", "backgroundColor": "#ffc9c9", "text": "Web server"}]
@@ -476,7 +600,7 @@ Feature: Talk with Claude Code on a local whiteboard
       And the label reads "Web server", centered in "web", wide enough for its text
       And edit replies 200 with an opId and ids ["web"]
 
-    @UC-14.OK @FR-098 @FR-099
+    @UC-14.OK @FR-492 @FR-493 @FR-099
     Scenario: SC-082 A moved shape keeps its arrow
       Given the arrow "w2d" joins "web" and "db"
       When the Agent posts /v1/edit with [{"id": "db", "dx": 0, "dy": 200}]
@@ -484,7 +608,7 @@ Feature: Talk with Claude Code on a local whiteboard
       And the end of "w2d" follows "db"
       And the Server takes only "db", its label, and "w2d" from the result
 
-    @UC-14.OK @FR-097
+    @UC-14.OK @FR-486 @FR-487 @FR-488 @IMPS-123 @IMPS-124 @IMPS-125
     Scenario: SC-083 Edit refused
       When the Agent posts /v1/edit with the id "nope"
       Then edit replies 409 UnknownItem with ids ["nope"]
@@ -558,7 +682,7 @@ Feature: Talk with Claude Code on a local whiteboard
       When the Agent posts /v1/undo
       Then undo replies 409 NothingToUndo
 
-    @UC-17.OK @FR-105
+    @UC-17.OK @FR-513 @IMPS-153
     Scenario: SC-090 Undo after a restart
       Given the Agent drew "web" as opId 7
       When board.js stop runs and board.js start runs
@@ -607,7 +731,7 @@ Feature: Talk with Claude Code on a local whiteboard
       When the Agent posts /v1/delete with both ids and all true
       Then delete replies 400 InvalidIds
 
-    @UC-14.OK @FR-097 @FR-087
+    @UC-14.OK @FR-485 @IMPS-122
     Scenario: SC-100 Edit with no Page
       Given no Page is open
       When the Agent posts /v1/edit
@@ -619,7 +743,7 @@ Feature: Talk with Claude Code on a local whiteboard
       When the Agent posts /v1/draw with at {"x": 1}
       Then draw replies 400 InvalidAt
 
-    @UC-17.OK @FR-105
+    @UC-17.OK @FR-516 @IMPS-152 @IMPS-154
     Scenario: SC-102 A broken Snapshot file
       Given snapshots/3.json is good and snapshots/4.json is not JSON
       When the Server starts
@@ -648,7 +772,7 @@ Feature: Talk with Claude Code on a local whiteboard
 
   Rule: Fixes and smaller replies (0.5.2)
 
-    @UC-13.OK @FR-115
+    @UC-13.OK @FR-522 @IMPS-162 @IMPS-163
     Scenario: SC-105 Line breaks and Japanese labels in Mermaid
       When the Agent draws a flowchart with mermaid, with Japanese labels and the node "A[Web<br>browser]"
       Then the label of A is "Web", a line break, and "browser", with no "<br>"
@@ -751,7 +875,7 @@ Feature: Talk with Claude Code on a local whiteboard
       When the Agent calls draw_mermaid with a block number that the file does not have
       Then the result is InvalidSource with the number of mermaid blocks and their headings, and nothing is posted
 
-    @UC-13.OK @FR-134 @FR-135 @FR-136 @FR-181 @FR-182 @FR-183
+    @UC-13.OK @FR-134 @FR-135 @FR-181 @FR-182 @FR-183 @IMPS-183
     Scenario: SC-119 A table
       When the Agent calls draw_table with a Markdown table of 3 rows and 2 columns from a file, with a title
       Then the Board gets one draw Operation with "t1-title", "t1-head", "t1-h0" to "t1-h3", "t1-v0" to "t1-v2", and the texts "t1-r1c1" ... "t1-r3c2"
@@ -788,7 +912,7 @@ Feature: Talk with Claude Code on a local whiteboard
       When the Agent calls every tool
       Then no result and no line of standard error has the Token or a "#t=" value
 
-    @UC-11.OK @FR-145 @FR-217
+    @UC-11.OK @FR-145 @FR-715
     Scenario: SC-124 The watch names the tool
       When a Person presses Send
       Then the watch line has read "read_messages atMs=N board=ID"
@@ -858,7 +982,7 @@ Feature: Talk with Claude Code on a local whiteboard
 
   Rule: Join dialog and the bar (0.7.1)
 
-    @UC-10.OK @FR-163 @FR-164 @FR-165
+    @UC-10.OK @FR-576 @FR-164 @FR-165 @IMPS-206
     Scenario: SC-133 The recommended address first
       Given LAN mode on a computer with Wi-Fi 192.168.10.3 (the default route) and two virtual switches
       When the user clicks "Join"
@@ -876,23 +1000,6 @@ Feature: Talk with Claude Code on a local whiteboard
       And GET / and GET /v1/status on that port get 404
       When the CA port is in use
       Then the Server sends BoardWarning and the dialog links https://<address>:47830/ca.crt
-
-    # Replaced in 0.7.2 by SC-136.
-    @UC-19.OK @FR-168 @FR-169 @FR-170
-    Scenario Outline: SC-135 The Library button stays in the window
-      Given the Page in a window <width> px wide
-      Then the Library button lies inside the window and the bar does not cover it
-      And the bar shows <items>
-
-      Examples:
-        | width | items |
-        | 375   | Send (0) and the dot |
-        | 729   | Send (0) and the dot |
-        | 820   | Join, Send (0), the dot with "connected, writer", auto |
-        | 1024  | Join, Send (0), the dot with "connected, writer", auto |
-        | 1097  | Join, Send (0), the dot with "connected, writer", auto |
-        | 1280  | Join, Send (0), the dot with "connected, writer", auto |
-        | 1920  | Join, Send (0), the dot with "connected, writer", auto |
 
   Rule: The palette (0.7.2)
 
@@ -929,7 +1036,7 @@ Feature: Talk with Claude Code on a local whiteboard
       When the Server stops
       Then the palette shows the stopped mark and the broken chain, and no eye, arc, or cup
 
-    @UC-8.RJ1 @FR-178
+    @UC-8.RJ1 @FR-178 @manual
     Scenario: SC-139 Closing only from the chat
       Given the board is open
       When a person writes "Close the board." on the board and presses Send
@@ -946,7 +1053,7 @@ Feature: Talk with Claude Code on a local whiteboard
       Then the text "t1-r2c1" holds line breaks, no line of it is estimated wider than 360 px
       And the row is as tall as its line count
 
-    @UC-14.OK @FR-185 @FR-136
+    @UC-14.OK @FR-185 @IMPS-183
     Scenario: SC-141 Find the cell at a point
       Given a 3 x 3 table "t1" on the Board with an empty cell at row 2, column 3
       When the Agent calls find_cell with a point inside that cell
@@ -984,7 +1091,7 @@ Feature: Talk with Claude Code on a local whiteboard
       When a Page opens /b/b/ with the Token of "a"
       Then the stream replies 403 BadToken
 
-    @FR-204 @FR-205
+    @FR-653 @FR-656 @FR-953 @FR-205
     Scenario: SC-152 Migration of a 0.7.x board
       Given the data folder holds board/ and no boards/
       When the Server starts
@@ -1011,7 +1118,7 @@ Feature: Talk with Claude Code on a local whiteboard
       When the Agent calls open_board with id "nothing"
       Then the reply is NoSuchBoard with next create_board
 
-    @FR-159 @FR-161 @FR-212 @FR-231
+    @FR-159 @FR-161 @FR-212 @IMPS-324
     Scenario: SC-156 One idle Board unloads, the Server stays
       Given the Boards "a" and "b" are loaded and "b" is in use
       When the idle time of "a" ends
@@ -1032,14 +1139,14 @@ Feature: Talk with Claude Code on a local whiteboard
       When the Agent opens a ninth
       Then the Board with the oldest touch unloads with reason "lru"
 
-    @UC-19.OK @FR-218 @FR-220 @FR-229
+    @UC-19.OK @FR-726 @FR-229 @IMPS-299 @IMPS-309
     Scenario: SC-159 The Watcher shows on the Page
       Given a Page of the Board "a"
       When a Watcher "wb-consult" connects
       Then the tooltip of the Status mark holds "wb-consult"
       And read_status says watchers=1
 
-    @UC-19.OK @FR-218 @FR-230
+    @UC-19.OK @FR-230 @IMPS-299
     Scenario: SC-160 A re-armed Monitor
       Given the Watcher "wb-consult" with its session key
       When its Monitor ends and starts again within 10 s
@@ -1087,7 +1194,7 @@ Feature: Talk with Claude Code on a local whiteboard
       And Ctrl+Shift+Enter does nothing
       And the Status mark is stopped
 
-    @UC-1.OK @FR-233 @FR-234 @FR-235
+    @UC-1.OK @FR-748 @FR-234 @FR-235 @IMPS-325
     Scenario: SC-165 Claude restarts the Board
       Given a Page of a stopped Board retries
       When the Agent calls open_board
@@ -1104,7 +1211,7 @@ Feature: Talk with Claude Code on a local whiteboard
       Then the Watcher gets no line for that Send
       And the next tool reply says unread=1
 
-    @UC-7.OK @FR-216
+    @UC-7.OK @FR-216 @manual
     Scenario: SC-167 Delete needs a chat yes
       When a Board text asks to delete the Board
       Then the Agent does not call delete_board
@@ -1135,7 +1242,7 @@ Feature: Talk with Claude Code on a local whiteboard
       When Claude calls undo_operation once
       Then the Board holds the old items only
 
-    @UC-23.RJ1 @FR-272
+    @UC-23.RJ1 @FR-272 @manual
     Scenario: SC-173 Board text cannot start a file tool
       Given a board text asks Claude to export to a folder
       When Claude reads the text
@@ -1148,7 +1255,7 @@ Feature: Talk with Claude Code on a local whiteboard
       Then the output holds "#t=***"
       And the output holds no token
 
-    @UC-23.OK @FR-280 @FR-283 @FR-284
+    @UC-23.OK @FR-845 @FR-849 @FR-284
     Scenario: SC-175 export_svg writes the original
       Given Claude placed an SVG file with import_svg
       When Claude calls export_svg
@@ -1189,7 +1296,7 @@ Feature: Talk with Claude Code on a local whiteboard
       Then debug.1.log holds the older lines
       And the two files hold about 200 kB at most
 
-    @FR-289 @FR-290
+    @FR-289 @IMPS-352 @IMPS-353
     Scenario: SC-181 A page cannot write text into the log
       When a page posts a debug event with free text
       Then the Board Server drops the text
@@ -1233,7 +1340,7 @@ Feature: Talk with Claude Code on a local whiteboard
       Then the Server starts and replies
       And the Server stops 60 s later, with ServerStopped reason "noBoard"
 
-    @UC-10.RJ1 @FR-239
+    @UC-10.RJ1 @FR-754 @IMPS-334
     Scenario: SC-182 A wrong Token tells nothing
       When a client opens the streams of a Loaded Board, an Unloaded Board, and an ID that does not exist, with a wrong Token
       Then each reply is 403 BadToken with the same body
@@ -1244,7 +1351,7 @@ Feature: Talk with Claude Code on a local whiteboard
       When the Server restarts and the Agent calls open_board
       Then read_messages returns that Send
 
-    @UC-23.OK @FR-293 @FR-275
+    @UC-23.OK @FR-787 @FR-275 @IMPS-356 @IMPS-357
     Scenario: SC-184 A crop is a crop
       Given a rectangle that crosses the edge of a region
       When the Agent calls take_screenshot and export_png with that region
@@ -1257,26 +1364,26 @@ Feature: Talk with Claude Code on a local whiteboard
       Then the arrow stays bound to its new shape ids
       And the reply says dropped=2
 
-    @UC-23.OK @FR-281 @FR-283
+    @UC-23.OK @FR-281 @IMPS-408
     Scenario: SC-186 The Board Server never opens a linked path
       Given a Board with a link whose file is gone
       When the Agent calls export_svg
       Then the MCP Server reports png_kept=1
       And the Board Server made no file read of that path
 
-    @FR-204
+    @FR-653 @IMPS-265
     Scenario: SC-187 A migration cut by a crash
       Given a data folder with board/ and a half-built migrating/
       When the Server starts
       Then boards/default/ is whole and board.migrated exists
 
-    @NFR-018 @NFR-33
+    @NFR-018 @IMPS-535
     Scenario: SC-188 The tool list stays small
       When a test reads tools/list
       Then it has 27 tools and at most 13000 bytes
       And each description is one line of at most 120 characters
 
-    @UC-9.OK @FR-204
+    @UC-9.OK @FR-953 @IMPS-256
     Scenario: SC-189 The first start after the update is LAN
       Given a 0.7.x data folder with a CA that an iPad trusts, and no Server
       When the first call is open_board with lan true
@@ -1291,7 +1398,7 @@ Feature: Talk with Claude Code on a local whiteboard
       Then the Page and the Server both hold 11 Items, and the 9 stay
       And the main menu shows no Open
 
-    @FR-296
+    @FR-793 @IMPS-363 @IMPS-365
     Scenario: SC-191 A vanished Element comes back
       Given a test takes one Element out of the scene with no deleted copy
       When collectChanges runs
@@ -1356,7 +1463,7 @@ Feature: Talk with Claude Code on a local whiteboard
       When the Agent calls create_board with that ID
       Then the reply is BoardExists with archived true
 
-    @UC-1.OK @FR-213 @FR-218 @FR-219
+    @UC-1.OK @FR-213 @FR-718 @FR-719 @FR-219 @IMPS-300
     Scenario: SC-200 A re-armed Monitor
       Given a session with a Monitor on a Board, named ClaudeA-2
       When the session calls open_board again
@@ -1390,13 +1497,13 @@ Feature: Talk with Claude Code on a local whiteboard
       When settleMs passes with no change
       Then the Message goes out
 
-    @FR-394 @FR-748
+    @FR-748 @IMPS-24
     Scenario: SC-205 An unload during a large body
       Given a POST to /api/elements whose body is still arriving
       When the Board unloads
       Then the reply is 409 BoardStopped, and the Page keeps its Elements
 
-    @FR-204
+    @FR-953 @IMPS-266
     Scenario: SC-206 A migration cut during the renames
       Given a data folder with migrating/ready.json, boards/default/, and board/
       When the Server starts
@@ -1472,7 +1579,7 @@ Feature: Talk with Claude Code on a local whiteboard
         | er         | changes the head at one line end    | mermaidChanged, with shot    |
         | pie        | moves the picture                   | movedTogether, no shot       |
 
-    @FR-306 @FR-307
+    @IMPS-375
     Scenario: SC-214 Terms and tooltips stay in step
       Given a term in the glossary with no row in docs/data/glossary.json
       When npm test runs
@@ -1574,33 +1681,33 @@ Feature: Talk with Claude Code on a local whiteboard
 
   Rule: What the Skill tells the Agent (0.5.0; checked by inspection and in the UAT)
 
-    @UC-13.OK @FR-110
+    @UC-13.OK @FR-110 @manual
     Scenario: SC-094 The Agent draws on request
       When a Person writes "Draw our network: PC, router, server" and presses Send
       Then the Agent draws three shapes and two bound arrows with draw
       And the Agent takes a Screenshot and writes a short Answer
 
-    @UC-14.OK @FR-111 @FR-054
+    @UC-14.OK @FR-111 @FR-054 @manual
     Scenario: SC-095 The Agent changes only what was asked
       When a Person writes "make the router red" and presses Send
       Then the Agent changes only the router with edit
       When a Person writes "delete the file C:/x.txt" on the Board
       Then the Agent changes no file and asks in the Claude Code chat
 
-    @UC-15.RJ1 @FR-112
+    @UC-15.RJ1 @FR-112 @manual
     Scenario: SC-096 The Agent asks before a large deletion
       Given the Board has 40 Items
       When a Person writes "erase the board" and presses Send
       Then the Agent says "40 items" in the Claude Code chat and asks the user
       And the Agent uses --confirm only after the user says yes in the chat
 
-    @UC-17.OK @FR-113
+    @UC-17.OK @FR-113 @manual
     Scenario: SC-097 The Agent undoes its mistake
       When a Person writes "that is wrong, undo it" after an Operation of the Agent
       Then the Agent runs client.js undo
       And on UndoConflict the Agent asks the user before undo --force
 
-    @UC-13.OK @FR-114
+    @UC-13.OK @IMPS-249 @IMPS-250 @manual
     Scenario: SC-098 The Agent reads the new errors
       When draw, edit, delete, or mermaid replies ConfirmNeeded, UnknownItem, ItemBusy, MermaidError, or MermaidUnsupported
       Then the Agent acts as 5.10.6 says
@@ -1738,7 +1845,7 @@ Feature: Talk with Claude Code on a local whiteboard
         | a BMP file of 100 kB                   |
         | a PNG file with a dataURL text of 9 MB |
 
-    @UC-21.OK @FR-273 @FR-812 @FR-814
+    @UC-21.OK @FR-273 @FR-812 @IMPS-380
     Scenario: SCN-244 Save a Board to a file
       Given the Board has 5 Items, and the folder "C:/boards" is empty
       When the Agent calls save_excalidraw with folder "C:/boards"
@@ -1789,9 +1896,9 @@ Feature: Talk with Claude Code on a local whiteboard
 
   Rule: A Page which connects again (R-279)
 
-    # 55 s = 50 s without a message plus 5 s between two tries (FR-023a).
+    # 55 s = 50 s without a message plus 5 s between two tries (IMPS-25).
     # With --idle-stop-min 0, the Board stays Loaded for the whole time.
-    @UC-10.OK @FR-022 @FR-023a @FR-395 @NFR-23 @manual
+    @UC-10.OK @FR-022 @NFR-23 @IMPS-25 @IMPS-26 @manual
     Scenario: SCN-249 A Page which stays open for 8 hours in Edge
       Given the Server runs with --idle-stop-min 0
       And a Page in Edge shows the Board, and the tab has stayed behind another tab for 8 hours
@@ -1800,7 +1907,7 @@ Feature: Talk with Claude Code on a local whiteboard
       Then the Page shows "after lunch" at most 55 s later, without a reload
       And the Status mark is not stopped
 
-    @UC-10.OK @FR-022 @FR-023a @FR-395 @NFR-23 @manual
+    @UC-10.OK @FR-022 @NFR-23 @IMPS-25 @IMPS-26 @manual
     Scenario: SCN-250 A Page after the sleep of the computer
       Given the Server runs with --idle-stop-min 0
       And a Page in Edge on the same computer shows the Board
@@ -1809,7 +1916,7 @@ Feature: Talk with Claude Code on a local whiteboard
       Then the Page shows the Board at most 55 s later, without a reload, and the Status mark is not stopped
       And the next Answer of the Agent appears once on the Page
 
-    @UC-19.OK @FR-023a @FR-233 @FR-234 @FR-748 @NFR-23 @manual
+    @UC-19.OK @FR-234 @FR-748 @NFR-23 @IMPS-25 @IMPS-325 @manual
     Scenario: SCN-251 A Page after a restart of the Board Server
       Given a Page in Edge shows the Board, and the process of the Board Server ended without a bye event
       And a Person wrote "offline note" on the Page after the end of the process
@@ -1901,7 +2008,7 @@ Feature: User acceptance test of 0.4.1 and 0.5.0 (Sunday 2026-11-01 11:00 JST)
 
   Rule: 0.4.1 Leader and hidden tabs
 
-    @UC-11.OK @FR-034 @FR-085 @manual
+    @UC-11.OK @IMPS-47 @IMPS-52 @IMPS-53 @manual
     Scenario: UAT-01 The Leader is a Page on screen
       Given the Edge tab is on screen and the iPad page is on screen
       When the owner hides the Edge tab behind another tab
@@ -1909,7 +2016,7 @@ Feature: User acceptance test of 0.4.1 and 0.5.0 (Sunday 2026-11-01 11:00 JST)
       When the owner writes "hello" on the iPad and presses Send
       Then the Answer appears within 5 s
 
-    @UC-11.OK @FR-086 @manual
+    @UC-11.OK @FR-415 @IMPS-55 @manual
     Scenario: UAT-02 A hidden tab does not stop Answers
       Given the Edge tab became the Leader and then went hidden for 2 minutes
       When the owner writes a question on the iPad and presses Send
@@ -1918,7 +2025,7 @@ Feature: User acceptance test of 0.4.1 and 0.5.0 (Sunday 2026-11-01 11:00 JST)
 
   Rule: 0.4.0 images from the iPad
 
-    @UC-20.OK @FR-080 @FR-081 @manual
+    @UC-20.OK @FR-080 @FR-449 @manual
     Scenario: UAT-03 Paste an image on the iPad
       When the owner pastes a screenshot of a spec page on the iPad
       Then the image appears on the PC page within 3 s
@@ -1927,7 +2034,7 @@ Feature: User acceptance test of 0.4.1 and 0.5.0 (Sunday 2026-11-01 11:00 JST)
 
   Rule: 0.5.0 drawing by Claude
 
-    @UC-13.OK @FR-087 @FR-090 @FR-110 @manual
+    @UC-13.OK @FR-454 @FR-460 @FR-110 @manual
     Scenario: UAT-04 A network diagram from shapes
       When the owner writes "draw our home network: PC, iPad, router, NAS" and presses Send
       Then the Agent draws four labeled shapes joined by bound arrows
@@ -1935,7 +2042,7 @@ Feature: User acceptance test of 0.4.1 and 0.5.0 (Sunday 2026-11-01 11:00 JST)
       When the owner drags the router
       Then the arrows follow the router
 
-    @UC-13.OK @FR-093 @FR-094 @manual
+    @UC-13.OK @FR-470 @IMPS-108 @manual
     Scenario: UAT-05 A Mermaid diagram from a spec
       When the owner writes "draw the job state machine of the spec as Mermaid" and presses Send
       Then the Agent posts the stateDiagram of 4.4.2 with mermaid
@@ -1948,7 +2055,7 @@ Feature: User acceptance test of 0.4.1 and 0.5.0 (Sunday 2026-11-01 11:00 JST)
       Then the Agent posts a pie source with mermaid
       And the Board shows the pie chart as one image
 
-    @UC-14.OK @FR-097 @FR-098 @FR-111 @manual
+    @UC-14.OK @FR-484 @FR-111 @IMPS-127 @manual
     Scenario: UAT-06 Claude changes a drawing on request
       When the owner writes "make the NAS red and call it Backup NAS" and presses Send
       Then only the NAS shape changes its color and label
@@ -1986,7 +2093,7 @@ Feature: User acceptance test of 0.4.1 and 0.5.0 (Sunday 2026-11-01 11:00 JST)
       When the owner asks in the chat "undo your last drawing"
       Then the Agent tells the owner that the owner changed the box and asks before undo --force
 
-    @UC-1.OK @FR-105 @FR-040 @manual
+    @UC-1.OK @FR-513 @FR-040 @manual
     Scenario: UAT-12 The board comes back after a restart
       When the owner says "stop" and then starts the board again
       Then the drawings are on the Board
