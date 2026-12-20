@@ -17,9 +17,9 @@ const ALIASES_FILE_VERSION = 1;
 const DATA_VERSION = 2;
 // Spec: FR-207
 const FORWARD_LIFETIME_MS = 30 * 24 * 3600 * 1000;
-// Why: One named constant, so a later answer of spike S7 (a rename with a scanner running) changes one line.
+// Why: In spike S7, a virus scanner held a file of the folder for up to 176 ms. Five tries cover 400 ms; three cover only 200 ms.
 // Spec: FR-674, ADR-013
-const FOLDER_MOVE_TRIES = 3;
+const FOLDER_MOVE_TRIES = 5;
 // Spec: FR-674
 const FOLDER_MOVE_GAP_MS = 100;
 const LINE_HEIGHT_MIN = 1;
@@ -420,12 +420,13 @@ function createBoardCatalog(dataRoot, clock, options = {}) {
       return frozen;
     },
     // Summary: rename shall add the forward, move the Board Folder, and write `meta.json`, in one synchronous step.
-    // Spec: FR-666, FR-667, FR-668, FR-674, FR-675, FR-676, FR-681
+    // Spec: FR-666, FR-667, FR-668, FR-674, FR-675, FR-676, FR-681, FR-771
     // Why: The caller saves the Board first (FR-206); a failed move takes the forward back and replies RenameFailed.
     // @purity non-pure
     rename(oldId, newId) {
       const entry = entryOrThrow(oldId);
       if (entry.archived) throw new AppError("NoSuchBoard", 404, `board ${oldId} is archived`);
+      if (entry.isUnsupported) throw new AppError("UnsupportedDataVersion", 500, `board ${oldId} comes from a newer version`);
       if (oldId === newId) return entry;
       throwIfClash(newId, oldId);
       const before = forwards;

@@ -8,8 +8,8 @@ const { parseConfig, readFlags } = require("../../skills/debug-board-server/scri
 const SKILL = path.resolve("skill");
 const TEMP = path.resolve("temp");
 
-// Spec: FR-131, FR-237, FR-319
-test("defaults: Data Root <skill>/.data, empty stop 60 s, line height 1.6", () => {
+// Spec: FR-131, FR-237, FR-254, FR-319
+test("defaults: Data Root <skill>/.data, empty stop 60 s, line height 1.6, answer gap 8 px", () => {
   const { ok, config } = parseConfig([], TEMP, SKILL);
   assert.equal(ok, true);
   assert.equal(config.dataRoot, path.join(SKILL, ".data"));
@@ -17,6 +17,7 @@ test("defaults: Data Root <skill>/.data, empty stop 60 s, line height 1.6", () =
   assert.equal(config.logPath, path.join(SKILL, ".data", "server.log"));
   assert.equal(config.emptyStopMs, 60000);
   assert.equal(config.lineHeight, 1.6);
+  assert.equal(config.answerGapPx, 8);
 });
 
 // Spec: FR-131, FR-889

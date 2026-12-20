@@ -620,8 +620,9 @@ function planUndo(changed, snapshot, elements, nowMs, nonce) {
     const base = before ? { ...before } : { ...now, isDeleted: true, updated: nowMs };
     restored.push({ ...base, version, versionNonce: nonce() });
   }
-  // Why: Labels come back with their shape; count Items as delete counts them.
-  const restoredCount = restored.filter((element) => !(element.type === "text" && element.containerId)).length;
+  // Why: Count Items as planDelete does: a label counts with its shape, and alone when the shape did not change.
+  const restoredIds = new Set(restored.map((element) => element.id));
+  const restoredCount = restored.filter((element) => !(element.type === "text" && restoredIds.has(element.containerId))).length;
   return { restored, restoredCount };
 }
 

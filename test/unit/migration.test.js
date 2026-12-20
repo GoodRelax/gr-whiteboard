@@ -77,6 +77,39 @@ test("a Data Root with no board folder only gets data-version.json (Fresh), and 
   assert.deepEqual(migrateIfNeeded(root, testPorts()), { migrated: false, state: "Done" });
 });
 
+// Spec: FR-665, FR-771
+test("a data-version.json above 2 stops with MigrationFailed and changes nothing", () => {
+  const root = makeRoot();
+  makeOldBoard(root);
+  const versionPath = path.join(root, "data-version.json");
+  fs.writeFileSync(versionPath, JSON.stringify({ v: 3 }));
+  const namesBefore = fs.readdirSync(root).sort();
+  assert.throws(() => migrateIfNeeded(root, testPorts()), (error) => {
+    assert.equal(error.code, "MigrationFailed");
+    assert.deepEqual(error.details, { step: "version", found: 3, known: 2 });
+    return true;
+  });
+  assert.equal(fs.readFileSync(versionPath, "utf8"), JSON.stringify({ v: 3 }));
+  assert.deepEqual(fs.readdirSync(root).sort(), namesBefore);
+  for (const text of ["{", "null", "{}", JSON.stringify({ v: 2 })]) {
+    fs.writeFileSync(versionPath, text);
+    assert.deepEqual(migrateIfNeeded(root, testPorts()), { migrated: false, state: "Done" }, text);
+  }
+});
+
+// Spec: FR-659, FR-665, FR-771
+test("a newer version that another process writes during the wait stops this process too", () => {
+  const root = makeRoot();
+  makeOldBoard(root);
+  fs.writeFileSync(path.join(root, "migration.lock"), JSON.stringify({ pid: 31337, startedMs: 1 }));
+  const ports = testPorts({
+    isProcessAlive: () => true,
+    pauseMs: () => fs.writeFileSync(path.join(root, "data-version.json"), JSON.stringify({ v: 3 })),
+  });
+  assert.throws(() => migrateIfNeeded(root, ports), (error) => error.code === "MigrationFailed" && error.details.found === 3);
+  assert.ok(fs.existsSync(path.join(root, "migration.lock")), "the lock of the other process stays");
+});
+
 // Spec: FR-652, FR-653, FR-654, FR-655, FR-656, FR-657, FR-658
 test("board/ becomes boards/default/ and lan/, with the same Token and CA, and board.migrated stays", () => {
   const root = makeRoot();

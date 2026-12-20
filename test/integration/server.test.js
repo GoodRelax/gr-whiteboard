@@ -157,8 +157,8 @@ test("page sync, Message events, Answers, safety checks, and saving", async () =
     // Claude answers; the Leader page writes the Answer.
     const said = call(CONTROL_PORT, "POST", "/v1/say", { body: { text: "hi there" } });
     const job = await until(() => leader.find("job"), 5000, "job");
-    // Chat style: right below the Message (y 60 + height 25 + gap 12), 170 px to the left.
-    assert.deepEqual([job.data.kind, job.data.text, job.data.x, job.data.y], ["answer", "hi there", -120, 97]);
+    // Chat style: right below the Message (y 60 + height 25 + gap 8), 170 px to the left.
+    assert.deepEqual([job.data.kind, job.data.text, job.data.x, job.data.y], ["answer", "hi there", -120, 93]);
     const answer = textElement("a1", "hi there", { x: job.data.x, y: job.data.y, customData: { grwbKind: "answer" } });
     assert.equal((await leader.post("/api/job", { jobId: job.data.jobId, ok: true, elements: [answer] })).status, 200);
     const reply = await said;
@@ -238,7 +238,7 @@ test("image files go to the other pages, are saved, and come back after a restar
     assert.deepEqual(got.data.files, [PNG_FILE]);
     assert.equal(first.received.some((m) => m.type === "files"), false, "the sender does not get its own file back");
     assert.ok(readLog(logPath).some((e) => e.event === "FileRejected" && e.id === "file0002abcd"));
-    assert.deepEqual(JSON.parse(fs.readFileSync(path.join(dataDir, "files", "file0001abcd.json"), "utf8")), PNG_FILE);
+    assert.deepEqual(JSON.parse(fs.readFileSync(path.join(dataDir, "files", "file0001abcd.json"), "utf8")), { v: 1, ...PNG_FILE }, "the saved file carries v (FR-244)");
     assert.equal((await first.post("/api/files", { files: [PNG_FILE] })).json.added, 0, "a known file is not added twice");
 
     first.close();

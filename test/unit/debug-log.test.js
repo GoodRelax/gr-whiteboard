@@ -110,6 +110,16 @@ test("an Event of one Board carries board, also after a rename", () => {
   ]);
 });
 
+// Spec: FR-756
+test("an Event with its own atMs keeps it, and emit returns the written line without secrets", () => {
+  const lines = [];
+  const sink = createEventSink({ write: (line) => lines.push(line), nowMs: () => 7, secrets: ["TOKENONE1234567890"] });
+  const own = sink.forBoard("a").emit({ event: "MessagesSent", atMs: 5, note: "TOKENONE1234567890" });
+  assert.equal(`${own}\n`, lines[0]);
+  assert.deepEqual(JSON.parse(own), { v: 1, event: "MessagesSent", atMs: 5, note: "[redacted]", board: "a" });
+  assert.equal(JSON.parse(sink.emit({ event: "ServerReady", atMs: null })).atMs, 7, "an atMs that is no number gets the clock");
+});
+
 // Spec: NFR-005
 test("every Token is removed, also one added after the start, the longest first", () => {
   const lines = [];

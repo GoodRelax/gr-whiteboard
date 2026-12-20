@@ -249,6 +249,17 @@ test("planUndo restores the Snapshot states with a higher version; added Element
   assert.deepEqual(ops.undoConflicts(changed, board([el("web", { version: 6 }), el("new1")])), ["web"]);
 });
 
+// Spec: FR-103
+test("planUndo counts a label alone, and not again when its shape comes back too", () => {
+  const shape = el("box");
+  const label = el("lbl", { type: "text", containerId: "box", text: "new", version: 2 });
+  const snapshot = board([shape, { ...label, text: "old", version: 1 }]);
+  const now = board([shape, label]);
+  assert.equal(ops.planUndo([{ id: "lbl", version: 2 }], snapshot, now, 50, () => 1).restoredCount, 1);
+  const both = [{ id: "lbl", version: 2 }, { id: "box", version: 1 }];
+  assert.equal(ops.planUndo(both, snapshot, now, 50, () => 1).restoredCount, 1);
+});
+
 test("after undo of a deletion, the Answer goes below the newest Message, not an old one (FR-103, 4.6, UAT-10)", () => {
   const before = board([
     el("old", { type: "text", text: "first", x: 100, y: 100, height: 25, updated: 5 }),

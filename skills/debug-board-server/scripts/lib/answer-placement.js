@@ -17,6 +17,7 @@ const TALK_COLUMN_DROP_PX = 600;
 // Why: The line height of Excalidraw texts before 0.8.0; a caller without a Board line height gets it.
 const DEFAULT_LINE_HEIGHT = 1.25;
 const NO_SIZE = Object.freeze({ width: 0, height: 0 });
+const NO_IDS = Object.freeze([]);
 
 // @purity pure
 function newest(items) {
@@ -103,16 +104,19 @@ function isCovering(obstacle, box, marginPx) {
 
 // Spec: FR-029, FR-421
 // Why: An Answer on top of another Item is hard to read, so the Answer moves down until no obstacle covers
-// it. `size` is the expected size of the Answer; `marginPx` is the space kept around each obstacle.
+// it. `size` is the expected size of the Answer. `answeredIds` holds the answered text and its shape: their
+// margin stays under the gap, so the answered text itself does not push its Answer down.
 // @purity pure
-function clearOfItems(point, items, gapPx, size = NO_SIZE, marginPx = CLEAR_MARGIN_PX) {
+function clearOfItems(point, items, gapPx, size = NO_SIZE, answeredIds = NO_IDS) {
+  const answeredMarginPx = Math.min(CLEAR_MARGIN_PX, Math.max(0, gapPx - 1));
+  const marginOf = (obstacle) => (answeredIds.includes(obstacle.id) ? answeredMarginPx : CLEAR_MARGIN_PX);
   const obstacles = obstacleBoxes(items, size);
   let y = point.y;
   for (let i = 0; i < MAX_MOVES; i += 1) {
     const box = { x: point.x, y, width: size.width, height: size.height };
-    const hit = obstacles.find((obstacle) => isCovering(obstacle, box, marginPx));
+    const hit = obstacles.find((obstacle) => isCovering(obstacle, box, marginOf(obstacle)));
     if (!hit) break;
-    y = hit.y + hit.height + Math.max(gapPx, marginPx + 1);
+    y = hit.y + hit.height + Math.max(gapPx, marginOf(hit) + 1);
   }
   return Object.freeze({ x: point.x, y });
 }
@@ -140,31 +144,32 @@ function answeredBox(items, answered) {
 function talkColumnPoint(items, answered, gapPx, size, stepPx) {
   const drawings = items.filter((item) => !isTalkText(item) && !(item.type === "text" && item.containerId));
   const drawingsLeft = drawings.length > 0 ? Math.min(...drawings.map((item) => boundsOf(item).x)) : Infinity;
+  // Why: One px more than the margin, because an obstacle also covers a box that only touches its margin.
+  const rightmostX = drawingsLeft - CLEAR_MARGIN_PX - 1 - size.width;
   const column = items.filter((item) => isTalkText(item) && boundsOf(item).x + boundsOf(item).width <= drawingsLeft);
   const anchor = answeredBox(items, answered);
   if (column.length === 0) {
-    const x = Number.isFinite(drawingsLeft) ? drawingsLeft - CLEAR_MARGIN_PX - size.width : anchor.x + stepPx;
+    const x = Number.isFinite(drawingsLeft) ? rightmostX : anchor.x + stepPx;
     return { x, y: anchor.y };
   }
   const persons = column.filter((item) => !item.isAnswer);
   const left = Math.min(...(persons.length > 0 ? persons : column).map((item) => boundsOf(item).x));
   const lowest = Math.max(...column.map((item) => boundsOf(item).y + boundsOf(item).height));
-  const x = Math.min(left + stepPx, drawingsLeft - CLEAR_MARGIN_PX - size.width);
+  const x = Math.min(left + stepPx, rightmostX);
   return { x, y: lowest + gapPx };
 }
 
-// Spec: FR-254, FR-420, FR-421, FR-422
+// Spec: FR-029, FR-254, FR-420, FR-421, FR-422
 // Why: Just below the answered text and one step to the right; if taken, down to the first free spot at
-// the same x; if that lies more than 600 px below, in the talk column. The margin stays under the gap, so
-// the answered text itself does not push the Answer down.
+// the same x; if that lies more than 600 px below, in the talk column.
 // @purity pure
 function belowAnsweredPoint(items, answered, gapPx, size, stepPx) {
-  const marginPx = Math.min(CLEAR_MARGIN_PX, Math.max(0, gapPx - 1));
+  const answeredIds = [answered.id, answered.containerId];
   const anchor = answeredBox(items, answered);
   const wanted = { x: anchor.x + stepPx, y: anchor.y + anchor.height + gapPx };
-  const spot = clearOfItems(wanted, items, gapPx, size, marginPx);
+  const spot = clearOfItems(wanted, items, gapPx, size, answeredIds);
   if (spot.y - wanted.y <= TALK_COLUMN_DROP_PX) return spot;
-  return clearOfItems(talkColumnPoint(items, answered, gapPx, size, stepPx), items, gapPx, size, marginPx);
+  return clearOfItems(talkColumnPoint(items, answered, gapPx, size, stepPx), items, gapPx, size, answeredIds);
 }
 
 // Spec: FR-254

@@ -132,7 +132,16 @@ test("without an answered text on the Board, the rule of 5.5 holds", () => {
 // Spec: FR-420, FR-421
 test("a taken spot moves the Answer down to the first free spot at the same x, never onto a text of a Person", () => {
   const items = [text("q", 100, 100, 200, 50, 5), text("next", 100, 160, 200, 50, 6), box("pic", 500, 0, 100, 100)];
-  assert.deepEqual(placeAnswer(items, new Set(), 8, 170, SIZE, { answeredId: "q" }), { x: 140, y: 218 });
+  assert.deepEqual(placeAnswer(items, new Set(), 8, 170, SIZE, { answeredId: "q" }), { x: 140, y: 221 });
+});
+
+// Spec: FR-029, FR-254
+test("only the answered text has the small margin; every other Item keeps 10 px", () => {
+  const answered = text("q", 100, 100, 200, 50, 5);
+  const besideBy8 = box("pic", 248, 160, 50, 20, { backgroundColor: "#fff" });
+  assert.deepEqual(placeAnswer([answered, besideBy8], new Set(), 8, 170, SIZE, { answeredId: "q" }), { x: 140, y: 191 });
+  const besideBy11 = { ...besideBy8, x: 251 };
+  assert.deepEqual(placeAnswer([answered, besideBy11], new Set(), 8, 170, SIZE, { answeredId: "q" }), { x: 140, y: 158 });
 });
 
 // Spec: FR-422
@@ -144,13 +153,13 @@ test("when the free spot lies more than 600 px below, the Answer goes into the t
     text("q", 500, 100, 100, 25, 9),
   ];
   const point = placeAnswer(items, new Set(["a0"]), 8, 170, SIZE, { answeredId: "q" });
-  assert.deepEqual(point, { x: 40, y: 66 });
+  assert.deepEqual(point, { x: 40, y: 69 }, "11 px below the lowest text of the column");
 });
 
 // Spec: FR-422
 test("with no talk column, the Answer goes just left of the drawings at the height of the answered text", () => {
   const items = [box("diagram", 400, 0, 600, 2000, { backgroundColor: "#fff" }), text("q", 500, 100, 100, 25, 9)];
-  assert.deepEqual(placeAnswer(items, new Set(), 8, 170, SIZE, { answeredId: "q" }), { x: 290, y: 100 });
+  assert.deepEqual(placeAnswer(items, new Set(), 8, 170, SIZE, { answeredId: "q" }), { x: 289, y: 100 });
 });
 
 // Spec: FR-254

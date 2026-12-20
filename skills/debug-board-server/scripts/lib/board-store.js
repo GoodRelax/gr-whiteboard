@@ -17,6 +17,7 @@ const LINEAR_TYPES = Object.freeze(["arrow", "line"]);
 // Why: The keys of `customData` that hold the figure id and the Mermaid kind of a figure.
 const FIGURE_KEY = "grwbFigure";
 const MERMAID_KEY = "grwbMermaid";
+const STAMP_KEYS = Object.freeze([FIGURE_KEY, MERMAID_KEY]);
 
 // @purity pure
 function isElement(value) {
@@ -77,19 +78,25 @@ function figureIdOf(element) {
 }
 
 // Spec: FR-626
-// Why: An Element id that the Server has never seen comes from a Page (a paste, a drop, a hand-made
-// Item), so it brings no figure id and no Mermaid kind: a figure id of another Board, or one that a Page
-// made up, would join the Item to a figure that it is not part of. Elements that the Board holds keep
-// theirs, and a Job result is stamped after this drop. Elements without a stamp stay the same object.
+// Why: A Page decides no figure id and no Mermaid kind. An Element id that the Server has never seen (a
+// paste, a drop, a hand-made Item) loses both keys: a figure id of another Board, or one that a Page made
+// up, would join the Item to a figure that it is not part of. An Element that the Board holds gets the
+// values that the Board holds, or none. A Job result is stamped after this drop. An Element whose keys
+// are right stays the same object.
 // @purity pure
 function figureStampsDropped(incoming, elements) {
   return incoming.map((element) => {
     // @purity pure
-    if (!element || !element.customData || elements.has(element.id)) return element;
-    if (!(FIGURE_KEY in element.customData) && !(MERMAID_KEY in element.customData)) return element;
-    const customData = { ...element.customData };
-    delete customData[FIGURE_KEY];
-    delete customData[MERMAID_KEY];
+    if (!element) return element;
+    const held = elements.get(element.id);
+    const heldData = (held && held.customData) || {};
+    const pageData = element.customData || {};
+    if (STAMP_KEYS.every((key) => pageData[key] === heldData[key])) return element;
+    const customData = { ...pageData };
+    for (const key of STAMP_KEYS) {
+      if (heldData[key] === undefined) delete customData[key];
+      else customData[key] = heldData[key];
+    }
     return { ...element, customData };
   });
 }

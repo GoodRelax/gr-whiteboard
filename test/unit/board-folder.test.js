@@ -142,8 +142,8 @@ test("a Snapshot of a newer version stops the load and stays as it is", () => {
 });
 
 // Spec: FR-206, FR-667, FR-674, ADR-013
-test("moveBoardFolder tries 3 times, 100 ms apart, and keeps the retry count in one constant", () => {
-  assert.equal(FOLDER_MOVE_TRIES, 3);
+test("moveBoardFolder tries 5 times, 100 ms apart, and keeps the retry count in one constant", () => {
+  assert.equal(FOLDER_MOVE_TRIES, 5);
   assert.equal(FOLDER_MOVE_GAP_MS, 100);
   const root = makeRoot();
   const from = path.join(root, "boards", "a");
@@ -152,17 +152,17 @@ test("moveBoardFolder tries 3 times, 100 ms apart, and keeps the retry count in 
   let calls = 0;
   const flaky = (source, target) => {
     calls += 1;
-    if (calls < 3) throw Object.assign(new Error("busy"), { code: "EPERM" });
+    if (calls < 5) throw Object.assign(new Error("busy"), { code: "EPERM" });
     fs.renameSync(source, target);
   };
   const to = path.join(root, "archive", "a");
-  assert.deepEqual(moveBoardFolder(from, to, { renameSync: flaky, pauseMs: (ms) => pauses.push(ms) }), { tries: 3 });
-  assert.deepEqual(pauses, [100, 100]);
+  assert.deepEqual(moveBoardFolder(from, to, { renameSync: flaky, pauseMs: (ms) => pauses.push(ms) }), { tries: 5 });
+  assert.deepEqual(pauses, [100, 100, 100, 100]);
   assert.ok(fs.existsSync(to));
 });
 
 // Spec: FR-674, FR-675
-test("moveBoardFolder fails after 3 tries and leaves the folder whole; a target that exists fails at once", () => {
+test("moveBoardFolder fails after 5 tries and leaves the folder whole; a target that exists fails at once", () => {
   const root = makeRoot();
   const from = path.join(root, "a");
   fs.mkdirSync(from);
@@ -175,7 +175,7 @@ test("moveBoardFolder fails after 3 tries and leaves the folder whole; a target 
   assert.throws(() => moveBoardFolder(from, path.join(root, "b"), { renameSync: locked, pauseMs: () => {} }), {
     code: "FolderMoveFailed",
   });
-  assert.equal(calls, 3);
+  assert.equal(calls, 5);
   assert.ok(fs.existsSync(path.join(from, "board.json")));
   fs.mkdirSync(path.join(root, "c"));
   calls = 0;
@@ -268,7 +268,7 @@ test("a chain a to b to c keeps a to c, and a rename back drops the forward from
 });
 
 // Spec: FR-674, FR-675, FR-676
-test("a rename that fails 3 times takes the forward back and changes nothing", () => {
+test("a rename that fails 5 times takes the forward back and changes nothing", () => {
   const root = makeRoot();
   const locked = () => {
     throw Object.assign(new Error("locked"), { code: "EPERM" });
@@ -281,6 +281,20 @@ test("a rename that fails 3 times takes the forward back and changes nothing", (
   assert.equal(catalog.resolve("b"), null);
   assert.deepEqual(readJson(path.join(root, "aliases.json")).forwards, []);
   assert.ok(fs.existsSync(path.join(root, "boards", "a", "meta.json")));
+});
+
+// Spec: FR-771
+test("rename refuses a Board of a newer version, and its meta.json stays as it is", () => {
+  const root = makeRoot();
+  const newer = JSON.stringify({ v: 2, id: "n", title: "Newer title", createdMs: 1, lastUsedMs: 1 });
+  fs.mkdirSync(path.join(root, "boards", "n"), { recursive: true });
+  fs.writeFileSync(path.join(root, "boards", "n", "meta.json"), newer);
+  const catalog = createBoardCatalog(root, makeClock(1000));
+  assert.throws(() => catalog.rename("n", "n2"), { code: "UnsupportedDataVersion", status: 500 });
+  assert.equal(fs.readFileSync(path.join(root, "boards", "n", "meta.json"), "utf8"), newer);
+  assert.equal(fs.existsSync(path.join(root, "boards", "n2")), false);
+  assert.equal(catalog.resolve("n2"), null);
+  assert.deepEqual(catalog.forwardsTo("n2"), []);
 });
 
 // Spec: FR-711, FR-216, FR-712

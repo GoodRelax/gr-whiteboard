@@ -1,7 +1,7 @@
 "use strict";
 
 // Summary: Config reads the Server settings from command-line flags (5.1 of the spec).
-// Spec: FR-131, FR-237, FR-319
+// Spec: FR-131, FR-237, FR-254, FR-319
 
 const path = require("path");
 
@@ -15,7 +15,8 @@ const INTEGER_SETTINGS = Object.freeze([
   { name: "saveMs", flag: "--save-ms", defaultValue: 3000, min: 100, max: 600000 },
   { name: "jobTimeoutMs", flag: "--job-timeout-ms", defaultValue: 15000, min: 1000, max: 120000 },
   { name: "maxTextChars", flag: "--max-text-chars", defaultValue: 2000, min: 1, max: 20000 },
-  { name: "answerGapPx", flag: "--answer-gap-px", defaultValue: 12, min: 0, max: 1000 },
+  // Spec: FR-254
+  { name: "answerGapPx", flag: "--answer-gap-px", defaultValue: 8, min: 0, max: 1000 },
   { name: "answerIndentPx", flag: "--answer-indent-px", defaultValue: 170, min: 0, max: 2000 },
   { name: "undoDepth", flag: "--undo-depth", defaultValue: 20, min: 1, max: 100 },
   // Why: Unload a Board after this many minutes without a touch; 0 never (R-039, FR-159).

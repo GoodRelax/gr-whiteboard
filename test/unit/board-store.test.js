@@ -95,6 +95,22 @@ test("figureStampsDropped drops the figure id and the Mermaid kind of an Element
   assert.deepEqual(pasted.customData.grwbFigure, "fig-9", "the input stays as it was");
 });
 
+// Spec: FR-626
+test("figureStampsDropped gives a known Element the figure id and the Mermaid kind that the Board holds", () => {
+  const board = new Map([
+    ["stamped", element("stamped", 1, 1, { customData: { grwbFigure: "fig-1", grwbMermaid: "flowchart" } })],
+    ["person", element("person", 1, 1)],
+  ]);
+  const changed = element("stamped", 2, 1, { customData: { grwbKind: "claudeItem", grwbFigure: "fig-9" } });
+  const cleared = element("stamped", 2, 1);
+  const tagged = element("person", 2, 1, { customData: { grwbFigure: "fig-1", grwbMermaid: "er", own: 1 } });
+  const out = figureStampsDropped([changed, cleared, tagged], board);
+  assert.deepEqual(out[0].customData, { grwbKind: "claudeItem", grwbFigure: "fig-1", grwbMermaid: "flowchart" });
+  assert.deepEqual(out[1].customData, { grwbFigure: "fig-1", grwbMermaid: "flowchart" });
+  assert.deepEqual(out[2].customData, { own: 1 }, "a Page cannot tag an Item of a Person");
+  assert.deepEqual(out.map((e) => e.version), [2, 2, 2], "the rest of the change stays");
+});
+
 // Spec: FR-102
 test("bump gives a copy with the patch, the next version, the nonce, and the time", () => {
   const before = element("a", 3, 9);

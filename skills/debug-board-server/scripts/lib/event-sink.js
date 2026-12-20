@@ -28,6 +28,9 @@ function eventLine(event, board, atMs) {
 }
 
 // Summary: createEventSink shall return { emit, forBoard, addSecret }.
+// Spec: FR-756
+// Why: An Event with its own `atMs` keeps it, so the watch line and the kept Send hold one time.
+// Why: `emit` returns the line as written (secrets removed, no line end), so the watch stream sends the same text.
 // Why: `write` and `nowMs` are injected so tests can capture output and fix the clock.
 // Why: `secrets` is read at each emit, so a caller may also push to its own array (0.7.15 server.js does).
 // @purity non-pure
@@ -36,7 +39,10 @@ function createEventSink({ write, nowMs, secrets = [] }) {
 
   // @purity non-pure
   function emit(event, board) {
-    write(redact(eventLine(event, board, nowMs()), list) + "\n");
+    const atMs = Number.isFinite(event.atMs) ? event.atMs : nowMs();
+    const line = redact(eventLine(event, board, atMs), list);
+    write(line + "\n");
+    return line;
   }
 
   return Object.freeze({
@@ -49,7 +55,7 @@ function createEventSink({ write, nowMs, secrets = [] }) {
       return Object.freeze({
         // @purity non-pure
         emit(event) {
-          emit(event, idOf());
+          return emit(event, idOf());
         },
       });
     },

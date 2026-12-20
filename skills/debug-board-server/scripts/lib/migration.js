@@ -1,7 +1,7 @@
 "use strict";
 
 // Summary: Migration (Adapter) moves a 0.7.x data folder `<Data Root>/board/` to the layout of 0.8.0, once, under a lock file.
-// Spec: FR-204, FR-652, FR-653, FR-654, FR-655, FR-656, FR-657, FR-658, FR-659, FR-660, FR-661, FR-662, FR-663, FR-664, FR-665, ADR-023
+// Spec: FR-204, FR-652, FR-653, FR-654, FR-655, FR-656, FR-657, FR-658, FR-659, FR-660, FR-661, FR-662, FR-663, FR-664, FR-665, FR-771, ADR-023
 // Why: `ready.json` tells which side of a cut a crash fell on: before it the copies start again, after it the renames finish.
 // Why: `board.migrated` is never deleted here (R-212).
 
@@ -39,6 +39,25 @@ function isProcessAlive(pid) {
 function migrationFailed(step, cause) {
   const reason = cause && (cause.code || cause.message) ? String(cause.code || cause.message) : "error";
   return new AppError("MigrationFailed", 500, `the data folder could not be migrated at step ${step} (${reason})`, { step });
+}
+
+// Summary: hasDataVersion shall be true when `data-version.json` exists, and throw MigrationFailed when its `v` is above DATA_VERSION.
+// Spec: FR-665, FR-771
+// Why: A newer version of the plugin made the layout, so this version must not work in it. A file that is no JSON counts as version 2.
+// @purity semi-pure-mutable
+function hasDataVersion(layout) {
+  if (!fs.existsSync(layout.dataVersion)) return false;
+  let data = null;
+  try {
+    data = JSON.parse(fs.readFileSync(layout.dataVersion, "utf8"));
+  } catch (error) {
+    return true;
+  }
+  const found = data ? data.v : undefined;
+  if (typeof found !== "number" || found <= DATA_VERSION) return true;
+  throw new AppError("MigrationFailed", 500, `the data folder has version ${found}; this version reads up to version ${DATA_VERSION}`, {
+    step: "version", found, known: DATA_VERSION,
+  });
 }
 
 // @purity non-pure
@@ -117,7 +136,7 @@ function takeLock(layout, ports) {
     } catch (error) {
       if (!error || error.code !== "EEXIST") throw migrationFailed("lock", error);
     }
-    if (fs.existsSync(layout.dataVersion)) return "doneByOther";
+    if (hasDataVersion(layout)) return "doneByOther";
     const lock = readLockHolder(layout.migrationLock, ports.nowMs());
     if (lock && isStaleLock(lock, ports)) {
       dropStaleLock(layout, lock, ports);
@@ -211,7 +230,7 @@ function migrateIfNeeded(dataRoot, options = {}) {
     ...options,
   };
   const layout = dataLayout(dataRoot);
-  if (fs.existsSync(layout.dataVersion)) return { migrated: false, state: "Done" };
+  if (hasDataVersion(layout)) return { migrated: false, state: "Done" };
   if (!fs.existsSync(layout.oldBoard) && !fs.existsSync(layout.migratingReady)) {
     try {
       writeDataVersion(layout);
@@ -223,7 +242,7 @@ function migrateIfNeeded(dataRoot, options = {}) {
   if (takeLock(layout, ports) === "doneByOther") return { migrated: false, state: "DoneByOther" };
   let step = "check";
   try {
-    if (fs.existsSync(layout.dataVersion)) return { migrated: false, state: "DoneByOther" };
+    if (hasDataVersion(layout)) return { migrated: false, state: "DoneByOther" };
     if (!fs.existsSync(layout.migratingReady)) {
       if (!fs.existsSync(layout.oldBoard)) {
         step = "version";
@@ -238,6 +257,7 @@ function migrateIfNeeded(dataRoot, options = {}) {
     moveIntoPlace(layout, ports);
     return { migrated: true, state: "Migrated" };
   } catch (error) {
+    if (error.code === "MigrationFailed") throw error;
     throw migrationFailed(step, error);
   } finally {
     removeFolderQuietly(layout.migrating);
