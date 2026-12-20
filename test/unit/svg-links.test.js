@@ -17,7 +17,7 @@ function makePaths() {
   return boardFolderPaths(fs.mkdtempSync(path.join(os.tmpdir(), "wbs-links-")));
 }
 
-// Spec: FR-280, FR-844
+// Spec: IMPS-404, IMPS-405
 test("the file id of a placed import is the SHA-1 of its dataURL text, as the Page makes it", () => {
   const expected = crypto.createHash("sha1").update(DATA_URL, "utf8").digest("hex");
   assert.equal(fileIdOfDataUrl(DATA_URL), expected);
@@ -26,7 +26,7 @@ test("the file id of a placed import is the SHA-1 of its dataURL text, as the Pa
   assert.equal(isPlacedFileId(null, DATA_URL), false);
 });
 
-// Spec: FR-845, FR-865, FR-203
+// Spec: IMPS-548, IMPS-537, IMPS-426
 test("add stores {path, sha256, size, createdMs} with v; of gives only the asked ids, without createdMs", () => {
   const paths = makePaths();
   const links = createSvgLinks(() => paths, () => 500);
@@ -42,7 +42,7 @@ test("add stores {path, sha256, size, createdMs} with v; of gives only the asked
   assert.equal(createSvgLinks(() => paths).size(), 2, "a new store reads the file");
 });
 
-// Spec: FR-845
+// Spec: IMPS-548
 test("add refuses a link that breaks the form", () => {
   const links = createSvgLinks(((fixed) => () => fixed)(makePaths()));
   assert.equal(links.add("short", { path: "a.svg", sha256: SHA256, size: 1 }), false);
@@ -53,7 +53,7 @@ test("add refuses a link that breaks the form", () => {
   assert.equal(links.size(), 0);
 });
 
-// Spec: FR-286
+// Spec: IMPS-413
 test("pruneTo drops every link whose file id no Element holds", () => {
   const paths = makePaths();
   const links = createSvgLinks(() => paths);
@@ -65,7 +65,7 @@ test("pruneTo drops every link whose file id no Element holds", () => {
   assert.equal(createSvgLinks(((fixed) => () => fixed)(makePaths())).pruneTo([]), 0);
 });
 
-// Spec: FR-855, FR-772
+// Spec: IMPS-345, IMPS-346
 test("a broken file is kept aside with a warning; a newer v stops the load and stays", () => {
   const paths = makePaths();
   fs.writeFileSync(paths.svgLinks, "{");

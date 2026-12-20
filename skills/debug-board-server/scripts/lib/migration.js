@@ -1,7 +1,8 @@
 "use strict";
 
 // Summary: Migration (Adapter) moves a 0.7.x data folder `<Data Root>/board/` to the layout of 0.8.0, once, under a lock file.
-// Spec: FR-204, FR-652, FR-653, FR-654, FR-655, FR-656, FR-657, FR-658, FR-659, FR-660, FR-661, FR-662, FR-663, FR-664, FR-665, FR-771, ADR-023
+// Spec: IMPS-256, IMPS-257, IMPS-258, IMPS-259, IMPS-260, IMPS-261, IMPS-262, IMPS-263, IMPS-264, IMPS-265, IMPS-266,
+// IMPS-267, IMPS-268, IMPS-269, IMPS-270, IMPS-347, ADR-023
 // Why: `ready.json` tells which side of a cut a crash fell on: before it the copies start again, after it the renames finish.
 // Why: `board.migrated` is never deleted here (R-212).
 
@@ -11,7 +12,7 @@ const { AppError } = require("./app-error");
 const { DATA_VERSION, dataLayout, moveBoardFolder, pauseMs, removeFolderQuietly } = require("./board-folder");
 const { writeFileAtomic } = require("./data-files");
 
-// Spec: FR-659
+// Spec: IMPS-264
 const MIGRATION_WAIT_LIMIT_MS = 120 * 1000;
 const MIGRATION_POLL_MS = 200;
 // Why: A lock file that holds no JSON yet may be one that another process is writing at this moment.
@@ -42,7 +43,7 @@ function migrationFailed(step, cause) {
 }
 
 // Summary: hasDataVersion shall be true when `data-version.json` exists, and throw MigrationFailed when its `v` is above DATA_VERSION.
-// Spec: FR-665, FR-771
+// Spec: IMPS-347, FR-968, FR-969
 // Why: A newer version of the plugin made the layout, so this version must not work in it. A file that is no JSON counts as version 2.
 // @purity semi-pure-mutable
 function hasDataVersion(layout) {
@@ -60,6 +61,7 @@ function hasDataVersion(layout) {
   });
 }
 
+// Spec: IMPS-262, IMPS-540, IMPS-541
 // @purity non-pure
 function writeDataVersion(layout) {
   fs.mkdirSync(layout.root, { recursive: true });
@@ -88,7 +90,7 @@ function readLockHolder(lockPath, nowMs) {
 }
 
 // Summary: isStaleLock shall be true for a lock whose `pid` no longer runs, or a lock with no JSON for longer than the grace time.
-// Spec: FR-659
+// Spec: IMPS-264
 // @purity semi-pure-mutable
 function isStaleLock(lock, ports) {
   if (!lock.holder) return lock.ageMs > UNREADABLE_LOCK_GRACE_MS;
@@ -124,7 +126,7 @@ function dropStaleLock(layout, lock, ports) {
 }
 
 // Summary: takeLock shall return "taken" when this process holds the lock, or "doneByOther" when another process finished.
-// Spec: FR-652, FR-659
+// Spec: IMPS-257, IMPS-264
 // @purity non-pure
 function takeLock(layout, ports) {
   fs.mkdirSync(layout.root, { recursive: true });
@@ -147,17 +149,18 @@ function takeLock(layout, ports) {
   }
 }
 
+// Spec: IMPS-263, IMPS-269
 // @purity non-pure
 function releaseLock(layout) {
   try {
     fs.rmSync(layout.migrationLock, { force: true });
   } catch (error) {
-    // Why: A lock left behind names a dead pid, so the next start takes it over (FR-659).
+    // Why: A lock left behind names a dead pid, so the next start takes it over (IMPS-264).
   }
 }
 
 // Summary: buildCopies shall copy `board/` into `migrating/boards/default/` and `migrating/lan/`, then write `ready.json`.
-// Spec: FR-653, FR-654
+// Spec: IMPS-258, IMPS-259, FR-953
 // @purity non-pure
 function buildCopies(layout, ports) {
   const boardFolder = path.join(layout.migratingBoards, DEFAULT_BOARD_ID);
@@ -180,7 +183,7 @@ function buildCopies(layout, ports) {
 }
 
 // Summary: moveIntoPlace shall rename `boards` and `lan` into place, rename `board/` to `board.migrated`, and write `data-version.json`.
-// Spec: FR-655, FR-656, FR-657, FR-661, FR-662, FR-663
+// Spec: IMPS-260, IMPS-261, IMPS-262, IMPS-266, IMPS-267, IMPS-268
 // Why: Each rename skips a target that exists or a source that is gone, so a second run after a crash finishes the rest.
 // Why: A failure takes back the renames of this run in reverse order, so `board/` stands as it was.
 // @purity non-pure
@@ -212,7 +215,7 @@ function moveIntoPlace(layout, ports) {
 }
 
 // Summary: migrateIfNeeded shall bring the Data Root to version 2 before anything reads it, and return { migrated, state }.
-// Spec: FR-204, FR-665
+// Spec: IMPS-256, IMPS-270
 // Why: `state` is one of "Done", "Fresh", "Migrated", or "DoneByOther"; a failure throws MigrationFailed (exit code 7 at the caller).
 // Why: `options` injects the clock, the pid, the process check, the pause, and the file calls, for tests.
 // @purity non-pure

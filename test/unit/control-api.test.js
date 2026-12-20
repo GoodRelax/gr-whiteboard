@@ -161,7 +161,7 @@ const ACCEPTED = [
   ["POST", "/load", { file: "f" }, [["load", { file: "f", at: null }]], true],
 ];
 
-// Spec: FR-159, FR-207, FR-241
+// Spec: IMPS-200, IMPS-252, IMPS-279, IMPS-340, IMPS-543
 test("each route of a Board reaches its face, and every reply has board, sendCount, and movedFrom after a forward", async () => {
   await withApi(async ({ port, calls }) => {
     for (const [method, rest, body, wanted, isTouch] of ACCEPTED) {
@@ -179,7 +179,7 @@ test("each route of a Board reaches its face, and every reply has board, sendCou
   });
 });
 
-// Spec: FR-049, FR-864
+// Spec: IMPS-425
 test("a web page and a rebound name get 403 NotLocal on every path", async () => {
   await withApi(async ({ port, calls }) => {
     const wrongHeaders = [
@@ -196,7 +196,7 @@ test("a web page and a rebound name get 403 NotLocal on every path", async () =>
   });
 });
 
-// Spec: FR-201, FR-678
+// Spec: IMPS-255, IMPS-281
 test("a bad ID gets 400 before the Host sees it, and an unknown ID 404", async () => {
   await withApi(async ({ port, calls }) => {
     for (const id of ["..", "%2e%2e", "..%2fa", "..\\a", "A", "nul", "a-", "", "a".repeat(33)]) {
@@ -217,7 +217,7 @@ test("a bad ID gets 400 before the Host sees it, and an unknown ID 404", async (
   });
 });
 
-// Spec: FR-294
+// Spec: IMPS-428
 test("the body limits: 1 MB, 4 MB for import, 40 MB for load", async () => {
   await withApi(async ({ port, calls }) => {
     for (const [rest, limit] of [["/say", MB], ["/rename", MB], ["/import", 4 * MB], ["/load", 40 * MB]]) {
@@ -232,7 +232,7 @@ test("the body limits: 1 MB, 4 MB for import, 40 MB for load", async () => {
   });
 });
 
-// Spec: FR-298, FR-876
+// Spec: IMPS-435, IMPS-436
 test("while the Server stops, every request under /v1/boards gets 503, and the status still answers", async () => {
   await withApi(async ({ port, host, calls }) => {
     host.isStopping = true;
@@ -249,7 +249,7 @@ test("while the Server stops, every request under /v1/boards gets 503, and the s
   });
 });
 
-// Spec: FR-298
+// Spec: IMPS-435
 test("a stop that begins while the body comes in refuses the request", async () => {
   for (const urlPath of ["/v1/boards/a/draw", "/v1/boards"]) {
     await withApi(async ({ port, host, calls }) => {
@@ -277,7 +277,7 @@ test("a stop that begins while the body comes in refuses the request", async () 
   }
 });
 
-// Spec: FR-774, FR-775, FR-776, FR-777, FR-241
+// Spec: FR-774, FR-775, FR-776, IMPS-340, IMPS-348
 test("an Unloaded Board answers reads from its files and refuses the rest, with its fields in the refusal", async () => {
   await withApi(async ({ port, calls }) => {
     for (const [rest, name] of [["/status", "stored status b"], ["/sends", "stored sends b"], ["/excalidraw", "stored file b"]]) {
@@ -294,7 +294,7 @@ test("an Unloaded Board answers reads from its files and refuses the rest, with 
   });
 });
 
-// Spec: FR-026, FR-123, FR-424, FR-534
+// Spec: IMPS-31, IMPS-172, FR-919
 test("wrong input is refused before it reaches the session", async () => {
   await withApi(async ({ port, calls }) => {
     const cases = [
@@ -323,7 +323,7 @@ test("wrong input is refused before it reaches the session", async () => {
   });
 });
 
-// Spec: FR-025
+// Spec: IMPS-30
 test("say answers 202 when the Leader takes longer than 8 s, and the error of the Job otherwise", async () => {
   const waits = [];
   const quickClock = {
@@ -346,7 +346,7 @@ test("say answers 202 when the Leader takes longer than 8 s, and the error of th
   });
 });
 
-// Spec: FR-207, FR-241
+// Spec: IMPS-279, IMPS-340
 test("the reply of a rename has the new ID, and the reply of a delete keeps the values from before", async () => {
   await withApi(async ({ port, host }) => {
     host.rename = () => {
@@ -375,7 +375,7 @@ test("only confirm: true confirms a delete", async () => {
   });
 });
 
-// Spec: FR-241, NFR-005
+// Spec: IMPS-340, NFR-005
 test("a refusal keeps its own fields next to the fields of the Board, and another error is 500 with no secret", async () => {
   await withApi(async ({ port, session }) => {
     session.deleteItems = () => {
@@ -391,7 +391,7 @@ test("a refusal keeps its own fields next to the fields of the Board, and anothe
   });
 });
 
-// Spec: FR-006, FR-200, FR-215, FR-243, FR-786
+// Spec: IMPS-4, IMPS-62, IMPS-253, IMPS-342
 test("the routes without a Board: status, list, create, debug, stop, and no others", async () => {
   await withApi(async ({ port, calls, logged, stops }) => {
     assert.deepEqual((await call(port, "GET", "/v1/status")).json, { v: 1, controlApiVersion: 2, state: "Serving" });
@@ -434,7 +434,7 @@ function openWatch(port, urlPath) {
   });
 }
 
-// Spec: FR-217, FR-219, FR-716, FR-879
+// Spec: IMPS-549, IMPS-304, IMPS-439
 test("the watch stream: the given name first, then the lines, then an end by the session, the client, or the stop", async () => {
   await withApi(async ({ port, calls, session, api }) => {
     const url = "/v1/boards/old-a/watch?as=claude&session=k1";
@@ -458,7 +458,7 @@ test("the watch stream: the given name first, then the lines, then an end by the
   });
 });
 
-// Spec: FR-716
+// Spec: IMPS-549
 test("a line that the session writes while the stream opens comes after the name, and an early end still ends it", async () => {
   await withApi(async ({ port, session }) => {
     session.openWatch = (as, sessionKey, writeLine, endStream) => {
@@ -473,7 +473,7 @@ test("a line that the session writes while the stream opens comes after the name
   });
 });
 
-// Spec: FR-382, FR-877
+// Spec: IMPS-10
 test("close lets a running reply end and does not wait for an idle connection", async () => {
   await withApi(async ({ port, session, api }) => {
     let finish;

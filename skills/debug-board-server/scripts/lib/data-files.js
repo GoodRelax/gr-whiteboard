@@ -1,7 +1,7 @@
 "use strict";
 
 // Summary: DataFiles (Adapter) reads and writes the data files of one Board Folder.
-// Spec: FR-040, FR-041, FR-045, FR-082, FR-102, FR-244, FR-771, FR-772
+// Spec: IMPS-414, IMPS-416, FR-045, IMPS-82, IMPS-143, IMPS-541, IMPS-345, IMPS-346
 // Why: The paths of the Data Root live in board-folder.js (`dataLayout`); this file only knows file forms.
 // Why: A file with no `v` reads as version 1, and every file that this file writes carries `v` (R-277).
 
@@ -53,7 +53,7 @@ function readJsonOrNull(filePath) {
 }
 
 // Summary: dataVersionOf shall return the `v` of a parsed data file, and 1 when `v` is missing (R-277).
-// Spec: FR-244, FR-771, FR-772
+// Spec: IMPS-542, IMPS-345, IMPS-346
 // Why: A `v` above `knownVersion` throws UnsupportedDataVersion, and the caller leaves the file as it is.
 // Why: A `v` that is not a positive integer throws a plain Error, so the caller treats the file as broken.
 // @purity pure
@@ -76,6 +76,7 @@ function isUnsupportedVersion(error) {
 
 // Summary: readVersionedJson shall return { data } for a good file, { data: null } for a file it cannot open, or { broken } for a bad file.
 // Why: UnsupportedDataVersion is thrown, so a newer file is never renamed or overwritten (FR-771).
+// Spec: IMPS-345, IMPS-346
 // @purity semi-pure-mutable
 function readVersionedJson(filePath, knownVersion) {
   let text;
@@ -95,6 +96,7 @@ function readVersionedJson(filePath, knownVersion) {
 }
 
 // Summary: keepBrokenFile shall rename a file that cannot be read to <name>.broken-<ms> and return the new name.
+// Spec: IMPS-154, IMPS-416
 // @purity non-pure
 function keepBrokenFile(filePath, nowMs) {
   const keptAs = `${filePath}.broken-${nowMs}`;
@@ -107,7 +109,7 @@ function keepBrokenFile(filePath, nowMs) {
 }
 
 // Summary: loadBoard shall return { elements, warning }; a broken file is kept aside, and the Board starts empty.
-// Spec: FR-041, FR-854, FR-855, FR-772
+// Spec: IMPS-416, IMPS-417, IMPS-418, IMPS-345
 // @purity non-pure
 function loadBoard(filePath, nowMs) {
   const read = readVersionedJson(filePath, BOARD_FILE_VERSION);
@@ -118,28 +120,28 @@ function loadBoard(filePath, nowMs) {
   return { elements: [], warning: `board.json could not be read (${reason}); kept as ${keptAs}` };
 }
 
-// Spec: FR-040
+// Spec: IMPS-414, IMPS-541
 // @purity non-pure
 function saveBoard(filePath, elements) {
   writeFileAtomic(filePath, JSON.stringify({ v: BOARD_FILE_VERSION, elements }));
 }
 
 // Summary: loadBaseline shall return the items of baseline.json, or null when the file is missing or broken.
-// Spec: FR-076, FR-772
+// Spec: IMPS-72
 // @purity semi-pure-mutable
 function loadBaseline(filePath) {
   const read = readVersionedJson(filePath, BASELINE_FILE_VERSION);
   return read.data && Array.isArray(read.data.items) ? read.data.items : null;
 }
 
-// Spec: FR-076, FR-244
+// Spec: IMPS-72, IMPS-541
 // @purity non-pure
 function saveBaseline(filePath, items) {
   writeFileAtomic(filePath, JSON.stringify({ v: BASELINE_FILE_VERSION, items }));
 }
 
 // Why: The Token stays the same across restarts, so a page that is open can connect again.
-// Spec: FR-045, FR-856
+// Spec: FR-045, IMPS-420
 // @purity non-pure
 function loadOrCreateToken(filePath) {
   try {
@@ -154,7 +156,7 @@ function loadOrCreateToken(filePath) {
 }
 
 // Summary: loadFiles shall return every file object in `filesDir` without `v`, and the caller checks them (board-files.js).
-// Spec: FR-082, FR-772
+// Spec: IMPS-83, IMPS-345
 // Why: A broken file is skipped, as in 0.7.15.
 // @purity semi-pure-mutable
 function loadFiles(filesDir) {
@@ -176,7 +178,7 @@ function loadFiles(filesDir) {
 }
 
 // Why: `file` was checked (board-files.js), so its id is safe as a file name.
-// Spec: FR-082, FR-244
+// Spec: IMPS-82, IMPS-541
 // @purity non-pure
 function saveFile(filesDir, file) {
   fs.mkdirSync(filesDir, { recursive: true });
@@ -193,7 +195,7 @@ function pathsOfInput(input, key) {
 }
 
 // Summary: createFileStore shall read and write the image files of a Board through `pathsOf().files`.
-// Spec: FR-082
+// Spec: IMPS-82
 // Why: The store reads the folder at each call, so a renamed Board Folder is used at once (ADR-013).
 // @purity non-pure
 function createFileStore(pathsOf) {
@@ -214,7 +216,7 @@ const SNAPSHOT_NAME = /^([1-9][0-9]{0,15})\.json$/;
 const LAST_OP_ID_NAME = "last-op-id.json";
 
 // Summary: createSnapshotStore shall be the Snapshot file port of OperationLog through `pathsOf().snapshots`.
-// Spec: FR-102, FR-105
+// Spec: IMPS-143, IMPS-151
 // Why: `nowMs()` names broken files.
 // @purity non-pure
 function createSnapshotStore(pathsOf, nowMs) {
@@ -248,7 +250,7 @@ function createSnapshotStore(pathsOf, nowMs) {
       fs.mkdirSync(dirOf(), { recursive: true });
       writeFileAtomic(path.join(dirOf(), LAST_OP_ID_NAME), JSON.stringify({ v: SNAPSHOT_FILE_VERSION, opId }));
     },
-    // Summary: readAll shall rename a file that cannot be read to <name>.broken-<ms> (FR-105).
+    // Summary: readAll shall rename a file that cannot be read to <name>.broken-<ms> (IMPS-151).
     // Why: A file of a newer version throws UnsupportedDataVersion and stays as it is (FR-771).
     // @purity non-pure
     readAll() {

@@ -12,15 +12,15 @@ const { isBoardId } = require("./board-id");
 const { createBoardSession, createStoredView, linksOf } = require("./board-session");
 const { createSentLog } = require("./sent-log");
 
-// Spec: FR-243
+// Spec: IMPS-342
 const CONTROL_API_VERSION = 2;
-// Spec: FR-211, FR-685
+// Spec: FR-211
 const MAX_LOADED_BOARDS = 8;
 const MAX_STORED_BOARDS = 50;
 // Spec: FR-686
 // Why: The image text of two full Boards (400 MB), so eight Boards of 200 MB cannot fill the memory.
 const MAX_IMAGE_CHARS = 2 * MAX_TOTAL_CHARS;
-// Spec: FR-319, FR-424
+// Spec: FR-919
 const LINE_HEIGHT_MIN = 1;
 const LINE_HEIGHT_MAX = 3;
 
@@ -49,7 +49,7 @@ const BOARD_LIFECYCLE_TABLE = Object.freeze({
   RenameRequested: Object.freeze({ Unloaded: "run", Loaded: "run", Archived: "NoSuchBoard" }),
 });
 
-// Spec: FR-021
+// Spec: IMPS-20
 // Why: A random versionNonce, as Excalidraw makes them.
 // @purity non-pure
 function randomNonce() {
@@ -67,7 +67,7 @@ function noSuchBoard(id) {
 }
 
 // Summary: refusalOf shall return the error for a refusal code of the lifecycle table.
-// Spec: FR-680, FR-705
+// Spec: IMPS-295
 // @purity pure
 function refusalOf(code, entry) {
   if (code === "NoSuchBoard") return noSuchBoard(entry.id);
@@ -75,7 +75,7 @@ function refusalOf(code, entry) {
   return new AppError(code, 409, message, { id: entry.id, title: entry.title });
 }
 
-// Spec: FR-424
+// Spec: FR-919
 // @purity pure
 function checkLineHeight(lineHeight) {
   if (lineHeight === undefined || lineHeight === null) return;
@@ -93,7 +93,7 @@ function unloadOrderOf(sessions) {
 }
 
 // Summary: createBoardHost shall return the one Host of the Server.
-// Spec: FR-200, FR-238, FR-753
+// Spec: FR-200, IMPS-332, IMPS-333
 // Why: `networkOf()` returns `{addresses, interfaces, caPort, routeAddress}`; it is a function, because the CA port is known only later.
 // Why: `onEmpty(reason)` tells server.js to stop, with "lastBoard" or "noBoard"; it runs at the end of a lifecycle step.
 // Why: Only tests give `nonce` and `newId`.
@@ -137,14 +137,14 @@ function createBoardHost({ catalog, config, events, clock, networkOf, onEmpty, n
     }, config.emptyStopMs);
   }
 
-  // Spec: FR-298
+  // Spec: IMPS-435, IMPS-436
   // @purity semi-pure-mutable
   function isServerStopping() {
     return currentServerState === "Stopping" || currentServerState === "Stopped";
   }
 
   // Summary: admit shall let a lifecycle request in, or refuse it while the Server stops.
-  // Spec: FR-298
+  // Spec: IMPS-435
   // @purity non-pure
   function admit() {
     if (isServerStopping()) throw new AppError("ServerStopping", 503, "the Server is stopping; try again");
@@ -167,7 +167,7 @@ function createBoardHost({ catalog, config, events, clock, networkOf, onEmpty, n
     for (const message of catalog.takeWarnings()) events.emit({ event: "BoardWarning", message });
   }
 
-  // Spec: FR-207
+  // Spec: IMPS-279, FR-956, IMPS-281
   // Why: An old ID finds its Board too, so a caller that resolved the ID before an `await` still works.
   // @purity semi-pure-mutable
   function entryOf(id) {
@@ -190,7 +190,7 @@ function createBoardHost({ catalog, config, events, clock, networkOf, onEmpty, n
     return catalog.list().filter((entry) => !entry.archived).length;
   }
 
-  // Spec: FR-685, FR-690
+  // Spec: FR-685, IMPS-290
   // @purity semi-pure-mutable
   function throwIfFull() {
     const stored = storedCount();
@@ -207,7 +207,7 @@ function createBoardHost({ catalog, config, events, clock, networkOf, onEmpty, n
   // Section: loading and unloading
 
   // Summary: makeRoomFor shall unload Boards until the new one fits the limits, or throw SaveFailed and unload none.
-  // Spec: FR-211, FR-686, FR-687, FR-688, FR-689
+  // Spec: FR-211, FR-686, FR-687, IMPS-289, FR-689
   // Why: Each chosen Board is saved before the first one is unloaded, so a Board that cannot be saved changes nothing.
   // Why: One Board above the image limit still loads when it is the only one.
   // @purity non-pure
@@ -235,7 +235,7 @@ function createBoardHost({ catalog, config, events, clock, networkOf, onEmpty, n
     sessions.delete(session.id);
   }
 
-  // Spec: FR-159, FR-161
+  // Spec: IMPS-200, FR-161
   // Why: A save that fails was told with SaveFailed already, and the new IdleTimer tries again later.
   // @purity non-pure
   function unloadIdle(session) {
@@ -248,7 +248,7 @@ function createBoardHost({ catalog, config, events, clock, networkOf, onEmpty, n
   }
 
   // Summary: loadSession shall read the files of a Board, make room, and start its session.
-  // Spec: FR-212, FR-772
+  // Spec: FR-212, IMPS-346
   // Why: The files are read first, so a Board that cannot be read pushes no other Board out.
   // @purity non-pure
   function loadSession(entry) {
@@ -263,7 +263,7 @@ function createBoardHost({ catalog, config, events, clock, networkOf, onEmpty, n
   }
 
   // Summary: updateMeta shall change `meta.json`, and turn a failed write into SaveFailed.
-  // Spec: FR-753
+  // Spec: IMPS-333
   // @purity non-pure
   function updateMeta(id, patch) {
     try {
@@ -285,7 +285,7 @@ function createBoardHost({ catalog, config, events, clock, networkOf, onEmpty, n
     start() {
       if (dispatch("ListenCompleted") === "Waiting") startEmptyTimer();
     },
-    // Spec: FR-207
+    // Spec: IMPS-279
     // @purity semi-pure-mutable
     resolve(id) {
       const found = catalog.resolve(id);
@@ -294,7 +294,7 @@ function createBoardHost({ catalog, config, events, clock, networkOf, onEmpty, n
       return { id: entry.id, movedFrom, isLoaded: sessions.has(entry.id), isArchived: entry.archived };
     },
     // Summary: create shall make the folder of a new Board; it loads nothing.
-    // Spec: FR-201, FR-208, FR-649, FR-685, FR-690
+    // Spec: IMPS-255, FR-208, IMPS-283, FR-649, FR-685, IMPS-290
     // @purity non-pure
     create({ id, title }) {
       admit();
@@ -305,7 +305,7 @@ function createBoardHost({ catalog, config, events, clock, networkOf, onEmpty, n
       return { id: entry.id, title: entry.title };
     },
     // Summary: open shall load a Board, or touch a Loaded one, and tell what the opener needs.
-    // Spec: FR-424, FR-425, FR-695, FR-705, FR-706, FR-707
+    // Spec: IMPS-63, FR-425, FR-695, IMPS-295, FR-707
     // @purity non-pure
     open(id, { sessionKey = null, lineHeight } = {}) {
       admit();
@@ -335,7 +335,7 @@ function createBoardHost({ catalog, config, events, clock, networkOf, onEmpty, n
       return { wasLoaded: true, serverStopping: isServerStopping() };
     },
     // Summary: rename shall give a Board a new ID, a new title, or both; the ID goes first, so a clash changes nothing.
-    // Spec: FR-206, FR-666, FR-667, FR-668, FR-669, FR-670, FR-673, FR-681
+    // Spec: IMPS-272, IMPS-273, IMPS-274, FR-668, IMPS-275, IMPS-276, FR-673, FR-681
     // @purity non-pure
     rename(id, { id: nextId, title } = {}) {
       admit();
@@ -372,7 +372,7 @@ function createBoardHost({ catalog, config, events, clock, networkOf, onEmpty, n
       }
       return {};
     },
-    // Spec: FR-216, FR-690
+    // Spec: FR-216, IMPS-290
     // @purity non-pure
     restore(id) {
       admit();
@@ -382,7 +382,7 @@ function createBoardHost({ catalog, config, events, clock, networkOf, onEmpty, n
       catalog.restore(entry.id);
       return {};
     },
-    // Spec: FR-712, FR-713
+    // Spec: IMPS-296, FR-713
     // Why: The session saves before the move, so a folder that cannot move keeps a whole Board.
     // @purity non-pure
     remove(id, { confirm } = {}) {
@@ -420,7 +420,7 @@ function createBoardHost({ catalog, config, events, clock, networkOf, onEmpty, n
         };
       });
     },
-    // Spec: FR-692, FR-777
+    // Spec: IMPS-291, IMPS-348
     // @purity semi-pure-mutable
     sessionFor(id) {
       const entry = entryOf(id);
@@ -428,24 +428,24 @@ function createBoardHost({ catalog, config, events, clock, networkOf, onEmpty, n
       if (!session) throw new AppError("BoardStopped", 409, `board ${entry.id} is not loaded; open it first`);
       return session;
     },
-    // Spec: FR-245, FR-776
+    // Spec: FR-245, FR-774, FR-775, FR-776
     // @purity semi-pure-mutable
     storedView(id) {
       return createStoredView({ id: entryOf(id).id, catalog, config, events, clock });
     },
-    // Spec: FR-300
+    // Spec: IMPS-440
     // @purity semi-pure-mutable
     linkOf(id) {
       return linksOfEntry(entryOf(id));
     },
-    // Spec: FR-239
+    // Spec: IMPS-332, IMPS-334
     // @purity semi-pure-mutable
     tokenOf(id) {
       const found = catalog.resolve(id);
       return found ? found.entry.token : null;
     },
     // Summary: sendCountOf shall return the running count of Sends of a Board, also of an Unloaded one.
-    // Spec: FR-241
+    // Spec: IMPS-340
     // Why: Every reply carries the count, so a Send file of a newer version gives 0 here and no error.
     // @purity non-pure
     sendCountOf(id) {
@@ -459,7 +459,7 @@ function createBoardHost({ catalog, config, events, clock, networkOf, onEmpty, n
         throw error;
       }
     },
-    // Spec: FR-243
+    // Spec: IMPS-342, IMPS-436, IMPS-533
     // @purity semi-pure-mutable
     status() {
       return {
@@ -476,13 +476,13 @@ function createBoardHost({ catalog, config, events, clock, networkOf, onEmpty, n
         shotDir: config.shotDir,
       };
     },
-    // Spec: FR-298
+    // Spec: IMPS-435
     // @purity semi-pure-mutable
     get isStopping() {
       return isServerStopping();
     },
     // Summary: stopAll shall reject the Jobs, say bye, save every Board, send ServerStopped, and end the watch streams, in this order.
-    // Spec: FR-006, FR-377, FR-378, FR-379, FR-380, FR-381, FR-573
+    // Spec: FR-006, IMPS-5, IMPS-6, IMPS-7, IMPS-8, IMPS-9, FR-573
     // Why: It is synchronous and runs once; server.js then closes the ports.
     // @purity non-pure
     stopAll(reason) {

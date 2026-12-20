@@ -1,7 +1,6 @@
 "use strict";
 
 // Summary: Tests of one Loaded Board through its Host, with a fake clock, fake Pages, and a Data Root of its own.
-// Spec: FR-186, FR-188, FR-217, FR-240, FR-256, FR-260, FR-274, FR-275, FR-280, FR-299, FR-312, FR-319
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
@@ -116,7 +115,8 @@ function tableSeed() {
   ];
 }
 
-test("hello tells the Board, the title, the line height, and the Watchers (FR-022, FR-202, FR-320, FR-725)", (t) => {
+// Spec: IMPS-21, FR-202, IMPS-310, FR-425
+test("hello tells the Board, the title, the line height, and the Watchers (FR-022, FR-202, FR-320, IMPS-310)", (t) => {
   const { session, host } = setup(t);
   session.openWatch("wb-a", "s1", () => {}, () => {});
   const page = join(session);
@@ -128,6 +128,7 @@ test("hello tells the Board, the title, the line height, and the Watchers (FR-02
   assert.equal(join(session, "page-0002").last("hello").lineHeight, 2);
 });
 
+// Spec: IMPS-65, IMPS-76
 test("Send folds a moved figure into one line, and the number on the button says the same (FR-302, Q-2)", (t) => {
   const figure = { customData: { grwbKind: "claudeItem", grwbFigure: "fig-1" } };
   const { session, clock, eventsOf } = setup(t, { seed: [el("a", figure), el("b", { x: 100, ...figure })] });
@@ -143,7 +144,8 @@ test("Send folds a moved figure into one line, and the number on the button says
   assert.equal(session.sendCount(), 1);
 });
 
-test("the watch line and the kept Send hold one atMs; a name with no Watcher makes a notice (FR-223, FR-738, FR-756)", (t) => {
+// Spec: FR-737, IMPS-318, IMPS-338
+test("the watch line and the kept Send hold one atMs; a name with no Watcher makes a notice (FR-223, IMPS-318, IMPS-338)", (t) => {
   const { session } = setup(t);
   const page = join(session);
   const lines = [];
@@ -159,6 +161,7 @@ test("the watch line and the kept Send hold one atMs; a name with no Watcher mak
   assert.throws(() => session.sends({ atMs: 1 }), { code: "NoSent", status: 404 });
 });
 
+// Spec: IMPS-323, IMPS-336, FR-965
 test("a Send while a Monitor is away for a moment is kept and counted, and the Pages hear of no change (FR-230, FR-236, FR-240)", (t) => {
   const { session, clock } = setup(t);
   const page = join(session);
@@ -175,6 +178,7 @@ test("a Send while a Monitor is away for a moment is kept and counted, and the P
   assert.deepEqual(told, [1], "never 0");
 });
 
+// Spec: FR-742
 test("after the grace with no Watcher the Signal is none (FR-742)", (t) => {
   const { session, clock } = setup(t);
   const page = join(session);
@@ -186,7 +190,8 @@ test("after the grace with no Watcher the Signal is none (FR-742)", (t) => {
   assert.throws(() => session.openWatch("a b", null, () => {}, () => {}), { code: "InvalidWatcherName", status: 400 });
 });
 
-test("with auto send, the Messages of one tick are one Send with the same atMs (FR-074, FR-299, FR-441)", (t) => {
+// Spec: FR-013, FR-074, IMPS-73, IMPS-74
+test("with auto send, the Messages of one tick are one Send with the same atMs (FR-074, FR-299, IMPS-74)", (t) => {
   const { session, clock, eventsOf } = setup(t);
   const page = join(session);
   session.setAutoSend(true);
@@ -205,6 +210,7 @@ test("with auto send, the Messages of one tick are one Send with the same atMs (
   assert.deepEqual(page.last("unmatched"), { names: ["x"] });
 });
 
+// Spec: IMPS-229, IMPS-230, IMPS-238, FR-625
 test("the result of a draw gets the figure id, and the reply names the Items that it covers (FR-260, FR-309, FR-625)", async (t) => {
   const { session, log } = setup(t, { seed: [text("mine", "note")] });
   const page = join(session);
@@ -225,6 +231,7 @@ test("the result of a draw gets the figure id, and the reply names the Items tha
   assert.equal(log.filter((event) => event.event === "OperationApplied").length, 2);
 });
 
+// Spec: FR-254, FR-426
 test("an Answer goes just below the text that it answers (FR-254, FR-426)", async (t) => {
   const { session } = setup(t, { seed: [text("old", "first", { y: 0 }), text("new", "later", { x: 900, updated: START_MS + 5 })] });
   const page = join(session);
@@ -235,7 +242,8 @@ test("an Answer goes just below the text that it answers (FR-254, FR-426)", asyn
   assert.deepEqual(await done, { jobId, ids: ["ans"], x: 40, y: 33 });
 });
 
-test("an edit of a cell text grows its table in the same Operation, and one undo takes both back (FR-186, FR-611, FR-612)", async (t) => {
+// Spec: IMPS-222, IMPS-223, IMPS-224
+test("an edit of a cell text grows its table in the same Operation, and one undo takes both back (FR-186, IMPS-223, FR-612)", async (t) => {
   const { session } = setup(t, { seed: tableSeed() });
   const page = join(session);
   const edit = session.edit({ changes: [{ id: "t1-r1c1", text: "a long text" }] });
@@ -251,6 +259,7 @@ test("an edit of a cell text grows its table in the same Operation, and one undo
   assert.deepEqual([xOf("t1-v1"), xOf("t1-r1c2")], [100, 120]);
 });
 
+// Spec: FR-943
 test("a table with a missing line gets no growth, and the reply says so (FR-614)", async (t) => {
   const { session } = setup(t, { seed: [...tableSeed(), text("t1-r2c1", "c", { x: 20, y: 80 })].filter((element) => element.id !== "t1-h1") });
   const page = join(session);
@@ -259,6 +268,7 @@ test("a table with a missing line gets no growth, and the reply says so (FR-614)
   assert.equal((await edit).tableResizeSkipped, "missingLine");
 });
 
+// Spec: FR-188, FR-616, FR-617
 test("a Person's cell text grows the table after the typing ends, and Send lists only the text (FR-188, FR-616, FR-617)", (t) => {
   const { session, clock } = setup(t, { seed: tableSeed() });
   const page = join(session);
@@ -275,6 +285,7 @@ test("a Person's cell text grows the table after the typing ends, and Send lists
   assert.equal(session.status().undoCount, 0, "it is no Operation");
 });
 
+// Spec: FR-312
 test("a label that only follows its container is not news, and an unsent change of it stays news (FR-312)", (t) => {
   const label = { containerId: "box", x: 10, y: 10 };
   const { session, clock } = setup(t, { seed: [el("box"), text("lbl", "hi", label)] });
@@ -287,7 +298,8 @@ test("a label that only follows its container is not news, and an unsent change 
   assert.equal(session.status().unsent, 1);
 });
 
-test("a Screenshot resolves its area on the Server and saves the PNG (FR-031, FR-257, FR-404, FR-406, FR-407, FR-622)", async (t) => {
+// Spec: IMPS-38, IMPS-40, IMPS-41, IMPS-42, IMPS-43, IMPS-44, IMPS-227
+test("a Screenshot resolves its area on the Server and saves the PNG (IMPS-38, FR-257, FR-404, FR-406, FR-407, FR-622)", async (t) => {
   const figure = { customData: { grwbKind: "claudeItem", grwbFigure: "fig-1" } };
   const { session, clock, folder } = setup(t, { seed: [el("a", figure), el("b", { x: 100, ...figure }), el("free", { x: 1000 })] });
   await assert.rejects(async () => session.shot({ focusId: "a" }), { code: "NoPage", status: 503 });
@@ -305,7 +317,8 @@ test("a Screenshot resolves its area on the Server and saves the PNG (FR-031, FR
   await assert.rejects(whole, { code: "JobFailed" });
 });
 
-test("an export takes a figure with its margin, leaves out Items, and reads the size from the PNG (FR-275, FR-825, FR-828)", async (t) => {
+// Spec: FR-275, FR-825, IMPS-386
+test("an export takes a figure with its margin, leaves out Items, and reads the size from the PNG (FR-275, FR-825, IMPS-386)", async (t) => {
   const figure = { customData: { grwbKind: "claudeItem", grwbFigure: "fig-1" } };
   const seed = [el("a", figure), el("b", { x: 100, ...figure }), text("lbl", "x", { containerId: "b", ...figure }), el("free")];
   const { session } = setup(t, { seed });
@@ -324,7 +337,8 @@ test("an export takes a figure with its margin, leaves out Items, and reads the 
   await assert.rejects(async () => session.exportArea({ format: "png", figure: "fig-9" }), { code: "UnknownFigure", status: 409 });
 });
 
-test("an import keeps its link on the Server, and only an SVG export gives it (FR-280, FR-281, FR-844, FR-845, FR-865)", async (t) => {
+// Spec: IMPS-404, IMPS-405, IMPS-548, FR-281, IMPS-426
+test("an import keeps its link on the Server, and only an SVG export gives it (IMPS-404, FR-281, IMPS-405, IMPS-548, IMPS-426)", async (t) => {
   const { session, paths, log } = setup(t);
   const page = join(session);
   const other = join(session, "page-0002");
@@ -356,6 +370,7 @@ test("an import keeps its link on the Server, and only an SVG export gives it (F
   await assert.rejects(async () => session.importImage({ mimeType: "text/html", dataUrl: "data:text/html;base64,AA" }), { code: "InvalidSource" });
 });
 
+// Spec: IMPS-381, FR-979, FR-816, FR-980, IMPS-384
 test("a load is one Operation with no Page, above all Items, and one undo takes it back (FR-274, FR-816, FR-821)", (t) => {
   const { session, eventsOf } = setup(t, { seed: [el("a", { index: "a5" })] });
   const page = join(session);
@@ -378,6 +393,7 @@ test("a load is one Operation with no Page, above all Items, and one undo takes 
   assert.throws(() => session.load({ file, at: { x: "1" } }), { code: "InvalidAt" });
 });
 
+// Spec: FR-106, FR-518
 test("a load that cannot write its Snapshot changes nothing (FR-106)", (t) => {
   const { session, paths, eventsOf } = setup(t);
   fs.writeFileSync(paths.snapshots, "a file in the way");
@@ -386,7 +402,7 @@ test("a load that cannot write its Snapshot changes nothing (FR-106)", (t) => {
   assert.equal(eventsOf("OperationFailed")[0].kind, "load");
 });
 
-test("a Send that cannot be written still goes out and counts (FR-240, FR-441)", (t) => {
+test("a Send that cannot be written still goes out and counts (FR-240, IMPS-74)", (t) => {
   const { session, paths, eventsOf } = setup(t);
   const page = join(session);
   fs.mkdirSync(`${paths.sends}.tmp`);
@@ -395,6 +411,7 @@ test("a Send that cannot be written still goes out and counts (FR-240, FR-441)",
   assert.deepEqual([eventsOf("MessagesSent").length, eventsOf("SaveFailed").length, session.sendCount()], [1, 1, 1]);
 });
 
+// Spec: FR-261, FR-932, FR-933, IMPS-148
 test("a delete of a figure and its undo need no Page (FR-100, FR-261)", (t) => {
   const figure = { customData: { grwbKind: "claudeItem", grwbFigure: "fig-1" } };
   const { session, eventsOf } = setup(t, { seed: [el("a", figure), el("b", figure), el("c")] });
@@ -405,6 +422,7 @@ test("a delete of a figure and its undo need no Page (FR-100, FR-261)", (t) => {
   assert.throws(() => session.undo({}), { code: "NothingToUndo" });
 });
 
+// Spec: IMPS-65
 test("a tick with no change scans nothing, and a change wakes it (12 of the architecture)", (t) => {
   const { session, clock } = setup(t);
   const page = join(session);
@@ -413,13 +431,14 @@ test("a tick with no change scans nothing, and a change wakes it (12 of the arch
   clock.advance(1000);
   session.receiveElements(page.pageId, [text("q", "typed")], "q");
   clock.advance(250);
-  assert.equal(page.got.filter((m) => m.type === "inbox").length, countBefore, "a text that is being typed does not count (FR-071)");
+  assert.equal(page.got.filter((m) => m.type === "inbox").length, countBefore, "a text that is being typed does not count (IMPS-65)");
   session.receiveElements(page.pageId, [], null);
   clock.advance(250);
   assert.deepEqual(page.last("inbox"), { unsent: 1, autoSend: false }, "the end of the typing alone wakes it");
 });
 
-test("the idle warning reaches the Pages, and a touch ends it (FR-160, FR-567, FR-569)", (t) => {
+// Spec: IMPS-202, IMPS-203, IMPS-204
+test("the idle warning reaches the Pages, and a touch ends it (FR-160, IMPS-203, FR-569)", (t) => {
   const { session, clock, eventsOf } = setup(t, { flags: ["--idle-stop-ms", "10000"] });
   const page = join(session);
   clock.advance(5000);
@@ -430,7 +449,8 @@ test("the idle warning reaches the Pages, and a touch ends it (FR-160, FR-567, F
   assert.deepEqual(page.last("idle"), { stopAtMs: null });
 });
 
-test("a closed session refuses its callers with BoardStopped (FR-692)", (t) => {
+// Spec: IMPS-348
+test("a closed session refuses its callers with BoardStopped (IMPS-291)", (t) => {
   const { host, session } = setup(t);
   const page = join(session);
   host.close("plan", "request");
@@ -440,4 +460,164 @@ test("a closed session refuses its callers with BoardStopped (FR-692)", (t) => {
     assert.throws(call, { code: "BoardStopped", status: 409 });
   }
   session.touch();
+});
+
+// Spec: FR-437, FR-438, FR-924
+test("auto is off after the load; when a Person turns it on, the unsent changes go out at once and every Page hears of it", (t) => {
+  const { session, eventsOf } = setup(t);
+  const page = join(session);
+  const other = join(session, "page-0002");
+  assert.equal(page.last("hello").inbox.autoSend, false);
+  session.receiveElements(page.pageId, [el("box")], null);
+  session.setAutoSend(true);
+  assert.deepEqual(eventsOf("MessagesSent").map((event) => event.changes.map((change) => change.id)), [["box"]]);
+  assert.deepEqual([page.last("inbox").autoSend, other.last("inbox").autoSend], [true, true]);
+});
+
+// Spec: FR-925
+test("when auto goes off, the Board is the new Baseline, so a Send has nothing to send", (t) => {
+  const { session, eventsOf } = setup(t);
+  const page = join(session);
+  session.setAutoSend(true);
+  session.receiveElements(page.pageId, [el("box")], null);
+  session.setAutoSend(false);
+  assert.equal(session.status().unsent, 0);
+  assert.deepEqual(session.send(page.pageId), { sent: 0 });
+  assert.equal(eventsOf("MessagesSent").length, 0);
+});
+
+// Spec: IMPS-68, IMPS-69, IMPS-70
+test("a Send gives one MessagesSent with every change, and a second Send with no change gives nothing", (t) => {
+  const { session, eventsOf } = setup(t);
+  const page = join(session);
+  session.receiveElements(page.pageId, [el("box"), text("note", "hello")], null);
+  session.send(page.pageId);
+  const [sent] = eventsOf("MessagesSent");
+  assert.deepEqual([sent.messages.map((message) => message.id), sent.changes.map((change) => change.id)], [["note"], ["box"]]);
+  session.send(page.pageId);
+  assert.equal(eventsOf("MessagesSent").length, 1);
+});
+
+// Spec: IMPS-414
+test("a changed Board goes to board.json every saveMs, through a temporary file", (t) => {
+  const { session, clock, paths } = setup(t, { flags: ["--save-ms", "5000"] });
+  const page = join(session);
+  const moves = [];
+  const rename = fs.renameSync;
+  t.mock.method(fs, "renameSync", (from, to) => {
+    moves.push([from, to]);
+    rename(from, to);
+  });
+  const savesOf = () => moves.filter(([, to]) => to === paths.board);
+  session.receiveElements(page.pageId, [el("box")], null);
+  clock.advance(4999);
+  assert.deepEqual(savesOf(), []);
+  clock.advance(1);
+  assert.deepEqual(savesOf(), [[`${paths.board}.tmp`, paths.board]]);
+  assert.deepEqual(JSON.parse(fs.readFileSync(paths.board, "utf8")).elements.map((element) => element.id), ["box"]);
+  clock.advance(5000);
+  assert.equal(savesOf().length, 1, "a Board with no new change is not saved again");
+});
+
+// Spec: IMPS-415
+test("a stop saves the unsaved changes to board.json through a temporary file, before saveMs", (t) => {
+  const { host, session, paths } = setup(t);
+  const page = join(session);
+  session.receiveElements(page.pageId, [el("box")], null);
+  const moves = [];
+  const rename = fs.renameSync;
+  t.mock.method(fs, "renameSync", (from, to) => {
+    moves.push([from, to]);
+    rename(from, to);
+  });
+  host.stopAll("request");
+  assert.deepEqual(moves.filter(([, to]) => to === paths.board), [[`${paths.board}.tmp`, paths.board]]);
+  assert.deepEqual(JSON.parse(fs.readFileSync(paths.board, "utf8")).elements.map((element) => element.id), ["box"]);
+});
+
+// Spec: IMPS-419
+test("a load drops the deleted Elements whose last change is older than 7 days", (t) => {
+  const weekMs = 7 * 24 * 60 * 60 * 1000;
+  const { session } = setup(t, {
+    seed: [
+      el("live", { updated: START_MS - 2 * weekMs }),
+      el("week", { isDeleted: true, updated: START_MS - weekMs }),
+      el("older", { isDeleted: true, updated: START_MS - weekMs - 1 }),
+    ],
+  });
+  assert.deepEqual(join(session).last("hello").elements.map((element) => element.id), ["live", "week"]);
+});
+
+// Spec: IMPS-17
+test("the Board is checked every tickMs", (t) => {
+  const { session, clock } = setup(t, { flags: ["--tick-ms", "400"] });
+  const page = join(session);
+  clock.advance(400);
+  const countBefore = page.got.filter((message) => message.type === "inbox").length;
+  const inboxCount = () => page.got.filter((message) => message.type === "inbox").length - countBefore;
+  session.receiveElements(page.pageId, [el("box")], null);
+  clock.advance(399);
+  assert.equal(inboxCount(), 0);
+  clock.advance(1);
+  assert.deepEqual([inboxCount(), page.last("inbox").unsent], [1, 1]);
+});
+
+// Spec: IMPS-118, IMPS-401
+test("the picture of a mermaid Job and of an import Job is checked: another type or no file refuses the Job", async (t) => {
+  const { session, eventsOf } = setup(t);
+  const page = join(session);
+  const finish = (files) => {
+    const job = page.last("job");
+    try {
+      session.finishJob(page.pageId, { jobId: job.jobId, ok: true, elements: [el("img", { type: "image", fileId: PNG_ID })], files });
+    } catch (error) {
+      assert.equal(error.status, 409);
+    }
+  };
+  const starts = [
+    () => session.mermaid({ source: "pie\n\"a\": 1" }),
+    () => session.importImage({ mimeType: "image/png", dataUrl: PNG_URL }),
+  ];
+  for (const start of starts) {
+    for (const files of [[{ id: PNG_ID, mimeType: "image/svg+xml", dataURL: "data:image/svg+xml;base64,AA" }], []]) {
+      const rejected = assert.rejects(start(), { code: "JobFailed", status: 502 });
+      finish(files);
+      await rejected;
+    }
+  }
+  assert.equal(eventsOf("FileRejected").length, 4);
+  assert.deepEqual(session.items().items, []);
+});
+
+// Spec: IMPS-58
+test("the Board reply has every Item that is not deleted, and the number of Pages", (t) => {
+  const { session } = setup(t, { seed: [el("a"), text("b", "hi"), el("gone", { isDeleted: true })] });
+  join(session);
+  join(session, "page-0002");
+  const reply = session.items();
+  assert.deepEqual([reply.items.map((item) => item.id), reply.pageCount], [["a", "b"], 2]);
+});
+
+// Spec: FR-440
+test("an Answer is in the Baseline at once, so a Send does not list it", async (t) => {
+  const { session } = setup(t);
+  const page = join(session);
+  const { done } = session.say({ text: "hi" });
+  const { jobId } = page.last("job");
+  session.finishJob(page.pageId, { jobId, ok: true, elements: [text("ans", "hi", { customData: { grwbKind: "answer" } })] });
+  await done;
+  assert.equal(session.items().items.length, 1);
+  assert.deepEqual(session.send(page.pageId), { sent: 0 });
+});
+
+// Spec: IMPS-89, IMPS-126
+test("a draw and an edit that break a rule add no Job", async (t) => {
+  const { session } = setup(t, { seed: [el("a")] });
+  const page = join(session);
+  await assert.rejects(session.draw({ elements: [{ type: "unknown", x: 0, y: 0 }] }), { code: "InvalidElements", status: 400 });
+  await assert.rejects(session.edit({ changes: [{ id: "a", nothing: 1 }] }), { code: "InvalidChanges", status: 400 });
+  await assert.rejects(session.edit({ changes: [{ id: "gone", x: 1 }] }), { code: "UnknownItem", status: 409 });
+  session.receiveElements(page.pageId, [], "a");
+  await assert.rejects(session.edit({ changes: [{ id: "a", x: 1 }] }), { code: "ItemBusy", status: 409 });
+  assert.equal(page.last("job"), undefined);
 });

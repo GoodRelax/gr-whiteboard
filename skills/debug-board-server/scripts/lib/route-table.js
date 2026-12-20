@@ -1,13 +1,13 @@
 "use strict";
 
 // Summary: RouteTable (Entity) names every route of the Board API and the Control API, with its body limit and its touch rule.
-// Spec: FR-159, FR-200, FR-205, FR-294
+// Spec: IMPS-200, IMPS-251, IMPS-252, IMPS-253, IMPS-254, IMPS-271, IMPS-428
 // Why: A path keeps the ID as the client wrote it (no percent-decoding, no `..` folding), so `isBoardId` judges the real text.
 
 const KB = 1024;
 const MB = 1024 * KB;
 const CONTROL_BODY_BYTES = MB;
-// Spec: FR-294
+// Spec: IMPS-428
 const IMPORT_BODY_BYTES = 4 * MB;
 const LOAD_BODY_BYTES = 40 * MB;
 // Why: The limits of the Board API stand in 5.2 of the spec; each image file is checked again in board-files.js.
@@ -39,7 +39,7 @@ const CONTROL_ROOT_ROUTES = Object.freeze([
   routeRow("createBoard", "POST", CONTROL_BOARDS, { body: "required" }),
 ]);
 
-// Spec: FR-159
+// Spec: IMPS-200
 // Why: Only a request that changes the Board is a touch; reads, `signal`, and the watch stream are none.
 const CONTROL_BOARD_ROUTES = Object.freeze([
   routeRow("remove", "DELETE", "", { body: "optional" }),
@@ -75,7 +75,7 @@ const PAGE_ROOT_ROUTES = Object.freeze([
   routeRow("caFile", "GET", "/ca.crt"),
 ]);
 
-// Spec: FR-159
+// Spec: IMPS-200
 const PAGE_BOARD_ROUTES = Object.freeze([
   routeRow("page", "GET", "/"),
   routeRow("stream", "GET", "/api/stream", { isTouch: true }),
@@ -112,7 +112,7 @@ function matchIn(rootRows, boardRows, boardPattern, method, path) {
 }
 
 // Summary: matchControl shall return the route { name, boardId, rest, maxBodyBytes, isTouch, body } of a Control API request, or null.
-// Spec: FR-200
+// Spec: IMPS-252, IMPS-253
 // Why: `path` is the part of the request target before "?". `boardId` is the text of the client, not checked yet.
 // @purity pure
 function matchControl(method, path) {
@@ -120,7 +120,7 @@ function matchControl(method, path) {
 }
 
 // Summary: matchBoard shall return the route of a Board API request in the form of matchControl, or null.
-// Spec: FR-200, FR-205
+// Spec: IMPS-251, IMPS-254, IMPS-271
 // Why: For a Page module, `rest` is the file name; the Board API serves it only from its own list.
 // @purity pure
 function matchBoard(method, path) {
@@ -130,7 +130,7 @@ function matchBoard(method, path) {
 }
 
 // Summary: isUnderBoards shall be true for `/v1/boards` and every path below it.
-// Spec: FR-298
+// Spec: IMPS-435
 // @purity pure
 function isUnderBoards(path) {
   return path === CONTROL_BOARDS || path.startsWith(`${CONTROL_BOARDS}/`);

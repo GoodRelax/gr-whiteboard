@@ -335,7 +335,7 @@ function rewiredFirstEdge(elements, diagram) {
 }
 
 for (const [kind, diagrams] of GRAPH_KINDS) {
-  // Spec: FR-305
+  // Spec: IMPS-235
   test(`${kind}: 12 diagrams read back to their Mermaid lines, sorted (FR-305)`, () => {
     assert.equal(diagrams.length, 12);
     diagrams.forEach((diagram, index) => {
@@ -343,7 +343,7 @@ for (const [kind, diagrams] of GRAPH_KINDS) {
     });
   });
 
-  // Spec: FR-305
+  // Spec: IMPS-235
   test(`${kind}: a whole move by (300, 200) keeps the form of all 12 (FR-305)`, () => {
     diagrams.forEach((diagram, index) => {
       const elements = graphCase(kind, diagram);
@@ -351,7 +351,7 @@ for (const [kind, diagrams] of GRAPH_KINDS) {
     });
   });
 
-  // Spec: FR-305
+  // Spec: IMPS-235
   test(`${kind}: an end moved to another box and a changed label are seen (FR-305)`, () => {
     let rewires = 0;
     let labels = 0;
@@ -376,7 +376,7 @@ for (const [kind, diagrams] of GRAPH_KINDS) {
   });
 }
 
-// Spec: FR-305
+// Spec: IMPS-235
 test("sequence: 12 diagrams read back in order from top to bottom, by the nearest lifelines (FR-305)", () => {
   assert.equal(SEQUENCES.length, 12);
   SEQUENCES.forEach((diagram, index) => {
@@ -384,7 +384,7 @@ test("sequence: 12 diagrams read back in order from top to bottom, by the neares
   });
 });
 
-// Spec: FR-305
+// Spec: IMPS-235
 test("sequence: a whole move keeps the form; a swap of two arrows and a changed label are seen (FR-305)", () => {
   SEQUENCES.forEach((diagram, index) => {
     const elements = sequenceFigure(diagram.parts, diagram.messages, diagram.extras || []);
@@ -401,16 +401,16 @@ test("sequence: a whole move keeps the form; a swap of two arrows and a changed 
   });
 });
 
-// Spec: FR-637
-test("sequence: lifelines are the vertical solid lines; a sequence with arrows and no lifeline cannot be read (FR-637)", () => {
+// Spec: IMPS-235, FR-948
+test("sequence: lifelines are the vertical solid lines; a sequence with arrows and no lifeline cannot be read (FR-948)", () => {
   const elements = sequenceFigure(names("A", "B"), [msg("A", "B", "x")], loopFrame("f", "loop", 60, 100, 200, 60));
   assert.deepEqual(lifelineIdsOf(summarizeBoard(elements)), ["A-life", "B-life"]);
   const noLifeline = elements.filter((element) => !element.id.endsWith("-life"));
   assert.equal(formOf(noLifeline, "sequence"), null);
 });
 
-// Spec: FR-305, FR-637
-test("boundaries: other kinds, an empty figure, a line with one end, a deleted line, and a box of a Person (FR-305, FR-637)", () => {
+// Spec: IMPS-235, FR-948
+test("boundaries: other kinds, an empty figure, a line with one end, a deleted line, and a box of a Person (FR-305, FR-948)", () => {
   assert.equal(isFormKind("pie"), false);
   assert.equal(figureForm(new Map(), "pie"), null);
   assert.deepEqual(figureForm(new Map(), "flowchart"), []);
@@ -427,7 +427,7 @@ test("boundaries: other kinds, an empty figure, a line with one end, a deleted l
   assert.deepEqual(figureForm(members, "flowchart", board), ["Check --> Mine", "Start --> Check"]);
 });
 
-// Spec: FR-305
+// Spec: IMPS-235
 test("formDifference keeps the order of a sequence and lists only the lines that changed (FR-305)", () => {
   assert.deepEqual(formDifference(["a", "b", "c"], ["b", "a", "c"]), { removed: ["a"], added: ["a"] });
   assert.deepEqual(formDifference(["a", "b"], ["a", "b"]), { removed: [], added: [] });

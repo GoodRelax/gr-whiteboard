@@ -1,14 +1,14 @@
 "use strict";
 
 // Summary: SentLog (Adapter) keeps the last 20 Sends of one Board in `<Board Folder>/sends.json`.
-// Spec: FR-240, FR-755, FR-756, FR-764, FR-299, FR-441, ADR-014
+// Spec: IMPS-336, IMPS-337, IMPS-338, IMPS-73, IMPS-74, ADR-014
 // Why: `sends.json` is a file of its own because `server.log` holds all Boards and is emptied at each start.
 // Why: The store reads its path through `pathsOf()` at each write, so a renamed Board Folder is used at once (ADR-013).
 
 const { keepBrokenFile, readVersionedJson, writeFileAtomic } = require("./data-files");
 
 const SENDS_FILE_VERSION = 1;
-// Spec: FR-240
+// Spec: IMPS-336
 const KEPT_SENDS = 20;
 const EVENT_FIELDS_LEFT_OUT = Object.freeze(["v", "atMs"]);
 
@@ -31,7 +31,7 @@ function sendRecords(data) {
 }
 
 // Summary: sendsSince shall return { sends, lost } for the kept Sends with `seq` above `since`.
-// Spec: FR-755
+// Spec: IMPS-337
 // Why: `lost` counts the Sends above `since` that the file no longer holds, because only the last 20 stay.
 // @purity pure
 function sendsSince(records, sendCount, since) {
@@ -43,7 +43,7 @@ function sendsSince(records, sendCount, since) {
 }
 
 // Summary: createSentLog shall read `sends.json` once and return { append, readAt, readSince, sendCount, flush, takeWarnings }.
-// Spec: FR-240, FR-772
+// Spec: IMPS-336, IMPS-346
 // Why: A file of a newer version throws UnsupportedDataVersion, so the Board does not load (FR-772).
 // Why: `nowMs` names a broken file that is kept aside.
 // @purity non-pure
@@ -68,7 +68,7 @@ function createSentLog(pathsOf, nowMs = Date.now) {
 
   return Object.freeze({
     // Summary: append shall add one Send with the next `seq` and write the whole file.
-    // Spec: FR-240, FR-299, FR-441
+    // Spec: IMPS-336, IMPS-73, IMPS-74
     // Why: The count moves in memory first, so a failed write (disk full) still counts the Send; the caller sends SaveFailed.
     // @purity non-pure
     append(event) {
@@ -81,7 +81,7 @@ function createSentLog(pathsOf, nowMs = Date.now) {
       return { seq: record.seq, atMs };
     },
     // Summary: readAt shall return the kept Send whose `atMs` is `atMs`, or null (the caller replies NoSent).
-    // Spec: FR-756
+    // Spec: IMPS-338
     // @purity semi-pure-mutable
     readAt(atMs) {
       for (let index = records.length - 1; index >= 0; index -= 1) {
@@ -89,13 +89,13 @@ function createSentLog(pathsOf, nowMs = Date.now) {
       }
       return null;
     },
-    // Spec: FR-755
+    // Spec: IMPS-337
     // @purity semi-pure-mutable
     readSince(seq) {
       return sendsSince(records, count, seq);
     },
     // Summary: sendCount shall return the running count of Sends of the Board.
-    // Spec: FR-241
+    // Spec: IMPS-340
     // @purity semi-pure-mutable
     sendCount() {
       return count;

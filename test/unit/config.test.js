@@ -8,7 +8,7 @@ const { parseConfig, readFlags } = require("../../skills/debug-board-server/scri
 const SKILL = path.resolve("skill");
 const TEMP = path.resolve("temp");
 
-// Spec: FR-131, FR-237, FR-254, FR-319
+// Spec: FR-237, FR-254, FR-423
 test("defaults: Data Root <skill>/.data, empty stop 60 s, line height 1.6, answer gap 8 px", () => {
   const { ok, config } = parseConfig([], TEMP, SKILL);
   assert.equal(ok, true);
@@ -20,7 +20,7 @@ test("defaults: Data Root <skill>/.data, empty stop 60 s, line height 1.6, answe
   assert.equal(config.answerGapPx, 8);
 });
 
-// Spec: FR-131, FR-889
+// Spec: FR-060
 test("--data sets the Data Root and the place of server.log", () => {
   const root = path.resolve("elsewhere");
   const { config } = parseConfig(["--data", root], TEMP, SKILL);
@@ -28,7 +28,7 @@ test("--data sets the Data Root and the place of server.log", () => {
   assert.equal(config.logPath, path.join(root, "server.log"));
 });
 
-// Spec: FR-237, FR-752
+// Spec: FR-009
 test("--empty-stop-ms takes 1000 to 600000", () => {
   assert.equal(parseConfig(["--empty-stop-ms", "1000"], TEMP, SKILL).config.emptyStopMs, 1000);
   assert.equal(parseConfig(["--empty-stop-ms=600000"], TEMP, SKILL).config.emptyStopMs, 600000);
@@ -39,7 +39,7 @@ test("--empty-stop-ms takes 1000 to 600000", () => {
   }
 });
 
-// Spec: FR-319
+// Spec: FR-918
 test("--line-height takes a number from 1.0 to 3.0", () => {
   assert.equal(parseConfig(["--line-height", "1.0"], TEMP, SKILL).config.lineHeight, 1);
   assert.equal(parseConfig(["--line-height=3"], TEMP, SKILL).config.lineHeight, 3);
@@ -49,7 +49,6 @@ test("--line-height takes a number from 1.0 to 3.0", () => {
   }
 });
 
-// Spec: FR-767, FR-267
 test("--no-board and --show-link are switches and do not eat the next flag", () => {
   const flags = readFlags(["--no-board", "--port", "5000", "--show-link", "--board", "plan"]);
   assert.equal(flags.get("--no-board"), "true");

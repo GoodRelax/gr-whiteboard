@@ -36,7 +36,7 @@ function makeClock(startMs) {
   return clock;
 }
 
-// Spec: FR-203
+// Spec: IMPS-536, IMPS-538, IMPS-539
 test("dataLayout puts every path of 5.4 under the Data Root", () => {
   const root = path.resolve("data-root");
   const layout = dataLayout(root);
@@ -57,7 +57,7 @@ test("dataLayout puts every path of 5.4 under the Data Root", () => {
   assert.equal(paths.meta, path.join(root, "boards", "a", "meta.json"));
 });
 
-// Spec: FR-244, FR-771, FR-772
+// Spec: IMPS-542, IMPS-345, IMPS-346
 test("a file with no v reads as version 1; a newer v is refused and the file stays as it is (R-277)", () => {
   assert.equal(dataVersionOf({ elements: [] }, 1, "board.json"), 1);
   assert.equal(dataVersionOf({ v: 1 }, 1, "board.json"), 1);
@@ -75,7 +75,7 @@ test("a file with no v reads as version 1; a newer v is refused and the file sta
   assert.equal(readJson(boardPath).v, 1, "a written file carries v");
 });
 
-// Spec: FR-041, FR-854, FR-855
+// Spec: IMPS-416, IMPS-417, IMPS-418
 test("a broken board.json is kept aside and the Board starts empty", () => {
   const root = makeRoot();
   const boardPath = path.join(root, "board.json");
@@ -86,7 +86,7 @@ test("a broken board.json is kept aside and the Board starts empty", () => {
   assert.ok(fs.existsSync(`${boardPath}.broken-77`));
 });
 
-// Spec: FR-076, FR-772
+// Spec: IMPS-72, IMPS-346, IMPS-542
 test("baseline.json reads with or without v, and a newer v is refused", () => {
   const root = makeRoot();
   const baselinePath = path.join(root, "baseline.json");
@@ -97,7 +97,7 @@ test("baseline.json reads with or without v, and a newer v is refused", () => {
   assert.throws(() => loadBaseline(baselinePath), { code: "UnsupportedDataVersion" });
 });
 
-// Spec: FR-082, FR-244
+// Spec: IMPS-82, IMPS-541, IMPS-542
 test("image files are written with v and read without it; old files with no v still read", () => {
   const root = makeRoot();
   const filesDir = path.join(root, "files");
@@ -112,7 +112,7 @@ test("image files are written with v and read without it; old files with no v st
   assert.throws(() => loadFiles(filesDir), { code: "UnsupportedDataVersion" });
 });
 
-// Spec: FR-102, FR-105, ADR-013
+// Spec: IMPS-151, ADR-013
 test("the file and Snapshot stores follow pathsOf, so a renamed Board Folder is used at once", () => {
   const root = makeRoot();
   let paths = boardFolderPaths(path.join(root, "a"));
@@ -129,7 +129,7 @@ test("the file and Snapshot stores follow pathsOf, so a renamed Board Folder is 
   assert.equal(fs.existsSync(path.join(root, "a")), false, "the old folder is not made again");
 });
 
-// Spec: FR-771, FR-772
+// Spec: IMPS-345, IMPS-346
 test("a Snapshot of a newer version stops the load and stays as it is", () => {
   const root = makeRoot();
   const store = createSnapshotStore(path.join(root, "snapshots"), () => 9);
@@ -141,7 +141,7 @@ test("a Snapshot of a newer version stops the load and stays as it is", () => {
   assert.deepEqual(store.readAll().snapshots.map((s) => s.opId).sort(), [3, 4], "no v reads as v 1");
 });
 
-// Spec: FR-206, FR-667, FR-674, ADR-013
+// Spec: IMPS-274, IMPS-277, ADR-013
 test("moveBoardFolder tries 5 times, 100 ms apart, and keeps the retry count in one constant", () => {
   assert.equal(FOLDER_MOVE_TRIES, 5);
   assert.equal(FOLDER_MOVE_GAP_MS, 100);
@@ -161,7 +161,7 @@ test("moveBoardFolder tries 5 times, 100 ms apart, and keeps the retry count in 
   assert.ok(fs.existsSync(to));
 });
 
-// Spec: FR-674, FR-675
+// Spec: IMPS-277, FR-675
 test("moveBoardFolder fails after 5 tries and leaves the folder whole; a target that exists fails at once", () => {
   const root = makeRoot();
   const from = path.join(root, "a");
@@ -183,7 +183,7 @@ test("moveBoardFolder fails after 5 tries and leaves the folder whole; a target 
   assert.equal(calls, 0);
 });
 
-// Spec: FR-203, FR-238, FR-753
+// Spec: IMPS-536, IMPS-332, IMPS-333
 test("the catalog makes a Board Folder with a Token and meta.json, and a new catalog reads them back", () => {
   const root = makeRoot();
   const clock = makeClock(1000);
@@ -204,7 +204,7 @@ test("the catalog makes a Board Folder with a Token and meta.json, and a new cat
   assert.deepEqual(again.list().map((item) => item.id), ["plan"]);
 });
 
-// Spec: FR-208, FR-680
+// Spec: FR-208, IMPS-283
 test("add refuses an ID that a Board, an archived Board, or a live forward uses", () => {
   const root = makeRoot();
   const clock = makeClock(1000);
@@ -222,7 +222,7 @@ test("add refuses an ID that a Board, an archived Board, or a live forward uses"
   assert.equal(catalog.add({ id: "b", title: "new B" }).title, "new B", "an ended forward frees the ID");
 });
 
-// Spec: FR-206, FR-666, FR-667, FR-668, FR-207, FR-678
+// Spec: IMPS-273, IMPS-274, FR-668, IMPS-279, FR-678
 test("rename adds a forward, moves the folder, keeps the Token, and resolves the old ID for 30 days", () => {
   const root = makeRoot();
   const clock = makeClock(1000);
@@ -249,7 +249,7 @@ test("rename adds a forward, moves the folder, keeps the Token, and resolves the
   assert.equal(restarted.get("b").token, before.token);
 });
 
-// Spec: FR-666, FR-681
+// Spec: IMPS-273, FR-681
 test("a chain a to b to c keeps a to c, and a rename back drops the forward from the new ID", () => {
   const forwards = forwardsAfterRename([{ oldId: "a", newId: "b", expiresAtMs: 50 }], "b", "c", 10);
   assert.deepEqual(forwards, [
@@ -267,7 +267,7 @@ test("a chain a to b to c keeps a to c, and a rename back drops the forward from
   assert.throws(() => catalog.rename("x", "b"), { code: "BoardExists" });
 });
 
-// Spec: FR-674, FR-675, FR-676
+// Spec: IMPS-277, FR-675, IMPS-278
 test("a rename that fails 5 times takes the forward back and changes nothing", () => {
   const root = makeRoot();
   const locked = () => {
@@ -283,7 +283,7 @@ test("a rename that fails 5 times takes the forward back and changes nothing", (
   assert.ok(fs.existsSync(path.join(root, "boards", "a", "meta.json")));
 });
 
-// Spec: FR-771
+// Spec: IMPS-345
 test("rename refuses a Board of a newer version, and its meta.json stays as it is", () => {
   const root = makeRoot();
   const newer = JSON.stringify({ v: 2, id: "n", title: "Newer title", createdMs: 1, lastUsedMs: 1 });
@@ -297,7 +297,7 @@ test("rename refuses a Board of a newer version, and its meta.json stays as it i
   assert.deepEqual(catalog.forwardsTo("n2"), []);
 });
 
-// Spec: FR-711, FR-216, FR-712
+// Spec: FR-711, FR-216
 test("archive and restore move the folder; a forward to an archived Board resolves to nothing", () => {
   const root = makeRoot();
   const catalog = createBoardCatalog(root, makeClock(1000));
@@ -315,7 +315,7 @@ test("archive and restore move the folder; a forward to an archived Board resolv
   assert.throws(() => catalog.restore("b"), { code: "BoardExists" });
 });
 
-// Spec: FR-712, FR-286
+// Spec: IMPS-296, FR-712
 test("remove moves the folder to .trash, removes it, and drops the forwards; a leftover goes at the next start", () => {
   const root = makeRoot();
   const clock = makeClock(1000);
@@ -334,7 +334,7 @@ test("remove moves the folder to .trash, removes it, and drops the forwards; a l
   assert.throws(() => catalog.remove("b"), { code: "NoSuchBoard" });
 });
 
-// Spec: FR-771, FR-772, FR-855
+// Spec: IMPS-345
 test("a meta.json of a newer version stays as it is; a broken one is kept aside with a warning", () => {
   const root = makeRoot();
   const newer = JSON.stringify({ v: 2, id: "n", title: "N", createdMs: 1, lastUsedMs: 1 });
@@ -355,4 +355,16 @@ test("a meta.json of a newer version stays as it is; a broken one is kept aside 
   const warnings = catalog.takeWarnings();
   assert.equal(warnings.length, 2);
   assert.deepEqual(catalog.takeWarnings(), []);
+});
+
+// Spec: FR-045, IMPS-420
+test("each Board gets a random Token of 18 bytes in token.txt of its Board Folder, and the next start reads it again", (t) => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "grwb-token-"));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const catalog = createBoardCatalog(root, () => 1);
+  const tokens = ["a", "b"].map((id) => catalog.add({ id, title: id }).token);
+  assert.deepEqual(tokens.map((token) => Buffer.from(token, "base64url").length), [18, 18]);
+  assert.notEqual(tokens[0], tokens[1]);
+  assert.equal(fs.readFileSync(path.join(root, "boards", "a", "token.txt"), "utf8").trim(), tokens[0]);
+  assert.equal(createBoardCatalog(root, () => 2).get("a").token, tokens[0]);
 });

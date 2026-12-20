@@ -1,13 +1,13 @@
 "use strict";
 
 // Summary: WatcherRegistry (Use Case) keeps the watch streams of one Loaded Board and tells who watches it.
-// Spec: FR-217, FR-218, FR-219, FR-220, FR-224, FR-230, ADR-014
+// Spec: IMPS-299, IMPS-304, IMPS-309, FR-224, IMPS-323, ADR-014
 // Why: The Server knows who watches because the stream is open; nothing else counts as a Watcher.
 
 const { eventLine } = require("./event-sink");
 const { resolveWatcherName } = require("./board-id");
 
-// Spec: FR-230
+// Spec: IMPS-323
 const WATCHER_GRACE_MS = 10000;
 
 // Summary: WATCHER_PRESENCE_TABLE is the WatcherPresenceStateMachine of 4.4.6, one cell per event and state.
@@ -36,7 +36,7 @@ const WATCHER_PRESENCE_TABLE = Object.freeze({
 });
 
 // Summary: createWatcherRegistry shall return the Watchers of one Board and its presence state.
-// Spec: FR-218, FR-220, FR-230, FR-742
+// Spec: IMPS-299, IMPS-309, IMPS-323, FR-742, FR-961
 // Why: `onWatchers({count, names})` tells the Pages; `onGraceOver()` runs after the last Watcher stayed away for the grace.
 // Why: `onStateError(eventName, stateName)` gets an event that the state cannot have (4.4: send BoardWarning, stay).
 // @purity non-pure
@@ -112,7 +112,7 @@ function createWatcherRegistry({ clock, boardIdOf, onWatchers, onGraceOver, onSt
 
   return Object.freeze({
     // Summary: join shall add one stream and return its name and `close`.
-    // Spec: FR-717, FR-718, FR-719, FR-720
+    // Spec: IMPS-300, IMPS-301, IMPS-302, IMPS-303
     // Why: The Control API writes the first line, WatchStarted, with the name that join returns (FR-716).
     // Why: `asked` must pass isWatcherName. The replaced stream of the same session ends with WatchReplaced and raises no WatcherLeft.
     // @purity non-pure
@@ -143,7 +143,7 @@ function createWatcherRegistry({ clock, boardIdOf, onWatchers, onGraceOver, onSt
       for (const watcher of [...watchers.values()]) writeTo(watcher, line);
     },
     // Summary: endAll shall write the last line to every Watcher, end each stream, and stop the grace timer.
-    // Spec: FR-219
+    // Spec: IMPS-304
     // Why: The Board goes away with its machine, so no presence event follows.
     // @purity non-pure
     endAll(line) {
@@ -153,7 +153,7 @@ function createWatcherRegistry({ clock, boardIdOf, onWatchers, onGraceOver, onSt
       for (const watcher of ending) endWith(watcher, line);
     },
     // Summary: pause shall stop the grace timer, and resume shall start it again for an unload that failed.
-    // Spec: FR-230
+    // Spec: IMPS-323
     // @purity non-pure
     pause() {
       stopGraceTimer();
@@ -178,7 +178,7 @@ function createWatcherRegistry({ clock, boardIdOf, onWatchers, onGraceOver, onSt
       return null;
     },
     // Summary: unmatchedOf shall return the names that no Watcher has, without regard to case.
-    // Spec: FR-224, FR-738
+    // Spec: FR-224, FR-961, IMPS-318
     // @purity semi-pure-mutable
     unmatchedOf(names) {
       const known = new Set([...watchers.keys(), ...graceNames].map((name) => name.toLowerCase()));

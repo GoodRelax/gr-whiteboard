@@ -67,7 +67,7 @@ function overlapsRegion(box, region) {
     && box.y < region.y + region.height && box.y + box.height >= region.y;
 }
 
-// Spec: FR-309
+// Spec: IMPS-238
 // Why: A box as a region for the overlap test: a line that is flat across has no height, so it gets 1 px,
 // else nothing could ever overlap it.
 // @purity pure
@@ -75,7 +75,7 @@ function regionOfBox(box) {
   return Object.freeze({ x: box.x, y: box.y, width: Math.max(box.width, 1), height: Math.max(box.height, 1) });
 }
 
-// Spec: FR-309
+// Spec: IMPS-238, FR-950
 // Why: The Items of other Operations and of Persons whose box a new Item overlaps. A bound text counts as
 // its container, and an arrow end does not overlap the Item that the arrow binds to. Returns the ids in the
 // order of `items`, each once; the caller cuts the list to 5 for the reply.

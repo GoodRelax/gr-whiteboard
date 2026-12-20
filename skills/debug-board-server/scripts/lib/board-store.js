@@ -9,16 +9,17 @@ const MAX_SIZE = 20000;
 // Spec: FR-014
 // Why: Answers carry this mark, so they are never reported as Messages.
 const ANSWER_MARK = "answer";
-// Spec: FR-091
+// Spec: IMPS-101
 // Why: Claude Items carry this mark: Elements that the Agent drew with draw or mermaid.
 const CLAUDE_MARK = "claudeItem";
 const LINEAR_TYPES = Object.freeze(["arrow", "line"]);
-// Spec: FR-623, FR-637
+// Spec: IMPS-230, IMPS-236
 // Why: The keys of `customData` that hold the figure id and the Mermaid kind of a figure.
 const FIGURE_KEY = "grwbFigure";
 const MERMAID_KEY = "grwbMermaid";
 const STAMP_KEYS = Object.freeze([FIGURE_KEY, MERMAID_KEY]);
 
+// Spec: IMPS-27
 // @purity pure
 function isElement(value) {
   return value !== null && typeof value === "object"
@@ -29,6 +30,7 @@ function isElement(value) {
 }
 
 // Why: Excalidraw's rule: the higher version wins; for the same version, the lower versionNonce wins.
+// Spec: IMPS-20
 // @purity pure
 function isNewer(incoming, current) {
   if (!current) return true;
@@ -38,6 +40,7 @@ function isNewer(incoming, current) {
 
 // Why: Changes `elements` (a Map of id -> element) and returns the elements of `incoming` that changed it;
 // the caller sends them to the other pages.
+// Spec: IMPS-20, IMPS-27
 // @purity non-pure
 function mergeElements(elements, incoming) {
   const changed = [];
@@ -52,17 +55,19 @@ function mergeElements(elements, incoming) {
 
 // Why: A copy of `element` with `patch`, a new version, a new versionNonce, and `updated` now, so the
 // change wins the merge on every Page.
+// Spec: IMPS-135, IMPS-145
 // @purity pure
 function bump(element, patch, nowMs, nonce) {
   return { ...element, ...patch, version: element.version + 1, versionNonce: nonce, updated: nowMs };
 }
 
+// Spec: FR-014
 // @purity pure
 function isAnswer(element) {
   return Boolean(element.customData && element.customData.grwbKind === ANSWER_MARK);
 }
 
-// Spec: FR-091, FR-108
+// Spec: IMPS-101, IMPS-157
 // Why: Answers and Claude Items are "by Claude".
 // @purity pure
 function isByClaude(element) {
@@ -70,14 +75,14 @@ function isByClaude(element) {
   return mark === ANSWER_MARK || mark === CLAUDE_MARK;
 }
 
-// Spec: FR-623, FR-624
+// Spec: IMPS-231
 // @purity pure
 function figureIdOf(element) {
   const figure = element && element.customData ? element.customData[FIGURE_KEY] : undefined;
   return typeof figure === "string" && figure !== "" ? figure : null;
 }
 
-// Spec: FR-626
+// Spec: IMPS-232, IMPS-233
 // Why: A Page decides no figure id and no Mermaid kind. An Element id that the Server has never seen (a
 // paste, a drop, a hand-made Item) loses both keys: a figure id of another Board, or one that a Page made
 // up, would join the Item to a figure that it is not part of. An Element that the Board holds gets the
@@ -106,7 +111,7 @@ function boundId(binding) {
   return binding && typeof binding.elementId === "string" ? binding.elementId : null;
 }
 
-// Spec: FR-119
+// Spec: IMPS-167
 // Why: The points of an arrow or line, relative to its x and y, rounded to 0.1 px; null when there are none.
 // @purity pure
 function pointsOf(element) {
@@ -117,7 +122,7 @@ function pointsOf(element) {
   return points.length > 0 ? points : null;
 }
 
-// Spec: FR-119
+// Spec: FR-532, IMPS-168
 // Why: For an arrow or line the box is the box of its points: its width and height can be old, and its
 // points can go left of or above x and y.
 // @purity pure
@@ -132,7 +137,7 @@ function boundsOf(item) {
   return { x: item.x + minX, y: item.y + minY, width: Math.max(...xs) - minX, height: Math.max(...ys) - minY };
 }
 
-// Spec: FR-624
+// Spec: IMPS-157, IMPS-167, IMPS-168, IMPS-231
 // Why: The Item view of the Board: no deleted elements, numbers only where needed. A bound text also
 // tells its `verticalAlign`, so the placement can tell a frame title (top) from a box label.
 // @purity pure
@@ -175,6 +180,7 @@ function toItems(elements) {
 }
 
 // Why: Deleted elements are kept for a while, so that a page that was away also deletes them.
+// Spec: IMPS-419
 // @purity pure
 function pruneDeleted(list, nowMs, keepMs) {
   return list.filter((element) => !(element.isDeleted && nowMs - (Number(element.updated) || 0) > keepMs));

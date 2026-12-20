@@ -3,14 +3,14 @@
 // BoardHub (Use Case). Connects the open pages, keeps the Board in step between them,
 // and gives Jobs (write an Answer, take a Screenshot) to the Leader page. See spec 3.5.
 //
-// The Leader is the first page that is shown on screen; with no page on screen, the first page (FR-034, FR-085).
+// The Leader is the first page that is shown on screen; with no page on screen, the first page (IMPS-46, IMPS-52).
 // A browser may freeze a page in a hidden tab, so a hidden page is a poor Leader.
 // Only the Leader writes Answers, because only a browser can measure text (ADR-003).
-// A Job that times out goes once to another page (FR-086).
+// A Job that times out goes once to another page (IMPS-54).
 // Jobs run one at a time, in arrival order (FR-027).
-// The Signal ("reading", "working", "waiting", or "none") tells every page what Claude is doing (FR-038).
+// The Signal ("reading", "working", "waiting", or "none") tells every page what Claude is doing (IMPS-59).
 // From 0.5.0, the Leader also lays out Operations by Claude: draw, edit, and mermaid Jobs (ADR-009).
-// With no page open, these fail at once with NoPage (FR-087); they do not wait in the queue.
+// With no page open, these fail at once with NoPage (IMPS-84); they do not wait in the queue.
 
 const { AppError } = require("./app-error");
 const { mergeElements, toItems, isElement, figureStampsDropped, ANSWER_MARK } = require("./board-store");
@@ -22,13 +22,13 @@ const { chooseOrigin } = require("./board-ops");
 const ANSWER_FONT_SIZE_PX = 20;
 
 const SIGNALS = Object.freeze(["none", "reading", "working", "waiting"]);
-// Spec: FR-087, FR-093, FR-097, FR-278
+// Spec: IMPS-85, IMPS-103, IMPS-121, FR-278
 // Why: Jobs that change the Board for the Agent (Operations).
 const OPERATION_KINDS = Object.freeze(["draw", "edit", "mermaid", "import"]);
-// Spec: FR-260, FR-623
+// Spec: IMPS-229, IMPS-230
 // Why: These Operations make a figure; an edit makes none.
 const FIGURE_KINDS = Object.freeze(["draw", "mermaid", "import"]);
-// Spec: FR-094, FR-095, FR-279
+// Spec: IMPS-114, IMPS-119, IMPS-403
 // Why: The codes by which a page may say why a Job failed, per kind of Job.
 const PAGE_CODES = Object.freeze({
   mermaid: Object.freeze(["MermaidError", "MermaidUnsupported"]),
@@ -39,7 +39,7 @@ const PAGE_MESSAGE_CHARS = 300;
 // Why: The first mermaid Job on a page loads Mermaid (about 3 MB), and a picture job draws at full size, so they get twice the time.
 const SLOW_KINDS = Object.freeze(["mermaid", "import", "export"]);
 const SLOW_TIME_FACTOR = 2;
-// Spec: FR-426
+// Spec: FR-921
 // Why: The texts of a table keep the line height that its row sizes were made with.
 const TABLE_LINE_HEIGHT = 1.25;
 
@@ -57,7 +57,7 @@ function isAnswerElement(element) {
 // Why: `applyOperation(job, reply)` checks the result of an Operation Job, writes the Snapshot, and merges it into the Board;
 // it returns `{changed, result, files?, serverChanged?}` or throws AppError. `serverChanged` are the Elements that the Leader does not have yet.
 // Why: `overlapsOf(ids)` gives the Items that new Items cover. `helloFields()` gives the fields of `hello` that the session owns.
-// Spec: FR-022, FR-099, FR-102, FR-106, FR-309
+// Spec: IMPS-21, IMPS-33, IMPS-45, IMPS-238
 // @purity non-pure
 function createBoardHub({
   elements, events, clock, jobTimeoutMs, gapPx, indentPx = 0, onBoardChanged, onAnswerWritten = () => {},
@@ -72,10 +72,11 @@ function createBoardHub({
   let current = null;
   let nextJobId = 1;
   let signal = "none";
-  // What the Send button shows on every page (FR-071, FR-074).
+  // What the Send button shows on every page (IMPS-65, FR-074).
   let inbox = Object.freeze({ unsent: 0, autoSend: false });
 
   // The first page on screen, else the first page, leaving out the pages in `skip`.
+  // Spec: IMPS-46, IMPS-48
   // @purity semi-pure-b
   function pickPage(skip = new Set()) {
     let fallback = null;
@@ -93,6 +94,7 @@ function createBoardHub({
   }
 
   // Tells the old and the new Leader when the Leader changed. `toldId` already knows (it got hello).
+  // Spec: IMPS-51
   // @purity non-pure
   function announceLeader(before, toldId = null) {
     const after = leaderId();
@@ -130,7 +132,7 @@ function createBoardHub({
   }
 
   // Summary: jobPayload shall return the SSE `job` data for the Leader.
-  // Spec: FR-426, FR-260, FR-281
+  // Spec: FR-426, FR-921, IMPS-229, FR-281
   // Why: The fields are picked one by one, so a link of an import never reaches a Page.
   // @purity semi-pure-mutable
   function jobPayload(job) {
@@ -159,6 +161,7 @@ function createBoardHub({
     return Object.assign(payload, { opId: job.opId, figure: job.figure, ...body, x: job.origin.x, y: job.origin.y });
   }
 
+  // Spec: IMPS-33
   // @purity non-pure
   function pump() {
     if (current !== null || jobs.length === 0) return;
@@ -173,7 +176,8 @@ function createBoardHub({
     sendTo(pageId, "job", payload);
   }
 
-  // A page did not finish the Job in time: give it once to another page (FR-086), else fail.
+  // A page did not finish the Job in time: give it once to another page (IMPS-54), else fail.
+  // Spec: IMPS-45, IMPS-54, IMPS-55
   // @purity non-pure
   function timeOut(jobId) {
     const job = current;
@@ -188,6 +192,7 @@ function createBoardHub({
     endJob(new AppError("JobTimeout", 504, `the page did not finish job ${jobId}`));
   }
 
+  // Spec: FR-408, FR-518
   // @purity non-pure
   function endJob(error, result) {
     const job = current;
@@ -223,7 +228,7 @@ function createBoardHub({
   }
 
   // Summary: addPage shall take the stream of one Page, say hello, and return { remove }.
-  // Spec: FR-022, FR-085, FR-567, FR-725
+  // Spec: IMPS-21, IMPS-22, IMPS-203, IMPS-310
   // Why: `visible` tells whether the page is on screen now; a page that does not say counts as shown.
   // Why: `close()` ends the stream. A new stream with the same Page ID ends the old one, and `remove` of the old one then does nothing.
   // @purity non-pure
@@ -249,6 +254,7 @@ function createBoardHub({
     });
   }
 
+  // Spec: IMPS-49, IMPS-50
   // @purity non-pure
   function removePage(pageId) {
     const before = leaderId();
@@ -265,7 +271,8 @@ function createBoardHub({
     pump();
   }
 
-  // A page was shown or hidden (FR-085). The Leader may change.
+  // A page was shown or hidden (IMPS-52). The Leader may change.
+  // Spec: IMPS-53
   // @purity non-pure
   function setVisible(pageId, visible) {
     const page = pages.get(pageId);
@@ -277,7 +284,7 @@ function createBoardHub({
   }
 
   // Summary: receiveElements shall merge the Elements of a Page and send the changed ones to the other Pages.
-  // Spec: FR-020, FR-021, FR-626
+  // Spec: IMPS-19, IMPS-20, IMPS-232, IMPS-233
   // @purity non-pure
   function receiveElements(pageId, list, editingId) {
     const page = pages.get(pageId);
@@ -291,7 +298,7 @@ function createBoardHub({
   }
 
   // Summary: receiveFiles shall send new image files to the other Pages and return { added, rejected }.
-  // Spec: FR-081, FR-083
+  // Spec: IMPS-79, FR-083, FR-453
   // Why: With `pageId` null, the files come from the Server (a load), and every Page gets them.
   // @purity non-pure
   function receiveFiles(pageId, list) {
@@ -313,6 +320,7 @@ function createBoardHub({
     return ids;
   }
 
+  // Spec: IMPS-28
   // @purity non-pure
   function queueAnswer(text, at, answeredId = null) {
     const queued = addJob({ kind: "answer", text, at, answeredId });
@@ -322,14 +330,14 @@ function createBoardHub({
     return queued;
   }
 
-  // Spec: FR-406, FR-470, FR-485
+  // Spec: IMPS-42, IMPS-86, IMPS-103, IMPS-122
   // @purity semi-pure-mutable
   function throwIfNoPage() {
     if (pages.size === 0) throw new AppError("NoPage", 503, "no page is open; open the Board URL in a browser");
   }
 
   // Summary: requestShot shall ask the Leader for a PNG of `region`, or of the whole Board for null.
-  // Spec: FR-031, FR-123
+  // Spec: IMPS-38, FR-123
   // @purity non-pure
   function requestShot(region, scale = 1) {
     throwIfNoPage();
@@ -337,7 +345,7 @@ function createBoardHub({
   }
 
   // Summary: requestExport shall ask the Leader for a picture of the Items `elementIds`.
-  // Spec: FR-275, FR-293
+  // Spec: FR-275
   // @purity non-pure
   function requestExport({ format, region, elementIds, scale }) {
     throwIfNoPage();
@@ -345,7 +353,7 @@ function createBoardHub({
   }
 
   // Summary: queueOperation shall add a Job that changes the Board; the caller checked `job`.
-  // Spec: FR-087, FR-093, FR-097, FR-260, FR-278
+  // Spec: IMPS-84, IMPS-102, IMPS-120, IMPS-87, IMPS-229, FR-278
   // Why: `reserveOpId()` gives the opId only when the Job is taken, so a refused request uses none.
   // @purity non-pure
   function queueOperation(job, reserveOpId) {
@@ -382,6 +390,7 @@ function createBoardHub({
   }
 
   // Changes that the Server itself makes (delete, undo; FR-100, FR-103) go to every page.
+  // Spec: IMPS-137, IMPS-146
   // @purity non-pure
   function applyServerChanges(list) {
     const changed = mergeElements(elements, list);
@@ -448,11 +457,13 @@ function createBoardHub({
   }
 
   // The idle warning (0.6.1, FR-160): stopAtMs, or null when a touch ended it. Every Page shows it.
+  // Spec: IMPS-202, IMPS-204
   // @purity non-pure
   function setIdleWarning(stopAtMs) {
     broadcast("idle", { stopAtMs });
   }
 
+  // Spec: IMPS-59, IMPS-60
   // @purity non-pure
   function setSignal(state) {
     if (!SIGNALS.includes(state)) throw new AppError("InvalidSignal", 400, `signal must be one of ${SIGNALS.join(", ")}`);
@@ -461,19 +472,19 @@ function createBoardHub({
     broadcast("signal", { state });
   }
 
-  // Spec: FR-220
+  // Spec: IMPS-309
   // @purity non-pure
   function setWatchers(view) {
     broadcast("watchers", { count: view.count, names: [...view.names] });
   }
 
-  // Spec: FR-738
+  // Spec: IMPS-318
   // @purity non-pure
   function sendUnmatched(names) {
     broadcast("unmatched", { names: [...names] });
   }
 
-  // Spec: FR-669
+  // Spec: IMPS-275
   // @purity non-pure
   function sendMoved(id) {
     broadcast("moved", { id });
@@ -486,7 +497,7 @@ function createBoardHub({
   }
 
   // Summary: rejectJobs shall end the running Job and every waiting Job with one error, and leave the Pages as they are.
-  // Spec: FR-377
+  // Spec: IMPS-5
   // Why: `Stopping` is for a stop of the Server and `BoardStopped` for an unload (4.4.2).
   // @purity non-pure
   function rejectJobs(code) {
@@ -501,7 +512,7 @@ function createBoardHub({
   }
 
   // Summary: bye shall tell every Page why its Board goes away, and end its stream.
-  // Spec: FR-231, FR-378
+  // Spec: IMPS-324, IMPS-6
   // @purity non-pure
   function bye(reason) {
     const leaving = [...pages.values()];

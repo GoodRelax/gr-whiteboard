@@ -20,7 +20,7 @@ function isBoardId(text) {
   return typeof text === "string" && BOARD_ID_PATTERN.test(text) && !WINDOWS_DEVICE_NAMES.has(text);
 }
 
-// Spec: FR-218, FR-223
+// Spec: FR-223
 // Why: The length counts characters (code points), not UTF-16 units, so a Japanese name gets 32 characters.
 // @purity pure
 function isWatcherName(text) {
@@ -39,7 +39,7 @@ function withSuffix(wanted, number) {
   return [...wanted].slice(0, MAX_WATCHER_NAME_CHARS - suffix.length).join("") + suffix;
 }
 
-// Spec: FR-717, FR-718, FR-720, FR-224
+// Spec: IMPS-300, IMPS-301, IMPS-303, FR-224
 // Why: `watchers` is the list of Watchers on the Board, each `{name, session, asked}` (`asked` is the `as`
 // that the Watcher came with); a plain string counts as a name with no session. A stream of the same
 // session that asks for the same `as` (without regard to case) takes the name of that Watcher and replaces

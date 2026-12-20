@@ -146,7 +146,7 @@ async function until(check) {
   assert.fail("the expected state did not come");
 }
 
-// Spec: FR-239, FR-754, FR-858, SC-182
+// Spec: IMPS-334, IMPS-335, FR-858, SC-182
 test("a wrong Token gets the same 403 for a Loaded, an Unloaded, an archived, and an unknown Board", async () => {
   await withApi(async ({ port, session }) => {
     const replies = new Set();
@@ -168,7 +168,7 @@ test("a wrong Token gets the same 403 for a Loaded, an Unloaded, an archived, an
   });
 });
 
-// Spec: FR-239, FR-754
+// Spec: IMPS-335
 test("sameSecret never throws and is false without an expected Token", () => {
   for (const expected of [null, undefined, ""]) {
     for (const given of ["", "x", null, undefined, ["x"]]) assert.equal(sameSecret(given, expected), false);
@@ -176,7 +176,7 @@ test("sameSecret never throws and is false without an expected Token", () => {
   assert.deepEqual([sameSecret("abc", "abc"), sameSecret("abd", "abc"), sameSecret(undefined, "abc")], [true, false, false]);
 });
 
-// Spec: FR-048
+// Spec: IMPS-422
 test("a request from another site gets 403 BadOrigin before anything else", async () => {
   await withApi(async ({ port, session }) => {
     for (const origin of ["https://evil.example", "null", "http://127.0.0.1:1", "not a url"]) {
@@ -191,7 +191,7 @@ test("a request from another site gets 403 BadOrigin before anything else", asyn
   });
 });
 
-// Spec: FR-201
+// Spec: IMPS-255
 test("an ID that is a path or a device name gets 400 and never reaches the Host", async () => {
   await withApi(async ({ port, host }) => {
     const asked = [];
@@ -212,7 +212,7 @@ test("an ID that is a path or a device name gets 400 and never reaches the Host"
   });
 });
 
-// Spec: FR-205, FR-207, FR-677, FR-693
+// Spec: IMPS-271, IMPS-280, FR-693
 test("the Page comes for any valid ID with no Token, and the root leads to the default Board", async () => {
   await withApi(async ({ port }) => {
     const pages = [];
@@ -228,7 +228,7 @@ test("the Page comes for any valid ID with no Token, and the root leads to the d
   });
 });
 
-// Spec: FR-200, FR-156
+// Spec: IMPS-254, IMPS-196, IMPS-197
 test("the Page files come from a list, so no path of a request reaches the disk", async () => {
   await withApi(async ({ port }) => {
     assert.deepEqual([(await call(port, "GET", "/app.js")).text, (await call(port, "GET", "/favicon.ico")).status], ["app();", 204]);
@@ -245,7 +245,7 @@ test("the Page files come from a list, so no path of a request reaches the disk"
   }, { caDer: Buffer.from([0x30, 0x00]) });
 });
 
-// Spec: FR-159, FR-207, FR-857
+// Spec: IMPS-200, IMPS-251, IMPS-279
 test("each POST reaches its session call, and only the changes of a Person are a touch", async () => {
   await withApi(async ({ port, session }) => {
     const cases = [
@@ -268,7 +268,7 @@ test("each POST reaches its session call, and only the changes of a Person are a
   });
 });
 
-// Spec: FR-692, FR-862, FR-026, FR-857
+// Spec: IMPS-71, IMPS-291, IMPS-423, IMPS-421
 test("an Unloaded Board, a wrong content type, a bad body, and a bad page id are refused", async () => {
   await withApi(async ({ port, host, session }) => {
     for (const [id, token] of [["b", TOKEN_B], ["c", host.tokens.c]]) {
@@ -290,7 +290,6 @@ test("an Unloaded Board, a wrong content type, a bad body, and a bad page id are
   });
 });
 
-// Spec: FR-294
 test("an oversized body gets 413, with and without a stated length, and changes nothing", async () => {
   await withApi(async ({ port, session }) => {
     const chunked = await call(port, "POST", "/b/a/api/elements", { token: TOKEN_A, chunks: Array(9).fill(Buffer.alloc(MB, 0x20)) });
@@ -306,7 +305,7 @@ test("an oversized body gets 413, with and without a stated length, and changes 
   });
 });
 
-// Spec: FR-239, FR-294
+// Spec: IMPS-334
 test("a client that never ends its body still gets the refusal, after a limit", async () => {
   const quickClock = { ...CLOCK, setTimeout: (run, ms) => setTimeout(run, ms === 2000 ? 20 : ms) };
   await withApi(async ({ port }) => {
@@ -323,7 +322,7 @@ test("a client that never ends its body still gets the refusal, after a limit", 
   }, { clock: quickClock });
 });
 
-// Spec: FR-691, FR-692
+// Spec: FR-691, IMPS-550, IMPS-334
 test("while the Server stops, a Page gets BoardStopped, and a wrong Token still BadToken", async () => {
   await withApi(async ({ port, host, session }) => {
     host.isStopping = true;
@@ -334,7 +333,7 @@ test("while the Server stops, a Page gets BoardStopped, and a wrong Token still 
   });
 });
 
-// Spec: FR-239, FR-207
+// Spec: IMPS-334
 test("the Token counts again after the body: a Board that changed meanwhile takes nothing", async () => {
   await withApi(async ({ port, host, session }) => {
     let isChecked = false;
@@ -362,7 +361,7 @@ test("the Token counts again after the body: a Board that changed meanwhile take
   });
 });
 
-// Spec: FR-159, FR-231, FR-748
+// Spec: IMPS-200
 test("the session owns the event stream: hello, a replaced stream, an end by the session, and an end by the Page", async () => {
   await withApi(async ({ port, session }) => {
     const url = `/b/a/api/stream?t=${TOKEN_A}&page=${PAGE_ID}`;
@@ -388,7 +387,7 @@ test("the session owns the event stream: hello, a replaced stream, an end by the
   });
 });
 
-// Spec: FR-692
+// Spec: IMPS-291
 test("a refusal of addPage gets its own status, not an empty stream", async () => {
   await withApi(async ({ port, session }) => {
     session.addPage = () => {
@@ -410,7 +409,7 @@ test("an unexpected error is 500 Internal with the Token hidden", async () => {
   });
 });
 
-// Spec: FR-290, FR-782, FR-783, FR-784
+// Spec: IMPS-351, IMPS-352, IMPS-353
 test("the debug list keeps at most 50 events, known names and numbers only", async () => {
   const entry = { event: "job", kind: "draw", code: "JobFailed", durationMs: 5, count: 2, held: true, moved: 1 };
   assert.deepEqual(pageDebugEvents([{ ...entry, text: "x", source: "mcp", board: "b", tool: "t" }]), [entry]);
@@ -426,7 +425,7 @@ test("the debug list keeps at most 50 events, known names and numbers only", asy
   });
 });
 
-// Spec: FR-382
+// Spec: IMPS-10
 test("close frees the port while a client still holds its connection open", async () => {
   await withApi(async ({ port, api }) => {
     const agent = new http.Agent({ keepAlive: true });
@@ -437,4 +436,27 @@ test("close frees the port while a client still holds its connection open", asyn
     await assert.rejects(call(port, "GET", "/app.js"), { code: "ECONNREFUSED" });
     agent.destroy();
   });
+});
+
+// Spec: IMPS-26
+test("an open event stream gets a ping every 20 s", async () => {
+  const intervals = [];
+  const clock = { ...CLOCK, setInterval: (fn, ms) => { intervals.push({ fn, ms }); return intervals.length; }, clearInterval: () => {} };
+  await withApi(async ({ port }) => {
+    const text = await new Promise((resolve, reject) => {
+      const req = http.get({ host: "127.0.0.1", port, path: `/b/a/api/stream?t=${TOKEN_A}&page=${PAGE_ID}`, agent: false }, (res) => {
+        let got = "";
+        res.on("data", (part) => {
+          got += part;
+          if (got.includes("event: ping")) {
+            req.destroy();
+            resolve(got);
+          } else if (intervals.length > 0) intervals[0].fn();
+        });
+      });
+      req.on("error", reject);
+    });
+    assert.deepEqual(intervals.map((interval) => interval.ms), [20000]);
+    assert.ok(text.indexOf("event: hello") < text.indexOf("event: ping"));
+  }, { clock });
 });

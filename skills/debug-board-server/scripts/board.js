@@ -2,7 +2,7 @@
 "use strict";
 
 // Summary: board.js starts and stops the Board Server, the same way in bash, PowerShell, and cmd, and prints one JSON line.
-// Spec: FR-001, FR-002, FR-003, FR-204, FR-242, FR-266, FR-267, FR-665, FR-767, FR-768
+// Spec: IMPS-1, FR-002, IMPS-3, IMPS-256, FR-242, FR-266, FR-267, IMPS-270, FR-767, IMPS-341
 // Why: The commands are `start [--lan] [--board ID | --no-board]`, `status`, and `stop`.
 // Why: Other flags of `start` go on to server.js (`--port`, `--data`, ...). `--control-port N` (default 47831) also finds a running Server.
 // Why: A link shows `***` in place of the Token, because a link opens the Board; only `--show-link` prints it whole.
@@ -162,7 +162,7 @@ async function startedResult(port, status, isAlreadyRunning, options) {
   return withLinks({ ...base, board: board.id, title: board.title, url: board.url, lanUrls: board.lanUrls, pageCount: board.pageCount }, options.isLinkShown);
 }
 
-// Spec: FR-001, FR-204, FR-373
+// Spec: IMPS-1, IMPS-256, IMPS-2
 // @purity non-pure
 async function spawnServer(argv, controlPort, isLan) {
   const parsed = parseConfig(argv, "", SKILL_DIR);
@@ -189,7 +189,7 @@ async function spawnServer(argv, controlPort, isLan) {
   return failure("StartTimeout", "the Server did not start", { logPath });
 }
 
-// Spec: FR-001, FR-002, FR-003, FR-375, FR-376
+// Spec: IMPS-1, FR-002, IMPS-3, FR-375, FR-376
 // @purity non-pure
 async function start(argv, flags, controlPort) {
   const isLan = flags.get("--lan") === "true";
@@ -214,7 +214,7 @@ async function start(argv, flags, controlPort) {
 }
 
 // Summary: status shall show the Server and each Loaded Board with its link.
-// Spec: FR-300, FR-768
+// Spec: IMPS-440, IMPS-341
 // @purity non-pure
 async function status(flags, controlPort) {
   const now = await readStatus(controlPort);
@@ -231,6 +231,7 @@ async function status(flags, controlPort) {
   return { ...withLinks(now.status, isLinkShown), v: 1, ok: true, boards };
 }
 
+// Spec: FR-006
 // @purity non-pure
 async function stop(controlPort) {
   const reply = await request(controlPort, "POST", "/v1/stop");

@@ -11,6 +11,7 @@ function element(id, version, versionNonce, extra = {}) {
   return { id, type: "text", version, versionNonce, x: 1, y: 2, width: 3, height: 4, text: "t", updated: 10, ...extra };
 }
 
+// Spec: IMPS-27
 test("isElement needs id, type, version and versionNonce", () => {
   assert.equal(isElement(element("a", 1, 5)), true);
   assert.equal(isElement({ id: "a", type: "text", version: 1 }), false);
@@ -19,7 +20,8 @@ test("isElement needs id, type, version and versionNonce", () => {
   assert.equal(isElement(null), false);
 });
 
-test("higher version wins; same version: lower versionNonce wins (FR-021)", () => {
+// Spec: IMPS-20
+test("higher version wins; same version: lower versionNonce wins (IMPS-20)", () => {
   assert.equal(isNewer(element("a", 2, 9), element("a", 1, 1)), true);
   assert.equal(isNewer(element("a", 1, 1), element("a", 2, 9)), false);
   assert.equal(isNewer(element("a", 3, 4), element("a", 3, 5)), true);
@@ -28,6 +30,7 @@ test("higher version wins; same version: lower versionNonce wins (FR-021)", () =
   assert.equal(isNewer(element("a", 1, 1), undefined), true);
 });
 
+// Spec: IMPS-20
 test("mergeElements keeps the newer element and returns only the changed ones", () => {
   const board = new Map([["a", element("a", 2, 1)]]);
   const changed = mergeElements(board, [element("a", 1, 1), element("b", 1, 1), { id: "bad" }]);
@@ -36,6 +39,7 @@ test("mergeElements keeps the newer element and returns only the changed ones", 
   assert.equal(board.size, 2);
 });
 
+// Spec: FR-014
 test("toItems leaves out deleted elements and marks Answers (FR-014)", () => {
   const board = new Map([
     ["a", element("a", 1, 1)],
@@ -58,6 +62,7 @@ test("pruneDeleted drops only old deleted elements", () => {
   assert.deepEqual(pruneDeleted(list, 1000, 500).map((e) => e.id), ["b", "c"]);
 });
 
+// Spec: IMPS-167, IMPS-168
 test("toItems gives arrows and lines their points and the size of their points (FR-119)", () => {
   const line = element("v", 1, 1, { type: "line", x: 5, y: 6, width: 100, height: 0, points: [[0, 0], [0.04, 730.06]], text: undefined });
   const arrow = element("a", 1, 1, { type: "arrow", width: 1, height: 1, points: [[0, 0], [-40, 20]], text: undefined });
@@ -68,7 +73,7 @@ test("toItems gives arrows and lines their points and the size of their points (
   assert.equal("points" in toItems(new Map([["t", element("t", 1, 1)]]))[0], false, "only arrows and lines have points");
 });
 
-// Spec: FR-624
+// Spec: IMPS-231
 test("toItems shows the figure id of an Item, and the verticalAlign of a bound text", () => {
   const board = new Map([
     ["box", element("box", 1, 1, { type: "rectangle", text: undefined, customData: { grwbKind: "claudeItem", grwbFigure: "fig-7" } })],
@@ -82,7 +87,7 @@ test("toItems shows the figure id of an Item, and the verticalAlign of a bound t
   assert.equal(free.figure, null, "an empty figure id counts as none");
 });
 
-// Spec: FR-626
+// Spec: IMPS-232
 test("figureStampsDropped drops the figure id and the Mermaid kind of an Element id that the Board does not hold", () => {
   const known = element("known", 1, 1, { customData: { grwbFigure: "fig-1", grwbMermaid: "flowchart" } });
   const board = new Map([["known", known]]);
@@ -95,7 +100,7 @@ test("figureStampsDropped drops the figure id and the Mermaid kind of an Element
   assert.deepEqual(pasted.customData.grwbFigure, "fig-9", "the input stays as it was");
 });
 
-// Spec: FR-626
+// Spec: IMPS-233
 test("figureStampsDropped gives a known Element the figure id and the Mermaid kind that the Board holds", () => {
   const board = new Map([
     ["stamped", element("stamped", 1, 1, { customData: { grwbFigure: "fig-1", grwbMermaid: "flowchart" } })],
@@ -111,7 +116,7 @@ test("figureStampsDropped gives a known Element the figure id and the Mermaid ki
   assert.deepEqual(out.map((e) => e.version), [2, 2, 2], "the rest of the change stays");
 });
 
-// Spec: FR-102
+// Spec: IMPS-135
 test("bump gives a copy with the patch, the next version, the nonce, and the time", () => {
   const before = element("a", 3, 9);
   assert.deepEqual(bump(before, { x: 50 }, 777, 4), { ...before, x: 50, version: 4, versionNonce: 4, updated: 777 });

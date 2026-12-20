@@ -42,6 +42,7 @@ function fakeClock() {
   };
 }
 
+// Spec: IMPS-200, IMPS-202, IMPS-204
 test("the idle timer warns 5 minutes before, stops after the idle time, and a touch starts it again (FR-159, FR-160)", () => {
   const clock = fakeClock();
   const seen = [];
@@ -107,6 +108,7 @@ for (const [eventName, stateName, next, calls] of IDLE_CELLS) {
   });
 }
 
+// Spec: IMPS-200
 test("idle time 0 never stops (FR-159)", () => {
   const clock = fakeClock();
   let stopped = false;
@@ -116,6 +118,7 @@ test("idle time 0 never stops (FR-159)", () => {
   assert.equal(stopped, false);
 });
 
+// Spec: FR-161, FR-273, IMPS-380
 test("the .excalidraw file has the Elements that are not deleted and only their files (FR-161)", () => {
   const elements = new Map([
     ["a", { id: "a", type: "rectangle" }],
@@ -129,6 +132,7 @@ test("the .excalidraw file has the Elements that are not deleted and only their 
   assert.equal(exportFileName(new Date(2026, 10, 1, 9, 5, 7)), "whiteboard-20261101-090507.excalidraw");
 });
 
+// Spec: FR-155, FR-157
 test("the CA may sign only for localhost and private addresses (FR-155)", () => {
   for (const ip of ["127.0.0.1", "10.1.2.3", "172.16.0.1", "172.31.255.254", "192.168.10.3"]) assert.equal(isPermittedAddress(ip), true, ip);
   for (const ip of ["172.15.0.1", "172.32.0.1", "100.64.1.2", "8.8.8.8", "192.169.0.1", "fe80::1"]) assert.equal(isPermittedAddress(ip), false, ip);
@@ -136,6 +140,7 @@ test("the CA may sign only for localhost and private addresses (FR-155)", () => 
   assert.match(trustCommand("darwin", "/d/ca.crt"), /^security add-trusted-cert -r trustRoot .* "\/d\/ca\.crt"$/);
 });
 
+// Spec: FR-155, FR-156, FR-558
 test("the CA signs a server certificate for the private LAN addresses; a new CA needs a new one (FR-155, FR-156)", (t) => {
   let forge;
   try {

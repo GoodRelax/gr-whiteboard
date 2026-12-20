@@ -68,7 +68,7 @@ function assertMigrated(root) {
   assert.equal(fs.existsSync(path.join(root, "migration.lock")), false);
 }
 
-// Spec: FR-204
+// Spec: IMPS-256, IMPS-540
 test("a Data Root with no board folder only gets data-version.json (Fresh), and a second call does nothing (Done)", () => {
   const root = path.join(makeRoot(), "new-root");
   assert.deepEqual(migrateIfNeeded(root, testPorts()), { migrated: false, state: "Fresh" });
@@ -77,7 +77,7 @@ test("a Data Root with no board folder only gets data-version.json (Fresh), and 
   assert.deepEqual(migrateIfNeeded(root, testPorts()), { migrated: false, state: "Done" });
 });
 
-// Spec: FR-665, FR-771
+// Spec: IMPS-347, FR-968, FR-969
 test("a data-version.json above 2 stops with MigrationFailed and changes nothing", () => {
   const root = makeRoot();
   makeOldBoard(root);
@@ -97,7 +97,7 @@ test("a data-version.json above 2 stops with MigrationFailed and changes nothing
   }
 });
 
-// Spec: FR-659, FR-665, FR-771
+// Spec: IMPS-264, IMPS-347
 test("a newer version that another process writes during the wait stops this process too", () => {
   const root = makeRoot();
   makeOldBoard(root);
@@ -110,7 +110,7 @@ test("a newer version that another process writes during the wait stops this pro
   assert.ok(fs.existsSync(path.join(root, "migration.lock")), "the lock of the other process stays");
 });
 
-// Spec: FR-652, FR-653, FR-654, FR-655, FR-656, FR-657, FR-658
+// Spec: IMPS-257, IMPS-258, IMPS-259, IMPS-260, IMPS-261, IMPS-262, IMPS-263, FR-953
 test("board/ becomes boards/default/ and lan/, with the same Token and CA, and board.migrated stays", () => {
   const root = makeRoot();
   makeOldBoard(root);
@@ -122,7 +122,7 @@ test("board/ becomes boards/default/ and lan/, with the same Token and CA, and b
   assert.deepEqual(migrateIfNeeded(root, testPorts()), { migrated: false, state: "Done" });
 });
 
-// Spec: FR-659, FR-660
+// Spec: IMPS-264, IMPS-265
 test("a cut before ready.json starts again from board/, and a stale lock is taken over", () => {
   const root = makeRoot();
   makeOldBoard(root);
@@ -133,7 +133,7 @@ test("a cut before ready.json starts again from board/, and a stale lock is take
   assertMigrated(root);
 });
 
-// Spec: FR-661
+// Spec: IMPS-266
 test("a cut after ready.json finishes the renames that remain", () => {
   const root = makeRoot();
   makeOldBoard(root);
@@ -153,7 +153,7 @@ test("a cut after ready.json finishes the renames that remain", () => {
   assertMigrated(root);
 });
 
-// Spec: FR-657, FR-661
+// Spec: IMPS-262, IMPS-266
 test("a cut after board/ was renamed but before data-version.json still finishes", () => {
   const root = makeRoot();
   makeOldBoard(root);
@@ -165,7 +165,7 @@ test("a cut after board/ was renamed but before data-version.json still finishes
   assertMigrated(root);
 });
 
-// Spec: FR-662, FR-663, FR-664, FR-665
+// Spec: IMPS-267, IMPS-268, IMPS-269, IMPS-270
 test("a rename that fails takes back the renames of this run, leaves board/ as it was, and throws MigrationFailed", () => {
   const root = makeRoot();
   makeOldBoard(root);
@@ -185,7 +185,7 @@ test("a rename that fails takes back the renames of this run, leaves board/ as i
   assertMigrated(root);
 });
 
-// Spec: FR-662, FR-663
+// Spec: IMPS-267, IMPS-268
 test("a failed write of data-version.json takes back all three renames", () => {
   const root = makeRoot();
   makeOldBoard(root);
@@ -200,7 +200,7 @@ test("a failed write of data-version.json takes back all three renames", () => {
   assert.equal(fs.existsSync(path.join(root, "migration.lock")), false);
 });
 
-// Spec: FR-662, FR-664
+// Spec: IMPS-268, IMPS-269
 test("a copy error removes migrating/ and the lock, and board/ stays", () => {
   const root = makeRoot();
   makeOldBoard(root);
@@ -213,7 +213,7 @@ test("a copy error removes migrating/ and the lock, and board/ stays", () => {
   assert.equal(fs.existsSync(path.join(root, "migration.lock")), false);
 });
 
-// Spec: FR-659
+// Spec: IMPS-264
 test("a lock of a live process makes the caller wait until data-version.json appears", () => {
   const root = makeRoot();
   makeOldBoard(root);
@@ -233,7 +233,7 @@ test("a lock of a live process makes the caller wait until data-version.json app
   assert.ok(fs.existsSync(path.join(root, "board")), "this caller moved nothing");
 });
 
-// Spec: FR-659, FR-665
+// Spec: IMPS-264, IMPS-270
 test("a lock of a live process that lasts 120 s fails with MigrationFailed", () => {
   assert.equal(MIGRATION_WAIT_LIMIT_MS, 120000);
   const root = makeRoot();
@@ -252,7 +252,7 @@ test("a lock of a live process that lasts 120 s fails with MigrationFailed", () 
   assert.ok(fs.existsSync(path.join(root, "migration.lock")));
 });
 
-// Spec: FR-659
+// Spec: IMPS-264
 test("an empty lock file older than the grace time is stale; this process counts as alive", () => {
   const root = makeRoot();
   makeOldBoard(root);

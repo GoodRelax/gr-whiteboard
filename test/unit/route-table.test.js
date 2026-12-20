@@ -63,19 +63,19 @@ function checkCase(match, [method, path, name, boardId, rest, body, limitMb, isT
   assert.deepEqual(match(method, path), { name, boardId, rest, maxBodyBytes: limitMb * MB, isTouch, body }, `${method} ${path}`);
 }
 
-// Spec: FR-200, FR-159, FR-294
+// Spec: IMPS-200, IMPS-252, IMPS-253, IMPS-428
 test("every Control API row has its name, body limit, and touch rule", () => {
   for (const row of CONTROL_CASES) checkCase(matchControl, row);
   assert.equal(CONTROL_CASES.length, CONTROL_ROOT_ROUTES.length + CONTROL_BOARD_ROUTES.length, "no row without a test");
 });
 
-// Spec: FR-200, FR-205, FR-159
+// Spec: IMPS-200, IMPS-251, IMPS-254, IMPS-271
 test("every Board API row has its name, body limit, and touch rule", () => {
   for (const row of PAGE_CASES) checkCase(matchBoard, row);
   assert.equal(PAGE_CASES.length, PAGE_ROOT_ROUTES.length + PAGE_BOARD_ROUTES.length, "no row without a test");
 });
 
-// Spec: FR-200
+// Spec: IMPS-62
 test("other paths and methods have no route", () => {
   const refused = [
     ["GET", "/v1/board"], ["POST", "/v1/say"], ["GET", "/v1/stop"], ["GET", "/v1/boards/"], ["GET", "/v1/boards/a"], ["PUT", "/v1/boards/a/say"],
@@ -87,7 +87,7 @@ test("other paths and methods have no route", () => {
   }
 });
 
-// Spec: FR-201
+// Spec: IMPS-255
 test("the ID stays as the client wrote it, so a traversal never turns into another path", () => {
   assert.equal(matchControl("POST", "/v1/boards/../open").boardId, "..");
   assert.equal(matchControl("POST", "/v1/boards/%2e%2e%2fx/open").boardId, "%2e%2e%2fx");
@@ -98,7 +98,7 @@ test("the ID stays as the client wrote it, so a traversal never turns into anoth
   assert.equal(splitTarget("/a?t=1&t=2").query.get("t"), "1");
 });
 
-// Spec: FR-298
+// Spec: IMPS-435
 test("isUnderBoards covers the list and every Board, and nothing else", () => {
   assert.deepEqual(["/v1/boards", "/v1/boards/a/say", "/v1/boards/", "/v1/status", "/v1/boardsx"].map(isUnderBoards), [true, true, true, false, false]);
 });

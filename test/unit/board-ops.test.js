@@ -30,7 +30,7 @@ function errorOf(fn) {
 
 const MAX = 2000;
 
-test("checkDraw takes the example of 4.11.1 and lists Board targets (FR-087, FR-090)", () => {
+test("checkDraw takes the example of 4.11.1 and lists Board targets (IMPS-84, IMPS-92)", () => {
   const list = [
     { id: "pc", type: "rectangle", x: 0, y: 0, width: 140, height: 70, label: { text: "PC" } },
     { id: "router", type: "diamond", x: 240, y: -10, width: 120, height: 90, label: { text: "Router" } },
@@ -44,6 +44,7 @@ test("checkDraw takes the example of 4.11.1 and lists Board targets (FR-087, FR-
   assert.deepEqual(checked.boardTargets, ["p1"]);
 });
 
+// Spec: IMPS-88, NFR-29
 test("checkDraw refuses bad lists, types, fields, and values (FR-088, NFR-014)", () => {
   const empty = new Map();
   const box = { type: "rectangle", x: 0, y: 0 };
@@ -92,7 +93,8 @@ test("checkDraw refuses bad lists, types, fields, and values (FR-088, NFR-014)",
   assert.equal(errorOf(() => ops.checkDraw({ elements: [box], at: { x: 1 } }, empty, MAX)).code, "InvalidAt");
 });
 
-test("checkDraw: ids are unique, not on the Board, and arrows bind to shapes only (FR-088, FR-090)", () => {
+// Spec: IMPS-88, FR-929, FR-930
+test("checkDraw: ids are unique, not on the Board, and arrows bind to shapes only (FR-088, IMPS-92)", () => {
   const box = { id: "web", type: "rectangle", x: 0, y: 0 };
   assert.equal(errorOf(() => ops.checkDraw({ elements: [box, box] }, new Map(), MAX)).field, "id");
   assert.deepEqual(errorOf(() => ops.checkDraw({ elements: [box] }, board([el("web")]), MAX)), { code: "DuplicateId", status: 409, ids: ["web"] });
@@ -108,7 +110,8 @@ test("checkDraw: ids are unique, not on the Board, and arrows bind to shapes onl
   assert.deepEqual(ops.checkDraw({ elements: [arrow("pic"), arrow("t")] }, onBoard, MAX).boardTargets, ["pic", "t"]);
 });
 
-test("checkMermaid takes 1 to 20000 characters that are not blank (FR-093)", () => {
+// Spec: IMPS-102, FR-931
+test("checkMermaid takes 1 to 20000 characters that are not blank (IMPS-102)", () => {
   assert.deepEqual(ops.checkMermaid({ source: "graph LR; A-->B" }), { source: "graph LR; A-->B", at: null, kind: "flowchart" });
   for (const source of [undefined, "", "   ", "x".repeat(20001), 5]) {
     assert.equal(errorOf(() => ops.checkMermaid({ source })).code, "InvalidSource");
@@ -117,6 +120,7 @@ test("checkMermaid takes 1 to 20000 characters that are not blank (FR-093)", () 
   assert.equal(ops.checkMermaid({ source: long }).source.length, long.length);
 });
 
+// Spec: IMPS-104
 test("checkMermaid lets through the 6 diagram types (FR-093a)", () => {
   const sources = [
     "graph LR; A[Client] --> B[Server]",
@@ -132,6 +136,7 @@ test("checkMermaid lets through the 6 diagram types (FR-093a)", () => {
   for (const source of sources) assert.equal(ops.checkMermaid({ source }).source, source);
 });
 
+// Spec: IMPS-104
 test("checkMermaid refuses each style, link, and config word (FR-093a)", () => {
   const sources = {
     "%%{": "%%{init: {\"theme\": \"dark\"}}%%\ngraph LR\n  A --> B",
@@ -153,6 +158,7 @@ test("checkMermaid refuses each style, link, and config word (FR-093a)", () => {
   }
 });
 
+// Spec: IMPS-104
 test("checkMermaid refuses diagram types outside the 6 (FR-093a)", () => {
   const sources = [
     "gantt\n  title Plan", "journey\n  title Day", "mindmap\n  root", "---\ntitle: x\n---\ngraph LR; A-->B",
@@ -163,7 +169,8 @@ test("checkMermaid refuses diagram types outside the 6 (FR-093a)", () => {
   }
 });
 
-test("checkEdit checks fields, unknown Items, types, and typing (FR-097)", () => {
+// Spec: IMPS-123, IMPS-124, IMPS-125
+test("checkEdit checks fields, unknown Items, types, and typing (IMPS-120)", () => {
   const onBoard = board([
     el("web"), el("lbl", { type: "text", containerId: "web", text: "Web" }), el("t1", { type: "text", text: "hi" }),
     el("plain"), el("arr", { type: "arrow" }),
@@ -191,6 +198,7 @@ test("checkEdit checks fields, unknown Items, types, and typing (FR-097)", () =>
   assert.equal(errorOf(() => check([{ id: "web", x: 5 }], new Set(["lbl"]))).code, "ItemBusy");
 });
 
+// Spec: IMPS-135
 test("checkDeleteBody needs ids or all, not both (4.8 InvalidIds)", () => {
   assert.deepEqual(ops.checkDeleteBody({ ids: ["a", "a", "b"] }), { ids: ["a", "b"], figure: null, all: false, confirm: false });
   assert.deepEqual(ops.checkDeleteBody({ all: true, confirm: true }), { ids: null, figure: null, all: true, confirm: true });
@@ -199,6 +207,7 @@ test("checkDeleteBody needs ids or all, not both (4.8 InvalidIds)", () => {
   }
 });
 
+// Spec: IMPS-135, IMPS-136
 test("planDelete deletes Items with their labels and cleans the bindings (FR-100, SC-084)", () => {
   const onBoard = board([
     el("web", { boundElements: [{ id: "lbl", type: "text" }, { id: "w2d", type: "arrow" }] }),
@@ -221,6 +230,7 @@ test("planDelete deletes Items with their labels and cleans the bindings (FR-100
   assert.notEqual(byId.get("db").versionNonce, 5);
 });
 
+// Spec: IMPS-139, IMPS-140, IMPS-142
 test("planDelete: unknown, busy, ConfirmNeeded above 20, and all (FR-100, FR-101, SC-085)", () => {
   const many = board(Array.from({ length: 30 }, (_, i) => el(`e${i}`)));
   const none = new Set();
@@ -236,6 +246,7 @@ test("planDelete: unknown, busy, ConfirmNeeded above 20, and all (FR-100, FR-101
   assert.ok(!all.ids.includes("e3"));
 });
 
+// Spec: IMPS-145
 test("planUndo restores the Snapshot states with a higher version; added Elements become deleted (FR-103)", () => {
   const now = board([el("web", { version: 4, isDeleted: true }), el("new1", { version: 1 })]);
   const snapshot = board([el("web", { version: 3, x: 10 })]);
@@ -249,7 +260,7 @@ test("planUndo restores the Snapshot states with a higher version; added Element
   assert.deepEqual(ops.undoConflicts(changed, board([el("web", { version: 6 }), el("new1")])), ["web"]);
 });
 
-// Spec: FR-103
+// Spec: IMPS-148
 test("planUndo counts a label alone, and not again when its shape comes back too", () => {
   const shape = el("box");
   const label = el("lbl", { type: "text", containerId: "box", text: "new", version: 2 });
@@ -260,6 +271,7 @@ test("planUndo counts a label alone, and not again when its shape comes back too
   assert.equal(ops.planUndo(both, snapshot, now, 50, () => 1).restoredCount, 1);
 });
 
+// Spec: IMPS-145
 test("after undo of a deletion, the Answer goes below the newest Message, not an old one (FR-103, 4.6, UAT-10)", () => {
   const before = board([
     el("old", { type: "text", text: "first", x: 100, y: 100, height: 25, updated: 5 }),
@@ -273,6 +285,7 @@ test("after undo of a deletion, the Answer goes below the newest Message, not an
   assert.deepEqual(placeAnswer(afterUndo, new Set(), 12, 170), { x: 230, y: 937 });
 });
 
+// Spec: IMPS-90
 test("chooseOrigin: at, empty Board, else below the lowest Item at the Answer x (4.11.4, FR-089)", () => {
   assert.deepEqual(ops.chooseOrigin([], { x: 200.4, y: 300 }, new Set(), 170), { x: 200, y: 300 });
   assert.deepEqual(ops.chooseOrigin([], null, new Set(), 170), { x: 100, y: 100 });
@@ -283,12 +296,14 @@ test("chooseOrigin: at, empty Board, else below the lowest Item at the Answer x 
   assert.deepEqual(ops.chooseOrigin(items, null, new Set(), 170), { x: -70, y: 500 });
 });
 
+// Spec: FR-532
 test("boxOf counts the points of arrows", () => {
   assert.deepEqual(ops.boxOf([el("a", { x: 10, y: 20, width: 100, height: 50 }), { x: 0, y: 100, points: [[0, 0], [-20, 30]] }]),
     { x: -20, y: 20, width: 130, height: 110 });
 });
 
-test("filterDrawResult marks new Elements, keeps Board targets as they are, and refuses bad results (FR-090, FR-091, NFR-014)", () => {
+// Spec: IMPS-101, NFR-28
+test("filterDrawResult marks new Elements, keeps Board targets as they are, and refuses bad results (IMPS-92, IMPS-101, NFR-014)", () => {
   const onBoard = board([el("p1", { customData: undefined }), el("other")]);
   const result = [
     el("w2d", { type: "arrow", link: "https://x.example", endBinding: { elementId: "p1" } }),
@@ -309,6 +324,7 @@ test("filterDrawResult marks new Elements, keeps Board targets as they are, and 
   assert.equal(errorOf(() => ops.filterDrawResult(new Array(5001).fill(el("a")), onBoard, [], false)).code, "JobFailed");
 });
 
+// Spec: IMPS-132, IMPS-133, IMPS-134
 test("filterEditResult takes only the listed Items, their labels, and their arrows; marks stay (FR-099, SC-082)", () => {
   const onBoard = board([
     el("db", { customData: { grwbKind: "claudeItem" }, boundElements: [{ id: "w2d", type: "arrow" }] }),
@@ -343,7 +359,7 @@ test("checkDraw takes the outline arrowheads, elbowed on an arrow, and roundness
   }
 });
 
-// Spec: FR-637
+// Spec: IMPS-236
 test("checkMermaid and mermaidKindOf give the kind of the figure from the first word", () => {
   const kinds = {
     "graph TD\nA-->B": "flowchart", "flowchart LR\nA-->B": "flowchart", "sequenceDiagram\nA->>B: x": "sequence",
@@ -368,7 +384,7 @@ test("checkEdit takes points on a line or an arrow, by the rule of 5.10.1", () =
   }
 });
 
-// Spec: FR-097
+// Spec: IMPS-123
 test("checkEdit refuses a move of the label of a shape and names the shape to move (row 42)", () => {
   const onBoard = board([el("web"), el("lbl", { type: "text", containerId: "web", text: "Web" }), el("free", { type: "text", text: "x" })]);
   const check = (changes) => ops.checkEdit({ changes }, onBoard, new Set(), MAX);
@@ -388,7 +404,7 @@ function tableBoard(extra = []) {
   return board([...list, ...extra]);
 }
 
-// Spec: FR-618
+// Spec: IMPS-226
 test("checkEdit replies ItemBusy to a cell text change while a Person types in any Item of the same table", () => {
   const onBoard = tableBoard([el("typed", { type: "text", x: 130, y: 10, text: "new" }), el("away", { type: "text", x: 900, y: 0, text: "x" })]);
   const check = (changes, busy) => ops.checkEdit({ changes }, onBoard, new Set(busy), MAX);
@@ -420,7 +436,7 @@ test("checkEdit with figure gives one Change per Item, moves without the labels,
   ]);
 });
 
-// Spec: FR-628, FR-629
+// Spec: IMPS-234, FR-629
 test("checkEdit with figure refuses an unknown figure, other fields, and changes with it", () => {
   const onBoard = figureBoard();
   const check = (body) => errorOf(() => ops.checkEdit(body, onBoard, new Set(), MAX));
@@ -433,14 +449,14 @@ test("checkEdit with figure refuses an unknown figure, other fields, and changes
   assert.equal(check({ figure: "fig-3", change: { dx: 1 } }), null);
 });
 
-// Spec: FR-629
+// Spec: FR-944
 test("checkEdit with figure has no limit of 200 Changes", () => {
   const list = [];
   for (let i = 0; i < 300; i += 1) list.push(el(`e${i}`, { customData: { grwbFigure: "fig-1" } }));
   assert.equal(ops.checkEdit({ figure: "fig-1", change: { dy: 5 } }, board(list), new Set(), MAX).length, 300);
 });
 
-// Spec: FR-261, FR-627, FR-628, FR-630
+// Spec: FR-261, FR-627, IMPS-234, FR-630
 test("checkDeleteBody and planDelete take a figure, with the labels and the confirm rule", () => {
   assert.deepEqual(ops.checkDeleteBody({ figure: "fig-3" }), { ids: null, figure: "fig-3", all: false, confirm: false });
   for (const body of [{ figure: "" }, { figure: "fig-3", ids: ["a"] }, { figure: "fig-3", all: true }, { figure: 3 }]) {
@@ -456,7 +472,7 @@ test("checkDeleteBody and planDelete take a figure, with the labels and the conf
   assert.equal(ops.planDelete(many, { figure: "fig-5", confirm: true }, new Set(), 9, () => 1).count, 21);
 });
 
-// Spec: FR-260, FR-624, FR-627
+// Spec: IMPS-231, FR-627
 test("figureIdsOf and itemsOfFigure read the figure ids of live Elements", () => {
   const onBoard = figureBoard();
   assert.deepEqual(ops.figureIdsOf([...onBoard.values(), el("z", { customData: { grwbFigure: "fig-10" } })]), ["fig-10", "fig-3"]);
@@ -464,7 +480,7 @@ test("figureIdsOf and itemsOfFigure read the figure ids of live Elements", () =>
   assert.deepEqual(ops.itemsOfFigure(new Map(), "fig-3"), []);
 });
 
-// Spec: FR-623, FR-637, FR-626
+// Spec: IMPS-230, IMPS-232, IMPS-236
 test("filterDrawResult stamps the figure id and the Mermaid kind, and replaces stamps that the Page sent", () => {
   const result = [el("n1", { customData: { grwbFigure: "fig-99", grwbMermaid: "er", other: 1 } }), el("n2")];
   const { added } = ops.filterDrawResult(result, new Map(), [], true, "fig-4", "flowchart");
@@ -476,4 +492,29 @@ test("filterDrawResult stamps the figure id and the Mermaid kind, and replaces s
   assert.deepEqual(plain.added[0].customData, { grwbKind: "claudeItem" }, "no figure id given: no stamp");
   const noKind = ops.filterDrawResult([el("n4")], new Map(), [], false, "fig-5");
   assert.deepEqual(noKind.added[0].customData, { grwbKind: "claudeItem", grwbFigure: "fig-5" });
+});
+
+// Spec: IMPS-141
+test("planDelete with all deletes every Item except the ones that a Person is typing in", () => {
+  const onBoard = board([el("a"), el("b"), el("typed", { type: "text", text: "x" })]);
+  const plan = ops.planDelete(onBoard, ops.checkDeleteBody({ all: true }), new Set(["typed"]), 1, () => 1);
+  assert.deepEqual([...plan.ids].sort(), ["a", "b"]);
+});
+
+// Spec: IMPS-99, IMPS-100
+test("filterDrawResult takes the ID of a deleted Element only with a higher version", () => {
+  const onBoard = board([el("web", { isDeleted: true, version: 4 })]);
+  const result = (version) => errorOf(() => ops.filterDrawResult([el("web", { version })], onBoard, [], false));
+  assert.equal(result(5), null);
+  for (const version of [3, 4]) {
+    const { code, status } = result(version) || {};
+    assert.deepEqual([code, status], ["JobFailed", 502], `version ${version}`);
+  }
+});
+
+// Spec: FR-945
+test("an edit result takes 5000 Elements and refuses 5001", () => {
+  const list = (count) => Array.from({ length: count }, (_, index) => el(`e${index}`));
+  assert.equal(errorOf(() => ops.filterEditResult(list(5000), board(list(5000)), ["e0"])), null);
+  assert.equal(errorOf(() => ops.filterEditResult(list(5001), board(list(5001)), ["e0"])).code, "JobFailed");
 });

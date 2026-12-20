@@ -19,6 +19,7 @@ function diff(before, after, { firstSeen = new Map(), skip = new Set() } = {}) {
   return diffBoards(summarizeBoard(before), summarizeBoard(after), firstSeen, skip);
 }
 
+// Spec: FR-077
 test("added texts come first, in the order the Server got them (FR-077)", () => {
   const firstSeen = new Map([["late", 20], ["early", 10]]);
   const result = diff([], [text("late", "second", { y: 0 }), text("early", "first", { y: 500 })], { firstSeen });
@@ -32,6 +33,7 @@ test("blank texts, texts being typed, and new Answers are not messages", () => {
   assert.equal(countOf(result), 0);
 });
 
+// Spec: FR-075, FR-077
 test("every kind of change is listed, sorted by kind (FR-070, FR-075)", () => {
   const before = [
     text("t1", "old words"), text("t2", "will go", { y: 300 }), el("box", "rectangle"),
@@ -65,6 +67,7 @@ test("small nudges, size changes of text, and version-only changes are not news"
   assert.equal(countOf(diff(before, after)), 0);
 });
 
+// Spec: FR-075
 test("a deleted or moved Answer is a change, marked isAnswer", () => {
   const answer = (extra) => text("ans", "hi", { customData: { grwbKind: "answer" }, ...extra });
   const moved = diff([answer({})], [answer({ x: 400 })]).changes;
@@ -86,6 +89,7 @@ test("deleted items in the Baseline are not reported again; the event has both l
   assert.equal(summarize(text("x", "t")).text, "t");
 });
 
+// Spec: FR-084, FR-926, FR-928
 test("an image is a Drawing: added, then a new picture is restyled with fileId (FR-084)", () => {
   const image = el("img", "image", { fileId: "file0001" });
   const added = diff([], [image]);
@@ -135,8 +139,8 @@ function flowchart(kind = "flowchart", figure = "fig-1") {
   ];
 }
 
-// Spec: FR-444, FR-624, FR-637
-test("summarize keeps the bound ends, heads, figure, and Mermaid kind (FR-444)", () => {
+// Spec: IMPS-77, IMPS-235
+test("summarize keeps the bound ends, heads, figure, and Mermaid kind (IMPS-77)", () => {
   const arrow = summarize(link("e1", "A", "B", 0, 0, [[0, 0], [10, 0]], stamped("fig-3", "class")));
   assert.deepEqual([arrow.startId, arrow.endId, arrow.startArrowhead, arrow.endArrowhead, arrow.figure, arrow.mermaid],
     ["A", "B", null, "arrow", "fig-3", "class"]);
@@ -145,14 +149,14 @@ test("summarize keeps the bound ends, heads, figure, and Mermaid kind (FR-444)",
   assert.equal("startId" in summarize(el("r", "rectangle")), false, "only lines and arrows have ends");
 });
 
-// Spec: FR-737
+// Spec: FR-737, FR-960
 test("toSentEvent puts `to` on a message with an Address, and none on a message without (FR-737)", () => {
   const event = toSentEvent({ messages: [{ id: "a", text: "please check > bob > Ann" }, { id: "b", text: "no address" }], changes: [] });
   assert.deepEqual(event.messages.map((m) => m.to), [["bob", "Ann"], undefined]);
   assert.equal("to" in event.messages[1], false);
 });
 
-// Spec: FR-302, FR-447
+// Spec: FR-302, IMPS-76, FR-447
 test("SC-207: a whole figure of 19 Items moved by (300, 200) is one movedTogether, no shot (FR-302)", () => {
   const mark = stamped("fig-7");
   const before = [];
@@ -179,14 +183,14 @@ test("SC-208: a rewire, a reorder, and a part of a figure each ask for a shot (F
   assert.deepEqual(moved.map((c) => [c.kind, c.count, c.partial, c.shot]), [["movedTogether", 5, true, true]]);
 });
 
-// Spec: FR-302
+// Spec: FR-302, IMPS-76
 test("a single free Item that moved stays a plain change, and an empty Board gives nothing (FR-302)", () => {
   const one = [el("solo", "rectangle")];
   assert.deepEqual(folded(one, shift(one, ["solo"], 50, 0)).map((c) => [c.kind, c.id]), [["changed", "solo"]]);
   assert.deepEqual(foldMoves([], new Map(), new Map()), []);
 });
 
-// Spec: FR-305, FR-447
+// Spec: IMPS-235, FR-947
 test("SC-213 flowchart: a whole move and a move of 2 boxes keep the form: movedTogether, no shot (FR-305)", () => {
   const before = flowchart();
   const whole = folded(before, shift(before, before.map((e) => e.id), 300, 200));
@@ -198,7 +202,7 @@ test("SC-213 flowchart: a whole move and a move of 2 boxes keep the form: movedT
   assert.deepEqual(two.map((c) => [c.kind, c.count, c.partial, c.shot]), [["movedTogether", 4, true, undefined]]);
 });
 
-// Spec: FR-305, FR-446
+// Spec: IMPS-235
 test("SC-213 flowchart: an end dragged to another box is one mermaidChanged, 1 - and 1 +, in place of rewired (FR-305)", () => {
   const before = flowchart();
   const changes = folded(before, before.map((e) => (e.id === "e2" ? { ...e, endBinding: { elementId: "D" } } : e)));
@@ -222,7 +226,7 @@ function sequence() {
   ];
 }
 
-// Spec: FR-305
+// Spec: IMPS-235
 test("SC-213 sequence: an arrow moved above another, and a changed label, give mermaidChanged with a shot (FR-305)", () => {
   const before = sequence();
   const reordered = folded(before, shift(before, ["m2", "L-m2"], 0, -150));
@@ -238,7 +242,7 @@ test("SC-213 sequence: an arrow moved above another, and a changed label, give m
   assert.equal(lost.some((c) => c.kind === "mermaidChanged"), false, "a lifeline that is gone follows FR-302");
 });
 
-// Spec: FR-305
+// Spec: IMPS-235, FR-946
 test("SC-213 class, state, er: member edits stay ordinary; a head change and a rewire are mermaidChanged (FR-305)", () => {
   const classes = [...flowchart("class", "fig-5"), text("m", "+run()", { x: 10, y: 40, ...stamped("fig-5", "class") })];
   const member = folded(classes, classes.map((e) => (e.id === "m" ? { ...e, text: "+stop()" } : e)));
@@ -252,14 +256,14 @@ test("SC-213 class, state, er: member edits stay ordinary; a head change and a r
     [["mermaidChanged", ["Start ||--o{ Check"], ["Start ||--|{ Check"]]]);
 });
 
-// Spec: FR-302, FR-637
-test("SC-213 pie: the picture moves as movedTogether with no shot (FR-302, FR-637)", () => {
+// Spec: FR-302, FR-948
+test("SC-213 pie: the picture moves as movedTogether with no shot (FR-302, FR-948)", () => {
   const before = [el("pic", "image", { fileId: "f1", ...stamped("fig-3", "pie") })];
   assert.deepEqual(folded(before, shift(before, ["pic"], 100, 0)).map((c) => [c.kind, c.count, c.shot]), [["movedTogether", 1, undefined]]);
 });
 
-// Spec: FR-444, FR-637
-test("an old Baseline without startId gives no rewired and no mermaidChanged (FR-444)", () => {
+// Spec: IMPS-77
+test("an old Baseline without startId gives no rewired and no mermaidChanged (IMPS-77)", () => {
   const before = flowchart();
   const old = new Map([...summarizeBoard(before)].map(([id, s]) => {
     const { startId, endId, ...rest } = s;
@@ -270,7 +274,7 @@ test("an old Baseline without startId gives no rewired and no mermaidChanged (FR
   assert.deepEqual(changes, []);
 });
 
-// Spec: FR-305
+// Spec: IMPS-235
 test("a deleted line of a stamped figure is a removed Mermaid line; the delete stays listed (FR-305)", () => {
   const before = flowchart();
   const changes = folded(before, before.filter((e) => e.id !== "e2"));
@@ -278,7 +282,7 @@ test("a deleted line of a stamped figure is a removed Mermaid line; the delete s
   assert.deepEqual(changes[0].removed, ["Check --> Done"]);
 });
 
-// Spec: FR-305
+// Spec: IMPS-235, FR-947
 test("row 49: labels laid out again and arrows rerouted in a stamped figure fold into one movedTogether (FR-305)", () => {
   const before = flowchart();
   const after = before.map((e) => {

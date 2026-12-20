@@ -8,6 +8,7 @@ const SCHEMA_VERSION = 1;
 const REDACTED = "[redacted]";
 
 // Summary: redact shall replace every secret in `text`, the longest first, so no part of a long secret stays.
+// Spec: NFR-005
 // @purity pure
 function redact(text, secrets) {
   const list = [...secrets].filter((secret) => typeof secret === "string" && secret.length > 0);
@@ -28,7 +29,7 @@ function eventLine(event, board, atMs) {
 }
 
 // Summary: createEventSink shall return { emit, forBoard, addSecret }.
-// Spec: FR-756
+// Spec: FR-060, NFR-005
 // Why: An Event with its own `atMs` keeps it, so the watch line and the kept Send hold one time.
 // Why: `emit` returns the line as written (secrets removed, no line end), so the watch stream sends the same text.
 // Why: `write` and `nowMs` are injected so tests can capture output and fix the clock.

@@ -98,7 +98,7 @@ test("start creates the default Board when it does not exist, then opens it", as
   });
 });
 
-// Spec: FR-003, FR-376, FR-767
+// Spec: IMPS-3, FR-376, FR-767
 test("start with --no-board opens nothing, and each refusal starts nothing", async () => {
   await withServer({ "GET /v1/status": [200, SERVING] }, async ({ flags, asked }) => {
     const none = await run("board.js", ["start", "--no-board", ...flags]);
@@ -120,7 +120,7 @@ test("start with --no-board opens nothing, and each refusal starts nothing", asy
   });
 });
 
-// Spec: FR-266, FR-300, FR-768
+// Spec: FR-266, IMPS-341
 test("status shows each Loaded Board with a masked link, also the link of an older Server", async () => {
   const answers = {
     "GET /v1/status": [200, { ...SERVING, url: LINK, lanUrls: [LINK] }],
@@ -136,7 +136,7 @@ test("status shows each Loaded Board with a masked link, also the link of an old
   });
 });
 
-// Spec: FR-204, FR-665, FR-771
+// Spec: IMPS-256, IMPS-270, IMPS-347, FR-968, FR-969
 test("board.js and setup.js migrate first: a newer Data Root ends both with code 7 and changes nothing", async () => {
   await withRoot(async (root) => {
     fs.writeFileSync(path.join(root, "data-version.json"), JSON.stringify({ v: 3 }));
@@ -154,7 +154,7 @@ test("board.js and setup.js migrate first: a newer Data Root ends both with code
   });
 });
 
-// Spec: FR-155, FR-204, SC-189
+// Spec: IMPS-256, IMPS-539, SC-189
 test("setup.js looks for the CA in lan/, after it moved the old folder there", async () => {
   await withRoot(async (root) => {
     fs.mkdirSync(path.join(root, "board"));
@@ -165,7 +165,7 @@ test("setup.js looks for the CA in lan/, after it moved the old folder there", a
   });
 });
 
-// Spec: FR-244, FR-771
+// Spec: IMPS-544, IMPS-545
 test("setup.js refuses a cert-info.json of a newer version and leaves it as it is", async () => {
   await withRoot(async (root) => {
     fs.mkdirSync(path.join(root, "lan"));
@@ -177,7 +177,6 @@ test("setup.js refuses a cert-info.json of a newer version and leaves it as it i
   });
 });
 
-// Spec: FR-001
 test("LAN mode without a certificate starts no Server; a wrong command gets the usage", async () => {
   await withRoot(async (root) => {
     const reply = await run("board.js", ["start", "--lan", "--data", root, "--control-port", String(await freePort())]);
@@ -185,4 +184,31 @@ test("LAN mode without a certificate starts no Server; a wrong command gets the 
     assert.equal(fs.existsSync(path.join(root, "server.log")), false);
   });
   assert.deepEqual([(await run("board.js", ["dance"])).code, (await run("setup.js", [])).code], [2, 2]);
+});
+
+// Spec: IMPS-12, IMPS-13, IMPS-14, IMPS-15
+test("server.js with a wrong setting or a port in use sends ServerFailed and exits with 2 or 4", async () => {
+  const taken = net.createServer();
+  await new Promise((resolve) => taken.listen(0, "127.0.0.1", resolve));
+  const script = path.join(SCRIPTS, "server.js");
+  const cases = [
+    [["--port", "80"], "InvalidConfig", 2],
+    [["--port", String(taken.address().port), "--control-port", String(await freePort())], "PortInUse", 4],
+  ];
+  try {
+    for (const [flags, reason, exitCode] of cases) {
+      await withRoot(async (root) => {
+        const { code, output } = await new Promise((resolve) => {
+          const options = { encoding: "utf8", windowsHide: true, timeout: 15000 };
+          execFile(process.execPath, [script, "--data", root, ...flags], options, (error, stdout) => {
+            resolve({ code: error ? error.code : 0, output: stdout });
+          });
+        });
+        const failed = output.trim().split("\n").map((line) => JSON.parse(line)).find((event) => event.event === "ServerFailed");
+        assert.deepEqual([failed && failed.reason, code], [reason, exitCode]);
+      });
+    }
+  } finally {
+    await new Promise((resolve) => taken.close(resolve));
+  }
 });

@@ -1,7 +1,6 @@
 "use strict";
 
 // Summary: Tests of the Watchers of one Board, with a fake clock and fake streams.
-// Spec: FR-218, FR-219, FR-220, FR-224, FR-230
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
@@ -73,7 +72,8 @@ test("every cell of the presence table is a move, ignore, or error (4.4.6)", () 
   ]);
 });
 
-test("Watchers come and go; the last one leaves a grace of 10 s before the Pages hear it (FR-220, FR-230, FR-742)", () => {
+// Spec: IMPS-299, IMPS-309, IMPS-323, FR-742
+test("Watchers come and go; the last one leaves a grace of 10 s before the Pages hear it (IMPS-309, FR-230, FR-742)", () => {
   const { registry, told, join, timer, expire } = setup();
   const first = join("wb-a", "s1");
   const second = join("wb-b", "s2");
@@ -87,6 +87,7 @@ test("Watchers come and go; the last one leaves a grace of 10 s before the Pages
   assert.equal(registry.state(), "Unwatched");
 });
 
+// Spec: FR-224, FR-961, IMPS-323
 test("a Monitor that comes back in the grace makes no notice of a missing Watcher (FR-224, FR-230)", () => {
   const { registry, told, join, timer } = setup();
   join("WB-a", "s1").close();
@@ -97,7 +98,8 @@ test("a Monitor that comes back in the grace makes no notice of a missing Watche
   assert.deepEqual(told.map(([count]) => count), [1, 1], "the Pages never hear of 0 Watchers");
 });
 
-test("a new stream of the same session replaces the old one with no gap (FR-717, FR-718, FR-719)", () => {
+// Spec: IMPS-300, IMPS-301, IMPS-302
+test("a new stream of the same session replaces the old one with no gap (IMPS-300, FR-718, FR-719)", () => {
   const { registry, told, errors, join } = setup();
   const old = join("wb-a", "s1");
   const fresh = join("WB-A", "s1");
@@ -107,6 +109,7 @@ test("a new stream of the same session replaces the old one with no gap (FR-717,
   assert.deepEqual([registry.view().names, told.length, errors], [["wb-a"], 2, []], "the late close of the old stream does nothing");
 });
 
+// Spec: IMPS-303, FR-707
 test("a name of another session gets -2 (FR-720), and a session finds its own Watcher (FR-707)", () => {
   const { registry, join } = setup();
   join("wb-a", "s1");
@@ -114,6 +117,7 @@ test("a name of another session gets -2 (FR-720), and a session finds its own Wa
   assert.deepEqual([registry.nameOfSession("s2"), registry.nameOfSession("s3"), registry.nameOfSession(null)], ["wb-a-2", null, null]);
 });
 
+// Spec: FR-225, IMPS-304
 test("a broken stream does not stop the line for the others; endAll writes the last line and ends all (FR-219)", () => {
   const { registry, told, join, timer } = setup();
   registry.join("wb-broken", null, () => { throw new Error("gone"); }, () => { throw new Error("gone"); });
@@ -126,6 +130,7 @@ test("a broken stream does not stop the line for the others; endAll writes the l
   assert.deepEqual([told.length, timer()], [toldBefore, null], "no presence event follows the end of the Board");
 });
 
+// Spec: IMPS-323
 test("a paused grace goes on after an unload that failed (4.5)", () => {
   const { registry, join, timer, expire } = setup();
   registry.resume();

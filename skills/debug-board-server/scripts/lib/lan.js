@@ -1,11 +1,12 @@
 "use strict";
 
 // Summary: Lan (Entity) chooses the LAN addresses of this computer and makes the links of one Board.
-// Spec: FR-044, FR-045, FR-046, FR-163, FR-200
+// Spec: FR-044, FR-046, FR-952, IMPS-206
 
 const MASKED_TOKEN = "***";
 
 // Why: `interfaces` is the result of os.networkInterfaces(), passed in so this function stays pure.
+// Spec: FR-859
 // @purity pure
 function lanAddresses(interfaces) {
   const addresses = [];
@@ -18,7 +19,7 @@ function lanAddresses(interfaces) {
   return [...new Set(addresses)].sort();
 }
 
-// Spec: FR-200
+// Spec: FR-952
 // Why: The Token is in the part after "#", so the browser does not send it with the page request
 // and it does not appear in a Referer header.
 // @purity pure
@@ -27,7 +28,7 @@ function boardLink(origin, boardId, token) {
 }
 
 // Summary: boardUrls shall return { local, lan }, the links of one Board on this computer and on each LAN address.
-// Spec: FR-044, FR-046, FR-200, FR-859
+// Spec: FR-044, FR-046, FR-952, FR-859
 // @purity pure
 function boardUrls({ lan, port, token, addresses, boardId }) {
   if (!lan) return { local: boardLink(`http://127.0.0.1:${port}`, boardId, token), lan: [] };
@@ -44,7 +45,7 @@ function maskedLink(link) {
   return String(link).replace(/#t=.*$/s, `#t=${MASKED_TOKEN}`);
 }
 
-// Why: The kind of a network interface comes from its name (FR-163). Names differ by OS; a wrong guess only
+// Why: The kind of a network interface comes from its name (IMPS-206). Names differ by OS; a wrong guess only
 // changes a label, because the recommended address comes from the route (see joinTargets).
 const VIRTUAL_NAME = /vethernet|virtual|vmware|vmnet|vbox|hyper-v|wsl|docker|podman|^br-|virbr|utun|tailscale|zerotier/i;
 const WIFI_NAME = /wi-?fi|wlan|wireless|airport|^wl/i;
@@ -79,7 +80,7 @@ function lanInterfaces(interfaces) {
 }
 
 // Summary: joinTargets shall return what the "Join" dialog shows for each LAN address, the recommended address first, then by kind.
-// Spec: FR-163, FR-166, FR-200
+// Spec: IMPS-206, IMPS-207
 // Why: `caPort` is null without the CA port, and then `caUrl` is null. The recommended address is the one that the default route uses.
 // @purity pure
 function joinTargets({ interfaces, port, caPort, token, routeAddress, boardId }) {

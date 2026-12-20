@@ -13,7 +13,7 @@ const MAX_MOVES = 1000;
 const ANSWER_STEP_PX = 40;
 // Spec: FR-422
 const TALK_COLUMN_DROP_PX = 600;
-// Spec: FR-427
+// Spec: IMPS-64
 // Why: The line height of Excalidraw texts before 0.8.0; a caller without a Board line height gets it.
 const DEFAULT_LINE_HEIGHT = 1.25;
 const NO_SIZE = Object.freeze({ width: 0, height: 0 });
@@ -62,6 +62,7 @@ function isOpenRectangle(item, label, items, size) {
 }
 
 // Why: The four sides of a box as boxes with no thickness.
+// Spec: FR-419
 // @purity pure
 function borderBoxes(box, id) {
   return [
@@ -72,7 +73,7 @@ function borderBoxes(box, id) {
   ];
 }
 
-// Spec: FR-189, FR-253, FR-419, FR-119
+// Spec: FR-189, FR-253, FR-419, FR-532
 // Why: The boxes that an Answer of `size` must not cover. A table of lines is one box, the box of its
 // outer lines, so an Answer never lands in an empty cell. A large open rectangle or a frame gives only its
 // border. Every other Item gives its box (an arrow or line by the box of its points).
@@ -121,7 +122,7 @@ function clearOfItems(point, items, gapPx, size = NO_SIZE, answeredIds = NO_IDS)
   return Object.freeze({ x: point.x, y });
 }
 
-// Spec: FR-420
+// Spec: FR-420, FR-422
 // Why: A talk text is a free text of a Person or an Answer; the rest of the Board is drawings.
 // @purity pure
 function isTalkText(item) {
@@ -203,6 +204,7 @@ function anchorPoint(items, ownIds, gapPx, indentPx = 0) {
 }
 
 // Why: True for a character that takes a full em: Chinese, Japanese, and Korean characters and full-width forms.
+// Spec: FR-533
 // @purity pure
 function isWide(codePoint) {
   return (codePoint >= 0x1100 && codePoint <= 0x115f) || (codePoint >= 0x2e80 && codePoint <= 0xa4cf)
@@ -211,7 +213,7 @@ function isWide(codePoint) {
     || (codePoint >= 0xffe0 && codePoint <= 0xffe6) || (codePoint >= 0x20000 && codePoint <= 0x3fffd);
 }
 
-// Spec: FR-120
+// Spec: FR-533
 // Why: The width of a line in em: 1 for a wide character, 0.55 for any other.
 // @purity pure
 function lineEm(line) {
@@ -220,7 +222,7 @@ function lineEm(line) {
   return em;
 }
 
-// Spec: FR-427
+// Spec: IMPS-64
 // Why: A rough size of an Answer before the Page measures it: lineEm of the longest line, and the line
 // height of the Board per line.
 // @purity pure

@@ -11,6 +11,7 @@ function png(id, extraChars = 0) {
   return { id, mimeType: "image/png", dataURL: "data:image/png;base64," + "A".repeat(4 + extraChars), created: 1 };
 }
 
+// Spec: FR-083
 test("a PNG, JPEG, GIF, or WebP file passes; other types and bad data do not", () => {
   assert.ok(checkFile(png("abcdefgh")).file);
   assert.ok(checkFile({ id: "abcdefgh", mimeType: "image/jpeg", dataURL: "data:image/jpeg;base64,AAAA" }).file);
@@ -27,6 +28,7 @@ test("checkFile keeps only the known fields", () => {
   assert.deepEqual(Object.keys(file).sort(), ["created", "dataURL", "id", "mimeType"]);
 });
 
+// Spec: FR-083
 test("addFiles adds new files once, and stops at the total limit", () => {
   const files = new Map();
   const first = addFiles(files, [png("aaaaaaaa"), png("aaaaaaaa"), { id: "bbbbbbbb", mimeType: "text/html" }]);

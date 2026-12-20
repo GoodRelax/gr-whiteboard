@@ -15,12 +15,14 @@ function isBlank(text) {
 }
 
 // A Drawing is every Item that is not text: pen lines, shapes, arrows, lines (FR-016).
+// Spec: FR-016
 // @purity pure
 function isDrawing(item) {
   return item.type !== "text";
 }
 
 // Counts Drawings that are not old (see notBeforeMs below).
+// Spec: IMPS-16
 // @purity pure
 function countDrawings(items, notBeforeMs) {
   return items.filter((item) => isDrawing(item) && !(item.updatedMs < notBeforeMs)).length;
@@ -32,8 +34,9 @@ function freezeEntry(reportedText, pendingText, pendingSinceMs) {
 }
 
 // Marks every Text Item in `items` as already reported (FR-004).
-// A Text Item that first appears later but was last changed before `notBeforeMs` is also old (FR-009a):
+// A Text Item that first appears later but was last changed before `notBeforeMs` is also old (IMPS-16):
 // an open page can send its Board again after the Server restarts.
+// Spec: FR-004
 // @purity pure
 function createTrackerState(items, notBeforeMs = -Infinity) {
   const entries = new Map();
@@ -56,6 +59,7 @@ function messageEvent(eventName, item) {
 }
 
 // Moves one entry through TextChanged / TextRestored (no Settled yet).
+// Spec: FR-011, FR-012, IMPS-16
 // @purity pure
 function applyText(entry, item, nowMs, notBeforeMs) {
   const text = item.text;
@@ -75,6 +79,7 @@ function isSettled(entry, nowMs, settleMs) {
 // `snapshot.items` MUST NOT contain Answers; the caller removes them (FR-014).
 // `snapshot.editingIds` is a Set of the Text Items that someone is typing now (FR-013).
 // Returns a new state and the events to send. The old state is not changed.
+// Spec: FR-011, FR-012, FR-013, FR-015, FR-016, FR-912, FR-913, IMPS-528, IMPS-529
 // @purity pure
 function trackMessages(state, snapshot, nowMs, settleMs) {
   const entries = new Map();
@@ -102,7 +107,7 @@ function trackMessages(state, snapshot, nowMs, settleMs) {
 }
 
 // Summary: hasPendingMessages shall be true while a text with words waits to settle.
-// Spec: FR-010, FR-074
+// Spec: IMPS-17, FR-074
 // Why: A tick with no change on the Board still has work only then; a plain dirty flag would lose a text that settles later.
 // @purity pure
 function hasPendingMessages(state) {

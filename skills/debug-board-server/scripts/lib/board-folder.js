@@ -1,7 +1,7 @@
 "use strict";
 
 // Summary: BoardFolder (Adapter) keeps the paths of the Data Root, the Board Folders, the forwards, and the catalog of stored Boards.
-// Spec: FR-203, FR-206, FR-207, FR-208, FR-238, FR-753, ADR-013, ADR-021
+// Spec: IMPS-536, IMPS-538, IMPS-274, IMPS-279, FR-208, IMPS-332, IMPS-333, ADR-013, ADR-021
 // Why: `createBoardCatalog` is the one place that knows `meta.json` and `aliases.json`.
 // Why: Every step is synchronous and never awaits, so two lifecycle requests never interleave (ADR-013).
 
@@ -15,12 +15,12 @@ const {
 const META_FILE_VERSION = 1;
 const ALIASES_FILE_VERSION = 1;
 const DATA_VERSION = 2;
-// Spec: FR-207
+// Spec: IMPS-279
 const FORWARD_LIFETIME_MS = 30 * 24 * 3600 * 1000;
 // Why: In spike S7, a virus scanner held a file of the folder for up to 176 ms. Five tries cover 400 ms; three cover only 200 ms.
-// Spec: FR-674, ADR-013
+// Spec: IMPS-277, ADR-013
 const FOLDER_MOVE_TRIES = 5;
-// Spec: FR-674
+// Spec: IMPS-277
 const FOLDER_MOVE_GAP_MS = 100;
 const LINE_HEIGHT_MIN = 1;
 const LINE_HEIGHT_MAX = 3;
@@ -44,7 +44,7 @@ function boardFolderPaths(folder) {
 }
 
 // Summary: lanFolderPaths shall return the CA and certificate paths of the LAN folder (as 0.7.15).
-// Spec: FR-155, FR-203
+// Spec: FR-155, IMPS-539
 // @purity pure
 function lanFolderPaths(folder) {
   return Object.freeze({
@@ -58,7 +58,7 @@ function lanFolderPaths(folder) {
 }
 
 // Summary: dataLayout shall return every path of the Data Root in one place.
-// Spec: FR-203, FR-204, FR-287, FR-288
+// Spec: IMPS-536, IMPS-538, IMPS-539, FR-287, FR-288
 // @purity pure
 function dataLayout(dataRoot) {
   const root = path.resolve(dataRoot);
@@ -107,7 +107,7 @@ function pauseMs(ms) {
 }
 
 // Summary: moveBoardFolder shall rename the folder `from` to `to`, with up to FOLDER_MOVE_TRIES tries, FOLDER_MOVE_GAP_MS apart.
-// Spec: FR-206, FR-667, FR-674, ADR-013
+// Spec: IMPS-274, IMPS-277, ADR-013
 // Why: A target that exists fails at once and is never overwritten; a missing source fails at once too.
 // Why: The error is `FolderMoveFailed`; the caller maps it to its own code (for example `RenameFailed`).
 // @purity non-pure
@@ -143,7 +143,7 @@ function removeFolderQuietly(folder) {
 }
 
 // Summary: metaRecord shall return the stored form of `meta.json` from a catalog entry.
-// Spec: FR-203
+// Spec: IMPS-536, IMPS-541
 // @purity pure
 function metaRecord(entry) {
   const meta = { v: META_FILE_VERSION, id: entry.id, title: entry.title, createdMs: entry.createdMs, lastUsedMs: entry.lastUsedMs };
@@ -180,7 +180,7 @@ function liveForwards(forwards, nowMs) {
 }
 
 // Summary: forwardsAfterRename shall return the forwards after a rename from `oldId` to `newId`.
-// Spec: FR-666, FR-681
+// Spec: IMPS-273, FR-681
 // Why: A chain a to b to c keeps only a to c, and a forward from the new ID goes, because the new ID is now a Board.
 // @purity pure
 function forwardsAfterRename(forwards, oldId, newId, nowMs) {
@@ -212,7 +212,7 @@ function listFolderNames(parent) {
 }
 
 // Summary: createBoardCatalog shall keep the `meta.json` and the Token of every stored Board in memory from the start.
-// Spec: FR-238, FR-753, ADR-021
+// Spec: IMPS-332, IMPS-333, ADR-021
 // Why: `clock` is a function that returns epoch ms; tests pass a fixed one.
 // Why: Each change writes the file first and then the memory, in one synchronous step, so both always agree.
 // @purity non-pure
@@ -223,6 +223,7 @@ function createBoardCatalog(dataRoot, clock, options = {}) {
   const warnings = [];
   let forwards = [];
 
+  // Spec: IMPS-538, IMPS-541
   // @purity non-pure
   function writeForwards(next) {
     fs.mkdirSync(layout.root, { recursive: true });
@@ -235,7 +236,7 @@ function createBoardCatalog(dataRoot, clock, options = {}) {
     writeFileAtomic(boardFolderPaths(folder).meta, JSON.stringify(metaRecord(entry)));
   }
 
-  // Spec: FR-772
+  // Spec: IMPS-345, IMPS-346
   // @purity non-pure
   function readEntry(id, folder, archived) {
     const paths = boardFolderPaths(folder);
@@ -267,7 +268,7 @@ function createBoardCatalog(dataRoot, clock, options = {}) {
     return Object.freeze({ ...fields, token, archived, folder, isUnsupported });
   }
 
-  // Spec: FR-679
+  // Spec: IMPS-282
   // @purity non-pure
   function readForwards() {
     const read = readVersionedJson(layout.aliases, ALIASES_FILE_VERSION);
@@ -294,7 +295,7 @@ function createBoardCatalog(dataRoot, clock, options = {}) {
   }
 
   // Summary: clashOf shall return the BoardExists details for an ID that a Board, an archived Board, or a live forward uses.
-  // Spec: FR-208, FR-680, FR-681
+  // Spec: FR-208, IMPS-283, FR-681
   // @purity semi-pure-mutable
   function clashOf(id, exceptBoardId) {
     const entry = entries.get(id);
@@ -339,7 +340,7 @@ function createBoardCatalog(dataRoot, clock, options = {}) {
   }
 
   // Summary: dropExpired shall remove the ended forwards from `aliases.json` (at the start and at each rename).
-  // Spec: FR-679
+  // Spec: IMPS-282
   // @purity non-pure
   function dropExpired() {
     const live = liveForwards(forwards, clock());
@@ -363,7 +364,7 @@ function createBoardCatalog(dataRoot, clock, options = {}) {
       return entries.get(id) || null;
     },
     // Summary: resolve shall return { entry, movedFrom } for an ID or a live forward, or null.
-    // Spec: FR-207, FR-678
+    // Spec: IMPS-279, FR-678
     // Why: A forward to an archived Board resolves to nothing; the archived ID itself resolves with `archived`.
     // @purity semi-pure-mutable
     resolve(id) {
@@ -381,7 +382,7 @@ function createBoardCatalog(dataRoot, clock, options = {}) {
       return boardFolderPaths(entryOrThrow(id).folder);
     },
     // Summary: add shall make the Board Folder, the Token, and `meta.json` of a new Board, and keep the entry in memory.
-    // Spec: FR-203, FR-208, FR-680
+    // Spec: FR-203, FR-208, IMPS-283
     // Why: The folder is made with `mkdirSync` without `recursive`, so a clash fails at once (4.4.5 of the spec).
     // Why: The caller checks the ID rule (FR-201) and the limit of 50 stored Boards (FR-685).
     // @purity non-pure
@@ -405,7 +406,7 @@ function createBoardCatalog(dataRoot, clock, options = {}) {
       }
     },
     // Summary: update shall change `title`, `lastUsedMs`, or `lineHeight` of a Board in the file and in memory.
-    // Spec: FR-753
+    // Spec: IMPS-333
     // @purity non-pure
     update(id, patch) {
       const entry = entryOrThrow(id);
@@ -420,7 +421,7 @@ function createBoardCatalog(dataRoot, clock, options = {}) {
       return frozen;
     },
     // Summary: rename shall add the forward, move the Board Folder, and write `meta.json`, in one synchronous step.
-    // Spec: FR-666, FR-667, FR-668, FR-674, FR-675, FR-676, FR-681, FR-771
+    // Spec: IMPS-273, IMPS-274, FR-668, IMPS-277, FR-675, IMPS-278, FR-681, IMPS-345
     // Why: The caller saves the Board first (FR-206); a failed move takes the forward back and replies RenameFailed.
     // @purity non-pure
     rename(oldId, newId) {
@@ -477,7 +478,7 @@ function createBoardCatalog(dataRoot, clock, options = {}) {
       return next;
     },
     // Summary: remove shall move the Board Folder to `.trash/`, remove it, and drop the forwards to the Board.
-    // Spec: FR-712, FR-286
+    // Spec: IMPS-296, FR-712
     // Why: The move comes first, so a lock of another program leaves a whole Board, never a half-deleted one.
     // @purity non-pure
     remove(id) {
@@ -497,7 +498,7 @@ function createBoardCatalog(dataRoot, clock, options = {}) {
       return { isRemovedNow: removeFolderQuietly(trashFolder) };
     },
     // Summary: addForward shall add a forward from `oldId` to `newId` for 30 days and write `aliases.json`.
-    // Spec: FR-207, FR-666
+    // Spec: IMPS-273, IMPS-538
     // @purity non-pure
     addForward(oldId, newId) {
       const nowMs = clock();

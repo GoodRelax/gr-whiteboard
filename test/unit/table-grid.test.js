@@ -41,7 +41,7 @@ function board(list) {
 let nonceCount = 0;
 const stamp = { nowMs: 500, nonce: () => (nonceCount += 1) };
 
-// Spec: FR-181, FR-613
+// Spec: IMPS-225
 test("tableGrids reads one grid per prefix, with edges sorted by position and not by id", () => {
   const list = tableElements("t1", [100, 200], [50, 60, 70], { x: 10, y: 20 });
   // Why: Swap the ids of two lines: the edges still come out in the order of their positions.
@@ -56,7 +56,7 @@ test("tableGrids reads one grid per prefix, with edges sorted by position and no
   assert.equal(only.isComplete, true);
 });
 
-// Spec: FR-189, FR-603
+// Spec: FR-603
 test("tableGrids: an empty Board, loose lines, and a deleted line", () => {
   assert.deepEqual(grid.tableGrids([]), []);
   const loose = tableElements("t1", [100], [50]).filter((e) => e.id !== "t1-v1");
@@ -68,7 +68,7 @@ test("tableGrids: an empty Board, loose lines, and a deleted line", () => {
   assert.deepEqual(one.xs, [0, 200, 300], "the table counts by the lines that remain");
 });
 
-// Spec: FR-603, FR-604, FR-607
+// Spec: FR-603, IMPS-218
 test("locateCell is half-open: a point on a line belongs to the cell right of it or below it", () => {
   const items = toItems(board(tableElements("t1", [100, 200], [50, 60], { x: 0, y: 0 })));
   assert.deepEqual(grid.locateCell(items, 0, 0), { cell: "t1-r1c1", table: "t1", row: 1, col: 1, filled: false, box: { x: 0, y: 0, width: 100, height: 50 } });
@@ -97,7 +97,7 @@ test("locateCell picks the smallest table when tables overlap", () => {
   assert.equal(grid.locateCell(toItems(board(list)), 10, 10).cell, "big-r1c1");
 });
 
-// Spec: FR-184
+// Spec: IMPS-216
 test("wrapCellText breaks at the last space that fits, else between characters", () => {
   // Why: 0.6 em of 20 px is 12 px a character, so 60 px holds 5 ASCII characters.
   assert.equal(grid.wrapCellText("aaa bbb ccc", 60), "aaa\nbbb\nccc");
@@ -106,7 +106,7 @@ test("wrapCellText breaks at the last space that fits, else between characters",
   assert.equal(grid.wrapCellText("\u3042\u3044\u3046\u3048\u304a", 40), "\u3042\u3044\n\u3046\u3048\n\u304a", "a wide character takes 1 em");
 });
 
-// Spec: FR-184, FR-601
+// Spec: IMPS-216
 test("wrapCellText keeps line breaks, short texts, and texts with no room", () => {
   assert.equal(grid.wrapCellText("ab\ncd", 60), "ab\ncd");
   assert.equal(grid.wrapCellText("short", 400), "short");
@@ -116,7 +116,7 @@ test("wrapCellText keeps line breaks, short texts, and texts with no room", () =
   assert.equal(grid.wrapCellText("", 60), "");
 });
 
-// Spec: FR-184
+// Spec: IMPS-216
 test("wrapCellText on a text of 2000 characters gives lines that fit", () => {
   const text = "word ".repeat(400).trim();
   const lines = grid.wrapCellText(text, 360).split("\n");
@@ -124,7 +124,7 @@ test("wrapCellText on a text of 2000 characters gives lines that fit", () => {
   assert.equal(lines.join(" "), text);
 });
 
-// Spec: FR-186
+// Spec: IMPS-219
 test("wrappedCellChanges wraps a cell text at the wider of the column and 400 px, minus the padding", () => {
   const elements = board(tableElements("t1", [100, 600], [50], { cells: [[1, 1, "a"], [1, 2, "b"]] }));
   const long = "x".repeat(40);
@@ -136,7 +136,7 @@ test("wrappedCellChanges wraps a cell text at the wider of the column and 400 px
   assert.equal(other.text, long);
 });
 
-// Spec: FR-610, FR-611, FR-615, FR-187
+// Spec: IMPS-222, FR-615
 test("planTableGrowth widens a column and moves the lines and texts right of it", () => {
   const list = tableElements("t1", [100, 100], [50, 50], { head: true, cells: [[1, 1, "a"], [1, 2, "b"], [2, 2, "c"]] });
   list.push({ id: "other", type: "rectangle", x: 150, y: 10, width: 10, height: 10, version: 1, versionNonce: 1 });
@@ -159,7 +159,7 @@ test("planTableGrowth widens a column and moves the lines and texts right of it"
   assert.equal(by.get("t1-v1").updated, 500);
 });
 
-// Spec: FR-610
+// Spec: IMPS-222
 test("planTableGrowth heightens a row and moves the rows below it; the head grows with row 1", () => {
   const elements = board(tableElements("t1", [100, 100], [50, 50], { head: true, cells: [[1, 1, "a"], [2, 1, "b"]] }));
   const plan = grid.planTableGrowth(elements, new Map([["t1-r1c1", { width: 10, height: 75 }]]), stamp);
@@ -171,7 +171,7 @@ test("planTableGrowth heightens a row and moves the rows below it; the head grow
   assert.equal(by.get("t1-head").height, 115);
 });
 
-// Spec: FR-610
+// Spec: IMPS-222
 test("planTableGrowth plans each table once for all its changed cells", () => {
   const elements = board(tableElements("t1", [100, 100], [50, 50], { cells: [[1, 1, "a"], [2, 1, "b"]] }));
   const plan = grid.planTableGrowth(elements, { "t1-r1c1": { width: 100, height: 10 }, "t1-r2c1": { width: 130, height: 10 } }, stamp);
@@ -199,7 +199,7 @@ test("planTableGrowth skips a table with a missing line, and one that passes MAX
   assert.deepEqual(tooLarge.skipped, [{ table: "t2", reason: "tooLarge" }]);
 });
 
-// Spec: FR-610
+// Spec: IMPS-222
 test("planTableGrowth on a table of 40 rows and 10 columns moves every Item right of and below the cell", () => {
   const cells = [];
   for (let r = 1; r <= 40; r += 1) for (let c = 1; c <= 10; c += 1) cells.push([r, c, `${r}.${c}`]);
@@ -215,7 +215,7 @@ test("planTableGrowth on a table of 40 rows and 10 columns moves every Item righ
   assert.equal(plan.grown.length, 1);
 });
 
-// Spec: FR-186
+// Spec: IMPS-222
 test("planTableGrowth ignores ids that are no table cell, and an empty Board", () => {
   assert.deepEqual(grid.planTableGrowth(new Map(), { "t1-r1c1": { width: 900, height: 10 } }, stamp), { changed: [], grown: [], skipped: [] });
   const elements = board(tableElements("t1", [100], [50]));

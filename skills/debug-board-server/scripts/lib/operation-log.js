@@ -21,7 +21,8 @@ function createOperationLog({ store, undoDepth }) {
   const operations = [];
   let nextOpId = 1;
 
-  // Reads the Snapshot files at start (FR-105). Returns the warnings (one BoardWarning each).
+  // Reads the Snapshot files at start (IMPS-151). Returns the warnings (one BoardWarning each).
+  // Spec: IMPS-151, IMPS-152, IMPS-153
   // @purity non-pure
   function load() {
     const { snapshots, warnings } = store.readAll();
@@ -38,6 +39,7 @@ function createOperationLog({ store, undoDepth }) {
     return warnings;
   }
 
+  // Spec: IMPS-144
   // @purity non-pure
   function trim() {
     while (operations.length > undoDepth) {
@@ -50,6 +52,7 @@ function createOperationLog({ store, undoDepth }) {
     }
   }
 
+  // Spec: FR-515
   // @purity non-pure
   function reserveOpId() {
     const opId = nextOpId;
@@ -64,6 +67,7 @@ function createOperationLog({ store, undoDepth }) {
 
   // Writes the Snapshot (the whole Board before the Operation) and keeps the Operation.
   // Throws SnapshotFailed (500) when the file cannot be written; the caller then must not apply it (FR-106).
+  // Spec: IMPS-143, FR-106, IMPS-156, IMPS-541
   // @purity non-pure
   function record({ opId, kind, atMs, boardBefore, changed }) {
     const data = { v: SNAPSHOT_FILE_VERSION, opId, kind, atMs, elements: boardBefore, changed };
@@ -79,6 +83,7 @@ function createOperationLog({ store, undoDepth }) {
 
   // Plans `undo` of the last Operation (FR-103, FR-104). Returns { operation, restored, restoredCount }
   // without changing anything; call `forget(opId)` after the caller applied it.
+  // Spec: IMPS-145, IMPS-149, IMPS-150, FR-512
   // @purity non-pure
   function planLastUndo(elements, force, nowMs, nonce) {
     const operation = operations[operations.length - 1];
@@ -105,6 +110,7 @@ function createOperationLog({ store, undoDepth }) {
 
   // Removes the Operation after the caller applied its undo, and moves the expected versions of
   // earlier Operations along (`rebase` from planLastUndo), also in their Snapshot files.
+  // Spec: IMPS-147
   // @purity non-pure
   function forget(opId, rebase = []) {
     const index = operations.findIndex((operation) => operation.opId === opId);

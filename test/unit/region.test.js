@@ -31,7 +31,7 @@ test("overlapsRegion is half-open: the right and bottom edges of the region are 
   assert.equal(region.overlapsRegion({ x: -50, y: 20, width: 500, height: 1 }, area), true, "a box across the region");
 });
 
-// Spec: FR-257, FR-625
+// Spec: FR-257
 test("regionOfFigure is the box of every Item of the figure, arrows by their points", () => {
   const items = [
     item("a", 0, 0, 100, 50, { figure: "fig-3" }),
@@ -52,7 +52,7 @@ test("regionAround: the figure box plus 40 px, else 1600 x 1000 around the Item"
   assert.deepEqual(region.regionAround(items[0]), { x: -750, y: -475, width: 1600, height: 1000 }, "no items given");
 });
 
-// Spec: FR-309
+// Spec: IMPS-238, FR-950
 test("overlapsOf lists the Items of others that a new Item overlaps, a bound text as its container", () => {
   const items = [
     item("box", 0, 0, 100, 100),
@@ -69,7 +69,7 @@ test("overlapsOf lists the Items of others that a new Item overlaps, a bound tex
   assert.deepEqual(region.overlapsOf([item("n", 0, 0, 10, 10)], []), [], "empty Board");
 });
 
-// Spec: FR-309
+// Spec: IMPS-238
 test("overlapsOf does not count the Item that a new arrow binds to", () => {
   const items = [item("box", 0, 0, 100, 100), item("other", 300, 0, 100, 100)];
   const arrow = { id: "a1", type: "arrow", x: 90, y: 50, width: 210, height: 0, points: [[0, 0], [210, 0]], startId: "box", endId: "other" };

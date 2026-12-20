@@ -20,7 +20,7 @@ function sentEvent(index) {
   return { v: 1, event: "MessagesSent", messages: [{ id: `m${index}`, text: `t${index}` }], changes: [], atMs: 1000 + index };
 }
 
-// Spec: FR-240, FR-755
+// Spec: IMPS-336, IMPS-337
 test("the log keeps the last 20 Sends, and readSince counts the lost ones", () => {
   assert.equal(KEPT_SENDS, 20);
   const paths = boardFolderPaths(makeFolder());
@@ -47,7 +47,7 @@ test("the log keeps the last 20 Sends, and readSince counts the lost ones", () =
   assert.equal(file.sends[0].sent.event, "MessagesSent");
 });
 
-// Spec: FR-756
+// Spec: IMPS-338
 test("readAt finds a kept Send by its atMs, or gives null", () => {
   const paths = boardFolderPaths(makeFolder());
   const log = createSentLog(() => paths);
@@ -58,7 +58,7 @@ test("readAt finds a kept Send by its atMs, or gives null", () => {
   assert.equal(log.readAt(999), null);
 });
 
-// Spec: FR-241, FR-764
+// Spec: IMPS-336, IMPS-340
 test("a new log reads sends.json, so the count goes on after a restart", () => {
   const paths = boardFolderPaths(makeFolder());
   const first = createSentLog(() => paths);
@@ -69,7 +69,7 @@ test("a new log reads sends.json, so the count goes on after a restart", () => {
   assert.equal(second.readSince(0).lost, 3);
 });
 
-// Spec: FR-244, FR-771, FR-772
+// Spec: IMPS-542, IMPS-345, IMPS-346
 test("sends.json with no v reads as v 1; a newer v stops the load and stays as it is (R-277)", () => {
   const paths = boardFolderPaths(makeFolder());
   fs.writeFileSync(paths.sends, JSON.stringify({ sendCount: 3, sends: [{ seq: 3, atMs: 5, sent: { event: "MessagesSent" } }] }));
@@ -82,7 +82,6 @@ test("sends.json with no v reads as v 1; a newer v stops the load and stays as i
   assert.equal(fs.readFileSync(paths.sends, "utf8"), newer);
 });
 
-// Spec: FR-855
 test("a broken sends.json is kept aside with a warning, and the log starts empty", () => {
   const paths = boardFolderPaths(makeFolder());
   fs.writeFileSync(paths.sends, "{");
@@ -92,7 +91,7 @@ test("a broken sends.json is kept aside with a warning, and the log starts empty
   assert.equal(log.takeWarnings().length, 1);
 });
 
-// Spec: FR-240, ADR-013
+// Spec: IMPS-336, ADR-013
 test("a failed write still counts the Send; flush writes it later, into the current Board Folder", () => {
   const folder = makeFolder();
   let paths = boardFolderPaths(path.join(folder, "missing"));
@@ -106,7 +105,7 @@ test("a failed write still counts the Send; flush writes it later, into the curr
   assert.equal(JSON.parse(fs.readFileSync(paths.sends, "utf8")).sends.length, 2);
 });
 
-// Spec: FR-755
+// Spec: IMPS-337
 test("sendsSince treats a bad since as 0", () => {
   const records = [{ seq: 4, atMs: 1, sent: {} }, { seq: 5, atMs: 2, sent: {} }];
   assert.deepEqual(sendsSince(records, 5, -1), { sends: records, lost: 3 });

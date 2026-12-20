@@ -1,6 +1,6 @@
 "use strict";
 
-// OperationLog with a fake Snapshot file port: every cell of the table in spec 3.4.4, plus FR-105 and FR-106.
+// OperationLog with a fake Snapshot file port: every cell of the table in spec 3.4.4, plus IMPS-151 and FR-106.
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
@@ -55,6 +55,7 @@ function errorOf(fn) {
   return null;
 }
 
+// Spec: IMPS-143, IMPS-149
 test("Empty: undo replies NothingToUndo; OperationApplied writes the Snapshot and holds it (3.4.4)", () => {
   const store = fakeStore();
   const log = createOperationLog({ store, undoDepth: 20 });
@@ -70,6 +71,7 @@ test("Empty: undo replies NothingToUndo; OperationApplied writes the Snapshot an
   });
 });
 
+// Spec: IMPS-144
 test("Holding: OperationApplied above undoDepth removes the oldest Operation and its file (FR-102, SC-086)", () => {
   const store = fakeStore();
   const log = createOperationLog({ store, undoDepth: 20 });
@@ -82,6 +84,7 @@ test("Holding: OperationApplied above undoDepth removes the oldest Operation and
   assert.deepEqual([...store.files.keys()].sort((a, b) => a - b)[0], 2);
 });
 
+// Spec: IMPS-145, IMPS-147
 test("Holding: undo with more than one left stays Holding; with one left becomes Empty (3.4.4)", () => {
   const store = fakeStore();
   const log = createOperationLog({ store, undoDepth: 20 });
@@ -101,6 +104,7 @@ test("Holding: undo with more than one left stays Holding; with one left becomes
   assert.equal(errorOf(() => log.planLastUndo(elements, false, 9, () => 3)).code, "NothingToUndo");
 });
 
+// Spec: IMPS-150, FR-512
 test("Holding: UndoConflict without force changes nothing; force undoes all (FR-104, SC-088)", () => {
   const store = fakeStore();
   const log = createOperationLog({ store, undoDepth: 20 });
@@ -114,6 +118,7 @@ test("Holding: UndoConflict without force changes nothing; force undoes all (FR-
   assert.deepEqual(forced.restored.map((e) => [e.id, e.isDeleted, e.version]), [["web", true, 3]]);
 });
 
+// Spec: IMPS-150
 test("undo of a later Operation moves the expected versions of earlier ones, also in their files (FR-104)", () => {
   const store = fakeStore();
   const log = createOperationLog({ store, undoDepth: 20 });
@@ -128,6 +133,7 @@ test("undo of a later Operation moves the expected versions of earlier ones, als
   assert.equal(log.planLastUndo(elements, false, 9, () => 3).forced, false, "no false UndoConflict");
 });
 
+// Spec: FR-106, IMPS-156
 test("a Snapshot that cannot be written ends with SnapshotFailed and keeps nothing (FR-106)", () => {
   const log = createOperationLog({ store: fakeStore([], { failWrite: true }), undoDepth: 20 });
   const opId = log.reserveOpId();
@@ -135,7 +141,8 @@ test("a Snapshot that cannot be written ends with SnapshotFailed and keeps nothi
   assert.equal(log.count(), 0);
 });
 
-test("at start, Snapshot files come back and the next opId is the largest + 1 (FR-105, SC-090)", () => {
+// Spec: IMPS-152, IMPS-153
+test("at start, Snapshot files come back and the next opId is the largest + 1 (IMPS-151, SC-090)", () => {
   const files = [5, 7, 6].map((opId) => ({ v: 1, opId, kind: "draw", atMs: opId, elements: [], changed: [] }));
   const log = createOperationLog({ store: fakeStore(files), undoDepth: 2 });
   log.load();
@@ -143,6 +150,7 @@ test("at start, Snapshot files come back and the next opId is the largest + 1 (F
   assert.equal(log.reserveOpId(), 8);
 });
 
+// Spec: IMPS-153, FR-515
 test("an undone opId is not given again after a restart (R-023, SC-090)", () => {
   const files = [5, 6].map((opId) => ({ v: 1, opId, kind: "draw", atMs: opId, elements: [], changed: [] }));
   const store = fakeStore(files, { lastOpId: 7 });
@@ -152,7 +160,8 @@ test("an undone opId is not given again after a restart (R-023, SC-090)", () => 
   assert.equal(store.lastOpId, 8);
 });
 
-test("the Snapshot store writes files, renames a broken one, and reports it (FR-102, FR-105)", () => {
+// Spec: IMPS-143, IMPS-154
+test("the Snapshot store writes files, renames a broken one, and reports it (FR-102, IMPS-151)", () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "wbc-snap-"));
   const store = createSnapshotStore(path.join(dir, "snapshots"), () => 1234);
   assert.deepEqual(store.readAll(), { snapshots: [], warnings: [] }, "no folder yet");

@@ -63,7 +63,8 @@ function answer(id) {
   return text(id, 1, { customData: { grwbKind: "answer" } });
 }
 
-test("the first page is the Leader and gets the whole Board (FR-034)", () => {
+// Spec: IMPS-21, IMPS-22, IMPS-46
+test("the first page is the Leader and gets the whole Board (IMPS-46)", () => {
   const { hub, emitted } = setup([text("a", 1)]);
   const p1 = fakePage();
   const p2 = fakePage();
@@ -75,6 +76,7 @@ test("the first page is the Leader and gets the whole Board (FR-034)", () => {
   assert.deepEqual(emitted.map((e) => [e.event, e.pageCount]), [["PageJoined", 1], ["PageJoined", 2]]);
 });
 
+// Spec: IMPS-19
 test("changed elements go to the other pages only (FR-020)", () => {
   const { hub, changes } = setup([text("a", 2)]);
   const p1 = fakePage();
@@ -98,7 +100,8 @@ test("editingIds collects the text each page is typing (FR-013)", () => {
   assert.deepEqual([...hub.editingIds()], []);
 });
 
-test("an Answer waits for a page, then the Leader writes it below everything (FR-025, FR-030)", async () => {
+// Spec: IMPS-28, FR-030
+test("an Answer waits for a page, then the Leader writes it below everything (IMPS-28, FR-030)", async () => {
   const { hub, emitted, elements } = setup([text("q", 1, { x: 300, y: 500 })]);
   const queued = hub.queueAnswer("hi", null);
   assert.equal(emitted.at(-1).event, "AnswerQueued");
@@ -117,6 +120,7 @@ test("an Answer waits for a page, then the Leader writes it below everything (FR
   assert.equal(emitted.at(-1).event, "AnswerPosted");
 });
 
+// Spec: FR-402
 test("the first Answer on an empty Board starts inside the view", () => {
   const { hub } = setup();
   const leader = fakePage();
@@ -125,6 +129,7 @@ test("the first Answer on an empty Board starts inside the view", () => {
   assert.deepEqual([leader.last("job").data.x, leader.last("job").data.y], [100, 100]);
 });
 
+// Spec: IMPS-33
 test("jobs run one at a time, in order (FR-027)", () => {
   const { hub } = setup();
   const leader = fakePage();
@@ -136,7 +141,8 @@ test("jobs run one at a time, in order (FR-027)", () => {
   assert.equal(leader.last("job").data.text, "two");
 });
 
-test("when the Leader leaves during a job, the next page becomes Leader and gets the job (FR-034)", () => {
+// Spec: IMPS-49, IMPS-50
+test("when the Leader leaves during a job, the next page becomes Leader and gets the job (IMPS-46)", () => {
   const { hub } = setup();
   const p1 = fakePage();
   const p2 = fakePage();
@@ -149,6 +155,7 @@ test("when the Leader leaves during a job, the next page becomes Leader and gets
   assert.equal(p2.last("job").data.jobId, 1);
 });
 
+// Spec: IMPS-45, FR-408
 test("a job that is not finished in time fails with JobTimeout", async () => {
   const { hub, clock, emitted } = setup();
   hub.addPage("page-0001", fakePage().send);
@@ -167,7 +174,8 @@ test("a reply from the wrong page or for another job is refused", () => {
   assert.throws(() => hub.finishJob("page-0001", { jobId: 7, ok: true }), { code: "UnknownJob" });
 });
 
-test("a Screenshot needs an open page; its scale goes to the page (FR-031, FR-123)", async () => {
+// Spec: IMPS-42, FR-123
+test("a Screenshot needs an open page; its scale goes to the page (IMPS-38, FR-123)", async () => {
   const { hub } = setup();
   assert.throws(() => hub.requestShot(null), { code: "NoPage" });
   const leader = fakePage();
@@ -179,7 +187,8 @@ test("a Screenshot needs an open page; its scale goes to the page (FR-031, FR-12
   assert.deepEqual(await shot.done, { png: "iVBORw0KGgo" });
 });
 
-test("a stop rejects the running and the waiting Jobs; bye ends the streams of the Pages (FR-231, FR-377, FR-378)", async () => {
+// Spec: IMPS-5, IMPS-6, IMPS-324
+test("a stop rejects the running and the waiting Jobs; bye ends the streams of the Pages (IMPS-324, FR-377, IMPS-6)", async () => {
   const { hub } = setup();
   const page = fakePage();
   const queued = hub.queueAnswer("hi", null);
@@ -197,7 +206,7 @@ test("a stop rejects the running and the waiting Jobs; bye ends the streams of t
   assert.deepEqual([page.last("bye").data, isEnded, hub.pageCount()], [{ reason: "idle" }, true, 0]);
 });
 
-test("a late close of a replaced stream leaves the new stream of the same Page (FR-023a)", () => {
+test("a late close of a replaced stream leaves the new stream of the same Page (IMPS-25)", () => {
   const { hub, emitted } = setup();
   let endedCount = 0;
   const first = hub.addPage("page-0001", fakePage().send, true, () => { endedCount += 1; });
@@ -210,6 +219,7 @@ test("a late close of a replaced stream leaves the new stream of the same Page (
   assert.equal(emitted.filter((e) => e.event === "PageLeft").length, 1);
 });
 
+// Spec: IMPS-232, IMPS-233
 test("a Page cannot put an Item into a figure, and it cannot take it out (FR-626)", () => {
   const { hub, elements } = setup([text("held", 1, { customData: { grwbFigure: "fig-3" } })]);
   hub.addPage("page-0001", fakePage().send);
@@ -218,7 +228,8 @@ test("a Page cannot put an Item into a figure, and it cannot take it out (FR-626
   assert.equal(elements.get("held").customData.grwbFigure, "fig-3");
 });
 
-test("one version of a text that two Pages report changes the Board once (FR-314, FR-392)", () => {
+// Spec: IMPS-18
+test("one version of a text that two Pages report changes the Board once (FR-314, IMPS-18)", () => {
   const { hub, changes } = setup();
   hub.addPage("page-0001", fakePage().send);
   hub.addPage("page-0002", fakePage().send);
@@ -227,7 +238,8 @@ test("one version of a text that two Pages report changes the Board once (FR-314
   assert.equal(changes(), 1);
 });
 
-test("the Signal goes to every page and to new pages; an Answer sets waiting (FR-038, FR-039)", () => {
+// Spec: IMPS-59, FR-916, FR-039
+test("the Signal goes to every page and to new pages; an Answer sets waiting (IMPS-59, FR-039)", () => {
   const { hub } = setup();
   const p1 = fakePage();
   hub.addPage("page-0001", p1.send);
@@ -245,7 +257,8 @@ test("the Signal goes to every page and to new pages; an Answer sets waiting (FR
   assert.throws(() => hub.setSignal("dancing"), { code: "InvalidSignal" });
 });
 
-test("a page on screen is the Leader before a hidden page, and both hear of a change (FR-085)", () => {
+// Spec: IMPS-51, IMPS-53
+test("a page on screen is the Leader before a hidden page, and both hear of a change (IMPS-52)", () => {
   const { hub } = setup();
   const pc = fakePage();
   const pad = fakePage();
@@ -260,6 +273,7 @@ test("a page on screen is the Leader before a hidden page, and both hear of a ch
   assert.deepEqual(pad.last("role").data, { leader: false });
 });
 
+// Spec: IMPS-48
 test("a hidden page that joins does not take the Leader role; with no page on screen, the first page leads", () => {
   const { hub } = setup();
   const hidden = fakePage();
@@ -271,7 +285,8 @@ test("a hidden page that joins does not take the Leader role; with no page on sc
   assert.deepEqual(hidden.last("role").data, { leader: false });
 });
 
-test("a job that times out goes once to another page, then fails (FR-086)", async () => {
+// Spec: IMPS-54, IMPS-55
+test("a job that times out goes once to another page, then fails (IMPS-54)", async () => {
   const { hub, clock, emitted } = setup();
   const frozen = fakePage();
   const awake = fakePage();
@@ -289,6 +304,7 @@ test("a job that times out goes once to another page, then fails (FR-086)", asyn
   await assert.rejects(queued.done, { code: "JobTimeout" });
 });
 
+// Spec: FR-029, IMPS-170
 test("an Answer asked for at a covered place says where it went (FR-029, FR-120)", async () => {
   const { hub } = setup([text("msg", 1, { x: 0, y: 100, width: 200, height: 40 })]);
   const leader = fakePage();
@@ -301,4 +317,29 @@ test("an Answer asked for at a covered place says where it went (FR-029, FR-120)
   hub.finishJob("page-0001", { jobId: leader.last("job").data.jobId, ok: true, elements: [answer("ans2")] });
   const result = await free.done;
   assert.deepEqual([result.requested, result.moved], [{ x: 900, y: 0 }, false]);
+});
+
+// Spec: IMPS-79, FR-453
+test("a new image file goes to every other page, and a refused file sends FileRejected", () => {
+  const { hub, emitted } = setup();
+  const [sender, other] = [fakePage(), fakePage()];
+  hub.addPage("page-0001", sender.send);
+  hub.addPage("page-0002", other.send);
+  const good = { id: "good-file", mimeType: "image/png", dataURL: "data:image/png;base64,AA", created: 1 };
+  const bad = { id: "svg-file0", mimeType: "image/svg+xml", dataURL: "data:image/svg+xml;base64,AA" };
+  hub.receiveFiles("page-0001", [good, bad]);
+  assert.deepEqual(other.last("files").data.files, [good]);
+  assert.equal(sender.last("files"), undefined);
+  assert.deepEqual(emitted.filter((event) => event.event === "FileRejected").map((event) => event.id), ["svg-file0"]);
+});
+
+// Spec: IMPS-60
+test("a Signal other than the four states is refused with 400 InvalidSignal", () => {
+  const { hub } = setup();
+  const page = fakePage();
+  hub.addPage("page-0001", page.send);
+  for (const state of ["", "busy", "Reading"]) {
+    assert.throws(() => hub.setSignal(state), { code: "InvalidSignal", status: 400 }, state);
+  }
+  assert.equal(page.last("signal"), undefined);
 });

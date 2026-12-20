@@ -1,7 +1,6 @@
 "use strict";
 
 // Summary: Tests of the set of Boards: the two lifecycle tables, the limits, the order of an unload, and the stop of the Server.
-// Spec: FR-006, FR-161, FR-206, FR-211, FR-219, FR-237, FR-245, FR-298
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
@@ -136,6 +135,7 @@ test("the table of the Server has the 32 cells of 4.4.1", () => {
   ]);
 });
 
+// Spec: FR-572
 test("the Server waits, serves, and stops with its last Board (FR-237, FR-572)", (t) => {
   const { host, clock, emptied, loadBoards, eventsOf } = setup(t);
   assert.equal(host.status().state, "Waiting");
@@ -154,6 +154,7 @@ test("the Server waits, serves, and stops with its last Board (FR-237, FR-572)",
   assert.equal(host.status().state, "Stopped");
 });
 
+// Spec: FR-237, FR-752
 test("with no Board for --empty-stop-ms, the Server stops with noBoard (FR-752)", (t) => {
   const { host, clock, emptied, config } = setup(t);
   host.list({});
@@ -249,6 +250,7 @@ test("every event and state of 4.4.5 has a cell in the table and in the tests", 
   }
 });
 
+// Spec: IMPS-255, FR-649, FR-685, IMPS-290
 test("create checks the ID rule and the 50 Boards, and makes nothing (FR-201, FR-649, FR-685, FR-690)", (t) => {
   const { host } = setup(t);
   for (const id of ["Plan", "con", "a b", "", "../x"]) assert.equal(codeOf(() => host.create({ id, title: "T" })), "InvalidBoardId", id);
@@ -258,6 +260,7 @@ test("create checks the ID rule and the 50 Boards, and makes nothing (FR-201, FR
   assert.deepEqual(host.create({ id: "more", title: "M" }), { id: "more", title: "M" }, "archived Boards do not count");
 });
 
+// Spec: FR-215, IMPS-63, FR-707
 test("open tells the opener what it needs, and list holds no Token (FR-213, FR-215, FR-424, FR-707)", (t) => {
   const { host, catalog } = setup(t);
   host.create({ id: "plan", title: "Plan" });
@@ -284,7 +287,8 @@ test("open tells the opener what it needs, and list holds no Token (FR-213, FR-2
   assert.equal(host.tokenOf("gone"), null);
 });
 
-test("a rename keeps the streams, the Token, and the old ID for a while (FR-206, FR-207, FR-668, FR-669, FR-670)", (t) => {
+// Spec: IMPS-279, FR-668, IMPS-275, IMPS-276
+test("a rename keeps the streams, the Token, and the old ID for a while (FR-206, FR-207, FR-668, IMPS-275, FR-670)", (t) => {
   const { host, catalog, loadBoards, eventsOf } = setup(t);
   loadBoards("plan");
   const token = host.tokenOf("plan");
@@ -307,6 +311,7 @@ test("a rename keeps the streams, the Token, and the old ID for a while (FR-206,
   assert.equal(eventsOf("BoardRenamed").length, 1);
 });
 
+// Spec: FR-211, FR-686
 test("the ninth Board pushes out the oldest one with no Page, and never the new one (FR-211, FR-686)", (t) => {
   const { host, loadBoards, eventsOf } = setup(t);
   const ids = Array.from({ length: MAX_LOADED_BOARDS }, (_, index) => `b-${index}`);
@@ -317,6 +322,7 @@ test("the ninth Board pushes out the oldest one with no Page, and never the new 
   assert.deepEqual([host.status().loaded, host.resolve("ninth").isLoaded, host.resolve("b-0").isLoaded], [8, true, true]);
 });
 
+// Spec: FR-686
 test("the order of the unloads for room: no Page first, then the oldest touch (FR-686)", () => {
   const board = (name, pageCount, touchedMs) => ({ name, pageCount: () => pageCount, lastTouchMs: () => touchedMs });
   const order = unloadOrderOf([board("page-old", 1, 1), board("late", 0, 9), board("early", 0, 5), board("page-new", 2, 7)]);
@@ -324,6 +330,7 @@ test("the order of the unloads for room: no Page first, then the oldest touch (F
   assert.equal(MAX_IMAGE_CHARS, 2 * MAX_TOTAL_CHARS);
 });
 
+// Spec: FR-687, IMPS-289, FR-689
 test("a Board that cannot be saved stays, and the next one goes; with none left the load changes nothing (FR-687, FR-688, FR-689)", (t) => {
   const { host, loadBoards, breakSave, eventsOf } = setup(t);
   const ids = Array.from({ length: MAX_LOADED_BOARDS }, (_, index) => `b-${index}`);
@@ -337,7 +344,8 @@ test("a Board that cannot be saved stays, and the next one goes; with none left 
   assert.deepEqual([host.status().loaded, host.resolve("tenth").isLoaded, eventsOf("BoardUnloaded").length], [8, false, 1]);
 });
 
-test("an idle Board writes its export, saves, says bye, and ends its streams, in this order (FR-161, FR-162, FR-219, FR-231)", async (t) => {
+// Spec: FR-161, FR-162, FR-571, IMPS-304, IMPS-324
+test("an idle Board writes its export, saves, says bye, and ends its streams, in this order (FR-161, FR-162, FR-219, IMPS-324)", async (t) => {
   const { host, clock, loadBoards, log, emptied, catalog } = setup(t);
   loadBoards("plan");
   const session = host.sessionFor("plan");
@@ -359,6 +367,7 @@ test("an idle Board writes its export, saves, says bye, and ends its streams, in
   assert.deepEqual([emptied, clock.timers.size], [["lastBoard"], 0], "no timer stays");
 });
 
+// Spec: IMPS-200
 test("a Watcher is no touch, and a stream that comes back does not unload or keep a Board (FR-159)", (t) => {
   const { host, clock, loadBoards } = setup(t);
   loadBoards("plan");
@@ -384,7 +393,8 @@ test("an idle Board that cannot be saved stays loaded and tries again later (4.4
   assert.deepEqual([host.resolve("plan").isLoaded, emptied], [false, ["lastBoard"]]);
 });
 
-test("stopAll rejects, says bye, saves, sends ServerStopped, and ends the watch streams (FR-006, FR-377 to FR-381)", async (t) => {
+// Spec: IMPS-5, IMPS-6, IMPS-7, IMPS-8, IMPS-9
+test("stopAll rejects, says bye, saves, sends ServerStopped, and ends the watch streams (FR-006, FR-377 to IMPS-9)", async (t) => {
   const { host, loadBoards, catalog, log, clock } = setup(t);
   loadBoards("a", "b");
   const steps = [];
@@ -402,6 +412,7 @@ test("stopAll rejects, says bye, saves, sends ServerStopped, and ends the watch 
   assert.equal(codeOf(() => host.create({ id: "c", title: "C" })), "ServerStopping");
 });
 
+// Spec: FR-245, FR-774, FR-775, FR-776, IMPS-348
 test("an Unloaded Board answers from its files, and nothing loads (FR-245, FR-774 to FR-777)", (t) => {
   const { host, loadBoards } = setup(t);
   loadBoards("other", "plan");
@@ -424,6 +435,7 @@ test("an Unloaded Board answers from its files, and nothing loads (FR-245, FR-77
   assert.equal(host.resolve("plan").isLoaded, false);
 });
 
+// Spec: IMPS-417, IMPS-418
 test("a broken file of a Board is kept aside with a warning, and the Board loads empty (FR-854, FR-855)", (t) => {
   const { host, catalog, eventsOf } = setup(t);
   host.create({ id: "plan", title: "Plan" });
@@ -431,4 +443,51 @@ test("a broken file of a Board is kept aside with a warning, and the Board loads
   host.open("plan", {});
   assert.deepEqual([host.sessionFor("plan").items().items.length, eventsOf("BoardWarning").length], [0, 1]);
   assert.equal(eventsOf("BoardWarning")[0].board, "plan");
+});
+
+// Spec: IMPS-440, IMPS-441
+test("the link of an Unloaded Board has url and lanUrls, and loads nothing", (t) => {
+  const { host, catalog } = setup(t);
+  host.create({ id: "plan", title: "Plan" });
+  const { token } = catalog.get("plan");
+  const link = host.linkOf("plan");
+  assert.ok(link.url.endsWith(`/b/plan/#t=${token}`), "the link of the Board");
+  assert.deepEqual(link.lanUrls, []);
+  assert.deepEqual([host.resolve("plan").isLoaded, host.status().loaded], [false, 0]);
+});
+
+// Spec: IMPS-533
+test("the status has the version of the package.json of debug-board-server", (t) => {
+  const { version } = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "..", "skills", "debug-board-server", "package.json"), "utf8"));
+  assert.equal(setup(t).host.status().version, version);
+});
+
+// Spec: FR-710, IMPS-295
+test("archive unloads the Board, and an open of the archived Board is refused with BoardArchived", (t) => {
+  const { host, eventsOf, loadBoards } = setup(t);
+  loadBoards("plan", "other");
+  host.archive("plan");
+  assert.deepEqual(eventsOf("BoardUnloaded").map((event) => [event.board, event.reason]), [["plan", "archived"]]);
+  assert.throws(() => host.open("plan", {}), { code: "BoardArchived", status: 409 });
+  assert.equal(host.status().loaded, 1);
+});
+
+// Spec: FR-673
+test("a rename of an Unloaded Board keeps it unloaded and sends no Event", (t) => {
+  const { host, catalog, log } = setup(t);
+  host.create({ id: "plan", title: "Plan" });
+  const { token } = catalog.get("plan");
+  const countBefore = log.length;
+  host.rename("plan", { id: "next" });
+  assert.deepEqual([host.resolve("plan").id, host.resolve("next").isLoaded, catalog.get("next").token], ["next", false, token]);
+  assert.equal(log.length, countBefore);
+});
+
+// Spec: FR-573
+test("ServerStopped tells its reason", (t) => {
+  for (const reason of ["request", "lastBoard", "noBoard"]) {
+    const { host, eventsOf } = setup(t);
+    host.stopAll(reason);
+    assert.deepEqual(eventsOf("ServerStopped").map((event) => event.reason), [reason]);
+  }
 });

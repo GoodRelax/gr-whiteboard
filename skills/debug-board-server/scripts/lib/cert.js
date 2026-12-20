@@ -13,7 +13,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const VALID_DAYS = 397;
 const CA_VALID_DAYS = 3650;
 const RENEW_BEFORE_DAYS = 7;
-// Spec: FR-244
+// Spec: IMPS-541
 const CERT_INFO_VERSION = 1;
 const CA_NAME = "gr-whiteboard local CA";
 const SERVER_NAME = "gr-whiteboard board";
@@ -33,6 +33,7 @@ function ipToNumber(ip) {
 
 // True for an IPv4 address inside one of PERMITTED_NETWORKS. Only such addresses go into the server
 // certificate: an address outside the name constraints would make the whole certificate invalid.
+// Spec: FR-860
 // @purity pure
 function isPermittedAddress(ip) {
   if (!/^\d{1,3}(\.\d{1,3}){3}$/.test(ip)) return false;
@@ -77,6 +78,7 @@ function newSerial() {
 }
 
 // Makes the CA of this board (R-040). Its name has a random part, so two boards never share a name.
+// Spec: FR-155
 // @purity semi-pure-b
 function createBoardCa(forge, { nowMs }) {
   const { keyPem, forgeKey } = newKey(forge);
@@ -100,6 +102,7 @@ function createBoardCa(forge, { nowMs }) {
 
 // Makes the server certificate for localhost, 127.0.0.1, and the LAN addresses inside the name constraints,
 // signed by the CA. `certPem` holds the server certificate and then the CA (the chain).
+// Spec: FR-558, FR-860, IMPS-541
 // @purity semi-pure-b
 function createServerCert(forge, { caCertPem, caKeyPem, addresses, nowMs }) {
   const ca = forge.pki.certificateFromPem(caCertPem);
@@ -137,7 +140,7 @@ function createServerCert(forge, { caCertPem, caKeyPem, addresses, nowMs }) {
 }
 
 // Summary: certIsUsable shall be true when the certificate comes from this CA, names every LAN address, and does not end soon.
-// Spec: FR-156, FR-244
+// Spec: FR-156
 // Why: A `cert-info.json` with no `v` reads as version 1 (R-277).
 // @purity pure
 function certIsUsable(info, addresses, nowMs, caSerial) {
@@ -149,6 +152,7 @@ function certIsUsable(info, addresses, nowMs, caSerial) {
 }
 
 // The command that the user runs once to trust the CA on this computer (FR-157). Claude never runs it.
+// Spec: FR-157
 // @purity pure
 function trustCommand(platform, caPath) {
   if (platform === "win32") return `certutil -user -addstore Root "${caPath}"`;

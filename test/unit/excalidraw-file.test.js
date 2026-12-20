@@ -24,7 +24,7 @@ function stampOf(boardIds = []) {
   return { nowMs: 5000, nonce: () => (nonce += 1), newId: () => `new${(count += 1)}`, figureId: "fig-12", boardIds };
 }
 
-// Spec: FR-822
+// Spec: IMPS-385
 test("parseExcalidrawFile refuses another type, an unknown version, text that is not JSON, and no list", () => {
   for (const input of ["{", "[]", JSON.stringify(file([], {}, { type: "other" })), JSON.stringify(file([], {}, { version: 3 })),
     JSON.stringify({ type: "excalidraw", version: 2 }), null]) {
@@ -32,7 +32,7 @@ test("parseExcalidrawFile refuses another type, an unknown version, text that is
   }
 });
 
-// Spec: FR-820, FR-821, FR-083
+// Spec: IMPS-383, IMPS-384, FR-083
 test("parseExcalidrawFile leaves out frames, bad Elements, images without a good file, and bad files, and counts them", () => {
   const files = {
     good12345: { id: "good12345", mimeType: "image/png", dataURL: PNG, created: 1 },
@@ -48,7 +48,7 @@ test("parseExcalidrawFile leaves out frames, bad Elements, images without a good
   assert.equal(parsed.dropped, 5, "frame, image without a good file, bad element, embeddable, bad file");
 });
 
-// Spec: FR-274, FR-815, FR-818, FR-819
+// Spec: IMPS-381, IMPS-531, FR-818, FR-819
 test("planLoad gives new ids, moves the drawing to at, keeps the links, and marks Claude Items", () => {
   const parsed = parseExcalidrawFile(JSON.stringify(file([
     el("box", { x: 100, y: 200, boundElements: [{ id: "lbl", type: "text" }, { id: "arr", type: "arrow" }, { id: "outside", type: "arrow" }], groupIds: ["g1"], link: "https://x.example" }),
@@ -91,13 +91,13 @@ test("planLoad moves the Elements of one table to one new free prefix, so they s
   assert.equal(grid.isComplete, true);
 });
 
-// Spec: FR-274
+// Spec: IMPS-381
 test("planLoad of an empty file gives nothing", () => {
   const plan = planLoad(parseExcalidrawFile(file([])), { x: 0, y: 0 }, stampOf());
   assert.deepEqual([plan.elements, plan.ids, plan.files, plan.dropped], [[], [], [], 0]);
 });
 
-// Spec: FR-814
+// Spec: IMPS-380
 test("toExcalidrawFile and parseExcalidrawFile go round", () => {
   const elements = new Map([["a", el("a")], ["b", el("b", { isDeleted: true })]]);
   const parsed = parseExcalidrawFile(JSON.stringify(toExcalidrawFile(elements, new Map())));

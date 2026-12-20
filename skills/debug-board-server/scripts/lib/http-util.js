@@ -6,7 +6,7 @@ const crypto = require("crypto");
 const { AppError } = require("./app-error");
 const { SCHEMA_VERSION } = require("./event-sink");
 
-// Spec: FR-239, FR-754
+// Spec: IMPS-334, IMPS-335
 // Why: A Board that does not exist has no Token, so the check compares with this text, and the work stays the same.
 const DECOY_SECRET = crypto.randomBytes(18).toString("base64url");
 
@@ -23,7 +23,7 @@ function tooLarge(maxBytes) {
 }
 
 // Summary: readBody shall resolve to the body as text, or reject with TooLarge as soon as the body passes `maxBytes`.
-// Spec: FR-294
+// Spec: IMPS-428
 // Why: It only stops to keep the parts; `refuse` drops the rest before the reply.
 // @purity non-pure
 function readBody(req, maxBytes) {
@@ -56,7 +56,7 @@ function readBody(req, maxBytes) {
   });
 }
 
-// Spec: FR-026
+// Spec: IMPS-31
 // @purity pure
 function parseJsonBody(text, allowEmpty) {
   if (text.trim() === "" && allowEmpty) return {};
@@ -70,7 +70,7 @@ function parseJsonBody(text, allowEmpty) {
 }
 
 // Summary: sameSecret shall be true when `given` is the Token `expected`, and false for every `given` when `expected` is null.
-// Spec: FR-239, FR-754
+// Spec: IMPS-334, IMPS-335
 // Why: The compare takes constant time, so the time of a wrong guess says nothing about the Token.
 // @purity pure
 function sameSecret(given, expected) {
@@ -128,7 +128,7 @@ function dropBody(req, clock) {
 }
 
 // Summary: refuse shall send the error of a request after the rest of its body is dropped.
-// Spec: FR-294
+// Spec: IMPS-428
 // Why: A reply before the end of the body closes the socket under a client that still sends, and then the client
 // sees a broken connection, not the status.
 // @purity non-pure
@@ -140,7 +140,7 @@ async function refuse(req, res, error, { redact, clock, extra = {} }) {
 const CLOSE_SWEEP_MS = 50;
 
 // Summary: closeServer shall stop `server`, let each reply that runs end, and cut what is still open after `limitMs`.
-// Spec: FR-382
+// Spec: IMPS-10
 // Why: A client keeps its connection open after a reply, and that would hold the port for seconds; the sweep closes those.
 // @purity non-pure
 function closeServer(server, clock, limitMs) {

@@ -13,7 +13,7 @@ const STYLE_FIELDS = Object.freeze([
   "fontSize", "fontFamily", "textAlign", "fileId",
 ]);
 const KIND_ORDER = Object.freeze({ edited: 0, deletedText: 1, added: 2, changed: 3, deleted: 4 });
-// Spec: FR-302, FR-305
+// Spec: FR-077, IMPS-76, IMPS-235
 // Why: The order of a Send after `foldMoves`: texts first (FR-077), then what changes the meaning of a
 // figure, then the rest as `diffBoards` sorts it; a folded move stands just before the plain changes.
 const FOLDED_KIND_ORDER = Object.freeze({
@@ -24,7 +24,7 @@ const CLAUDE_MARK = "claudeItem";
 const LINEAR_TYPES = Object.freeze(["arrow", "line"]);
 // Spec: FR-302
 const MAX_FIRST_IDS = 5;
-// Spec: FR-305
+// Spec: IMPS-235
 // Why: Changes of a figure that leave its Mermaid form as it was: the shape moved or followed a moved box.
 const GEOMETRY_ONLY = Object.freeze(["moved", "resized", "reshaped"]);
 
@@ -44,7 +44,7 @@ function customValue(element, key) {
   return typeof value === "string" && value !== "" ? value : null;
 }
 
-// Spec: FR-444, FR-624, FR-637
+// Spec: IMPS-77, IMPS-235
 // Why: The part of an Element that the diff looks at, small enough to save as the Baseline. An arrow or
 // line also keeps its bound ends and heads, for `rewired` and the Mermaid form.
 // @purity pure
@@ -100,6 +100,7 @@ function where(item) {
 }
 
 // Why: What changed in one Element that is on both Boards; an empty list means "nothing worth telling".
+// Spec: FR-075
 // @purity pure
 function differences(before, now) {
   const what = [];
@@ -121,7 +122,7 @@ function byPosition(a, b) {
   return a.y - b.y || a.x - b.x;
 }
 
-// Spec: FR-070, FR-077
+// Spec: FR-075, FR-077
 // Why: baseline, current: Map id -> summary. firstSeenMs: Map id -> when the Server first got the Element.
 // skipIds: Elements that someone is typing in now; they are left for later (FR-013).
 // Returns { messages, changes }: messages = added texts in the order they were written;
@@ -178,7 +179,7 @@ function countOf(diff) {
   return diff.messages.length + diff.changes.length;
 }
 
-// Spec: FR-737
+// Spec: FR-737, FR-960
 // Why: Each message with an Address at its end gets `to`; a message with none has no `to`.
 // @purity pure
 function toSentEvent(diff) {
@@ -294,6 +295,7 @@ function endOf(board, id) {
 }
 
 // Why: The Items of a figure, plus a line or arrow of a Person bound to one of them.
+// Spec: IMPS-235
 // @purity pure
 function figureMembers(board, figure) {
   const members = new Map();
@@ -317,7 +319,7 @@ function hasBindingFields(members) {
   return [...members.values()].every((summary) => !LINEAR_TYPES.includes(summary.type) || summary.startId !== undefined);
 }
 
-// Spec: FR-305, FR-637
+// Spec: IMPS-235, FR-948
 // Why: The form of one stamped figure at the Baseline and now; null when the figure follows FR-302
 // (a kind outside the 5, an old Baseline, a gone lifeline, or no line to read on either side).
 // @purity pure
@@ -365,6 +367,7 @@ function touchedFigures(changes, baseline, current) {
 }
 
 // Why: Moves by the same distance (within MOVE_MIN_PX of the first of the cluster) form one cluster.
+// Spec: FR-302
 // @purity pure
 function clustersOf(entries) {
   const clusters = [];
@@ -416,7 +419,7 @@ function movedTogetherEntries(entries, baseline, current) {
   return folded;
 }
 
-// Spec: FR-305
+// Spec: FR-947, IMPS-235
 // Why: A stamped figure whose form stayed the same: its moves, and the lines that followed a moved box,
 // fold into one `movedTogether` with no shot, also for a part of the figure.
 // @purity pure
@@ -449,7 +452,7 @@ function isLostEnd(oldId, newId, current) {
   return oldId !== null && newId === null && !current.has(oldId);
 }
 
-// Spec: FR-443, FR-444, FR-446
+// Spec: FR-443, IMPS-77, FR-446
 // Why: An arrow or line whose bound start or end changed. An old Baseline without `startId` gives nothing.
 // @purity pure
 function rewiredEntries(baseline, current, skipFigures) {
@@ -518,7 +521,7 @@ function withoutFolded(entry) {
   return rest;
 }
 
-// Spec: FR-302, FR-305, FR-443, FR-445, FR-446, FR-447
+// Spec: IMPS-76, IMPS-235, FR-946, FR-947, FR-443, FR-445, FR-446, FR-447
 // Why: Runs after `diffBoards` on its `changes` with the same Baseline and current summaries. A stamped
 // figure of the 5 kinds whose form changed gives one `mermaidChanged` in place of its `rewired` and
 // `reordered`; one whose form stayed folds its geometry changes into a `movedTogether` with no shot.

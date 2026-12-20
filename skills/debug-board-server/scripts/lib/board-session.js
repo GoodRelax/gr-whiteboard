@@ -1,7 +1,7 @@
 "use strict";
 
 // Summary: BoardSession (Use Case) is the behavior of one Loaded Board: its Elements, Jobs, Sends, Watchers, and files.
-// Spec: FR-034, FR-070, FR-159, FR-240, ADR-012
+// Spec: IMPS-46, FR-070, IMPS-200, IMPS-336, ADR-012
 // Why: The Host loads, moves, and unloads a session; the HTTP adapters call its public face (16.3 of the architecture).
 
 const fs = require("fs");
@@ -30,10 +30,10 @@ const { createSvgLinks, isPlacedFileId } = require("./svg-links");
 const { cellIdParts, planTableGrowth, wrappedCellChanges } = require("./table-grid");
 const { createWatcherRegistry } = require("./watcher-registry");
 
-// Spec: FR-009a
+// Spec: IMPS-16
 const OLD_TEXT_MARGIN_MS = 30000;
 const DELETED_KEEP_MS = 7 * 24 * 60 * 60 * 1000;
-// Spec: FR-160
+// Spec: IMPS-202
 const IDLE_WARN_MS = 5 * 60000;
 // Spec: FR-275
 // Why: The margin around a figure in an export; with none, the outer lines would be cut in half (owner question Q-9).
@@ -44,7 +44,7 @@ const IMPORT_TYPES = Object.freeze(["image/png", "image/svg+xml"]);
 const PNG_SIGNATURE = Object.freeze([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 // Why: The IHDR chunk follows the signature; the width stands at byte 16 and the height at byte 20.
 const PNG_HEAD_BYTES = 24;
-// Spec: FR-186
+// Spec: IMPS-219
 // Why: A change of these fields can make a cell text larger.
 const TEXT_SIZE_FIELDS = Object.freeze(["text", "fontSize", "fontFamily"]);
 const SNAPSHOT_FILE_NAME = /^[1-9][0-9]*\.json$/;
@@ -60,7 +60,7 @@ function messageOf(error) {
   return String(error && error.message);
 }
 
-// Spec: FR-026
+// Spec: IMPS-31
 // @purity pure
 function pointOf(at) {
   if (at === undefined || at === null) return null;
@@ -71,7 +71,7 @@ function pointOf(at) {
 }
 
 // Summary: pngSizeOf shall return { width, height } of a base64 PNG, or null when its head is no PNG.
-// Spec: FR-404, FR-828
+// Spec: IMPS-40, IMPS-386
 // @purity pure
 function pngSizeOf(base64) {
   const head = Buffer.from(String(base64).slice(0, 64), "base64");
@@ -105,7 +105,7 @@ function isLabelFit(before, after) {
 }
 
 // Summary: unsentDiffOf shall return the changes since the Baseline, as the next Send will list them.
-// Spec: FR-071, FR-075, FR-302, FR-305
+// Spec: IMPS-65, FR-075, IMPS-76, IMPS-235
 // Why: This is the one function behind the number on the Send button and the content of a Send (owner question Q-2).
 // @purity pure
 function unsentDiffOf({ baseline, current, firstSeenMs, editingIds }) {
@@ -114,7 +114,7 @@ function unsentDiffOf({ baseline, current, firstSeenMs, editingIds }) {
 }
 
 // Summary: sentReplyOf shall answer a `sends` query from a Send log.
-// Spec: FR-755, FR-756
+// Spec: IMPS-337, IMPS-338
 // @purity semi-pure-mutable
 function sentReplyOf(sentLog, query = {}) {
   if (query.atMs === undefined) return sentLog.readSince(query.since);
@@ -123,7 +123,7 @@ function sentReplyOf(sentLog, query = {}) {
   return record;
 }
 
-// Spec: FR-816
+// Spec: FR-980, IMPS-382
 // Why: The Excalidraw `index` is a text whose code order is the layer order; a load goes above the highest one.
 // @purity pure
 function highestIndexOf(elements) {
@@ -135,7 +135,7 @@ function highestIndexOf(elements) {
 }
 
 // Summary: linksOf shall return the links of one Board for the browser on this computer and for the LAN.
-// Spec: FR-046, FR-200, FR-300
+// Spec: FR-046, FR-952, IMPS-440
 // @purity semi-pure-mutable
 function linksOf({ config, networkOf, id, token }) {
   const urls = boardUrls({ lan: config.lan, port: config.port, token, addresses: networkOf().addresses, boardId: id });
@@ -158,7 +158,7 @@ function baselineMapOf(items, fallback) {
 }
 
 // Summary: createBoardSession shall read the files of one Board and return its session; no timer runs before `start()`.
-// Spec: FR-004, FR-041, FR-076, FR-105, FR-286, FR-772
+// Spec: FR-004, IMPS-72, IMPS-151, IMPS-413, IMPS-346, IMPS-418
 // Why: `events` is the EventSink of the Server. `nonce()` and `newId()` are passed in, so tests can fix them.
 // Why: `onIdle(session)` asks the Host to unload the Board. A file of a newer version throws UnsupportedDataVersion here.
 // @purity non-pure
@@ -231,14 +231,14 @@ function createBoardSession({ id, catalog, config, events, clock, nonce, newId, 
   let tickTimer = null;
   let saveTimer = null;
   let idle = newIdleTimer();
-  // Spec: FR-070, FR-438
+  // Spec: FR-070, FR-924
   let autoSend = false;
   let trackerState = createTrackerState(messageItems(), loadedAtMs - OLD_TEXT_MARGIN_MS);
-  // Spec: FR-188, FR-617
+  // Spec: FR-617
   // Why: The cell texts that a Person changed and whose table has not grown yet.
   const pendingCellIds = new Set();
 
-  // Spec: FR-014, FR-091
+  // Spec: FR-014, FR-467
   // @purity semi-pure-mutable
   function messageItems() {
     return toItems(elements).filter((item) => !item.byClaude);
@@ -268,7 +268,7 @@ function createBoardSession({ id, catalog, config, events, clock, nonce, newId, 
     return entry && entry.lineHeight !== undefined ? entry.lineHeight : config.lineHeight;
   }
 
-  // Spec: FR-154, FR-163
+  // Spec: FR-154, IMPS-206
   // @purity semi-pure-mutable
   function joinTargetsNow() {
     if (!config.lan) return [];
@@ -276,7 +276,7 @@ function createBoardSession({ id, catalog, config, events, clock, nonce, newId, 
     return joinTargets({ interfaces, port: config.port, caPort, token: catalog.get(currentId).token, routeAddress, boardId: currentId });
   }
 
-  // Spec: FR-309
+  // Spec: IMPS-238
   // @purity semi-pure-mutable
   function overlapIdsOf(ids) {
     const items = toItems(elements);
@@ -284,7 +284,7 @@ function createBoardSession({ id, catalog, config, events, clock, nonce, newId, 
     return [...overlapsOf(items.filter((item) => added.has(item.id)), items)];
   }
 
-  // Spec: FR-202, FR-567, FR-725
+  // Spec: FR-202, IMPS-203, IMPS-310
   // @purity semi-pure-mutable
   function helloFields() {
     const { count, names } = watchers.shown();
@@ -321,7 +321,7 @@ function createBoardSession({ id, catalog, config, events, clock, nonce, newId, 
     for (const element of changed) if (!firstSeenMs.has(element.id)) firstSeenMs.set(element.id, nowMs);
   }
 
-  // Spec: FR-082
+  // Spec: IMPS-82
   // @purity non-pure
   function saveFiles(added) {
     for (const file of added) {
@@ -348,7 +348,7 @@ function createBoardSession({ id, catalog, config, events, clock, nonce, newId, 
   }
 
   // Summary: takeIntoBaseline shall put Claude's own work into the Baseline at once, so Send does not list it.
-  // Spec: FR-076, FR-092
+  // Spec: FR-092, FR-440
   // @purity non-pure
   function takeIntoBaseline(list) {
     for (const element of list) {
@@ -373,7 +373,7 @@ function createBoardSession({ id, catalog, config, events, clock, nonce, newId, 
   }
 
   // Summary: applyOperationElements shall write the Snapshot, then merge `list` into the Board and the Baseline.
-  // Spec: FR-092, FR-102, FR-106
+  // Spec: FR-092, IMPS-143, FR-106
   // Why: It returns the Elements that changed the Board. A Snapshot that fails throws SnapshotFailed, and nothing changes.
   // Why: `merge(fresh)` puts them on the Board: through the hub for every Page, or alone for a Job result, which the hub sends itself.
   // @purity non-pure
@@ -400,7 +400,7 @@ function createBoardSession({ id, catalog, config, events, clock, nonce, newId, 
   }
 
   // Summary: checkedJobFiles shall return the new image files that the Elements of a Job need, each one checked.
-  // Spec: FR-083, FR-095, FR-841
+  // Spec: IMPS-118, IMPS-401, IMPS-403
   // @purity non-pure
   function checkedJobFiles(added, list) {
     const neededIds = new Set(added.filter((element) => element.type === "image").map((element) => element.fileId));
@@ -417,7 +417,7 @@ function createBoardSession({ id, catalog, config, events, clock, nonce, newId, 
   }
 
   // Summary: growthAfterEdit shall plan the growth of the tables whose cell texts the edit changed.
-  // Spec: FR-186, FR-609, FR-610, FR-614, ADR-015
+  // Spec: IMPS-221, IMPS-222, FR-614, ADR-015
   // Why: The plan runs on a copy that has the result in it, because the Leader measured the new texts.
   // @purity semi-pure-mutable
   function growthAfterEdit(job, list) {
@@ -435,7 +435,7 @@ function createBoardSession({ id, catalog, config, events, clock, nonce, newId, 
   }
 
   // Summary: applyEditResult shall apply an edit and the growth of its tables as one Operation.
-  // Spec: FR-099, FR-484, FR-611, FR-612, FR-614
+  // Spec: IMPS-132, IMPS-121, IMPS-223, FR-942, FR-943
   // Why: An Element in both lists is written once, with the state of the growth. `ids` names the edited Elements only.
   // @purity non-pure
   function applyEditResult(job, reply) {
@@ -454,7 +454,7 @@ function createBoardSession({ id, catalog, config, events, clock, nonce, newId, 
     return { changed, result, serverChanged: changed.filter((element) => grownIds.has(element.id)) };
   }
 
-  // Spec: FR-280, FR-840, FR-844
+  // Spec: IMPS-404, IMPS-405
   // @purity semi-pure-mutable
   function checkPlacedImport(added, jobFiles) {
     if (added.length !== 1 || added[0].type !== "image") throw new AppError("JobFailed", 502, "the page did not place one image");
@@ -464,7 +464,7 @@ function createBoardSession({ id, catalog, config, events, clock, nonce, newId, 
   }
 
   // Summary: storeLink shall keep the link of an import to its original file.
-  // Spec: FR-845, FR-281, FR-866
+  // Spec: IMPS-548, IMPS-537, FR-866
   // Why: The picture is on the Board already, so a link that cannot be written only means that an export keeps the PNG.
   // @purity non-pure
   function storeLink(fileId, link) {
@@ -477,7 +477,7 @@ function createBoardSession({ id, catalog, config, events, clock, nonce, newId, 
   }
 
   // Summary: applyJobResult shall check the result of an Operation Job, write the Snapshot, and merge the result into the Board.
-  // Spec: FR-090, FR-094, FR-095, FR-260, FR-309, FR-623, FR-625, FR-637
+  // Spec: IMPS-85, IMPS-103, FR-095, IMPS-238, IMPS-230, FR-625, IMPS-236
   // @purity non-pure
   function applyJobResult(job, reply) {
     if (job.kind === "edit") return applyEditResult(job, reply);
@@ -505,7 +505,7 @@ function createBoardSession({ id, catalog, config, events, clock, nonce, newId, 
   // Section: areas and pictures
 
   // Summary: resolveArea shall turn the area inputs of a tool into `{region, elementIds}`; `region` null is the whole Board.
-  // Spec: FR-256, FR-257, FR-407, FR-620, FR-621, FR-622, FR-628, FR-825, ADR-019
+  // Spec: IMPS-38, FR-256, FR-257, IMPS-43, IMPS-44, FR-620, IMPS-227, FR-622, FR-825, ADR-019
   // Why: This is the only place that reads `focusId`, `region`, `figure`, and `exclude`.
   // @purity semi-pure-mutable
   function resolveArea({ focusId = null, region = null, figure = null, exclude = null }) {
@@ -537,7 +537,7 @@ function createBoardSession({ id, catalog, config, events, clock, nonce, newId, 
     return { region: area, elementIds };
   }
 
-  // Spec: FR-031, FR-404, FR-405, FR-406
+  // Spec: IMPS-38, IMPS-40, IMPS-41, IMPS-42
   // @purity non-pure
   async function shot({ focusId = null, region = null, scale = 1 } = {}) {
     hub.throwIfNoPage();
@@ -550,7 +550,7 @@ function createBoardSession({ id, catalog, config, events, clock, nonce, newId, 
   }
 
   // Summary: exportArea shall return the picture of the chosen Items, with the links to the original SVG files for `svg`.
-  // Spec: FR-275, FR-825, FR-828, FR-865
+  // Spec: FR-275, FR-825, IMPS-386, IMPS-426
   // @purity non-pure
   async function exportArea({ format, region = null, figure = null, exclude = null, scale = 1 } = {}) {
     if (!EXPORT_FORMATS.includes(format)) throw new AppError("InvalidFormat", 400, "format must be png or svg");
@@ -583,7 +583,7 @@ function createBoardSession({ id, catalog, config, events, clock, nonce, newId, 
   }
 
   // Summary: keepSend shall add one Send to `sends.json`; a write that fails still counts the Send.
-  // Spec: FR-240, FR-299, FR-441
+  // Spec: IMPS-336, IMPS-73, IMPS-74
   // @purity non-pure
   function keepSend(event) {
     try {
@@ -593,7 +593,7 @@ function createBoardSession({ id, catalog, config, events, clock, nonce, newId, 
     }
   }
 
-  // Spec: FR-224, FR-442, FR-738
+  // Spec: IMPS-75, IMPS-318
   // @purity non-pure
   function tellUnmatched(messages) {
     const names = watchers.unmatchedOf([...new Set(messages.flatMap((message) => message.to || []))]);
@@ -601,7 +601,7 @@ function createBoardSession({ id, catalog, config, events, clock, nonce, newId, 
   }
 
   // Summary: moveBaseline shall make the Board the new Baseline, except the texts that someone is still typing.
-  // Spec: FR-076, FR-432
+  // Spec: IMPS-69, FR-925
   // @purity non-pure
   function moveBaseline() {
     const next = summarizeBoard(elements.values());
@@ -614,7 +614,7 @@ function createBoardSession({ id, catalog, config, events, clock, nonce, newId, 
   }
 
   // Summary: sendChanges shall send every change since the last Send as one MessagesSent.
-  // Spec: FR-431, FR-433, FR-738, FR-756
+  // Spec: IMPS-68, IMPS-69, IMPS-70, IMPS-318
   // Why: The Event and the kept Send get one `atMs`, so `read_messages atMs=N` finds what the watch line tells.
   // @purity non-pure
   function sendChanges() {
@@ -632,7 +632,7 @@ function createBoardSession({ id, catalog, config, events, clock, nonce, newId, 
   }
 
   // Summary: sendSettled shall send each Message that is Settled, and keep the Messages of one tick as one Send.
-  // Spec: FR-011, FR-012, FR-016, FR-074, FR-299, FR-441, FR-442, FR-737
+  // Spec: FR-011, FR-012, FR-016, FR-074, IMPS-73, IMPS-74, IMPS-75, FR-737, FR-960
   // @purity non-pure
   function sendSettled() {
     const atMs = clock.now();
@@ -653,7 +653,7 @@ function createBoardSession({ id, catalog, config, events, clock, nonce, newId, 
   }
 
   // Summary: setAutoSend shall turn the automatic sending on or off for every Page of the Board.
-  // Spec: FR-074, FR-437, FR-438
+  // Spec: FR-074, FR-437, FR-438, FR-925
   // @purity non-pure
   function setAutoSend(isOn) {
     if (isOn === autoSend) return;
@@ -689,7 +689,7 @@ function createBoardSession({ id, catalog, config, events, clock, nonce, newId, 
   }
 
   // Summary: tick shall do the work that waits for time: the table growth, the Send button, and the automatic sending.
-  // Spec: FR-010, FR-071
+  // Spec: IMPS-17, IMPS-65
   // @purity non-pure
   function tick() {
     growEditedTables();
@@ -705,7 +705,7 @@ function createBoardSession({ id, catalog, config, events, clock, nonce, newId, 
   // Section: saving, timers, and the end of the session
 
   // Summary: saveChanges shall write `board.json` and `baseline.json` when they changed, and report false when a write failed.
-  // Spec: FR-040, FR-853
+  // Spec: IMPS-414, IMPS-415
   // @purity non-pure
   function saveChanges() {
     let isSaved = true;
@@ -723,7 +723,7 @@ function createBoardSession({ id, catalog, config, events, clock, nonce, newId, 
   }
 
   // Summary: saveAll shall write `board.json`, `baseline.json`, `sends.json`, and `meta.json`, and report false when a write failed.
-  // Spec: FR-570, FR-753
+  // Spec: FR-570, IMPS-333
   // @purity non-pure
   function saveAll() {
     const isSaved = saveChanges();
@@ -770,7 +770,7 @@ function createBoardSession({ id, catalog, config, events, clock, nonce, newId, 
   }
 
   // Summary: unload shall run the steps 1 to 7 of the order of an unload (4.5) and return true, or return false and stay loaded.
-  // Spec: FR-161, FR-162, FR-219, FR-231, FR-571
+  // Spec: FR-161, FR-162, FR-570, FR-571, IMPS-304, IMPS-324
   // Why: `isSaveNeeded` is false for a delete with a yes, because a Board that cannot be saved must still be deletable.
   // Why: A stopped IdleTimer is final, so a Board that stays loaded gets a new one, and its Pages lose an old warning.
   // @purity non-pure
@@ -797,7 +797,7 @@ function createBoardSession({ id, catalog, config, events, clock, nonce, newId, 
   }
 
   // Summary: closeForStop shall end the session for a stop of the Server: reject the Jobs, say bye, save.
-  // Spec: FR-377, FR-378, FR-379
+  // Spec: IMPS-5, IMPS-6, IMPS-7
   // Why: A save that fails sends SaveFailed and the Server still stops; the watch streams end later, with ServerStopped.
   // @purity non-pure
   function closeForStop() {
@@ -815,21 +815,21 @@ function createBoardSession({ id, catalog, config, events, clock, nonce, newId, 
     return hub.queueOperation(job, operationLog.reserveOpId).done;
   }
 
-  // Spec: FR-087, FR-426
+  // Spec: IMPS-84, IMPS-85, FR-921
   // @purity non-pure
   async function draw(body) {
     const { skeletons, at, boardTargets, reused } = checkDraw(body, elements, config.maxTextChars);
     return runJob({ kind: "draw", elements: skeletons, at, boardTargets, reused, isTable: body.isTable === true });
   }
 
-  // Spec: FR-093, FR-637
+  // Spec: IMPS-102, IMPS-236
   // @purity non-pure
   async function mermaid(body) {
     const { source, at, kind } = checkMermaid(body);
     return runJob({ kind: "mermaid", source, at, mermaidKind: kind });
   }
 
-  // Spec: FR-097, FR-186, FR-261
+  // Spec: IMPS-120, IMPS-219, FR-261
   // @purity non-pure
   async function edit(body) {
     const changes = checkEdit(body, elements, hub.editingIds(), config.maxTextChars);
@@ -837,7 +837,7 @@ function createBoardSession({ id, catalog, config, events, clock, nonce, newId, 
   }
 
   // Summary: importImage shall place one picture through the Leader; the link to the original stays on the Server.
-  // Spec: FR-278, FR-280, FR-281, FR-842
+  // Spec: FR-278, IMPS-402
   // @purity non-pure
   async function importImage({ mimeType, dataUrl, at, link = null } = {}) {
     if (!IMPORT_TYPES.includes(mimeType) || typeof dataUrl !== "string" || !dataUrl.startsWith(`data:${mimeType};base64,`)) {
@@ -848,7 +848,7 @@ function createBoardSession({ id, catalog, config, events, clock, nonce, newId, 
   }
 
   // Summary: applyServerOperation shall apply an Operation that needs no Page and send its Event.
-  // Spec: FR-100, FR-106, FR-274
+  // Spec: FR-106, FR-518
   // @purity non-pure
   function applyServerOperation(opId, kind, list, count, sendFiles = () => {}) {
     try {
@@ -864,7 +864,7 @@ function createBoardSession({ id, catalog, config, events, clock, nonce, newId, 
     emit({ event: "OperationApplied", opId, kind, count });
   }
 
-  // Spec: FR-100, FR-101, FR-261
+  // Spec: IMPS-135, IMPS-137, IMPS-138, IMPS-142, FR-261, FR-932
   // @purity non-pure
   function deleteItems(body) {
     const plan = planDelete(elements, checkDeleteBody(body), hub.editingIds(), clock.now(), nonce);
@@ -874,7 +874,7 @@ function createBoardSession({ id, catalog, config, events, clock, nonce, newId, 
     return { opId, ids: plan.ids, count: plan.count };
   }
 
-  // Spec: FR-103, FR-104, FR-507, FR-509
+  // Spec: IMPS-145, IMPS-146, IMPS-147, IMPS-148, IMPS-149, IMPS-150, FR-512, FR-933
   // @purity non-pure
   function undo(body) {
     const isForced = Boolean(body && body.force === true);
@@ -887,7 +887,7 @@ function createBoardSession({ id, catalog, config, events, clock, nonce, newId, 
   }
 
   // Summary: load shall add the Elements of an `.excalidraw` file as one Operation, with no Page.
-  // Spec: FR-274, FR-815, FR-816, FR-820, FR-821
+  // Spec: IMPS-381, FR-979, FR-815, IMPS-382, FR-980, IMPS-383, IMPS-384
   // Why: A picture that does not fit into the limit of the Board leaves the list and counts in `dropped`.
   // Why: The Pages get the files before the Elements, so no Page shows an empty picture.
   // @purity non-pure
@@ -914,7 +914,7 @@ function createBoardSession({ id, catalog, config, events, clock, nonce, newId, 
   // Section: the Pages and the Watchers
 
   // Summary: receiveElements shall merge the Elements of a Page, and note the cell texts and the label fits among them.
-  // Spec: FR-020, FR-188, FR-312, FR-626
+  // Spec: IMPS-19, FR-188, FR-312
   // @purity non-pure
   function receiveElements(pageId, list, editingId) {
     const known = new Map();
@@ -933,7 +933,7 @@ function createBoardSession({ id, catalog, config, events, clock, nonce, newId, 
     return count;
   }
 
-  // Spec: FR-217, FR-218, FR-219
+  // Spec: FR-223, IMPS-299
   // Why: The session writes the last line and ends the stream; `writeLine` gets a line with no line end.
   // @purity non-pure
   function openWatch(asked, sessionKey, writeLine, endStream) {
@@ -943,7 +943,7 @@ function createBoardSession({ id, catalog, config, events, clock, nonce, newId, 
     return watchers.join(asked, sessionKey, writeLine, endStream);
   }
 
-  // Spec: FR-726, FR-776
+  // Spec: FR-726
   // Why: `loaded` tells a Loaded Board from the stored view of an Unloaded one.
   // @purity semi-pure-mutable
   function status() {
@@ -964,7 +964,7 @@ function createBoardSession({ id, catalog, config, events, clock, nonce, newId, 
   }
 
   // Summary: whileOpen shall refuse a call to a session that the Host has closed.
-  // Spec: FR-692
+  // Spec: IMPS-291
   // Why: A route that waited for its body may hold a session that went away in between (11.2 of the architecture).
   // @purity pure
   function whileOpen(run) {
@@ -1000,7 +1000,7 @@ function createBoardSession({ id, catalog, config, events, clock, nonce, newId, 
     setVisible: whileOpen((pageId, isVisible) => hub.setVisible(pageId, isVisible)),
     send: whileOpen(() => sendChanges()),
     setAutoSend: whileOpen(setAutoSend),
-    // Spec: FR-159
+    // Spec: IMPS-200
     // @purity non-pure
     touch() {
       if (isClosed) return;
@@ -1015,7 +1015,7 @@ function createBoardSession({ id, catalog, config, events, clock, nonce, newId, 
       return isClosed;
     },
     // Summary: relocate shall give the session the new ID of its Board, and tell the Pages and the Watchers.
-    // Spec: FR-206, FR-669, FR-670
+    // Spec: IMPS-275, IMPS-276
     // Why: Every store reads its paths by the current ID, so nothing else changes.
     // @purity non-pure
     relocate(nextId) {

@@ -1,7 +1,7 @@
 "use strict";
 
 // Summary: Config reads the Server settings from command-line flags (5.1 of the spec).
-// Spec: FR-131, FR-237, FR-254, FR-319
+// Spec: FR-237, FR-254, FR-423, FR-580
 
 const path = require("path");
 
@@ -27,7 +27,7 @@ const INTEGER_SETTINGS = Object.freeze([
   { name: "emptyStopMs", flag: "--empty-stop-ms", defaultValue: 60000, min: 1000, max: 600000 },
 ]);
 
-// Spec: FR-319
+// Spec: FR-423, FR-918
 const NUMBER_SETTINGS = Object.freeze([
   { name: "lineHeight", flag: "--line-height", defaultValue: 1.6, min: 1, max: 3 },
 ]);
@@ -52,6 +52,7 @@ function readFlags(argv) {
   return flags;
 }
 
+// Spec: IMPS-14
 // @purity pure
 function parseInteger(raw, setting) {
   if (raw === undefined) return { ok: true, value: setting.defaultValue };
@@ -62,6 +63,7 @@ function parseInteger(raw, setting) {
   return { ok: true, value };
 }
 
+// Spec: IMPS-14
 // @purity pure
 function parseNumber(raw, setting) {
   if (raw === undefined) return { ok: true, value: setting.defaultValue };
@@ -73,7 +75,7 @@ function parseNumber(raw, setting) {
 }
 
 // Summary: parseConfig shall return { ok: true, config } or { ok: false, reason, message, logPath }.
-// Spec: FR-131, FR-889
+// Spec: IMPS-14, FR-580
 // Why: `tempDir` and `skillDir` are passed in so this function stays pure; `logPath` is in a failure too, for the log.
 // Why: `dataRoot` is the Data Root of 5.4; `dataDir` keeps the same folder for the callers of 0.7.15 and the status reply.
 // @purity pure

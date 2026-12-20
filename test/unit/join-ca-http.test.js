@@ -1,6 +1,6 @@
 "use strict";
 
-// 0.7.1: the "Join" dialog targets (NG-1, FR-163), the CA over http (NG-3, FR-166), and the ports.
+// 0.7.1: the "Join" dialog targets (NG-1, IMPS-206), the CA over http (NG-3, FR-166), and the ports.
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
@@ -20,7 +20,8 @@ const INTERFACES = {
   "Loopback Pseudo-Interface 1": [{ family: "IPv4", address: "127.0.0.1", internal: true }],
 };
 
-test("each LAN address gets its kind and label; the address of the default route is recommended and first (FR-163)", () => {
+// Spec: IMPS-206, IMPS-207, FR-952
+test("each LAN address gets its kind and label; the address of the default route is recommended and first (IMPS-206)", () => {
   assert.deepEqual(lanInterfaces(INTERFACES), [
     { address: "172.21.144.1", name: "vEthernet (Default Switch)" },
     { address: "192.168.10.3", name: "Wi-Fi" },
@@ -37,6 +38,7 @@ test("each LAN address gets its kind and label; the address of the default route
   assert.deepEqual(["en0", "eth0", "wlan0", "docker0", "utun3", "Mobile"].map(kindOf), ["wired", "wired", "wifi", "virtual", "virtual", "other"]);
 });
 
+// Spec: IMPS-208
 test("the CA port gives only GET and HEAD /ca.crt; every other path is 404 (FR-166)", async () => {
   const der = Buffer.from([0x30, 0x03, 0x02, 0x01, 0x01]);
   const server = createCaHttpServer(der);
@@ -63,7 +65,8 @@ test("the CA port gives only GET and HEAD /ca.crt; every other path is 404 (FR-1
   }
 });
 
-test("the CA port must differ from the other ports; the default route gives an address or null (FR-166, FR-163)", async () => {
+// Spec: FR-166, FR-580
+test("the CA port must differ from the other ports; the default route gives an address or null (FR-166, IMPS-206)", async () => {
   assert.equal(parseConfig([], "", "skill").config.caPort, 47832);
   const same = parseConfig(["--ca-port", "47830"], "", "skill");
   assert.deepEqual([same.ok, same.reason], [false, "InvalidConfig"]);

@@ -13,6 +13,7 @@ const MAX_FILE_CHARS = 8 * 1024 * 1024;
 const MAX_TOTAL_CHARS = 200 * 1024 * 1024;
 
 // Returns { file } for a good file, or { reason } for a bad one.
+// Spec: FR-083
 // @purity pure
 function checkFile(file) {
   if (!file || typeof file !== "object") return { reason: "not an object" };
@@ -36,6 +37,7 @@ function totalChars(files) {
 // Adds the good new files of `list` to `files` (Map id -> file), within the total limit.
 // A file id is the hash of the picture, so a known id is the same picture and is skipped.
 // Returns { added, rejected: [{ id, reason }] }.
+// Spec: FR-083
 // @purity semi-pure-a
 function addFiles(files, list) {
   const added = [];

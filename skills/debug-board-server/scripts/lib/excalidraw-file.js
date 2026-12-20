@@ -15,7 +15,7 @@ const FILE_VERSION = 2;
 // Why: The id ends that belong to a table of lines: its lines, its cells, its head, and its title.
 const TABLE_PART = /^(h\d+|v\d+|r\d+c\d+|head|title)$/;
 
-// Spec: FR-161, FR-814
+// Spec: FR-161, IMPS-380
 // Why: `elements` is the Map id -> Element and `files` the Map id -> file (`{id, mimeType, dataURL,
 // created}`). Only Elements that are not deleted, and only the files that they show.
 // @purity pure
@@ -52,7 +52,7 @@ function invalidSource(message) {
   return new AppError("InvalidSource", 400, message);
 }
 
-// Spec: FR-274, FR-820, FR-821, FR-822, FR-083
+// Spec: IMPS-381, IMPS-383, IMPS-384, IMPS-385, FR-083
 // Why: Reads the text (or the parsed JSON) of an `.excalidraw` file. A file of another `type` or an unknown
 // `version` is refused with InvalidSource. Deleted Elements are skipped; Elements of the types that a Job
 // result may never add, bad Elements, image Elements without a good file, and files that fail FR-083 are
@@ -107,7 +107,7 @@ function tablePrefixesOf(elements) {
   return [...counts].filter(([, count]) => count.h >= 2 && count.v >= 2).map(([prefix]) => prefix);
 }
 
-// Spec: FR-274, FR-817
+// Spec: IMPS-381, FR-817
 // Why: The new id of every Element: the Elements of one table move together to one new free prefix, so
 // they stay a table; every other Element gets a new id from `newId()`.
 // @purity pure
@@ -134,7 +134,7 @@ function rebound(binding, ids) {
   return ids.has(binding.elementId) ? { ...binding, elementId: ids.get(binding.elementId) } : null;
 }
 
-// Spec: FR-274, FR-623, FR-818, FR-819
+// Spec: IMPS-381, IMPS-230, FR-818
 // Why: The mark of a loaded Element: a Claude Item of the figure of the load, with no Mermaid kind (the
 // Server stamps a kind only at a `mermaid` Job) and no link.
 // @purity pure
@@ -146,7 +146,7 @@ function loadedCustomData(element, figureId) {
   return customData;
 }
 
-// Spec: FR-274, FR-815, FR-816, FR-817, FR-818, FR-819
+// Spec: IMPS-381, IMPS-382, FR-980, FR-817, FR-818, FR-819, IMPS-531
 // Why: Plans the Elements that a load adds as one Server-side Operation. `parsed` is from
 // parseExcalidrawFile; `at` is the Origin (the caller resolves a missing `at` by 5.10.4); `stamp` is
 // `{nowMs, nonce, newId, figureId, boardIds}`, where `newId()` gives a fresh Element id and `boardIds` holds

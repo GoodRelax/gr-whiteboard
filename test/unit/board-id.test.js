@@ -20,7 +20,7 @@ test("isBoardId refuses the device names of Windows, but not names that only sta
   for (const id of ["com0", "com10", "lpt10", "console", "nul-2", "aux1"]) assert.equal(isBoardId(id), true, id);
 });
 
-// Spec: FR-218, FR-223
+// Spec: FR-223
 test("isWatcherName takes 1 to 32 characters without white space, > or U+FF1E", () => {
   for (const name of ["wb-consult", "a", "x".repeat(32), "\u65e5\u672c\u8a9e", "\u3042".repeat(32), "A.B_c"]) {
     assert.equal(isWatcherName(name), true, name);
@@ -30,7 +30,7 @@ test("isWatcherName takes 1 to 32 characters without white space, > or U+FF1E", 
   }
 });
 
-// Spec: FR-720, FR-224
+// Spec: IMPS-303, FR-224
 test("resolveWatcherName adds -2, -3 to a name in use by another session, without regard to case", () => {
   assert.deepEqual(resolveWatcherName([], "bob", "s1"), { name: "bob", replaces: null });
   const watchers = [{ name: "Bob", session: "s1", asked: "Bob" }, { name: "bob-2", session: "s2", asked: "bob" }];
@@ -38,14 +38,14 @@ test("resolveWatcherName adds -2, -3 to a name in use by another session, withou
   assert.deepEqual(resolveWatcherName(["ann"], "ANN"), { name: "ANN-2", replaces: null });
 });
 
-// Spec: FR-717, FR-718
+// Spec: IMPS-300, IMPS-301
 test("resolveWatcherName gives a stream of the same session and the same as the old name, and replaces the old Watcher", () => {
   const watchers = [{ name: "bob", session: "s1", asked: "bob" }, { name: "bob-2", session: "s2", asked: "bob" }];
   assert.deepEqual(resolveWatcherName(watchers, "BOB", "s2"), { name: "bob-2", replaces: "bob-2" });
   assert.deepEqual(resolveWatcherName(watchers, "bob", "s1"), { name: "bob", replaces: "bob" });
 });
 
-// Spec: FR-720
+// Spec: IMPS-303
 test("resolveWatcherName keeps a suffixed name within 32 characters", () => {
   const long = "a".repeat(32);
   const result = resolveWatcherName([long], long, "s9");

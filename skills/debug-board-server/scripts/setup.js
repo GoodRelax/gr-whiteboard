@@ -2,7 +2,7 @@
 "use strict";
 
 // Summary: setup.js makes LAN mode ready (5.8 of the spec), and prints one JSON line.
-// Spec: FR-047, FR-155, FR-156, FR-204, FR-665, FR-860, FR-861
+// Spec: FR-047, FR-155, FR-156, IMPS-256, IMPS-270, FR-860, FR-861
 // Why: `--check` uses no network and reports what is there. `--lan` installs node-forge (fixed version) and makes the
 // CA and the certificate for the LAN addresses of this computer, in `<Data Root>/lan/`.
 // Why: `--data DIR` is the Data Root (default `<skill folder>/.data`). `--forge-dir DIR` says where node-forge goes (default the
@@ -61,13 +61,14 @@ function caSerialOf(paths, forge) {
 }
 
 // Summary: readCertInfo shall return the content of `cert-info.json`, or null without a good file.
-// Spec: FR-244, FR-771
+// Spec: FR-771, IMPS-542
 // Why: A newer `v` throws UnsupportedDataVersion, so setup never writes over a file of a newer version.
 // @purity semi-pure-mutable
 function readCertInfo(paths) {
   return readVersionedJson(paths.certInfo, CERT_INFO_VERSION).data || null;
 }
 
+// Spec: FR-064
 // @purity semi-pure-mutable
 function check(paths) {
   const addresses = lanAddresses(os.networkInterfaces());
@@ -93,6 +94,7 @@ function runNpm(args) {
   return spawnSync("npm", args, { cwd: forgeDir, encoding: "utf8", shell: process.platform === "win32" });
 }
 
+// Spec: FR-047, FR-155, FR-860
 // @purity non-pure
 function setupLan(paths) {
   if (!nodeIsNewEnough(process.version)) {
@@ -127,7 +129,7 @@ function setupLan(paths) {
   const certFiles = fs.existsSync(paths.cert) && fs.existsSync(paths.key);
   const result = { v: 1, ok: true, step: "done", madeCa, madeCert: false, caPath: paths.ca, lanAddresses: addresses, tail: [] };
   if (certFiles && certIsUsable(info, addresses, Date.now(), caSerial)) return result;
-  // Spec: FR-156, FR-861
+  // Spec: FR-156, FR-861, IMPS-539
   const made = createServerCert(forge, {
     caCertPem: fs.readFileSync(paths.ca, "utf8"), caKeyPem: fs.readFileSync(paths.caKey, "utf8"), addresses, nowMs: Date.now(),
   });
@@ -138,7 +140,7 @@ function setupLan(paths) {
 }
 
 // Summary: main shall migrate the Data Root before it reads or makes anything in it.
-// Spec: FR-204, FR-665
+// Spec: IMPS-256, IMPS-270
 // Why: The folder of node-forge may lie in the Data Root too, so it comes after the migration.
 // @purity non-pure
 function main() {

@@ -7,6 +7,7 @@
 const dgram = require("dgram");
 const http = require("http");
 
+// Spec: FR-166, IMPS-208
 // @purity non-pure
 function createCaHttpServer(caDer) {
   return http.createServer((req, res) => {
@@ -26,7 +27,7 @@ function createCaHttpServer(caDer) {
   });
 }
 
-// The local address that the default route uses, or null (FR-163). A UDP socket that only connects sends
+// The local address that the default route uses, or null (IMPS-206). A UDP socket that only connects sends
 // no packet; the system picks the interface of the route. 192.0.2.1 is a documentation address.
 // @purity non-pure
 function defaultRouteAddress() {

@@ -18,7 +18,7 @@ function readLines(filePath) {
   return fs.readFileSync(filePath, "utf8").split("\n").filter((line) => line.length > 0).map((line) => JSON.parse(line));
 }
 
-// Spec: FR-289, FR-869
+// Spec: IMPS-546, FR-869
 test("a debug line holds only the fields of the fixed list, and only codes and names", () => {
   const record = debugRecord({
     source: "page", event: "scroll", board: "plan", tool: "draw_table", kind: "edit", code: "ItemBusy",
@@ -33,7 +33,7 @@ test("a debug line holds only the fields of the fixed list, and only codes and n
   assert.deepEqual(debugRecord(null, 2), { v: 1, atMs: 2 });
 });
 
-// Spec: FR-287, FR-868
+// Spec: FR-287
 test("write appends one JSON line per event to <Data Root>/debug.log", () => {
   const root = makeRoot();
   const log = createDebugLog(root, () => 9);
@@ -110,7 +110,7 @@ test("an Event of one Board carries board, also after a rename", () => {
   ]);
 });
 
-// Spec: FR-756
+// Spec: FR-966, NFR-005
 test("an Event with its own atMs keeps it, and emit returns the written line without secrets", () => {
   const lines = [];
   const sink = createEventSink({ write: (line) => lines.push(line), nowMs: () => 7, secrets: ["TOKENONE1234567890"] });

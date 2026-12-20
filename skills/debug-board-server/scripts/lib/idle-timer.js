@@ -1,7 +1,7 @@
 "use strict";
 
 // Summary: IdleTimer (Entity with a clock) tells when nobody used one Loaded Board for `idleMs`.
-// Spec: FR-159, FR-160, FR-161, FR-569
+// Spec: IMPS-200, IMPS-202, FR-161, IMPS-204
 // Why: `warnMs` before the end it warns the Pages once, and any touch starts the time again (R-039, R-216).
 // Why: The IdleTimerStateMachine of 4.4.7 has the states Counting, Warned, and Stopped; Stopped is final.
 
@@ -11,7 +11,7 @@ function warnTimeOf(idleMs, defaultWarnMs) {
 }
 
 // Summary: createIdleTimer shall call onWarn(stopAtMs), onClear() (a touch after a warning), and onIdle() (the time is over).
-// Spec: FR-159, FR-160
+// Spec: IMPS-200, IMPS-202
 // Why: `idleMs` 0 turns the timer off. `onStateError(eventName, stateName)` gets an event that the state cannot have.
 // @purity non-pure
 function createIdleTimer({ clock, idleMs, warnMs, onWarn, onClear, onIdle, onStateError = () => {} }) {
@@ -62,7 +62,7 @@ function createIdleTimer({ clock, idleMs, warnMs, onWarn, onClear, onIdle, onSta
 
   return Object.freeze({
     // Summary: touch shall start the time again, because a Page or the Agent did something.
-    // Spec: FR-159, FR-569
+    // Spec: IMPS-200, IMPS-204
     // @purity non-pure
     touch() {
       if (currentIdleTimerState === "Stopped") return;

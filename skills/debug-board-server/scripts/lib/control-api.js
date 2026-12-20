@@ -1,7 +1,7 @@
 "use strict";
 
 // Summary: ControlApi (Adapter) is the local API for the MCP Server, client.js, and board.js (5.3 of the spec).
-// Spec: FR-049, FR-200, FR-207, FR-241, FR-243, FR-298, FR-864
+// Spec: IMPS-424, IMPS-252, IMPS-253, IMPS-279, IMPS-340, IMPS-342, IMPS-435, IMPS-425
 // Why: It listens on 127.0.0.1 only, also in LAN mode, so only this computer can post Answers (R-004).
 
 const http = require("http");
@@ -12,7 +12,7 @@ const { sendJson, readBody, parseJsonBody, refuse, listenOn, closeServer } = req
 const { isUnderBoards, matchControl, splitTarget } = require("./route-table");
 
 const HOST = "127.0.0.1";
-// Spec: FR-243
+// Spec: IMPS-342
 const CONTROL_API_VERSION = 2;
 // Why: `say` waits this long for the Leader; after that it answers 202 and the Answer stays queued.
 const SAY_WAIT_MS = 8000;
@@ -20,7 +20,7 @@ const CLOSE_LIMIT_MS = 2000;
 const MAX_TITLE_CHARS = 80;
 const MAX_ANSWERED_ID_CHARS = 64;
 const MAX_SESSION_KEY_CHARS = 64;
-// Spec: FR-424
+// Spec: FR-919
 const LINE_HEIGHT_MIN = 1;
 const LINE_HEIGHT_MAX = 3;
 // Why: The PNG of a Screenshot may shrink (FR-123); the PNG of an export may grow (FR-275).
@@ -33,7 +33,7 @@ function isPoint(value) {
 }
 
 // Summary: pointOf shall return `at` as { x, y }, null when the body has none, and throw InvalidAt for any other value.
-// Spec: FR-026
+// Spec: IMPS-31
 // @purity pure
 function pointOf(at) {
   if (at === undefined) return null;
@@ -41,7 +41,7 @@ function pointOf(at) {
   return { x: at.x, y: at.y };
 }
 
-// Spec: FR-026
+// Spec: IMPS-31
 // @purity pure
 function validateAnswer(request, maxTextChars) {
   const text = request && request.text;
@@ -56,6 +56,7 @@ function validateAnswer(request, maxTextChars) {
 
 // Why: Browsers send an Origin header; local tools do not. A web page must not use this API,
 // and a Host other than ours means DNS rebinding.
+// Spec: IMPS-425
 // @purity pure
 function isLocalTool(req, port) {
   if (req.headers.origin !== undefined) return false;
@@ -63,7 +64,7 @@ function isLocalTool(req, port) {
   return host === `${HOST}:${port}` || host === `localhost:${port}`;
 }
 
-// Spec: FR-123, FR-534
+// Spec: IMPS-172
 // @purity pure
 function scaleOf(value, range) {
   const scale = value === undefined ? 1 : value;
@@ -73,7 +74,7 @@ function scaleOf(value, range) {
   return scale;
 }
 
-// Spec: FR-424
+// Spec: FR-919
 // @purity pure
 function lineHeightOf(value) {
   if (value === undefined) return undefined;
@@ -142,15 +143,15 @@ function within(promise, ms, clock) {
 }
 
 // Summary: createControlApi shall return { listen, close, endStreams }.
-// Spec: FR-006, FR-298
+// Spec: IMPS-4, IMPS-435
 // Why: `onStop()` runs after the reply of `POST /v1/stop`; `redact(text)` hides every Token.
 // @purity non-pure
 function createControlApi({ host, config, clock, redact, debugLog, onStop }) {
   let port = 0;
-  // Why: The session ends its watch streams; this set is the last guard for one that it did not end (FR-879).
+  // Why: The session ends its watch streams; this set is the last guard for one that it did not end (IMPS-439).
   const openStreams = new Set();
 
-  // Spec: FR-298
+  // Spec: IMPS-435
   // @purity semi-pure-mutable
   function refuseWhileStopping() {
     if (host.isStopping) throw new AppError("ServerStopping", 503, "the Server is stopping");
@@ -163,7 +164,7 @@ function createControlApi({ host, config, clock, redact, debugLog, onStop }) {
   }
 
   // Summary: openBoard shall load the Board for a session of the Agent.
-  // Spec: FR-159, FR-424
+  // Spec: IMPS-200, IMPS-63
   // @purity non-pure
   function openBoard({ found, body, route }) {
     const options = { sessionKey: sessionKeyOf(body.session), lineHeight: lineHeightOf(body.lineHeight) };
@@ -172,7 +173,7 @@ function createControlApi({ host, config, clock, redact, debugLog, onStop }) {
     return reply;
   }
 
-  // Spec: FR-025, FR-254
+  // Spec: IMPS-28, IMPS-29, IMPS-30, FR-254
   // @purity non-pure
   async function say({ session, body }) {
     const invalid = validateAnswer(body, config.maxTextChars);
@@ -183,7 +184,7 @@ function createControlApi({ host, config, clock, redact, debugLog, onStop }) {
     return { queued: true, jobId: queued.jobId, pageCount: session.status().pageCount };
   }
 
-  // Spec: FR-755, FR-756
+  // Spec: IMPS-337, IMPS-338
   // @purity semi-pure-mutable
   function readSends({ found, query }) {
     const atMs = countIn(query, "atMs");
@@ -218,6 +219,7 @@ function createControlApi({ host, config, clock, redact, debugLog, onStop }) {
   const SESSION_HANDLERS = Object.freeze({
     items: ({ session }) => session.items(),
     say,
+    // Spec: IMPS-59
     // @purity non-pure
     signal({ session, body }) {
       session.setSignal(String(body.state || ""));
@@ -239,7 +241,7 @@ function createControlApi({ host, config, clock, redact, debugLog, onStop }) {
   });
 
   // Summary: openWatch shall hold one stream of Event lines for a Watcher.
-  // Spec: FR-217, FR-716, FR-218
+  // Spec: IMPS-549, IMPS-299, FR-223
   // Why: The first line tells the name that the Server gave. It goes out before any line of the session.
   // @purity non-pure
   function openWatch(res, session, query) {
@@ -281,7 +283,7 @@ function createControlApi({ host, config, clock, redact, debugLog, onStop }) {
   }
 
   // Summary: boardFields shall return the fields that every reply of a Board has, with the ID of now, also after a rename.
-  // Spec: FR-207, FR-241
+  // Spec: IMPS-279, IMPS-340
   // Why: After a delete there is no Board to ask, so the reply keeps the values from before.
   // @purity semi-pure-mutable
   function boardFields(askedId, before) {
@@ -298,7 +300,7 @@ function createControlApi({ host, config, clock, redact, debugLog, onStop }) {
     return parseJsonBody(await readBody(req, route.maxBodyBytes), route.body === "optional");
   }
 
-  // Spec: FR-159, FR-777
+  // Spec: IMPS-200, IMPS-348
   // @purity non-pure
   async function runBoardHandler(context) {
     const { route, found } = context;
@@ -331,7 +333,7 @@ function createControlApi({ host, config, clock, redact, debugLog, onStop }) {
     }
   }
 
-  // Spec: FR-290, FR-786
+  // Spec: IMPS-355
   // Why: The log filters the form of each field; `source` is ours, so a caller cannot write as the Page.
   // @purity non-pure
   function logToolCall(body) {
@@ -386,13 +388,13 @@ function createControlApi({ host, config, clock, redact, debugLog, onStop }) {
 
   return Object.freeze({
     // Summary: listen shall resolve to the port; it takes the Control port of the config.
-    // Spec: FR-049
+    // Spec: IMPS-424
     // @purity non-pure
     async listen(wantedPort = config.controlPort) {
       port = await listenOn(server, wantedPort, HOST);
       return port;
     },
-    // Spec: FR-879
+    // Spec: IMPS-439
     // @purity non-pure
     endStreams() {
       for (const endStream of [...openStreams]) endStream();

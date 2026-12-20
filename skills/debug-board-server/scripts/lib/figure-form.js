@@ -2,7 +2,7 @@
 
 // Summary: FigureForm (Entity) reads the Mermaid form of a figure from the summaries of its Board Elements.
 
-// Spec: FR-305, FR-637
+// Spec: IMPS-235, FR-948
 const FORM_KINDS = Object.freeze(["flowchart", "sequence", "class", "state", "er"]);
 const LINEAR_TYPES = Object.freeze(["arrow", "line"]);
 // Why: A lifeline of the converter is a vertical solid line; the frame lines of `loop` are dotted (spike S8).
@@ -13,7 +13,7 @@ const START_CIRCLE_NAME = "[*]";
 // Why: Above this size the table of the Longest Common Subsequence costs too much; a set difference does.
 const MAX_LCS_CELLS = 1000000;
 
-// Spec: FR-305
+// Spec: IMPS-235
 // Why: Flowchart heads as the converter draws them on the Board (spike S8); the start side mirrors the end.
 const FLOWCHART_END_HEADS = Object.freeze({ arrow: ">", triangle: ">", circle: "o", bar: "x" });
 const FLOWCHART_START_HEADS = Object.freeze({ arrow: "<", triangle: "<", circle: "o", bar: "x" });
@@ -28,6 +28,7 @@ const ER_END_HEADS = Object.freeze({
   cardinality_exactly_one: "||", cardinality_zero_or_one: "o|", cardinality_one_or_many: "|{", cardinality_zero_or_many: "o{",
 });
 
+// Spec: FR-948
 // @purity pure
 function isFormKind(kind) {
   return FORM_KINDS.includes(kind);
@@ -86,7 +87,7 @@ function isDotted(summary) {
   return style === "dotted" || style === "dashed";
 }
 
-// Spec: FR-305
+// Spec: IMPS-235
 // Why: `-->`, `---`, `-.->`, `-.-`, `==>`, `===`, `--o`, `--x`, `<-->`, built from the heads and the line style.
 // @purity pure
 function flowchartConnector(line) {
@@ -118,6 +119,7 @@ function erConnector(line) {
 
 // Why: `->>` has a head, `->` none, and a dotted line doubles the dash. The converter draws `-x` and `-)`
 // as `->>` (spike S8), so the form cannot tell them apart.
+// Spec: IMPS-235, IMPS-237
 // @purity pure
 function sequenceConnector(line) {
   const start = line.startArrowhead ? "<<" : "";
@@ -145,7 +147,7 @@ function plainNodeName(id, board, labels, kind) {
   return `#${id}`;
 }
 
-// Spec: FR-305
+// Spec: IMPS-235
 // Why: Lines of a flowchart, class, state, or ER figure: one per arrow or line bound at both ends, sorted,
 // so that a position means nothing. Two boxes with one text get their Element id after the text.
 // @purity pure
@@ -176,7 +178,7 @@ function boundLineForm(members, kind, board, labels) {
   return out.sort();
 }
 
-// Spec: FR-637
+// Spec: IMPS-235
 // Why: The lifelines of a sequence figure: vertical solid lines taller than 40 px.
 // @purity pure
 function lifelineList(members) {
@@ -184,7 +186,7 @@ function lifelineList(members) {
     && summary.height > LIFELINE_MIN_HEIGHT_PX && !isDotted(summary));
 }
 
-// Spec: FR-637
+// Spec: FR-948
 // @purity pure
 function lifelineIdsOf(summaries) {
   return lifelineList(summaryMap(summaries)).map((line) => line.id);
@@ -197,6 +199,7 @@ function lineStartX(summary) {
 }
 
 // Why: A lifeline takes the name of the actor box centered over it, the one whose bottom is nearest its top.
+// Spec: IMPS-235
 // @purity pure
 function lifelineName(lifeline, actors, labels) {
   const x = lineStartX(lifeline);
@@ -210,6 +213,7 @@ function lifelineName(lifeline, actors, labels) {
   return best ? normalText(labels.get(best.actor.id)) : null;
 }
 
+// Spec: IMPS-235
 // @purity pure
 function nearestLifeline(x, lifelines) {
   let best = null;
@@ -220,7 +224,7 @@ function nearestLifeline(x, lifelines) {
   return best ? best.lifeline : null;
 }
 
-// Spec: FR-305
+// Spec: IMPS-235
 // Why: A sequence line comes from the nearest lifelines at both ends of an arrow, its label, and dotted
 // or solid, in order from top to bottom. Null when arrows have no lifeline to read.
 // @purity pure
@@ -244,7 +248,7 @@ function sequenceForm(members, labels) {
   return rows.map((row) => row.text);
 }
 
-// Spec: FR-305, FR-637
+// Spec: IMPS-235, FR-948
 // Why: `summaries` are the summaries of the figure (5.9, with `startId`, `endId`, and the heads); `board`
 // holds every summary of the Board, so a box that a Person added joins the form through its bound arrow.
 // Returns the form lines, or null for a kind outside the 5 kinds and a figure that cannot be read.
@@ -258,7 +262,7 @@ function figureForm(summaries, kind, board = summaries) {
   return boundLineForm(members, kind, all, labels);
 }
 
-// Spec: FR-305
+// Spec: IMPS-235
 // Why: The Mermaid lines taken away and put in, by a Longest Common Subsequence, so the order of a
 // sequence counts and an unchanged line is never listed.
 // @purity pure

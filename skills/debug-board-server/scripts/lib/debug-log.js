@@ -1,7 +1,7 @@
 "use strict";
 
 // Summary: DebugLog (Adapter) appends one JSON line per debug event to `<Data Root>/debug.log`, always on, across restarts.
-// Spec: FR-287, FR-868, FR-288, FR-289, FR-869, FR-291, FR-292
+// Spec: FR-287, FR-868, FR-288, IMPS-546, FR-869, FR-291, FR-292
 // Why: The log is apart from the Events (no token use, SoC); nothing of it goes to `server.log` or standard output.
 
 const fs = require("fs");
@@ -17,7 +17,7 @@ const NUMBER_FIELDS = Object.freeze(["durationMs", "count"]);
 const FLAG_FIELDS = Object.freeze(["held", "moved"]);
 
 // Summary: debugRecord shall return the fields of FR-289 that pass their form, with `v` and `atMs` first.
-// Spec: FR-289, FR-869
+// Spec: IMPS-546, FR-869
 // Why: `held` and `moved` take a boolean or a count.
 // @purity pure
 function debugRecord(fields, atMs) {

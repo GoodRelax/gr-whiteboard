@@ -1,7 +1,7 @@
 "use strict";
 
 // Summary: BoardApi (Adapter) serves the Page and carries the requests of the Pages to the session of their Board (5.2 of the spec).
-// Spec: FR-200, FR-205, FR-207, FR-239, FR-754, FR-857
+// Spec: IMPS-251, IMPS-254, IMPS-271, IMPS-279, IMPS-334, IMPS-335, IMPS-421
 // Why: The order of each request is Origin, Board ID, Token, body, then the session. No `await` lies between the
 // lookup of the session and its use, so an unload or a rename never falls between them (11.2 of the architecture).
 
@@ -21,16 +21,16 @@ const CLOSE_LIMIT_MS = 1000;
 const PAGE_ORIGIN = "https://esm.sh";
 const LOCAL_ADDRESS = "127.0.0.1";
 const EVERY_ADDRESS = "0.0.0.0";
-// Spec: FR-205
+// Spec: IMPS-271
 const HOME_PATH = "/b/default/";
-// Spec: FR-200
+// Spec: IMPS-254
 // Why: A name from a request never becomes a path; only these files are read, once, at the start (ADR-022).
 const PAGE_MODULE_NAMES = Object.freeze([
   "status-mark.mjs", "view-guard.mjs", "board-path.mjs", "region-render.mjs",
   "connection-state.mjs", "scene-import.mjs", "svg-size.mjs", "export-source.mjs",
 ]);
 
-// Spec: FR-782, FR-783
+// Spec: IMPS-351, IMPS-352
 const MAX_DEBUG_EVENTS = 50;
 // Why: A hostile Page must not write text into the log, so a name counts only when it stands in these lists.
 const PAGE_DEBUG_EVENTS = Object.freeze(["scroll", "keys", "send", "job", "vanished"]);
@@ -39,7 +39,7 @@ const JOB_CODES = Object.freeze([
   "BoardStopped", "ImportUnsupported", "JobFailed", "JobTimeout", "MermaidError", "MermaidUnsupported", "SnapshotFailed", "UnknownJob",
 ]);
 
-// Spec: FR-048, FR-863
+// Spec: FR-863, NFR-014, FR-939
 // Why: The page loads React and Excalidraw from esm.sh (R-005). Nothing else may be loaded or called.
 // @purity pure
 function contentSecurityPolicy(importMapHash) {
@@ -86,7 +86,7 @@ function loadPageFiles(pageDir) {
   return Object.freeze({ html, script, modules, csp: contentSecurityPolicy(hash) });
 }
 
-// Spec: FR-048
+// Spec: IMPS-422
 // Why: A request from another web site has another Origin. Pages of this Server send their own.
 // @purity pure
 function isSameOrigin(req) {
@@ -105,7 +105,7 @@ function isCountOrFlag(value) {
 }
 
 // Summary: pageDebugEvents shall return the events of a `debug` list that the log may keep, at most 50, with known names and numbers only.
-// Spec: FR-290, FR-782, FR-783, FR-784
+// Spec: IMPS-351, IMPS-352, IMPS-353
 // @purity pure
 function pageDebugEvents(list) {
   if (!Array.isArray(list)) return [];
@@ -151,7 +151,7 @@ const POST_HANDLERS = Object.freeze({
 });
 
 // Summary: createBoardApi shall return { listen, close }.
-// Spec: FR-044, FR-046, FR-156
+// Spec: FR-044, FR-046
 // Why: `tls` is { cert, key } or null; `caDer` is the CA certificate or null; `redact(text)` hides every Token.
 // @purity non-pure
 function createBoardApi({ host, config, clock, tls = null, caDer = null, pageDir, redact, debugLog }) {
@@ -169,7 +169,7 @@ function createBoardApi({ host, config, clock, tls = null, caDer = null, pageDir
     res.end(body);
   }
 
-  // Spec: FR-156
+  // Spec: IMPS-196, IMPS-197
   // Why: The CA certificate is public (no key), so it needs no Token; it exists only in LAN mode.
   // @purity non-pure
   function sendCaFile(res) {
@@ -184,7 +184,7 @@ function createBoardApi({ host, config, clock, tls = null, caDer = null, pageDir
   }
 
   // Summary: boardOf shall return the current ID of the Board that the Token opens, and throw the same BadToken in every other case.
-  // Spec: FR-207, FR-239, FR-754, FR-857, FR-858
+  // Spec: IMPS-279, IMPS-334, IMPS-335, IMPS-421, FR-858
   // @purity semi-pure-mutable
   function boardOf(boardId, given) {
     const found = host.resolve(boardId);
@@ -194,7 +194,7 @@ function createBoardApi({ host, config, clock, tls = null, caDer = null, pageDir
   }
 
   // Summary: sessionOf shall return the session of the Board, or throw BoardStopped while the Server stops or the Board is not loaded.
-  // Spec: FR-691, FR-692
+  // Spec: FR-691, IMPS-291, IMPS-550
   // Why: A Page that gets BoardStopped keeps its changes and tries again, also when the Server itself stops.
   // @purity semi-pure-mutable
   function sessionOf(boardId, given) {
@@ -210,7 +210,7 @@ function createBoardApi({ host, config, clock, tls = null, caDer = null, pageDir
   }
 
   // Summary: openStream shall hand one event stream to the session, which owns it until it ends.
-  // Spec: FR-023a, FR-159, FR-692
+  // Spec: IMPS-21, IMPS-200, IMPS-291
   // Why: The head goes out with the first event, so a refusal of the session still gets its own status.
   // @purity non-pure
   function openStream(res, route, query) {
@@ -251,7 +251,7 @@ function createBoardApi({ host, config, clock, tls = null, caDer = null, pageDir
     const page = session.addPage(pageId, send, query.get("visible") !== "0", close);
     if (!isOpen) return;
     writeHead();
-    // Why: A real event, not a comment, so the Page can see that the stream is alive (FR-023a).
+    // Why: A real event, not a comment, so the Page can see that the stream is alive (IMPS-25).
     keepAlive = clock.setInterval(() => send("ping", {}), KEEP_ALIVE_MS);
     res.on("close", () => {
       // @purity non-pure
@@ -261,7 +261,7 @@ function createBoardApi({ host, config, clock, tls = null, caDer = null, pageDir
     });
   }
 
-  // Spec: FR-862
+  // Spec: IMPS-423
   // @purity non-pure
   async function readPost(req, route) {
     if (!String(req.headers["content-type"] || "").startsWith("application/json")) {

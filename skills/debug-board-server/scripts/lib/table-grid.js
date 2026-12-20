@@ -4,7 +4,7 @@
 
 const { boundsOf, bump, toItems, MAX_SIZE } = require("./board-store");
 
-// Spec: FR-182, FR-184
+// Spec: FR-182, IMPS-216
 // Why: The table builder puts a cell text at the top left of the cell plus this padding, at 20 px, and
 // estimates a little wide (0.6 em for an ASCII character, 1 em for any other), because only the Leader
 // can measure a text (ADR-015).
@@ -12,7 +12,7 @@ const CELL_PAD_PX = 20;
 const CELL_FONT_SIZE_PX = 20;
 const CELL_NARROW_EM = 0.6;
 const CELL_WIDE_EM = 1.0;
-// Spec: FR-186
+// Spec: IMPS-219
 const CELL_WRAP_MIN_PX = 400;
 const LINE_ID = /^(.+)-([hv])(\d+)$/;
 const CELL_ID = /^(.+)-r(\d+)c(\d+)$/;
@@ -42,7 +42,7 @@ function isRunFromZero(indexes) {
   return sorted.every((index, position) => index === position);
 }
 
-// Spec: FR-181, FR-189, FR-603, FR-613
+// Spec: FR-181, FR-189, IMPS-225
 // Why: One grid per prefix that has at least two horizontal and two vertical `line` Items. The lines are
 // sorted by their position, not by their ids, so `xs` and `ys` are the edges of the columns and rows from
 // left to right and from top to bottom. `box` is the box of all the lines (the outer lines of the table).
@@ -85,6 +85,7 @@ function tableGrids(items) {
 
 // Why: The 1-based number of the band of `edges` that holds `value`, half-open: a value on an edge belongs
 // to the band after it; 0 before the first edge, and edges.length at or after the last edge.
+// Spec: FR-603
 // @purity pure
 function bandNumber(edges, value) {
   let number = 0;
@@ -92,6 +93,7 @@ function bandNumber(edges, value) {
   return number;
 }
 
+// Spec: FR-603
 // @purity pure
 function isInsideGrid(grid, x, y) {
   const lastX = grid.xs[grid.xs.length - 1];
@@ -112,7 +114,7 @@ function isPointInBox(x, y, box) {
   return box.x <= x && x < box.x + box.width && box.y <= y && y < box.y + box.height;
 }
 
-// Spec: FR-603, FR-604, FR-605, FR-606, FR-607
+// Spec: FR-603, FR-604, FR-605, FR-606, IMPS-218
 // Why: Half-open: a point on a line belongs to the cell to the right of the line or below it; a point on
 // the last line is outside. When tables overlap, the smallest table that holds the point wins. Returns
 // `{cell, table, row, col, filled, box}`, or null when no table holds the point.
@@ -131,7 +133,7 @@ function locateCell(items, x, y) {
   return Object.freeze({ cell, table: grid.prefix, row, col, filled, box });
 }
 
-// Spec: FR-184
+// Spec: IMPS-216
 // @purity pure
 function cellCharWidthPx(char, fontSizePx) {
   return (char.codePointAt(0) < 128 ? CELL_NARROW_EM : CELL_WIDE_EM) * fontSizePx;
@@ -144,7 +146,7 @@ function cellLineWidthPx(chars, fontSizePx) {
   return width;
 }
 
-// Spec: FR-184
+// Spec: IMPS-216
 // Why: Breaks one line at the last space that fits, else between characters; a single character wider
 // than the limit stays alone on its line, so the loop always ends.
 // @purity pure
@@ -180,7 +182,7 @@ function wrappedLine(line, widthPx, fontSizePx) {
   return lines.join("\n");
 }
 
-// Spec: FR-184, FR-601
+// Spec: IMPS-216
 // Why: `widthPx` is the room for the text, the column limit minus the padding on both sides. The line
 // breaks of the text stay; a width that is not above 0 leaves the text as it is.
 // @purity pure
@@ -198,7 +200,7 @@ function cellOfPoint(grid, x, y) {
   return Object.freeze({ row: bandNumber(grid.ys, y), col: bandNumber(grid.xs, x) });
 }
 
-// Spec: FR-186, FR-618
+// Spec: IMPS-219, IMPS-226
 // Why: The table of a cell id, when the Board has the lines of its prefix; null for any other id.
 // @purity pure
 function gridOfCell(grids, id) {
@@ -207,7 +209,7 @@ function gridOfCell(grids, id) {
   return grids.find((grid) => grid.prefix === parts.prefix) || null;
 }
 
-// Spec: FR-186
+// Spec: IMPS-219
 // Why: Before the Leader measures an edited cell text, the Server wraps it at the width of its column, or
 // at 400 px when 400 px is wider, minus the padding on both sides. `elements` is the Board (Map id ->
 // Element). Changes that set no text of a table cell stay the same object.
@@ -236,7 +238,7 @@ function sumOf(values, from, to) {
   return sum;
 }
 
-// Spec: FR-610, FR-187
+// Spec: IMPS-222, FR-187
 // Why: How much each column and row of one table grows: by the most that one text of it needs beyond its
 // cell minus the padding, never less than 0. Index 0 of each list is unused (rows and columns count from 1).
 // @purity pure
@@ -270,7 +272,7 @@ function lengthenedPoints(points, axis, extraPx) {
   });
 }
 
-// Spec: FR-610, FR-615
+// Spec: IMPS-222, FR-615
 // Why: The patch of one Element of the table `grid`: a line moves past the grown columns or rows before
 // it and gets longer by the growth across it; `PREFIX-head` grows with the table and with the first row;
 // any other Item of the prefix inside the table moves with the cell that holds its top left corner.
@@ -311,7 +313,7 @@ function growthPatch(element, grid, growth) {
   return patch;
 }
 
-// Spec: FR-186, FR-187, FR-188, FR-610, FR-611, FR-613, FR-614, FR-615
+// Spec: IMPS-222, IMPS-225, FR-187, FR-614, FR-615
 // Why: Plans the growth of each table once, for all its changed cells. `elements` is the Board (Map id ->
 // Element); `textBoxes` maps each changed cell id to the measured box of its text (`{width, height}`), as a
 // Map or a plain object; `stamp` is `{nowMs, nonce}` as for `planDelete`. A table with a missing line, or

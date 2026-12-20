@@ -50,7 +50,8 @@ function el(id, extra = {}) {
   return { id, type: "rectangle", version: 1, versionNonce: 1, x: 0, y: 0, width: 50, height: 50, updated: 1, ...extra };
 }
 
-test("draw, edit, and mermaid fail at once with NoPage when no page is open (FR-087, FR-093, FR-097, SC-073)", () => {
+// Spec: IMPS-86, IMPS-87, IMPS-103, IMPS-122
+test("draw, edit, and mermaid fail at once with NoPage when no page is open (IMPS-84, IMPS-102, IMPS-120, SC-073)", () => {
   const { hub } = setup(() => ({ changed: [], result: {} }));
   for (const kind of ["draw", "edit", "mermaid"]) {
     assert.throws(() => hub.queueOperation({ kind }, () => 1), (error) => error.code === "NoPage" && error.status === 503);
@@ -58,7 +59,8 @@ test("draw, edit, and mermaid fail at once with NoPage when no page is open (FR-
   assert.equal(hub.queueLength(), 0, "the queue stays empty");
 });
 
-test("a draw Job goes to the Leader with the Origin; the result is applied and other pages get it (FR-089, FR-090)", async () => {
+// Spec: IMPS-229
+test("a draw Job goes to the Leader with the Origin; the result is applied and other pages get it (FR-089, IMPS-92)", async () => {
   const added = el("web", { customData: { grwbKind: "claudeItem" } });
   const { hub, emitted } = setup((job, reply) => ({ changed: reply.elements, result: { opId: job.opId, ids: ["web"], count: 1 } }));
   const leader = fakePage();
@@ -75,7 +77,8 @@ test("a draw Job goes to the Leader with the Origin; the result is applied and o
   assert.deepEqual(emitted.filter((e) => e.event === "OperationApplied"), [{ event: "OperationApplied", opId: 7, kind: "draw", count: 1 }]);
 });
 
-test("a mermaid Job gets twice jobTimeoutMs; a mermaid failure code gives 422 (FR-094, FR-096)", async () => {
+// Spec: FR-096, IMPS-114
+test("a mermaid Job gets twice jobTimeoutMs; a mermaid failure code gives 422 (IMPS-106, FR-096)", async () => {
   const { hub, clock, emitted } = setup(() => ({ changed: [], result: {} }));
   const leader = fakePage();
   hub.addPage("pageAAAA1", leader.send);
@@ -99,6 +102,7 @@ function advance(clock, elapsedMs) {
   }
 }
 
+// Spec: FR-096
 test("a first mermaid Job that needs 1.5 x jobTimeoutMs does not time out; a draw Job does (FR-096, SC-079)", async () => {
   const { hub, clock } = setup((job) => ({ changed: [], result: { opId: job.opId } }));
   const leader = fakePage();
@@ -114,6 +118,7 @@ test("a first mermaid Job that needs 1.5 x jobTimeoutMs does not time out; a dra
   await assert.rejects(draw.done, (error) => error.code === "JobTimeout");
 });
 
+// Spec: IMPS-156
 test("an edit Job carries its changes; a failed result handling ends the Job and refuses the page with 409 (FR-099, FR-106)", async () => {
   const { hub, emitted } = setup(() => {
     throw new AppError("SnapshotFailed", 500, "disk full");
@@ -130,6 +135,7 @@ test("an edit Job carries its changes; a failed result handling ends the Job and
   assert.equal(hub.queueLength(), 0);
 });
 
+// Spec: IMPS-137, IMPS-146
 test("applyServerChanges merges and sends to every page, the Leader too (FR-100, FR-103)", () => {
   const { hub, elements } = setup(null, [el("web")]);
   const leader = fakePage();
@@ -140,7 +146,8 @@ test("applyServerChanges merges and sends to every page, the Leader too (FR-100,
   assert.deepEqual(leader.last("elements").data.elements, [deleted]);
 });
 
-test("Claude Items are by Claude; a Person's later move is listed with byClaude true (FR-091, FR-092, FR-108, SC-075)", () => {
+// Spec: IMPS-101, FR-092, IMPS-157
+test("Claude Items are by Claude; a Person's later move is listed with byClaude true (IMPS-101, FR-092, FR-108, SC-075)", () => {
   const web = el("web", { customData: { grwbKind: "claudeItem" }, strokeColor: "#1971c2", backgroundColor: "transparent" });
   const arrow = el("w2d", { type: "arrow", startBinding: { elementId: "web" }, endBinding: { elementId: "db" } });
   const items = toItems(new Map([["web", web], ["w2d", arrow]]));
@@ -156,6 +163,7 @@ test("Claude Items are by Claude; a Person's later move is listed with byClaude 
     [["changed", "web", ["moved"], true]]);
 });
 
+// Spec: IMPS-403, FR-281
 test("import and export Jobs get twice jobTimeoutMs, and an import Job carries no link (FR-279, FR-281, SC-212)", async () => {
   const { hub, clock } = setup(() => ({ changed: [], result: { opId: null } }));
   const leader = fakePage();
@@ -178,7 +186,7 @@ test("import and export Jobs get twice jobTimeoutMs, and an import Job carries n
 });
 
 // Summary: JOB_CELLS is the JobStateMachine of 4.4.2: each event in the states Queued and Running.
-// Spec: FR-027, FR-033, FR-377, FR-411, FR-412
+// Spec: IMPS-33, IMPS-45, IMPS-49, IMPS-50
 const JOB_CELLS = [
   ["LeaderFree", "Queued", "Running"],
   ["LeaderFree", "Running", "ignore"],

@@ -2,7 +2,7 @@
 "use strict";
 
 // Summary: server.js starts the Board Server: it reads the settings, migrates the Data Root, and wires the Host to the two HTTP APIs.
-// Spec: FR-005, FR-006, FR-008, FR-009, FR-044, FR-204, FR-665
+// Spec: FR-005, FR-006, IMPS-12, IMPS-14, FR-044, IMPS-256, IMPS-270
 // Why: board.js starts this file in the background. Events go to stdout and to `server.log`, one JSON line each (5.6).
 
 const crypto = require("crypto");
@@ -26,7 +26,7 @@ const { migrateIfNeeded } = require("./lib/migration");
 const SKILL_DIR = path.resolve(__dirname, "..");
 const PAGE_DIR = path.join(SKILL_DIR, "page");
 const EVERY_ADDRESS = "0.0.0.0";
-// Spec: FR-009, FR-384, FR-385, FR-665
+// Spec: IMPS-13, IMPS-15, IMPS-11, IMPS-270
 const EXIT_CODE = Object.freeze({ ok: 0, InvalidConfig: 2, CertMissing: 3, PortInUse: 4, Internal: 6, MigrationFailed: 7 });
 const clock = Object.freeze({ now: Date.now, setTimeout, clearTimeout, setInterval, clearInterval });
 
@@ -41,7 +41,7 @@ function readOrNull(read) {
 }
 
 // Summary: serveCaFile shall serve the CA file over http on its own port and return the port, or null when it cannot.
-// Spec: FR-577, FR-578, FR-579
+// Spec: IMPS-208, FR-578, FR-579
 // @purity non-pure
 async function serveCaFile(caDer, config, warn) {
   if (!caDer) return null;
@@ -55,7 +55,7 @@ async function serveCaFile(caDer, config, warn) {
 }
 
 // Summary: main shall migrate first, then open the log, then start the Server.
-// Spec: FR-204, FR-665
+// Spec: IMPS-256, IMPS-270, FR-889
 // Why: `server.log` is under the Data Root, so nothing opens it before the migration ended.
 // @purity non-pure
 async function main() {
@@ -118,7 +118,7 @@ async function main() {
   let isStopStarted = false;
 
   // Summary: stop shall save and say goodbye in one step, then close the ports, then exit with 0.
-  // Spec: FR-006, FR-007, FR-382, FR-383
+  // Spec: FR-006, FR-007, IMPS-10, IMPS-11
   // @purity non-pure
   async function stop(reason) {
     if (isStopStarted) return;

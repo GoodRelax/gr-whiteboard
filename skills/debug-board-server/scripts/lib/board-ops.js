@@ -10,7 +10,7 @@ const { tableGrids, cellIdParts } = require("./table-grid");
 const SHAPE_TYPES = Object.freeze(["rectangle", "ellipse", "diamond"]);
 const LINEAR_TYPES = Object.freeze(["arrow", "line"]);
 const SKELETON_TYPES = Object.freeze([...SHAPE_TYPES, "text", ...LINEAR_TYPES]);
-// Spec: NFR-014
+// Spec: IMPS-88
 // Why: Types and fields that `draw` never takes.
 const FORBIDDEN_TYPES = Object.freeze(["image", "freedraw", "frame", "magicframe", "embeddable", "iframe"]);
 const FORBIDDEN_FIELDS = Object.freeze([
@@ -30,7 +30,7 @@ const MAX_CHANGES = 200;
 const MAX_DELETE_IDS = 2000;
 const MAX_POINTS = 100;
 const MAX_RESULT_ELEMENTS = 5000;
-// Spec: FR-101
+// Spec: IMPS-142
 // Why: A larger deletion needs `confirm: true`.
 const CONFIRM_ABOVE = 20;
 const EMPTY_BOARD_ORIGIN = Object.freeze({ x: 100, y: 100 });
@@ -132,7 +132,7 @@ function invalid(code, index, field, message, extra = {}) {
   return new AppError(code, 400, message, { index, field, ...extra });
 }
 
-// Spec: FR-087, FR-088, FR-090
+// Spec: IMPS-88, IMPS-89
 // Why: Checks a `draw` body (5.10.1); `elements` is the Board (Map id -> Element). Returns
 // `{skeletons, at, boardTargets, reused}` or throws AppError (InvalidElements 400, InvalidAt 400, DuplicateId
 // 409). `boardTargets` are the ids of Board Items that an arrow binds to; `reused` is `{id: version}` of the
@@ -168,7 +168,7 @@ function checkDraw(body, elements, maxTextChars) {
       listIds.set(skeleton.id, skeleton.type);
     }
   });
-  // Spec: FR-088
+  // Spec: IMPS-88, FR-929, FR-930
   // Why: A deleted Element (a tombstone) does not hold its id: Claude may draw it again (R-184).
   const taken = [...listIds.keys()].filter((id) => elements.has(id) && !elements.get(id).isDeleted);
   if (taken.length > 0) throw new AppError("DuplicateId", 409, `ids already on the Board: ${taken.join(", ")}`, { ids: taken });
@@ -203,7 +203,7 @@ function checkAt(at) {
   return { x: at.x, y: at.y };
 }
 
-// Spec: FR-093a, FR-471
+// Spec: IMPS-104, IMPS-105
 // Why: Mermaid diagram types that the Server lets through: the first word of the source (R-022).
 const MERMAID_TYPES = Object.freeze([
   "graph", "flowchart", "sequenceDiagram", "classDiagram", "stateDiagram", "stateDiagram-v2", "erDiagram", "pie",
@@ -213,7 +213,7 @@ const MERMAID_REFUSED_WORDS = Object.freeze(["classDef", "class", "cssClass", "s
 const MERMAID_DIRECTIVE = "%%{";
 // Why: The short form that puts a classDef class on a node, for example `A:::foo`.
 const MERMAID_CLASS_SHORTHAND = ":::";
-// Spec: FR-637
+// Spec: IMPS-236
 // Why: The kind that the Server stamps on a figure, by the first word of the source; other words get none.
 const MERMAID_KINDS = Object.freeze({
   graph: "flowchart",
@@ -233,7 +233,7 @@ function mermaidStatements(source) {
   return source.split(/[\n;{}]/).map((s) => s.trim()).filter((s) => s !== "" && !s.startsWith("%%"));
 }
 
-// Spec: FR-637
+// Spec: IMPS-236
 // Why: The source after a front matter block (`---` lines at the start), if it has one.
 // @purity pure
 function sourceAfterFrontMatter(source) {
@@ -243,7 +243,7 @@ function sourceAfterFrontMatter(source) {
   return end < 0 ? source : lines.slice(end + 1).join("\n");
 }
 
-// Spec: FR-637
+// Spec: IMPS-236
 // Why: The kind of a Mermaid source (`flowchart`, `sequence`, `class`, `state`, `er`), from its first word
 // after any front matter and directive; null for any other kind, such as `pie`.
 // @purity pure
@@ -253,7 +253,7 @@ function mermaidKindOf(source) {
   return Object.prototype.hasOwnProperty.call(MERMAID_KINDS, word) ? MERMAID_KINDS[word] : null;
 }
 
-// Spec: FR-093a, FR-471
+// Spec: IMPS-104, IMPS-105
 // Why: Refuses a Mermaid source with a type or a statement outside FR-093a. A statement ends at a newline,
 // ";", "{", or "}", so a refused word right after a brace is a statement too.
 // @purity pure
@@ -278,7 +278,7 @@ function checkMermaidSource(source) {
   }
 }
 
-// Spec: FR-093, FR-093a, FR-637
+// Spec: IMPS-102, IMPS-103, IMPS-104, IMPS-105, FR-931, IMPS-236
 // Why: Checks a `mermaid` body. Returns `{source, at, kind}`; `kind` is the stamp for the figure, or null.
 // @purity pure
 function checkMermaid(body) {
@@ -318,7 +318,7 @@ function itemsOfFigure(elements, figureId) {
   return ids;
 }
 
-// Spec: FR-260, FR-624
+// Spec: IMPS-231
 // Why: The figure ids that live Elements of `list` carry, each once, sorted.
 // @purity pure
 function figureIdsOf(list) {
@@ -330,7 +330,7 @@ function figureIdsOf(list) {
   return [...ids].sort();
 }
 
-// Spec: FR-628
+// Spec: IMPS-234
 // @purity pure
 function unknownFigure(figureId) {
   return new AppError("UnknownFigure", 409, `no item of figure ${figureId} is on the Board`, { figure: figureId });
@@ -346,7 +346,7 @@ const CHANGE_STYLE_TYPES = Object.freeze({
 });
 const CHANGE_TEXT_FIELDS = Object.freeze(["text", "fontSize", "fontFamily", "textAlign"]);
 
-// Spec: FR-261, FR-627, FR-628, FR-629
+// Spec: FR-261, FR-627, IMPS-234, FR-629, FR-944
 // Why: Turns `{figure, change}` into one Change per Item of the figure. A move goes to every Item but the
 // bound texts, which move with their containers; the line color goes to every Item; the fill goes to the
 // Items that can have one. Throws InvalidChanges for a field outside the short form, UnknownFigure for a
@@ -379,7 +379,7 @@ function figureChanges(body, elements) {
   return changes;
 }
 
-// Spec: FR-618
+// Spec: IMPS-226
 // Why: True when a Person types in an Item of the table that holds the cell: an Item with the prefix of
 // the table, or a text whose top left corner lies inside the table.
 // @purity pure
@@ -398,7 +398,7 @@ function isTableBusy(grids, elements, cellId, busyIds) {
   return false;
 }
 
-// Spec: FR-097, FR-261, FR-265, FR-618, FR-629
+// Spec: IMPS-123, IMPS-124, IMPS-125, IMPS-126, FR-261, FR-265, IMPS-226, FR-629, FR-944
 // Why: Checks an `edit` body: `{changes}` (5.10.2), or `{figure, change}`, which has no limit of 200
 // Changes. `busyIds` are the Items that a Person types in. A move given to the label of a shape names the
 // shape to move instead (row 42 of the [feedback] list: the Page would ignore it). Returns the list of
@@ -495,7 +495,7 @@ function isBusy(elements, id, busyIds) {
   return Boolean(label && busyIds.has(label.id));
 }
 
-// Spec: FR-100, FR-261
+// Spec: IMPS-135, FR-261
 // Why: Checks a `delete` body: exactly one of `ids`, `figure`, and `all: true`. Returns
 // `{ids, figure, all, confirm}` or throws InvalidIds.
 // @purity pure
@@ -528,7 +528,7 @@ function boundTo(binding) {
   return binding && typeof binding.elementId === "string" ? binding.elementId : null;
 }
 
-// Spec: FR-100, FR-101, FR-627, FR-628, FR-630
+// Spec: IMPS-135, IMPS-136, IMPS-139, IMPS-140, IMPS-141, IMPS-142, FR-627, IMPS-234, FR-630
 // Why: Plans a `delete`; `request` is from checkDeleteBody and `nonce()` gives a random versionNonce. A
 // figure turns into its Items (labels go with their shapes). Returns `{changed, ids, count}`: `changed` =
 // deleted Elements and Elements whose bindings lost a deleted id; `ids` = every deleted Element (labels
@@ -586,14 +586,14 @@ function planDelete(elements, request, busyIds, nowMs, nonce) {
   return { changed, ids: [...gone], count };
 }
 
-// Spec: FR-102
+// Spec: IMPS-143
 // Why: The `changed` list of an Operation: each Element with its version after the Operation.
 // @purity pure
 function changedList(list) {
   return list.map((element) => ({ id: element.id, version: element.version }));
 }
 
-// Spec: FR-104
+// Spec: IMPS-150
 // Why: The ids of the Elements of the Operation that changed after it.
 // @purity pure
 function undoConflicts(changed, elements) {
@@ -604,7 +604,7 @@ function undoConflicts(changed, elements) {
   }).map((entry) => entry.id);
 }
 
-// Spec: FR-103
+// Spec: IMPS-145
 // Why: Each Element of the Operation gets its state from the Snapshot (an added Element becomes deleted),
 // with version = current version + 1. An Element that comes back keeps its `updated` from the Snapshot, so
 // old texts do not look like the newest Message to the Answer placement; an added Element gets `updated`
@@ -626,7 +626,7 @@ function planUndo(changed, snapshot, elements, nowMs, nonce) {
   return { restored, restoredCount };
 }
 
-// Spec: FR-089
+// Spec: IMPS-90
 // Why: The Origin of a draw or mermaid Job (5.10.4). `items` is toItems of the Board; `ownIds` are ids by Claude.
 // @purity pure
 function chooseOrigin(items, at, ownIds, indentPx) {
@@ -665,7 +665,7 @@ function boxOf(list) {
   return { x: Math.round(left), y: Math.round(top), width: Math.round(right - left), height: Math.round(bottom - top) };
 }
 
-// Spec: FR-091, FR-623, FR-637
+// Spec: IMPS-101, IMPS-230, IMPS-236
 // Why: The mark of a Claude Item with the stamps of its Operation; a figure id or a Mermaid kind that the
 // Page sent is replaced, so only the Server stamps a figure.
 // @purity pure
@@ -678,7 +678,7 @@ function withMark(element, mark, figureId = null, mermaidKind = null) {
   return { ...element, customData };
 }
 
-// Spec: FR-090, FR-091, FR-095, FR-465, FR-466, FR-623, FR-637, NFR-014
+// Spec: IMPS-99, IMPS-100, IMPS-101, IMPS-230, IMPS-236, FR-095, NFR-28
 // Why: Takes from a draw or mermaid result only the new Elements (marked "claudeItem", stamped with the
 // figure id `figureId` and, for a Mermaid kind, `mermaidKind`, with no link) and the Board shapes that got a
 // new arrow end (their mark stays). `boardTargets` are the Board ids that the arrows of the Job bind to, and
@@ -711,7 +711,7 @@ function filterDrawResult(list, elements, boardTargets, allowImage, figureId = n
   return { added, targets };
 }
 
-// Spec: FR-099, FR-494, FR-495
+// Spec: IMPS-132, IMPS-133, IMPS-134, FR-945
 // Why: From an edit result, only the listed Elements, their labels, and the arrows bound to them; the mark
 // of each Element stays as it was.
 // @purity pure
