@@ -13,6 +13,8 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const VALID_DAYS = 397;
 const CA_VALID_DAYS = 3650;
 const RENEW_BEFORE_DAYS = 7;
+// Spec: FR-244
+const CERT_INFO_VERSION = 1;
 const CA_NAME = "gr-whiteboard local CA";
 const SERVER_NAME = "gr-whiteboard board";
 // The names that the CA may sign for (R-040): [address, mask].
@@ -130,14 +132,17 @@ function createServerCert(forge, { caCertPem, caKeyPem, addresses, nowMs }) {
   return {
     certPem: forge.pki.certificateToPem(cert) + caCertPem,
     keyPem,
-    info: { addresses, named, caSerial: ca.serialNumber, createdMs: nowMs, notAfterMs: cert.validity.notAfter.getTime() },
+    info: { v: CERT_INFO_VERSION, addresses, named, caSerial: ca.serialNumber, createdMs: nowMs, notAfterMs: cert.validity.notAfter.getTime() },
   };
 }
 
-// The server certificate must come from this CA, name every LAN address, and not expire soon.
+// Summary: certIsUsable shall be true when the certificate comes from this CA, names every LAN address, and does not end soon.
+// Spec: FR-156, FR-244
+// Why: A `cert-info.json` with no `v` reads as version 1 (R-277).
 // @purity pure
 function certIsUsable(info, addresses, nowMs, caSerial) {
   if (!info || !Array.isArray(info.addresses)) return false;
+  if (info.v !== undefined && info.v !== CERT_INFO_VERSION) return false;
   if (caSerial !== undefined && info.caSerial !== caSerial) return false;
   if (!(info.notAfterMs - nowMs > RENEW_BEFORE_DAYS * DAY_MS)) return false;
   return addresses.every((address) => info.addresses.includes(address));
@@ -151,4 +156,4 @@ function trustCommand(platform, caPath) {
   return `import "${caPath}" as a certificate authority in your browser settings`;
 }
 
-module.exports = { createBoardCa, createServerCert, certIsUsable, isPermittedAddress, trustCommand, PERMITTED_NETWORKS };
+module.exports = { CERT_INFO_VERSION, createBoardCa, createServerCert, certIsUsable, isPermittedAddress, trustCommand, PERMITTED_NETWORKS };

@@ -26,13 +26,13 @@ test("each LAN address gets its kind and label; the address of the default route
     { address: "192.168.10.3", name: "Wi-Fi" },
     { address: "192.168.100.1", name: "vEthernet (Onboard-Internal)" },
   ]);
-  const targets = joinTargets({ interfaces: lanInterfaces(INTERFACES), port: 47830, caPort: 47832, token: "TOK", routeAddress: "192.168.10.3" });
+  const targets = joinTargets({ interfaces: lanInterfaces(INTERFACES), port: 47830, caPort: 47832, token: "TOK", routeAddress: "192.168.10.3", boardId: "dev-fun" });
   assert.deepEqual(targets.map((t) => [t.address, t.kind, t.recommended]), [
     ["192.168.10.3", "wifi", true], ["172.21.144.1", "virtual", false], ["192.168.100.1", "virtual", false],
   ]);
-  assert.deepEqual([targets[0].url, targets[0].caUrl, targets[0].label], ["https://192.168.10.3:47830/#t=TOK", "http://192.168.10.3:47832/ca.crt", "Wi-Fi"]);
+  assert.deepEqual([targets[0].url, targets[0].caUrl, targets[0].label], ["https://192.168.10.3:47830/b/dev-fun/#t=TOK", "http://192.168.10.3:47832/ca.crt", "Wi-Fi"]);
   assert.match(targets[1].label, /^Virtual switch/);
-  const noRoute = joinTargets({ interfaces: lanInterfaces(INTERFACES), port: 1, caPort: null, token: "T", routeAddress: null });
+  const noRoute = joinTargets({ interfaces: lanInterfaces(INTERFACES), port: 1, caPort: null, token: "T", routeAddress: null, boardId: "a" });
   assert.deepEqual([noRoute[0].address, noRoute[0].recommended, noRoute[0].caUrl], ["192.168.10.3", false, null], "without a route, Wi-Fi still comes first");
   assert.deepEqual(["en0", "eth0", "wlan0", "docker0", "utun3", "Mobile"].map(kindOf), ["wired", "wired", "wifi", "virtual", "virtual", "other"]);
 });

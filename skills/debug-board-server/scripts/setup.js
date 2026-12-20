@@ -1,27 +1,30 @@
 #!/usr/bin/env node
 "use strict";
 
-// Setup (spec 4.9).
-//   node scripts/setup.js --check   no network; reports what is there
-//   node scripts/setup.js --lan     only for LAN mode: installs node-forge (fixed version) and makes
-//                                   the self-signed certificate for this computer's LAN addresses
-// Optional: --data DIR (default <skill folder>/.data), --forge-dir DIR (where node-forge goes; default the skill
-// folder). The plugin (0.6.0) passes its data folder, because the plugin folder changes at each update (FR-131).
-// Prints one JSON line. Exit code 0 if ok, 1 if not.
+// Summary: setup.js makes LAN mode ready (5.8 of the spec), and prints one JSON line.
+// Spec: FR-047, FR-155, FR-156, FR-204, FR-665, FR-860, FR-861
+// Why: `--check` uses no network and reports what is there. `--lan` installs node-forge (fixed version) and makes the
+// CA and the certificate for the LAN addresses of this computer, in `<Data Root>/lan/`.
+// Why: `--data DIR` is the Data Root (default `<skill folder>/.data`). `--forge-dir DIR` says where node-forge goes (default the
+// skill folder); the plugin passes its data folder, because the plugin folder changes at each update (FR-131).
+// Why: The exit code is 0 if ok, 1 if not, 2 for a wrong call, and 7 when the migration failed.
 
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
 const { spawnSync } = require("child_process");
 
+const { dataLayout } = require("./lib/board-folder");
 const { readFlags } = require("./lib/config");
-const { dataPaths, writeFileAtomic, readJsonOrNull } = require("./lib/data-files");
+const { readVersionedJson, writeFileAtomic } = require("./lib/data-files");
 const { lanAddresses } = require("./lib/lan");
-const { createBoardCa, createServerCert, certIsUsable } = require("./lib/cert");
+const { CERT_INFO_VERSION, createBoardCa, createServerCert, certIsUsable } = require("./lib/cert");
+const { migrateIfNeeded } = require("./lib/migration");
 
 const SKILL_DIR = path.resolve(__dirname, "..");
 const MIN_NODE_MAJOR = 20;
 const TAIL_LINES = 20;
+const MIGRATION_EXIT_CODE = 7;
 
 // @purity pure
 function nodeIsNewEnough(version) {
@@ -36,7 +39,7 @@ function tail(text, lines) {
 let forgeDir = SKILL_DIR;
 const FORGE_VERSION = require("../package.json").dependencies["node-forge"];
 
-// @purity semi-pure-b
+// @purity semi-pure-mutable
 function loadForge() {
   try {
     return require(require.resolve("node-forge", { paths: [forgeDir, SKILL_DIR] }));
@@ -45,8 +48,9 @@ function loadForge() {
   }
 }
 
-// The serial number of the CA in the data folder, or null (FR-155).
-// @purity semi-pure-b
+// Summary: caSerialOf shall return the serial number of the CA in `lan/`, or null.
+// Spec: FR-155
+// @purity semi-pure-mutable
 function caSerialOf(paths, forge) {
   if (!forge || !fs.existsSync(paths.ca) || !fs.existsSync(paths.caKey)) return null;
   try {
@@ -56,10 +60,18 @@ function caSerialOf(paths, forge) {
   }
 }
 
-// @purity semi-pure-b
+// Summary: readCertInfo shall return the content of `cert-info.json`, or null without a good file.
+// Spec: FR-244, FR-771
+// Why: A newer `v` throws UnsupportedDataVersion, so setup never writes over a file of a newer version.
+// @purity semi-pure-mutable
+function readCertInfo(paths) {
+  return readVersionedJson(paths.certInfo, CERT_INFO_VERSION).data || null;
+}
+
+// @purity semi-pure-mutable
 function check(paths) {
   const addresses = lanAddresses(os.networkInterfaces());
-  const info = readJsonOrNull(paths.certInfo);
+  const info = readCertInfo(paths);
   const certFiles = fs.existsSync(paths.cert) && fs.existsSync(paths.key);
   const caSerial = caSerialOf(paths, loadForge());
   return {
@@ -75,7 +87,7 @@ function check(paths) {
   };
 }
 
-// npm is a .cmd file on Windows, so it needs a shell there. Its arguments have no spaces.
+// Why: npm is a .cmd file on Windows, so it needs a shell there. Its arguments have no spaces.
 // @purity non-pure
 function runNpm(args) {
   return spawnSync("npm", args, { cwd: forgeDir, encoding: "utf8", shell: process.platform === "win32" });
@@ -87,7 +99,7 @@ function setupLan(paths) {
     return { v: 1, ok: false, step: "node", tail: [`Node.js ${process.version} is too old; version ${MIN_NODE_MAJOR} or later is needed`] };
   }
   if (loadForge() === null) {
-    // In the skill folder: its package.json pins the version. Elsewhere: the same fixed version, by name.
+    // Why: In the skill folder, its package.json pins the version. Elsewhere: the same fixed version, by name.
     const npm = forgeDir === SKILL_DIR
       ? runNpm(["install", "--omit=dev", "--no-audit", "--no-fund"])
       : runNpm(["install", `node-forge@${FORGE_VERSION}`, "--prefix", ".", "--no-save", "--no-package-lock", "--omit=dev", "--no-audit", "--no-fund"]);
@@ -101,7 +113,8 @@ function setupLan(paths) {
   }
   const forge = loadForge();
   fs.mkdirSync(path.dirname(paths.cert), { recursive: true });
-  // The CA is made once and kept; the user trusts it once (FR-155, FR-157).
+  // Spec: FR-155, FR-157
+  // Why: The CA is made once and kept, because the user trusts it once.
   let caSerial = caSerialOf(paths, forge);
   const madeCa = caSerial === null;
   if (madeCa) {
@@ -110,11 +123,11 @@ function setupLan(paths) {
     writeFileAtomic(paths.ca, ca.caCertPem);
     caSerial = ca.serial;
   }
-  const info = readJsonOrNull(paths.certInfo);
+  const info = readCertInfo(paths);
   const certFiles = fs.existsSync(paths.cert) && fs.existsSync(paths.key);
   const result = { v: 1, ok: true, step: "done", madeCa, madeCert: false, caPath: paths.ca, lanAddresses: addresses, tail: [] };
   if (certFiles && certIsUsable(info, addresses, Date.now(), caSerial)) return result;
-  // A new LAN address, an old self-signed certificate (0.6.0), or a near end date: a new server certificate.
+  // Spec: FR-156, FR-861
   const made = createServerCert(forge, {
     caCertPem: fs.readFileSync(paths.ca, "utf8"), caKeyPem: fs.readFileSync(paths.caKey, "utf8"), addresses, nowMs: Date.now(),
   });
@@ -124,24 +137,36 @@ function setupLan(paths) {
   return { ...result, madeCert: true, namedAddresses: made.info.named };
 }
 
+// Summary: main shall migrate the Data Root before it reads or makes anything in it.
+// Spec: FR-204, FR-665
+// Why: The folder of node-forge may lie in the Data Root too, so it comes after the migration.
 // @purity non-pure
 function main() {
   const argv = process.argv.slice(2);
   const flags = readFlags(argv);
-  if (flags.get("--forge-dir")) {
-    forgeDir = path.resolve(flags.get("--forge-dir"));
-    fs.mkdirSync(forgeDir, { recursive: true });
-  }
-  const paths = dataPaths(path.resolve(flags.get("--data") || path.join(SKILL_DIR, ".data")));
-  let result;
-  if (argv.includes("--check")) result = check(paths);
-  else if (argv.includes("--lan")) result = setupLan(paths);
-  else {
+  const isCheck = argv.includes("--check");
+  if (!isCheck && !argv.includes("--lan")) {
     process.stderr.write("usage: setup.js --check | --lan [--data DIR]\n");
     process.exit(2);
   }
+  const dataRoot = path.resolve(flags.get("--data") || path.join(SKILL_DIR, ".data"));
+  let step = "migration";
+  let result;
+  try {
+    migrateIfNeeded(dataRoot);
+    step = "setup";
+    if (flags.get("--forge-dir")) {
+      forgeDir = path.resolve(flags.get("--forge-dir"));
+      fs.mkdirSync(forgeDir, { recursive: true });
+    }
+    const paths = dataLayout(dataRoot).lan;
+    result = isCheck ? check(paths) : setupLan(paths);
+  } catch (error) {
+    result = { v: 1, ok: false, error: error.code || "Internal", step, message: error.message, tail: [error.message] };
+  }
   process.stdout.write(JSON.stringify(result) + "\n");
-  process.exit(result.ok ? 0 : 1);
+  if (result.ok) process.exit(0);
+  process.exit(result.error === "MigrationFailed" ? MIGRATION_EXIT_CODE : 1);
 }
 
 main();

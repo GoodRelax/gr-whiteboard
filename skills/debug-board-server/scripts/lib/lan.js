@@ -1,8 +1,11 @@
 "use strict";
 
-// LAN addresses and the Board URLs. See spec FR-044 to FR-046.
+// Summary: Lan (Entity) chooses the LAN addresses of this computer and makes the links of one Board.
+// Spec: FR-044, FR-045, FR-046, FR-163, FR-200
 
-// `interfaces` is the result of os.networkInterfaces(), passed in so this function stays pure.
+const MASKED_TOKEN = "***";
+
+// Why: `interfaces` is the result of os.networkInterfaces(), passed in so this function stays pure.
 // @purity pure
 function lanAddresses(interfaces) {
   const addresses = [];
@@ -15,19 +18,33 @@ function lanAddresses(interfaces) {
   return [...new Set(addresses)].sort();
 }
 
-// The Token is in the part after "#", so the browser does not send it with the page request
+// Spec: FR-200
+// Why: The Token is in the part after "#", so the browser does not send it with the page request
 // and it does not appear in a Referer header.
 // @purity pure
-function boardUrls({ lan, port, token, addresses }) {
-  const fragment = `/#t=${token}`;
-  if (!lan) return { local: `http://127.0.0.1:${port}${fragment}`, lan: [] };
+function boardLink(origin, boardId, token) {
+  return `${origin}/b/${boardId}/#t=${token}`;
+}
+
+// Summary: boardUrls shall return { local, lan }, the links of one Board on this computer and on each LAN address.
+// Spec: FR-044, FR-046, FR-200, FR-859
+// @purity pure
+function boardUrls({ lan, port, token, addresses, boardId }) {
+  if (!lan) return { local: boardLink(`http://127.0.0.1:${port}`, boardId, token), lan: [] };
   return {
-    local: `https://localhost:${port}${fragment}`,
-    lan: addresses.map((address) => `https://${address}:${port}${fragment}`),
+    local: boardLink(`https://localhost:${port}`, boardId, token),
+    lan: addresses.map((address) => boardLink(`https://${address}:${port}`, boardId, token)),
   };
 }
 
-// The kind of a network interface, from its name (0.7.1, FR-163). Names differ by OS; a wrong guess only
+// Summary: maskedLink shall return the link with `***` in place of everything after `#t=`.
+// Spec: FR-266
+// @purity pure
+function maskedLink(link) {
+  return String(link).replace(/#t=.*$/s, `#t=${MASKED_TOKEN}`);
+}
+
+// Why: The kind of a network interface comes from its name (FR-163). Names differ by OS; a wrong guess only
 // changes a label, because the recommended address comes from the route (see joinTargets).
 const VIRTUAL_NAME = /vethernet|virtual|vmware|vmnet|vbox|hyper-v|wsl|docker|podman|^br-|virbr|utun|tailscale|zerotier/i;
 const WIFI_NAME = /wi-?fi|wlan|wireless|airport|^wl/i;
@@ -48,7 +65,7 @@ function kindOf(name) {
   return "other";
 }
 
-// The LAN addresses with the name of their interface: [{ address, name }], as lanAddresses chooses them.
+// Summary: lanInterfaces shall return the addresses of lanAddresses with the name of their interface, as [{ address, name }].
 // @purity pure
 function lanInterfaces(interfaces) {
   const seen = new Map();
@@ -61,15 +78,16 @@ function lanInterfaces(interfaces) {
   return [...seen].map(([address, name]) => ({ address, name })).sort((a, b) => (a.address < b.address ? -1 : 1));
 }
 
-// What the "Join" dialog shows for each LAN address (FR-163): the Board URL, the URL of the CA file over http
-// (caPort; null without it), the interface name, its kind and label, and whether it is the recommended address
-// (the one that the default route uses). The recommended address comes first, then by kind.
+// Summary: joinTargets shall return what the "Join" dialog shows for each LAN address, the recommended address first, then by kind.
+// Spec: FR-163, FR-166, FR-200
+// Why: `caPort` is null without the CA port, and then `caUrl` is null. The recommended address is the one that the default route uses.
 // @purity pure
-function joinTargets({ interfaces, port, caPort, token, routeAddress }) {
+function joinTargets({ interfaces, port, caPort, token, routeAddress, boardId }) {
   const targets = interfaces.map(({ address, name }) => {
+    // @purity pure
     const kind = kindOf(name);
     return {
-      url: `https://${address}:${port}/#t=${token}`,
+      url: boardLink(`https://${address}:${port}`, boardId, token),
       caUrl: caPort ? `http://${address}:${caPort}/ca.crt` : null,
       address,
       name,
@@ -82,4 +100,4 @@ function joinTargets({ interfaces, port, caPort, token, routeAddress }) {
     || KIND_ORDER.indexOf(a.kind) - KIND_ORDER.indexOf(b.kind) || (a.address < b.address ? -1 : 1));
 }
 
-module.exports = { lanAddresses, lanInterfaces, boardUrls, joinTargets, kindOf };
+module.exports = { lanAddresses, lanInterfaces, boardUrls, joinTargets, kindOf, maskedLink };

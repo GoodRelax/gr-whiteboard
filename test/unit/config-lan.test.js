@@ -4,7 +4,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const path = require("path");
 const { parseConfig, readFlags } = require("../../skills/debug-board-server/scripts/lib/config");
-const { lanAddresses, boardUrls } = require("../../skills/debug-board-server/scripts/lib/lan");
+const { lanAddresses, boardUrls, maskedLink } = require("../../skills/debug-board-server/scripts/lib/lan");
 const { contentSecurityPolicy, importMapOf, isSameOrigin } = require("../../skills/debug-board-server/scripts/lib/board-api");
 const { validateAnswer, isLocalTool } = require("../../skills/debug-board-server/scripts/lib/control-api");
 const { certIsUsable } = require("../../skills/debug-board-server/scripts/lib/cert");
@@ -45,13 +45,20 @@ test("lanAddresses keeps external IPv4 only", () => {
   assert.deepEqual(lanAddresses(interfaces), ["10.0.0.2", "192.168.1.5"]);
 });
 
-test("Board URLs: http on 127.0.0.1, https in LAN mode, Token after # (FR-044 to FR-046)", () => {
-  assert.deepEqual(boardUrls({ lan: false, port: 47830, token: "TOK", addresses: ["10.0.0.2"] }), {
-    local: "http://127.0.0.1:47830/#t=TOK", lan: [],
+// Spec: FR-044, FR-045, FR-046, FR-200
+test("Board links: http on 127.0.0.1, https in LAN mode, the Board ID in the path, the Token after #", () => {
+  assert.deepEqual(boardUrls({ lan: false, port: 47830, token: "TOK", addresses: ["10.0.0.2"], boardId: "dev" }), {
+    local: "http://127.0.0.1:47830/b/dev/#t=TOK", lan: [],
   });
-  assert.deepEqual(boardUrls({ lan: true, port: 47830, token: "TOK", addresses: ["10.0.0.2"] }), {
-    local: "https://localhost:47830/#t=TOK", lan: ["https://10.0.0.2:47830/#t=TOK"],
+  assert.deepEqual(boardUrls({ lan: true, port: 47830, token: "TOK", addresses: ["10.0.0.2"], boardId: "dev" }), {
+    local: "https://localhost:47830/b/dev/#t=TOK", lan: ["https://10.0.0.2:47830/b/dev/#t=TOK"],
   });
+});
+
+// Spec: FR-266
+test("a masked link shows the Board and no part of the Token", () => {
+  assert.equal(maskedLink("http://127.0.0.1:47830/b/dev/#t=TOK&x=#t=TOK"), "http://127.0.0.1:47830/b/dev/#t=***");
+  assert.equal(maskedLink("http://127.0.0.1:47830/b/dev/"), "http://127.0.0.1:47830/b/dev/");
 });
 
 test("the page may load scripts only from itself, esm.sh, and its own import map", () => {
@@ -91,4 +98,10 @@ test("a certificate is usable only if it names every LAN address and is not abou
   assert.equal(certIsUsable(info, ["10.0.0.3"], 0), false);
   assert.equal(certIsUsable(info, ["10.0.0.2"], 95 * day), false);
   assert.equal(certIsUsable(null, [], 0), false);
+});
+
+// Spec: FR-244
+test("cert-info.json with no v reads as version 1, and a newer one is not usable", () => {
+  const info = { addresses: [], notAfterMs: 100 * 24 * 60 * 60 * 1000 };
+  assert.deepEqual([undefined, 1, 2].map((v) => certIsUsable({ ...info, v }, [], 0)), [true, true, false]);
 });
