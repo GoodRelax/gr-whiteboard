@@ -2,9 +2,9 @@
   "$schema": "https://goodrelax.github.io/gr-scheduler/spec/_source/grs-document.schema.json",
   "schemaVersionUtc": "2026-11-29T06:07:34Z",
   "documentStamp": {
-    "scheduleDataUpdatedAt": "2026-12-20T14:57:00Z",
+    "scheduleDataUpdatedAt": "2026-12-20T16:42:00Z",
     "documentUpdatedAt": "2026-10-30T19:40:00Z",
-    "fileSavedAt": "2026-12-20T14:57:00Z",
+    "fileSavedAt": "2026-12-20T16:42:00Z",
     "lastEditedBy": {
       "type": "agent",
       "name": "pmo-claude"
@@ -72,14 +72,14 @@
     "sourceFormat": "grs",
     "importedTopTaskOutlineLevel": 1,
     "mspdiImportCount": 0,
-    "highestIssuedUid": 211,
+    "highestIssuedUid": 212,
     "project": {
       "uid": "WHITEBOARD-PLAN",
       "name": "Whiteboard plan",
       "title": "ホワイトボードの計画",
       "subject": "ホワイトボード（excalidraw-room-chat → whiteboard-chat-for-claude）の、済み・今・次・その後",
       "creationDate": "2026-10-31T04:40:00",
-      "revision": 147,
+      "revision": 148,
       "startDate": "2026-10-29T22:44:00",
       "calendarUid": 1,
       "defaultStartTime": "00:00:00",
@@ -88,7 +88,7 @@
       "minutesPerWeek": 10080,
       "daysPerMonth": 30,
       "weekStartDay": 1,
-      "statusDate": "2026-12-20T23:57:00"
+      "statusDate": "2026-12-21T01:42:00"
     },
     "calendars": [
       {
@@ -4536,12 +4536,12 @@
       },
       {
         "uid": 203,
-        "name": "🌑 0.8.0 段 4d: wb-page（PageUi）（3.5 時間、推定）",
-        "start": "2026-12-21T00:37:00",
-        "finish": "2026-12-21T04:07:00",
+        "name": "🌕 0.8.0 段 4d: wb-page（PageUi）（3.5 時間、推定）",
+        "start": "2026-12-21T00:15:00",
+        "finish": "2026-12-21T01:42:00",
         "milestone": false,
-        "percentComplete": 0,
-        "notes": "【12-20 PMO】R-295: 初めに、SVG の字体の切り出しを試す（30 分、推定）。新しい決め: R-293（Send の数）、R-294（最初の表示は全体のまま）、R-296（貼り付けは 5 万字、excalidraw の JSON は別）。\n【12-20 PMO】work-plan-080.md の段。実績の速さに切り替えた日 12-20（BOSS の決め）。長さは推定。基準線は 12-14 の物のまま。段 5 と並べる。R-287 の外なので、N7 の後。",
+        "percentComplete": 100,
+        "notes": "【12-21 PMO】終わった: 00:15 〜 01:42（知らせの届いた時刻）。途中の 01:05 〜 01:19 は、試験を止めていた。\n【12-20 PMO】R-295: 初めに、SVG の字体の切り出しを試す（30 分、推定）。新しい決め: R-293（Send の数）、R-294（最初の表示は全体のまま）、R-296（貼り付けは 5 万字、excalidraw の JSON は別）。\n【12-20 PMO】work-plan-080.md の段。実績の速さに切り替えた日 12-20（BOSS の決め）。長さは推定。基準線は 12-14 の物のまま。段 5 と並べる。R-287 の外なので、N7 の後。",
         "grs": {
           "style": {
             "taskShape": "rectangle",
@@ -4581,16 +4581,18 @@
             "linkLag": 0,
             "lagFormat": 7
           }
-        ]
+        ],
+        "actualStart": "2026-12-21T00:15:00",
+        "actualFinish": "2026-12-21T01:42:00"
       },
       {
         "uid": 204,
-        "name": "🌑 0.8.0 段 5-1: 統合試験、担う者 1（4 時間、推定。BOSSBOSS の枠）",
-        "start": "2026-12-21T00:37:00",
-        "finish": "2026-12-21T04:37:00",
+        "name": "🌕 0.8.0 段 5-1: 統合試験、担う者 1（4 時間、推定。BOSSBOSS の枠）",
+        "start": "2026-12-21T00:15:00",
+        "finish": "2026-12-21T00:45:00",
         "milestone": false,
-        "percentComplete": 0,
-        "notes": "【12-20 PMO】持ち込む試験は、統合か単体 171 件（BOSS の知らせ）。試験のファイルを分けて、担う者 2 つで並べて書く。回すのは 1 つずつ。BOSSBOSS の枠は、時刻を決めずに「書き終えたら」の形で頼んでいる。待ちは数えていない。\n【12-20 PMO】work-plan-080.md の段。実績の速さに切り替えた日 12-20（BOSS の決め）。長さは推定。基準線は 12-14 の物のまま。段 4d と並べる。前の版の道を使う試験を直す。枠の待ちは数えていない。",
+        "percentComplete": 100,
+        "notes": "【12-21 PMO】終わった: 00:15 〜 00:45。99 件すべて合格。\n【12-20 PMO】持ち込む試験は、統合か単体 171 件（BOSS の知らせ）。試験のファイルを分けて、担う者 2 つで並べて書く。回すのは 1 つずつ。BOSSBOSS の枠は、時刻を決めずに「書き終えたら」の形で頼んでいる。待ちは数えていない。\n【12-20 PMO】work-plan-080.md の段。実績の速さに切り替えた日 12-20（BOSS の決め）。長さは推定。基準線は 12-14 の物のまま。段 4d と並べる。前の版の道を使う試験を直す。枠の待ちは数えていない。",
         "grs": {
           "style": {
             "taskShape": "rectangle",
@@ -4636,16 +4638,18 @@
             "linkLag": 0,
             "lagFormat": 7
           }
-        ]
+        ],
+        "actualStart": "2026-12-21T00:15:00",
+        "actualFinish": "2026-12-21T00:45:00"
       },
       {
         "uid": 210,
-        "name": "🌑 0.8.0 段 5-2: 統合試験、担う者 2（4 時間、推定。BOSSBOSS の枠）",
-        "start": "2026-12-21T00:37:00",
-        "finish": "2026-12-21T04:37:00",
+        "name": "🌕 0.8.0 段 5-2: 統合試験、担う者 2（4 時間、推定。BOSSBOSS の枠）",
+        "start": "2026-12-21T00:15:00",
+        "finish": "2026-12-21T00:45:00",
         "milestone": false,
-        "percentComplete": 0,
-        "notes": "【12-20 PMO】持ち込む試験は、統合か単体 171 件（BOSS の知らせ）。試験のファイルを分けて、担う者 2 つで並べて書く。回すのは 1 つずつ。BOSSBOSS の枠は、時刻を決めずに「書き終えたら」の形で頼んでいる。待ちは数えていない。",
+        "percentComplete": 100,
+        "notes": "【12-21 PMO】終わった: 00:15 〜 00:45。91 件中 88 合格、不合格 0、2 件は直し待ち。\n【12-20 PMO】持ち込む試験は、統合か単体 171 件（BOSS の知らせ）。試験のファイルを分けて、担う者 2 つで並べて書く。回すのは 1 つずつ。BOSSBOSS の枠は、時刻を決めずに「書き終えたら」の形で頼んでいる。待ちは数えていない。",
         "grs": {
           "style": {
             "taskShape": "rectangle",
@@ -4691,16 +4695,18 @@
             "linkLag": 0,
             "lagFormat": 7
           }
-        ]
+        ],
+        "actualStart": "2026-12-21T00:15:00",
+        "actualFinish": "2026-12-21T00:45:00"
       },
       {
         "uid": 205,
-        "name": "🌑 0.8.0 段 6: Playwright（wb-e2e）（5 時間、推定。BOSSBOSS の枠）",
-        "start": "2026-12-21T04:37:00",
-        "finish": "2026-12-21T09:37:00",
+        "name": "🌒 0.8.0 段 6: Playwright（wb-e2e）（残り 2 時間、推定。BOSSBOSS の枠）",
+        "start": "2026-12-21T00:56:00",
+        "finish": "2026-12-21T03:42:00",
         "milestone": false,
         "percentComplete": 0,
-        "notes": "【12-20 PMO】持ち込む試験は 72 件（39 + 33）。3 時間から引き直した。幅は 3〜8 時間。\n【12-20 PMO】work-plan-080.md の段。実績の速さに切り替えた日 12-20（BOSS の決め）。長さは推定。基準線は 12-14 の物のまま。枠の待ちは数えていない。",
+        "notes": "【12-21 PMO】始まった: 00:56。段 4d と並べて先に書いたので、段 4d と直しとは、終わりだけを止める線にした。99 のうち 92 を書き終え、流して直している。残る 7 は、人が LAN で見る場面。残りの 2 時間は PMO の推定で、枠の待ちは数えていない。\n【12-20 PMO】持ち込む試験は 72 件（39 + 33）。3 時間から引き直した。幅は 3〜8 時間。\n【12-20 PMO】work-plan-080.md の段。実績の速さに切り替えた日 12-20（BOSS の決め）。長さは推定。基準線は 12-14 の物のまま。枠の待ちは数えていない。",
         "grs": {
           "style": {
             "taskShape": "rectangle",
@@ -4723,12 +4729,6 @@
         "siblingIndex": 111,
         "predecessorLinks": [
           {
-            "predecessorUid": 203,
-            "type": 1,
-            "linkLag": 0,
-            "lagFormat": 7
-          },
-          {
             "predecessorUid": 204,
             "type": 1,
             "linkLag": 0,
@@ -4739,14 +4739,27 @@
             "type": 1,
             "linkLag": 0,
             "lagFormat": 7
+          },
+          {
+            "predecessorUid": 203,
+            "type": 0,
+            "linkLag": 0,
+            "lagFormat": 7
+          },
+          {
+            "predecessorUid": 212,
+            "type": 0,
+            "linkLag": 0,
+            "lagFormat": 7
           }
-        ]
+        ],
+        "actualStart": "2026-12-21T00:56:00"
       },
       {
         "uid": 206,
         "name": "🌑 0.8.0 段 7: スキル、README、版、残りの ANMS の仕事（2 時間、推定）",
-        "start": "2026-12-21T09:37:00",
-        "finish": "2026-12-21T11:37:00",
+        "start": "2026-12-21T03:42:00",
+        "finish": "2026-12-21T05:42:00",
         "milestone": false,
         "percentComplete": 0,
         "notes": "【12-20 PMO】work-plan-080.md の段。実績の速さに切り替えた日 12-20（BOSS の決め）。長さは推定。基準線は 12-14 の物のまま。",
@@ -4788,13 +4801,19 @@
             "type": 1,
             "linkLag": 0,
             "lagFormat": 7
+          },
+          {
+            "predecessorUid": 212,
+            "type": 1,
+            "linkLag": 0,
+            "lagFormat": 7
           }
         ]
       },
       {
         "uid": 177,
-        "name": "🌑 プロジェクトバッファ（12 時間のうち残り 7.4 時間、UAT の前）",
-        "start": "2026-12-21T11:37:00",
+        "name": "🌑 プロジェクトバッファ（残り 13.3 時間、UAT の前）",
+        "start": "2026-12-21T05:42:00",
         "finish": "2026-12-21T19:00:00",
         "milestone": false,
         "percentComplete": 0,
@@ -4835,7 +4854,7 @@
         "finish": "2026-12-22T19:00:00",
         "milestone": false,
         "percentComplete": 0,
-        "notes": "【12-20 PMO】始まりを、オーナーの決めた 12-21 の夜 7 時に合わせた。\n【12-20 PMO】オーナーが 12-21 の夜から始めると決めた。触る時間は 1〜2 時間の見込み。1.0 日には、直しと、もう一度の確かめを含む。\n【12-20 PMO】work-plan-080.md の段 8。オーナーの時間なので、実績の速さに替えていない。通ったらオーナーがリリースする。",
+        "notes": "【12-21 PMO】人が LAN で見る場面が 7 つある（Playwright の外）。UAT の中で見るかは、BOSS に確かめている。\n【12-20 PMO】始まりを、オーナーの決めた 12-21 の夜 7 時に合わせた。\n【12-20 PMO】オーナーが 12-21 の夜から始めると決めた。触る時間は 1〜2 時間の見込み。1.0 日には、直しと、もう一度の確かめを含む。\n【12-20 PMO】work-plan-080.md の段 8。オーナーの時間なので、実績の速さに替えていない。通ったらオーナーがリリースする。",
         "grs": {
           "style": {
             "taskShape": "rectangle",
@@ -4868,7 +4887,7 @@
       {
         "uid": 126,
         "name": "🌑 0.8.0 の全体（段 4d〜UAT の帯。中身は個別のタスク）",
-        "start": "2026-12-21T00:37:00",
+        "start": "2026-12-21T00:15:00",
         "finish": "2026-12-22T19:00:00",
         "milestone": false,
         "percentComplete": 0,
@@ -7145,12 +7164,12 @@
       },
       {
         "uid": 199,
-        "name": "🌒 N7-2: 独立レビューの 2 回目（オーナーの答えで変わった差分と、197 の印）とゲート（Critical 0、High は直すかオーナーの承認つきの受容）（40 分、推定）",
+        "name": "🌕 N7-2: 独立レビューの 2 回目（オーナーの答えで変わった差分と、197 の印）とゲート（Critical 0、High は直すかオーナーの承認つきの受容）（40 分、推定）",
         "start": "2026-12-20T23:57:00",
-        "finish": "2026-12-21T00:37:00",
+        "finish": "2026-12-21T00:15:00",
         "milestone": false,
-        "percentComplete": 0,
-        "notes": "【12-20 PMO】始まった: 23:57（知らせの届いた時刻）。長さを 30 分から 40 分にした（BOSS の推定）。\n【12-20 PMO】名の差分も見るので、182 の後へ動かした。\n【12-20 PMO】実績の速さに切り替えた日 12-20（BOSS の決め）。長さは推定。基準線は 12-14 の物のまま。\n【12-20 PMO】BOSS の決め（12-20）: N7-1 と N3b-2（190）の後。",
+        "percentComplete": 100,
+        "notes": "【12-21 PMO】終わった: 00:15（知らせの届いた時刻）。指摘の直しは別のタスクにした。\n【12-20 PMO】始まった: 23:57（知らせの届いた時刻）。長さを 30 分から 40 分にした（BOSS の推定）。\n【12-20 PMO】名の差分も見るので、182 の後へ動かした。\n【12-20 PMO】実績の速さに切り替えた日 12-20（BOSS の決め）。長さは推定。基準線は 12-14 の物のまま。\n【12-20 PMO】BOSS の決め（12-20）: N7-1 と N3b-2（190）の後。",
         "siblingIndex": 169,
         "grs": {
           "style": {
@@ -7215,7 +7234,46 @@
             "lagFormat": 7
           }
         ],
-        "actualStart": "2026-12-20T23:57:00"
+        "actualStart": "2026-12-20T23:57:00",
+        "actualFinish": "2026-12-21T00:15:00"
+      },
+      {
+        "uid": 212,
+        "name": "🌒 2 回目のレビューの指摘の直しと、別の役による見直し（推定）",
+        "start": "2026-12-21T00:15:00",
+        "finish": "2026-12-21T02:12:00",
+        "milestone": false,
+        "percentComplete": 0,
+        "notes": "【12-21 PMO】BOSS の決め: 直した役と別の役が UAT の前に見直す。見直しが済むまで、このタスクは終わらない。00:15 に始まった。単体の試験 696 件: 合格 694、不合格 0。見直しで小さい指摘が 6 件出て、直しは書き終わり、試験中。",
+        "siblingIndex": 170,
+        "grs": {
+          "style": {
+            "taskShape": "rectangle",
+            "fill": {
+              "color": {
+                "type": "theme"
+              },
+              "opacityPercent": 100
+            },
+            "stroke": {
+              "color": {
+                "type": "theme"
+              },
+              "opacityPercent": 100,
+              "widthPx": 1
+            }
+          },
+          "taskGroupId": "7c0e0000-0000-4000-8000-000000000032"
+        },
+        "predecessorLinks": [
+          {
+            "predecessorUid": 172,
+            "type": 1,
+            "linkLag": 0,
+            "lagFormat": 7
+          }
+        ],
+        "actualStart": "2026-12-21T00:15:00"
       }
     ],
     "taskGroups": [
@@ -9549,6 +9607,14 @@
         "name": "pmo-claude"
       },
       "changeDescription": "Task 211 (7b1cc21, 22:21), task 208 (23:37) and task 182 (23:57) finished on 12-20. N7-2 (task 199) started at 23:57. The buffer keeps 7.4 of 12 h, the UAT starts on 12-21 at 19:00, and 0.8.0 ends 2026-12-22T19:00:00."
+    },
+    {
+      "changedAt": "2026-12-20T16:42:00Z",
+      "changedBy": {
+        "editorType": "agent",
+        "name": "pmo-claude"
+      },
+      "changeDescription": "On 12-21, N7-2 (task 199) finished at 00:15, step 5 (tasks 204 and 210) at 00:45 and step 4d (task 203) at 01:42. Added task 212, the fixes of the second review with a check by another agent. Step 6 (task 205) started at 00:56: 92 of 99 scenarios are written, and 7 need a person on the LAN. The buffer is 13.3 h, the UAT starts on 12-21 at 19:00, and 0.8.0 ends 2026-12-22T19:00:00."
     }
   ]
 }
