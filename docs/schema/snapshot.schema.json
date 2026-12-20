@@ -6,19 +6,19 @@
   "required": [
     "v",
     "opId",
-    "kind",
+    "opKind",
     "atMs",
     "elements",
-    "changed"
+    "changedElements"
   ],
   "properties": {
     "v": {
-      "$ref": "common.schema.json#/$defs/formatVersion1"
+      "$ref": "common.schema.json#/$defs/formatVersion2"
     },
     "opId": {
       "$ref": "common.schema.json#/$defs/opId"
     },
-    "kind": {
+    "opKind": {
       "$ref": "common.schema.json#/$defs/operationKind"
     },
     "atMs": {
@@ -30,7 +30,7 @@
         "$ref": "common.schema.json#/$defs/element"
       }
     },
-    "changed": {
+    "changedElements": {
       "type": "array",
       "items": {
         "description": "One Element which the Operation changed, with the version after the Operation. traces: FR-102, FR-104",

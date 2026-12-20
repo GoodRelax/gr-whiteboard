@@ -6,7 +6,7 @@ First file: [spec-ch1-2.md](spec-ch1-2.md)
 
 | Area | Principle | Planned action | Status |
 | ---- | --------- | -------------- | ------ |
-| Names | Naming | Names follow the word list (1.11). Event names are in past tense. Numbers with units have the unit in the name (`settleMs`, `answerGapPx`). | - |
+| Names | Naming | Names follow the word list (1.11). Event names are in past tense, and Boolean names have the form of a statement; ADR-50 accepts seven exceptions. Numbers with units have the unit in the name (`settleMs`, `answerGapPx`). | - |
 | Dependencies | Dependency direction | Entity files import only Entity files. BoardHub gets the event sink and the clock from outside. | - |
 | Simple | KISS / YAGNI | Many Boards in one process, one lifecycle that is synchronous (ADR-013), no accounts, no WebSocket library, no build (1.8). | - |
 | Simple | DRY | The merge rule is only in `board-store.js` (the Page uses Excalidraw's own `reconcileElements`, which has the same rule). | - |
@@ -17,7 +17,7 @@ First file: [spec-ch1-2.md](spec-ch1-2.md)
 | Concurrency | Safe concurrency | Node runs one thing at a time. Jobs run one at a time (FR-027). No `await` between reading and changing the Board. A Board lifecycle step runs with no `await` (ADR-013). | - |
 | Errors | Error handling | See 5.7. A Job promise that nobody waits for any more cannot stop the Server. | - |
 | Resources | Open and close in pairs | Timers, streams, and both HTTP servers close on stop. | - |
-| Security | Secrets | The Token is removed from Events and error messages (NFR-005). The Control API is local only (B-2). | - |
+| Security | Secrets | The Board Token is removed from Events and error messages (NFR-005). The Control API is local only (B-2). | - |
 
 ## Appendix
 
@@ -48,9 +48,8 @@ First file: [spec-ch1-2.md](spec-ch1-2.md)
 
 | ID | Undecided point | Places searched | Decider | Provisional handling (first candidate and reasons) | Tests to fix on reversal |
 | -- | --------------- | --------------- | ------- | ------------------------------------------------- | ------------------------ |
-| OPI-2 | The names of the glossary (1.11): the Japanese labels and the definitions of the 52 terms, the three Event names which are not in the past tense, the 25 Boolean names, and the external identifiers. Ruling R-275 puts every name through the name gate of the owner. | 1.11, 5.1 to 5.7, 5.11, ruling R-275, ruling R-276 | Owner | First candidate: keep every current English name, and use the Japanese labels of the AI draft. Reasons: the names ship in 0.7.16, and the rename candidates of the Event names and the Boolean names need the choice of the owner. | The tests which use a renamed identifier; the search of the Renaming Steps of ANMS lists the tests. |
 | OPI-4 | The place of the review findings (RVF) and of the change requests (CR) of the project (A.4). | A.4, the records of the project | Owner | First candidate: records outside the repository, beside the rulings of the owner. Reasons: the project keeps the rulings (R) outside the repository today. | None: the place of a record holds no tested behavior. |
-| OPI-5 | The Reply Limits of `list_boards`, `find_cell`, `save_excalidraw`, `export_png`, and `export_svg` (5.1). | 5.1, 5.11.2, 5.11.4, the tool design of 0.6.0 (4.1), NFR-015 | Owner | First candidate: 300 characters, and 4000 characters for `list_boards`. Reasons: every other short reply holds 300 characters, and `list_boards` returns one row for each of up to 50 Boards, as `read_board` returns rows. | The test of the reply length. |
+| OPI-5 | The Reply Limits of `list_boards`, `find_cell_at`, `save_excalidraw`, `export_png`, and `export_svg` (5.1). | 5.1, 5.11.2, 5.11.4, the tool design of 0.6.0 (4.1), NFR-015 | Owner | First candidate: 300 characters, and 4000 characters for `list_boards`. Reasons: every other short reply holds 300 characters, and `list_boards` returns one row for each of up to 50 Boards, as `read_board` returns rows. | The test of the reply length. |
 | OPI-6 | Whether the PostToolUse hook of IMPS-311 reaches the Agent in the CLI and in the desktop app. | The documents of Claude Code on hooks, the spikes of 0.8.0, rulings R-217 and R-244 | Owner (the test needs the plugin on the computer of the owner) | Version 0.8.0 ships no hook until the test: the `watch:` line with the `next:` line (IMPS-551) and `unread=N` (FR-221) stay as the 2 layers. Reason: ruling R-244 ships the hook only where the hook works. | The test of IMPS-311 and IMPS-312. |
 | OPI-7 | How `export_svg` makes the font subset of FR-1015 under the Content Security Policy of the Page. | FR-863, FR-1015, NFR-014, ADR-022, ruling R-295 | BOSS, after the spike of step 4d of 0.8.0 | First candidate: a subset Worker from the own origin of the Board Server. Only the reply with the file of the Worker may carry a looser Content Security Policy, and never the Page. Reason: the Page keeps the policy of FR-863 unchanged. The spike tries the candidate first. | SCN-441, and the test of the Content Security Policy (SCN-329). |
 

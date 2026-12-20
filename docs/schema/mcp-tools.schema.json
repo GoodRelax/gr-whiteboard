@@ -91,10 +91,10 @@
       ],
       "properties": {
         "name": {
-          "const": "restore_board"
+          "const": "unarchive_board"
         },
         "arguments": {
-          "$ref": "#/$defs/restore_board"
+          "$ref": "#/$defs/unarchive_board"
         }
       },
       "additionalProperties": false
@@ -187,10 +187,10 @@
       ],
       "properties": {
         "name": {
-          "const": "find_cell"
+          "const": "find_cell_at"
         },
         "arguments": {
-          "$ref": "#/$defs/find_cell"
+          "$ref": "#/$defs/find_cell_at"
         }
       },
       "additionalProperties": false
@@ -487,9 +487,9 @@
       "description": "The codes of a tool error which no HTTP reply has. traces: FR-140, FR-141, FR-258, FR-540, FR-702, FR-813, FR-875",
       "enum": [
         "NoServer",
-        "NoBoard",
+        "NoCurrentBoard",
         "InvalidArguments",
-        "InvalidPage",
+        "InvalidPartNumber",
         "FileExists",
         "UnsafeExport",
         "ServerOutdated",
@@ -508,10 +508,10 @@
         "board": {
           "$ref": "#/$defs/board"
         },
-        "lan": {
+        "isLanMode": {
           "type": "boolean"
         },
-        "as": {
+        "watcherName": {
           "$ref": "common.schema.json#/$defs/watcherName"
         },
         "lineHeight": {
@@ -534,10 +534,10 @@
         "title": {
           "$ref": "common.schema.json#/$defs/boardTitle"
         },
-        "lan": {
+        "isLanMode": {
           "type": "boolean"
         },
-        "as": {
+        "watcherName": {
           "$ref": "common.schema.json#/$defs/watcherName"
         }
       },
@@ -547,7 +547,7 @@
       "description": "Lists the Boards. traces: FR-215",
       "type": "object",
       "properties": {
-        "archived": {
+        "includesArchived": {
           "type": "boolean"
         }
       },
@@ -563,7 +563,7 @@
         "board": {
           "$ref": "#/$defs/board"
         },
-        "id": {
+        "newBoardId": {
           "type": "string"
         },
         "title": {
@@ -574,7 +574,7 @@
       "anyOf": [
         {
           "required": [
-            "id"
+            "newBoardId"
           ]
         },
         {
@@ -597,7 +597,7 @@
       },
       "additionalProperties": false
     },
-    "restore_board": {
+    "unarchive_board": {
       "description": "Moves an archived Board back. traces: FR-216",
       "type": "object",
       "required": [
@@ -615,13 +615,13 @@
       "type": "object",
       "required": [
         "board",
-        "confirm"
+        "isDeletionPermitted"
       ],
       "properties": {
         "board": {
           "$ref": "#/$defs/board"
         },
-        "confirm": {
+        "isDeletionPermitted": {
           "type": "boolean"
         }
       },
@@ -648,17 +648,17 @@
       "additionalProperties": false
     },
     "read_messages": {
-      "description": "Reads the Sends of a Person. `full` is the ID of one Message to read whole. traces: FR-757, FR-762, FR-388, FR-390",
+      "description": "Reads the Sends of a Person. `fullTextId` is the ID of one Message to read whole. traces: FR-757, FR-762, FR-388, FR-390",
       "type": "object",
       "properties": {
-        "atMs": {
+        "sentAtMs": {
           "type": "integer"
         },
-        "page": {
+        "partNumber": {
           "type": "integer",
           "minimum": 1
         },
-        "full": {
+        "fullTextId": {
           "type": "string",
           "minLength": 1
         },
@@ -687,7 +687,7 @@
               "containerId",
               "updatedMs",
               "isAnswer",
-              "byClaude",
+              "isByClaude",
               "strokeColor",
               "backgroundColor",
               "startId",
@@ -704,13 +704,13 @@
         "region": {
           "$ref": "#/$defs/region"
         },
-        "byClaude": {
+        "isByClaude": {
           "type": "boolean"
         },
         "type": {
           "type": "string"
         },
-        "answers": {
+        "includesAnswers": {
           "type": "boolean"
         },
         "limit": {
@@ -727,7 +727,7 @@
           "type": "string",
           "minLength": 1
         },
-        "page": {
+        "partNumber": {
           "type": "integer",
           "minimum": 1
         },
@@ -737,7 +737,7 @@
       },
       "additionalProperties": false
     },
-    "find_cell": {
+    "find_cell_at": {
       "description": "Finds the table cell at a point. traces: FR-185, FR-603",
       "type": "object",
       "required": [
@@ -782,10 +782,10 @@
       "description": "Shows on every Page what the Agent does. traces: FR-418",
       "type": "object",
       "required": [
-        "state"
+        "signal"
       ],
       "properties": {
-        "state": {
+        "signal": {
           "$ref": "common.schema.json#/$defs/signal"
         },
         "board": {
@@ -807,7 +807,7 @@
           "type": "string",
           "minLength": 1
         },
-        "block": {
+        "blockNumber": {
           "type": "integer",
           "minimum": 1
         },
@@ -815,11 +815,11 @@
           "type": "string",
           "minLength": 1
         },
-        "stripStyles": {
+        "stripsStyles": {
           "type": "boolean",
           "default": true
         },
-        "style": {
+        "drawStyle": {
           "enum": [
             "clean"
           ]
@@ -867,14 +867,14 @@
           "type": "string",
           "minLength": 1
         },
-        "block": {
+        "blockNumber": {
           "type": "integer",
           "minimum": 1
         },
-        "header": {
+        "usesHeaderRow": {
           "type": "boolean"
         },
-        "title": {
+        "tableTitle": {
           "type": "string",
           "minLength": 1,
           "maxLength": 200
@@ -898,7 +898,7 @@
             "black"
           ]
         },
-        "prefix": {
+        "idPrefix": {
           "type": "string",
           "pattern": "^[A-Za-z0-9_]{1,12}$"
         },
@@ -940,7 +940,7 @@
           "type": "string",
           "minLength": 1
         },
-        "block": {
+        "blockNumber": {
           "type": "integer",
           "minimum": 1
         },
@@ -970,7 +970,7 @@
       ]
     },
     "edit_items": {
-      "description": "Changes Items by `changes`, by `set`, or by `figure`. traces: FR-261, FR-311",
+      "description": "Changes Items by `changes`, by `ids`, or by `figure`. traces: FR-261, FR-311",
       "type": "object",
       "properties": {
         "changes": {
@@ -982,7 +982,7 @@
           "minItems": 1,
           "maxItems": 200
         },
-        "set": {
+        "ids": {
           "type": "string",
           "minLength": 1
         },
@@ -1037,7 +1037,7 @@
         },
         {
           "required": [
-            "set"
+            "ids"
           ]
         },
         {
@@ -1063,12 +1063,12 @@
           "type": "string",
           "minLength": 1
         },
-        "all": {
+        "deletesAllItems": {
           "enum": [
             true
           ]
         },
-        "confirm": {
+        "isDeletionPermitted": {
           "type": "boolean"
         },
         "board": {
@@ -1089,7 +1089,7 @@
         },
         {
           "required": [
-            "all"
+            "deletesAllItems"
           ]
         }
       ]
@@ -1098,7 +1098,7 @@
       "description": "Takes back the last Operation. traces: FR-103, FR-104",
       "type": "object",
       "properties": {
-        "force": {
+        "overridesConflict": {
           "type": "boolean"
         },
         "board": {
@@ -1124,7 +1124,7 @@
           "maximum": 1,
           "default": 0.5
         },
-        "as": {
+        "replyForm": {
           "enum": [
             "image",
             "path"
@@ -1191,7 +1191,7 @@
           "type": "string",
           "minLength": 1
         },
-        "exclude": {
+        "excludedIds": {
           "type": "array",
           "items": {
             "type": "string"
@@ -1227,7 +1227,7 @@
           "type": "string",
           "minLength": 1
         },
-        "exclude": {
+        "excludedIds": {
           "type": "array",
           "items": {
             "type": "string"

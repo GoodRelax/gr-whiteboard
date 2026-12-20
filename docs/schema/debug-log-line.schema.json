@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "One line of debug.log",
-  "description": "One JSON line of `<Data Root>/debug.log` and `debug.1.log`. A line holds codes and names only, never a Board text, a Token, a link, a path, or an error message. traces: FR-287, FR-289, FR-869",
+  "description": "One JSON line of `<Data Root>/debug.log` and `debug.1.log`. A line holds codes and names only, never a Board text, a Board Token, a link, a path, or an error message. traces: FR-287, FR-289, FR-869",
   "type": "object",
   "required": [
     "v",
@@ -14,7 +14,7 @@
     "atMs": {
       "$ref": "common.schema.json#/$defs/epochMs"
     },
-    "source": {
+    "component": {
       "type": "string"
     },
     "event": {
@@ -29,26 +29,29 @@
     "kind": {
       "type": "string"
     },
-    "code": {
+    "errorCode": {
       "type": "string"
     },
     "durationMs": {
       "type": "number"
     },
-    "count": {
+    "toolItemCount": {
       "type": "number"
     },
-    "held": {
+    "isScrollDeferred": {
       "type": [
         "boolean",
         "number"
       ]
     },
-    "moved": {
+    "isScrolled": {
       "type": [
         "boolean",
         "number"
       ]
+    },
+    "count": {
+      "type": "number"
     }
   },
   "additionalProperties": false

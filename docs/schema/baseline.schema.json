@@ -9,7 +9,7 @@
   ],
   "properties": {
     "v": {
-      "$ref": "common.schema.json#/$defs/formatVersion1"
+      "$ref": "common.schema.json#/$defs/formatVersion2"
     },
     "items": {
       "type": "array",
@@ -21,7 +21,7 @@
   "additionalProperties": false,
   "$defs": {
     "summary": {
-      "description": "The summary of one Item. A summary of an earlier version has no `byClaude` and none of the fields for the figure, the ends, and the heads. traces: FR-076, FR-092, FR-305",
+      "description": "The summary of one Item. A summary of an earlier version has no `isByClaude` and none of the fields for the figure, the ends, and the heads. traces: FR-076, FR-092, FR-305",
       "type": "object",
       "required": [
         "id",
@@ -35,7 +35,7 @@
         "containerId",
         "isAnswer",
         "style",
-        "shape"
+        "points"
       ],
       "properties": {
         "id": {
@@ -74,7 +74,7 @@
         "isAnswer": {
           "type": "boolean"
         },
-        "byClaude": {
+        "isByClaude": {
           "type": "boolean"
         },
         "style": {
@@ -119,7 +119,7 @@
           },
           "additionalProperties": false
         },
-        "shape": {
+        "points": {
           "description": "The points of a line, an arrow, or a pen drawing as `x,y` pairs, rounded to whole pixels; empty for the other types. traces: FR-076",
           "type": "string",
           "pattern": "^(-?[0-9]+,-?[0-9]+( -?[0-9]+,-?[0-9]+)*)?$"
@@ -134,7 +134,7 @@
             }
           ]
         },
-        "mermaid": {
+        "mermaidKind": {
           "anyOf": [
             {
               "$ref": "common.schema.json#/$defs/diagramKind"

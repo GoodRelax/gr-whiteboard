@@ -4,7 +4,7 @@
   "description": "One Event: one JSON object on one line of `<Data Root>/server.log`, of the output of the Server, and of the watch stream. traces: FR-060, NFR-006",
   "oneOf": [
     {
-      "$ref": "#/$defs/ServerReady"
+      "$ref": "#/$defs/ServerStarted"
     },
     {
       "$ref": "#/$defs/ServerStopped"
@@ -13,7 +13,7 @@
       "$ref": "#/$defs/ServerFailed"
     },
     {
-      "$ref": "#/$defs/IdleWarning"
+      "$ref": "#/$defs/BoardUnloadScheduled"
     },
     {
       "$ref": "#/$defs/MessagesSent"
@@ -61,7 +61,10 @@
       "$ref": "#/$defs/OperationUndone"
     },
     {
-      "$ref": "#/$defs/BoardWarning"
+      "$ref": "#/$defs/BoardFileSetAside"
+    },
+    {
+      "$ref": "#/$defs/CaPortFailed"
     },
     {
       "$ref": "#/$defs/WatchStarted"
@@ -70,7 +73,7 @@
       "$ref": "#/$defs/BoardLoaded"
     },
     {
-      "$ref": "#/$defs/BoardRenamed"
+      "$ref": "#/$defs/BoardIdChanged"
     },
     {
       "$ref": "#/$defs/BoardArchived"
@@ -99,7 +102,7 @@
       ],
       "properties": {
         "v": {
-          "$ref": "common.schema.json#/$defs/formatVersion1"
+          "$ref": "common.schema.json#/$defs/formatVersion2"
         },
         "event": {
           "type": "string"
@@ -125,8 +128,8 @@
         }
       }
     },
-    "ServerReady": {
-      "description": "The Event `ServerReady`. traces: FR-005, NFR-007",
+    "ServerStarted": {
+      "description": "The Event `ServerStarted`. traces: FR-005, NFR-007",
       "allOf": [
         {
           "$ref": "#/$defs/eventBase"
@@ -136,19 +139,19 @@
       "required": [
         "event",
         "version",
-        "lan",
+        "isLanMode",
         "port",
         "controlPort",
         "lanAddressCount"
       ],
       "properties": {
         "event": {
-          "const": "ServerReady"
+          "const": "ServerStarted"
         },
         "version": {
           "type": "string"
         },
-        "lan": {
+        "isLanMode": {
           "type": "boolean"
         },
         "port": {
@@ -203,7 +206,7 @@
       "required": [
         "event",
         "reason",
-        "message"
+        "problemText"
       ],
       "properties": {
         "event": {
@@ -218,14 +221,14 @@
             "MigrationFailed"
           ]
         },
-        "message": {
+        "problemText": {
           "type": "string"
         }
       },
       "unevaluatedProperties": false
     },
-    "IdleWarning": {
-      "description": "The Event `IdleWarning`. traces: FR-160",
+    "BoardUnloadScheduled": {
+      "description": "The Event `BoardUnloadScheduled`. traces: FR-160",
       "allOf": [
         {
           "$ref": "#/$defs/boardEventBase"
@@ -234,13 +237,13 @@
       "type": "object",
       "required": [
         "event",
-        "stopAtMs"
+        "unloadAtMs"
       ],
       "properties": {
         "event": {
-          "const": "IdleWarning"
+          "const": "BoardUnloadScheduled"
         },
-        "stopAtMs": {
+        "unloadAtMs": {
           "$ref": "common.schema.json#/$defs/epochMs"
         }
       },
@@ -257,7 +260,7 @@
       "required": [
         "event",
         "messages",
-        "changes"
+        "boardChanges"
       ],
       "properties": {
         "event": {
@@ -269,7 +272,7 @@
             "$ref": "send-content.schema.json#/$defs/message"
           }
         },
-        "changes": {
+        "boardChanges": {
           "type": "array",
           "items": {
             "$ref": "send-content.schema.json#/$defs/change"
@@ -292,7 +295,7 @@
         "text",
         "x",
         "y",
-        "inShape"
+        "isInShape"
       ],
       "properties": {
         "event": {
@@ -310,8 +313,8 @@
         "y": {
           "$ref": "send-content.schema.json#/$defs/message/properties/y"
         },
-        "inShape": {
-          "$ref": "send-content.schema.json#/$defs/message/properties/inShape"
+        "isInShape": {
+          "$ref": "send-content.schema.json#/$defs/message/properties/isInShape"
         },
         "to": {
           "$ref": "send-content.schema.json#/$defs/message/properties/to"
@@ -333,7 +336,7 @@
         "text",
         "x",
         "y",
-        "inShape"
+        "isInShape"
       ],
       "properties": {
         "event": {
@@ -351,8 +354,8 @@
         "y": {
           "$ref": "send-content.schema.json#/$defs/message/properties/y"
         },
-        "inShape": {
-          "$ref": "send-content.schema.json#/$defs/message/properties/inShape"
+        "isInShape": {
+          "$ref": "send-content.schema.json#/$defs/message/properties/isInShape"
         },
         "to": {
           "$ref": "send-content.schema.json#/$defs/message/properties/to"
@@ -370,18 +373,18 @@
       "type": "object",
       "required": [
         "event",
-        "drawingCount",
-        "added"
+        "totalDrawingCount",
+        "addedDrawingCount"
       ],
       "properties": {
         "event": {
           "const": "DrawingAdded"
         },
-        "drawingCount": {
+        "totalDrawingCount": {
           "type": "integer",
           "minimum": 0
         },
-        "added": {
+        "addedDrawingCount": {
           "type": "integer",
           "minimum": 1
         }
@@ -398,13 +401,13 @@
       "type": "object",
       "required": [
         "event",
-        "pageCount"
+        "openPageCount"
       ],
       "properties": {
         "event": {
           "const": "PageJoined"
         },
-        "pageCount": {
+        "openPageCount": {
           "type": "integer",
           "minimum": 0
         }
@@ -421,13 +424,13 @@
       "type": "object",
       "required": [
         "event",
-        "pageCount"
+        "openPageCount"
       ],
       "properties": {
         "event": {
           "const": "PageLeft"
         },
-        "pageCount": {
+        "openPageCount": {
           "type": "integer",
           "minimum": 0
         }
@@ -445,7 +448,7 @@
       "required": [
         "event",
         "jobId",
-        "pageCount"
+        "openPageCount"
       ],
       "properties": {
         "event": {
@@ -454,7 +457,7 @@
         "jobId": {
           "$ref": "common.schema.json#/$defs/jobId"
         },
-        "pageCount": {
+        "openPageCount": {
           "type": "integer",
           "minimum": 0
         }
@@ -462,7 +465,7 @@
       "unevaluatedProperties": false
     },
     "AnswerPosted": {
-      "description": "The Event `AnswerPosted`. `requested` and `moved` stand in the Event of an Answer with an asked place. traces: FR-396, FR-120, FR-309",
+      "description": "The Event `AnswerPosted`. `requestedPoint` and `isShiftedToFreeSpace` stand in the Event of an Answer with an asked place. traces: FR-396, FR-120, FR-309",
       "allOf": [
         {
           "$ref": "#/$defs/boardEventBase"
@@ -495,13 +498,13 @@
         "y": {
           "type": "number"
         },
-        "requested": {
+        "requestedPoint": {
           "$ref": "common.schema.json#/$defs/point"
         },
-        "moved": {
+        "isShiftedToFreeSpace": {
           "type": "boolean"
         },
-        "overlaps": {
+        "overlappedIds": {
           "description": "The IDs of the Items of other Operations or of Persons which a new Item overlaps; left out with no overlap. traces: FR-309",
           "type": "array",
           "items": {
@@ -523,8 +526,8 @@
       "required": [
         "event",
         "jobId",
-        "error",
-        "message"
+        "errorCode",
+        "problemText"
       ],
       "properties": {
         "event": {
@@ -533,10 +536,10 @@
         "jobId": {
           "$ref": "common.schema.json#/$defs/jobId"
         },
-        "error": {
+        "errorCode": {
           "$ref": "common.schema.json#/$defs/errorCode"
         },
-        "message": {
+        "problemText": {
           "type": "string"
         }
       },
@@ -552,13 +555,13 @@
       "type": "object",
       "required": [
         "event",
-        "message"
+        "problemText"
       ],
       "properties": {
         "event": {
           "const": "SaveFailed"
         },
-        "message": {
+        "problemText": {
           "type": "string"
         }
       },
@@ -574,14 +577,14 @@
       "type": "object",
       "required": [
         "event",
-        "id",
+        "fileId",
         "reason"
       ],
       "properties": {
         "event": {
           "const": "FileRejected"
         },
-        "id": {
+        "fileId": {
           "type": "string"
         },
         "reason": {
@@ -601,7 +604,7 @@
       "required": [
         "event",
         "jobId",
-        "kind"
+        "jobKind"
       ],
       "properties": {
         "event": {
@@ -610,7 +613,7 @@
         "jobId": {
           "$ref": "common.schema.json#/$defs/jobId"
         },
-        "kind": {
+        "jobKind": {
           "$ref": "common.schema.json#/$defs/jobKind"
         }
       },
@@ -627,8 +630,8 @@
       "required": [
         "event",
         "opId",
-        "kind",
-        "count"
+        "opKind",
+        "elementCount"
       ],
       "properties": {
         "event": {
@@ -637,10 +640,10 @@
         "opId": {
           "$ref": "common.schema.json#/$defs/opId"
         },
-        "kind": {
+        "opKind": {
           "$ref": "common.schema.json#/$defs/operationKind"
         },
-        "count": {
+        "elementCount": {
           "type": "integer",
           "minimum": 0
         }
@@ -657,16 +660,16 @@
       "type": "object",
       "required": [
         "event",
-        "kind",
+        "opKind",
         "jobId",
-        "error",
-        "message"
+        "errorCode",
+        "problemText"
       ],
       "properties": {
         "event": {
           "const": "OperationFailed"
         },
-        "kind": {
+        "opKind": {
           "$ref": "common.schema.json#/$defs/operationKind"
         },
         "jobId": {
@@ -679,10 +682,10 @@
             }
           ]
         },
-        "error": {
+        "errorCode": {
           "$ref": "common.schema.json#/$defs/errorCode"
         },
-        "message": {
+        "problemText": {
           "type": "string"
         }
       },
@@ -699,9 +702,9 @@
       "required": [
         "event",
         "opId",
-        "kind",
-        "restored",
-        "forced"
+        "opKind",
+        "restoredCount",
+        "isConflictOverridden"
       ],
       "properties": {
         "event": {
@@ -710,21 +713,21 @@
         "opId": {
           "$ref": "common.schema.json#/$defs/opId"
         },
-        "kind": {
+        "opKind": {
           "$ref": "common.schema.json#/$defs/operationKind"
         },
-        "restored": {
+        "restoredCount": {
           "type": "integer",
           "minimum": 0
         },
-        "forced": {
+        "isConflictOverridden": {
           "type": "boolean"
         }
       },
       "unevaluatedProperties": false
     },
-    "BoardWarning": {
-      "description": "The Event `BoardWarning`. traces: FR-855, FR-516, FR-578",
+    "BoardFileSetAside": {
+      "description": "The Event `BoardFileSetAside`. traces: FR-855, FR-516",
       "allOf": [
         {
           "$ref": "#/$defs/eventBase"
@@ -733,17 +736,39 @@
       "type": "object",
       "required": [
         "event",
-        "message"
+        "problemText"
       ],
       "properties": {
         "event": {
-          "const": "BoardWarning"
+          "const": "BoardFileSetAside"
         },
-        "message": {
+        "problemText": {
           "type": "string"
         },
         "board": {
           "$ref": "common.schema.json#/$defs/boardId"
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "CaPortFailed": {
+      "description": "The Event `CaPortFailed`. traces: FR-578",
+      "allOf": [
+        {
+          "$ref": "#/$defs/eventBase"
+        }
+      ],
+      "type": "object",
+      "required": [
+        "event",
+        "problemText"
+      ],
+      "properties": {
+        "event": {
+          "const": "CaPortFailed"
+        },
+        "problemText": {
+          "type": "string"
         }
       },
       "unevaluatedProperties": false
@@ -758,13 +783,13 @@
       "type": "object",
       "required": [
         "event",
-        "as"
+        "watcherName"
       ],
       "properties": {
         "event": {
           "const": "WatchStarted"
         },
-        "as": {
+        "watcherName": {
           "$ref": "common.schema.json#/$defs/watcherName"
         }
       },
@@ -792,8 +817,8 @@
       },
       "unevaluatedProperties": false
     },
-    "BoardRenamed": {
-      "description": "The Event `BoardRenamed`. traces: FR-670",
+    "BoardIdChanged": {
+      "description": "The Event `BoardIdChanged`. traces: FR-670",
       "allOf": [
         {
           "$ref": "#/$defs/boardEventBase"
@@ -802,13 +827,13 @@
       "type": "object",
       "required": [
         "event",
-        "oldBoard"
+        "oldBoardId"
       ],
       "properties": {
         "event": {
-          "const": "BoardRenamed"
+          "const": "BoardIdChanged"
         },
-        "oldBoard": {
+        "oldBoardId": {
           "$ref": "common.schema.json#/$defs/boardId"
         }
       },
@@ -924,13 +949,13 @@
       "type": "object",
       "required": [
         "event",
-        "as"
+        "watcherName"
       ],
       "properties": {
         "event": {
           "const": "WatchReplaced"
         },
-        "as": {
+        "watcherName": {
           "$ref": "common.schema.json#/$defs/watcherName"
         }
       },
@@ -940,7 +965,7 @@
       "description": "An Event of the Monitor list, which the watch stream carries. The Server writes `WatchStarted` as the first line of the stream, and the client makes `WatchLost`. traces: FR-715, FR-716, FR-723",
       "oneOf": [
         {
-          "$ref": "#/$defs/ServerReady"
+          "$ref": "#/$defs/ServerStarted"
         },
         {
           "$ref": "#/$defs/ServerStopped"
@@ -976,13 +1001,16 @@
           "$ref": "#/$defs/FileRejected"
         },
         {
-          "$ref": "#/$defs/BoardWarning"
+          "$ref": "#/$defs/BoardFileSetAside"
+        },
+        {
+          "$ref": "#/$defs/CaPortFailed"
         },
         {
           "$ref": "#/$defs/WatchStarted"
         },
         {
-          "$ref": "#/$defs/BoardRenamed"
+          "$ref": "#/$defs/BoardIdChanged"
         },
         {
           "$ref": "#/$defs/BoardUnloaded"

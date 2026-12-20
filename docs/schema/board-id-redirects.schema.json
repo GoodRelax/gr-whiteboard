@@ -1,31 +1,31 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "aliases.json",
-  "description": "The forwards from old Board IDs to new Board IDs, in `<Data Root>/aliases.json`. traces: FR-207",
+  "title": "board-id-redirects.json",
+  "description": "The Board ID Redirects from old Board IDs to new Board IDs, in `<Data Root>/board-id-redirects.json`. traces: FR-207",
   "type": "object",
   "required": [
     "v",
-    "forwards"
+    "redirects"
   ],
   "properties": {
     "v": {
       "$ref": "common.schema.json#/$defs/formatVersion1"
     },
-    "forwards": {
+    "redirects": {
       "type": "array",
       "items": {
-        "description": "One forward, which ends 30 days after the rename. traces: FR-207, FR-678",
+        "description": "One Board ID Redirect, which ends 30 days after the rename. traces: FR-207, FR-678",
         "type": "object",
         "required": [
-          "oldId",
-          "newId",
+          "oldBoardId",
+          "newBoardId",
           "expiresAtMs"
         ],
         "properties": {
-          "oldId": {
+          "oldBoardId": {
             "$ref": "common.schema.json#/$defs/boardId"
           },
-          "newId": {
+          "newBoardId": {
             "$ref": "common.schema.json#/$defs/boardId"
           },
           "expiresAtMs": {

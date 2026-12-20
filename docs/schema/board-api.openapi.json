@@ -3,7 +3,7 @@
   "info": {
     "title": "gr-whiteboard Board API",
     "version": "0.8.0",
-    "description": "The API of the Board Server for the Pages. A request for an unknown path gets 404 `NotFound`. A wrong Token gets the same 403 `BadToken`, with the same status, headers, and body, for a Loaded Board, an Unloaded Board, an archived Board, and an unknown Board ID. While the Server is stopping, a request with the Token gets 409 `BoardStopped`. traces: FR-200, FR-754",
+    "description": "The API of the Board Server for the Pages. A request for an unknown path gets 404 `NotFound`. A wrong Board Token gets the same 403 `BadToken`, with the same status, headers, and body, for a Loaded Board, an Unloaded Board, an archived Board, and an unknown Board ID. While the Server is stopping, a request with the Board Token gets 409 `BoardNotLoaded`. traces: FR-200, FR-754",
     "license": {
       "name": "Apache-2.0",
       "identifier": "Apache-2.0"
@@ -390,7 +390,7 @@
         ],
         "parameters": [
           {
-            "name": "page",
+            "name": "pageId",
             "in": "query",
             "required": true,
             "description": "The ID of the Page. traces: FR-022",
@@ -399,7 +399,7 @@
             }
           },
           {
-            "name": "visible",
+            "name": "isPageVisible",
             "in": "query",
             "description": "`0` for a hidden Page. traces: FR-396, FR-405, FR-454",
             "schema": {
@@ -456,11 +456,11 @@
             }
           },
           "409": {
-            "description": "An error reply with the code `BoardStopped`. traces: FR-857",
+            "description": "An error reply with the code `BoardNotLoaded`. traces: FR-857",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "error-reply.schema.json#/$defs/BoardStopped"
+                  "$ref": "error-reply.schema.json#/$defs/BoardNotLoaded"
                 }
               }
             }
@@ -547,11 +547,11 @@
             }
           },
           "409": {
-            "description": "An error reply with the code `BoardStopped`. traces: FR-020, FR-857",
+            "description": "An error reply with the code `BoardNotLoaded`. traces: FR-020, FR-857",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "error-reply.schema.json#/$defs/BoardStopped"
+                  "$ref": "error-reply.schema.json#/$defs/BoardNotLoaded"
                 }
               }
             }
@@ -658,11 +658,11 @@
             }
           },
           "409": {
-            "description": "An error reply with the code `BoardStopped`. traces: FR-857",
+            "description": "An error reply with the code `BoardNotLoaded`. traces: FR-857",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "error-reply.schema.json#/$defs/BoardStopped"
+                  "$ref": "error-reply.schema.json#/$defs/BoardNotLoaded"
                 }
               }
             }
@@ -769,11 +769,11 @@
             }
           },
           "409": {
-            "description": "An error reply with the code `BoardStopped`. traces: FR-074, FR-857",
+            "description": "An error reply with the code `BoardNotLoaded`. traces: FR-074, FR-857",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "error-reply.schema.json#/$defs/BoardStopped"
+                  "$ref": "error-reply.schema.json#/$defs/BoardNotLoaded"
                 }
               }
             }
@@ -880,11 +880,11 @@
             }
           },
           "409": {
-            "description": "An error reply with the code `BoardStopped`. traces: FR-857",
+            "description": "An error reply with the code `BoardNotLoaded`. traces: FR-857",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "error-reply.schema.json#/$defs/BoardStopped"
+                  "$ref": "error-reply.schema.json#/$defs/BoardNotLoaded"
                 }
               }
             }
@@ -991,11 +991,11 @@
             }
           },
           "409": {
-            "description": "An error reply with the code `BoardStopped`. traces: FR-857",
+            "description": "An error reply with the code `BoardNotLoaded`. traces: FR-857",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "error-reply.schema.json#/$defs/BoardStopped"
+                  "$ref": "error-reply.schema.json#/$defs/BoardNotLoaded"
                 }
               }
             }
@@ -1102,11 +1102,11 @@
             }
           },
           "409": {
-            "description": "An error reply with the code `BoardStopped`. traces: FR-857",
+            "description": "An error reply with the code `BoardNotLoaded`. traces: FR-857",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "error-reply.schema.json#/$defs/BoardStopped"
+                  "$ref": "error-reply.schema.json#/$defs/BoardNotLoaded"
                 }
               }
             }
@@ -1213,13 +1213,13 @@
             }
           },
           "409": {
-            "description": "An error reply with the code `BoardStopped` or `UnknownJob` or `SnapshotFailed` or `JobFailed` or `Internal`. traces: FR-415, FR-857",
+            "description": "An error reply with the code `BoardNotLoaded` or `UnknownJob` or `SnapshotFailed` or `JobFailed` or `Internal`. traces: FR-415, FR-857",
             "content": {
               "application/json": {
                 "schema": {
                   "oneOf": [
                     {
-                      "$ref": "error-reply.schema.json#/$defs/BoardStopped"
+                      "$ref": "error-reply.schema.json#/$defs/BoardNotLoaded"
                     },
                     {
                       "$ref": "error-reply.schema.json#/$defs/UnknownJob"
@@ -1278,13 +1278,13 @@
         "type": "apiKey",
         "in": "header",
         "name": "x-board-token",
-        "description": "The Token of the Board. traces: FR-045, FR-857, FR-858"
+        "description": "The Board Token. traces: FR-045, FR-857, FR-858"
       },
       "tokenInQuery": {
         "type": "apiKey",
         "in": "query",
-        "name": "t",
-        "description": "The Token of the Board. An event stream cannot send a header. traces: FR-045, FR-857"
+        "name": "boardToken",
+        "description": "The Board Token. An event stream cannot send a header. traces: FR-045, FR-857"
       }
     },
     "parameters": {
@@ -1292,7 +1292,7 @@
         "name": "id",
         "in": "path",
         "required": true,
-        "description": "The Board ID. An old ID of a forward works too. traces: FR-200, FR-207",
+        "description": "The Board ID. An old ID of a Board ID Redirect works too. traces: FR-200, FR-207",
         "schema": {
           "$ref": "common.schema.json#/$defs/boardId"
         }
@@ -1307,7 +1307,7 @@
         ],
         "properties": {
           "v": {
-            "$ref": "common.schema.json#/$defs/formatVersion1"
+            "$ref": "common.schema.json#/$defs/formatVersion2"
           }
         },
         "additionalProperties": false
@@ -1316,11 +1316,11 @@
         "description": "The changed Elements of the Page, and the text in which the Person types. traces: FR-013",
         "type": "object",
         "required": [
-          "page",
+          "pageId",
           "elements"
         ],
         "properties": {
-          "page": {
+          "pageId": {
             "$ref": "page-event.schema.json#/$defs/pageId"
           },
           "elements": {
@@ -1339,7 +1339,7 @@
               }
             ]
           },
-          "debug": {
+          "debugEvents": {
             "description": "The newest events of the Page for the debug log. traces: FR-287",
             "type": "array",
             "items": {
@@ -1355,13 +1355,13 @@
         "type": "object",
         "required": [
           "v",
-          "changed"
+          "changedElementCount"
         ],
         "properties": {
           "v": {
-            "$ref": "common.schema.json#/$defs/formatVersion1"
+            "$ref": "common.schema.json#/$defs/formatVersion2"
           },
-          "changed": {
+          "changedElementCount": {
             "type": "integer",
             "minimum": 0
           }
@@ -1372,13 +1372,13 @@
         "description": "The Person pressed Send. traces: FR-431",
         "type": "object",
         "required": [
-          "page"
+          "pageId"
         ],
         "properties": {
-          "page": {
+          "pageId": {
             "$ref": "page-event.schema.json#/$defs/pageId"
           },
-          "debug": {
+          "debugEvents": {
             "description": "The newest events of the Page for the debug log. traces: FR-287",
             "type": "array",
             "items": {
@@ -1394,13 +1394,13 @@
         "type": "object",
         "required": [
           "v",
-          "sent"
+          "sentCount"
         ],
         "properties": {
           "v": {
-            "$ref": "common.schema.json#/$defs/formatVersion1"
+            "$ref": "common.schema.json#/$defs/formatVersion2"
           },
-          "sent": {
+          "sentCount": {
             "type": "integer",
             "minimum": 0
           }
@@ -1411,14 +1411,14 @@
         "description": "The new setting of automatic sending. traces: FR-074",
         "type": "object",
         "required": [
-          "page",
-          "on"
+          "pageId",
+          "isAutoSendOn"
         ],
         "properties": {
-          "page": {
+          "pageId": {
             "$ref": "page-event.schema.json#/$defs/pageId"
           },
-          "on": {
+          "isAutoSendOn": {
             "type": "boolean"
           }
         },
@@ -1429,13 +1429,13 @@
         "type": "object",
         "required": [
           "v",
-          "autoSend"
+          "isAutoSendOn"
         ],
         "properties": {
           "v": {
-            "$ref": "common.schema.json#/$defs/formatVersion1"
+            "$ref": "common.schema.json#/$defs/formatVersion2"
           },
-          "autoSend": {
+          "isAutoSendOn": {
             "type": "boolean"
           }
         },
@@ -1445,14 +1445,14 @@
         "description": "The Page was shown or hidden. traces: FR-396, FR-405, FR-454",
         "type": "object",
         "required": [
-          "page",
-          "visible"
+          "pageId",
+          "isPageVisible"
         ],
         "properties": {
-          "page": {
+          "pageId": {
             "$ref": "page-event.schema.json#/$defs/pageId"
           },
-          "visible": {
+          "isPageVisible": {
             "type": "boolean"
           }
         },
@@ -1462,13 +1462,13 @@
         "description": "The Person touched the Page. traces: FR-159",
         "type": "object",
         "required": [
-          "page"
+          "pageId"
         ],
         "properties": {
-          "page": {
+          "pageId": {
             "$ref": "page-event.schema.json#/$defs/pageId"
           },
-          "debug": {
+          "debugEvents": {
             "description": "The newest events of the Page for the debug log. traces: FR-287",
             "type": "array",
             "items": {
@@ -1483,11 +1483,11 @@
         "description": "New image files of the Page. traces: FR-449",
         "type": "object",
         "required": [
-          "page",
+          "pageId",
           "files"
         ],
         "properties": {
-          "page": {
+          "pageId": {
             "$ref": "page-event.schema.json#/$defs/pageId"
           },
           "files": {
@@ -1504,27 +1504,27 @@
         "type": "object",
         "required": [
           "v",
-          "added",
-          "rejected"
+          "addedFileCount",
+          "rejectedFiles"
         ],
         "properties": {
           "v": {
-            "$ref": "common.schema.json#/$defs/formatVersion1"
+            "$ref": "common.schema.json#/$defs/formatVersion2"
           },
-          "added": {
+          "addedFileCount": {
             "type": "integer",
             "minimum": 0
           },
-          "rejected": {
+          "rejectedFiles": {
             "type": "array",
             "items": {
               "type": "object",
               "required": [
-                "id",
+                "fileId",
                 "reason"
               ],
               "properties": {
-                "id": {
+                "fileId": {
                   "type": "string"
                 },
                 "reason": {
@@ -1558,19 +1558,19 @@
         "description": "The Elements of an `answer`, `draw`, `edit`, `mermaid`, or `import` Job. `files` holds the pictures. traces: FR-095",
         "type": "object",
         "required": [
-          "page",
+          "pageId",
           "jobId",
-          "ok",
+          "isOk",
           "elements"
         ],
         "properties": {
-          "page": {
+          "pageId": {
             "$ref": "page-event.schema.json#/$defs/pageId"
           },
           "jobId": {
             "$ref": "common.schema.json#/$defs/jobId"
           },
-          "ok": {
+          "isOk": {
             "const": true
           },
           "elements": {
@@ -1593,19 +1593,19 @@
         "description": "The PNG of a `shot` or `export` Job as base64 text. traces: FR-403",
         "type": "object",
         "required": [
-          "page",
+          "pageId",
           "jobId",
-          "ok",
+          "isOk",
           "png"
         ],
         "properties": {
-          "page": {
+          "pageId": {
             "$ref": "page-event.schema.json#/$defs/pageId"
           },
           "jobId": {
             "$ref": "common.schema.json#/$defs/jobId"
           },
-          "ok": {
+          "isOk": {
             "const": true
           },
           "png": {
@@ -1620,19 +1620,19 @@
         "description": "The SVG of an `export` Job. traces: FR-826",
         "type": "object",
         "required": [
-          "page",
+          "pageId",
           "jobId",
-          "ok",
+          "isOk",
           "svg"
         ],
         "properties": {
-          "page": {
+          "pageId": {
             "$ref": "page-event.schema.json#/$defs/pageId"
           },
           "jobId": {
             "$ref": "common.schema.json#/$defs/jobId"
           },
-          "ok": {
+          "isOk": {
             "const": true
           },
           "svg": {
@@ -1646,25 +1646,25 @@
         "description": "The Job failed. traces: FR-479, FR-483, FR-279",
         "type": "object",
         "required": [
-          "page",
+          "pageId",
           "jobId",
-          "ok",
-          "error"
+          "isOk",
+          "failureText"
         ],
         "properties": {
-          "page": {
+          "pageId": {
             "$ref": "page-event.schema.json#/$defs/pageId"
           },
           "jobId": {
             "$ref": "common.schema.json#/$defs/jobId"
           },
-          "ok": {
+          "isOk": {
             "const": false
           },
-          "error": {
+          "failureText": {
             "type": "string"
           },
-          "code": {
+          "errorCode": {
             "enum": [
               "MermaidError",
               "MermaidUnsupported",

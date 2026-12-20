@@ -32,7 +32,7 @@
       "required": [
         "seq",
         "atMs",
-        "sent"
+        "sentContent"
       ],
       "properties": {
         "seq": {
@@ -42,7 +42,7 @@
         "atMs": {
           "$ref": "common.schema.json#/$defs/epochMs"
         },
-        "sent": {
+        "sentContent": {
           "$ref": "send-content.schema.json"
         }
       },

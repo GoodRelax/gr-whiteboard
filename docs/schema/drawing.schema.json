@@ -4,7 +4,7 @@
   "description": "The forms with which the Agent draws and changes Items. The Server checks each Skeleton and each Change against the rules here. traces: FR-088, FR-486",
   "$defs": {
     "coordinate": {
-      "description": "A coordinate in px. The coordinates of a Skeleton count from the Origin. traces: FR-088, FR-308",
+      "description": "A coordinate in px. The coordinates of a Skeleton count from the Drawing Start Point. traces: FR-088, FR-308",
       "type": "number",
       "minimum": -100000,
       "maximum": 100000

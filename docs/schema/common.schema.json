@@ -7,6 +7,10 @@
       "description": "The version of a format in version 1. A data file with no `v` reads as version 1. traces: NFR-006, NFR-22",
       "const": 1
     },
+    "formatVersion2": {
+      "description": "The version of a format in version 2: a 0.7.x release wrote version 1, and 0.8.0 renames keys of the format (5.13). traces: NFR-006, NFR-22",
+      "const": 2
+    },
     "epochMs": {
       "description": "A time in ms since 1970-01-01 UTC. traces: NFR-006",
       "type": "integer",
@@ -263,7 +267,7 @@
             "grwbFigure": {
               "$ref": "#/$defs/figureId"
             },
-            "grwbMermaid": {
+            "grwbMermaidKind": {
               "$ref": "#/$defs/diagramKind"
             }
           }
@@ -371,13 +375,13 @@
         }
       ]
     },
-    "svgLink": {
+    "originalSvgFile": {
       "description": "The link from a placed image to the original SVG file. `path` is a real path, and only the MCP Server opens the file. traces: FR-849, FR-866",
       "type": "object",
       "required": [
         "path",
         "sha256",
-        "size"
+        "sizeBytes"
       ],
       "properties": {
         "path": {
@@ -388,7 +392,7 @@
           "type": "string",
           "pattern": "^[0-9a-f]{64}$"
         },
-        "size": {
+        "sizeBytes": {
           "type": "integer",
           "minimum": 0
         }
@@ -436,7 +440,7 @@
         "containerId",
         "updatedMs",
         "isAnswer",
-        "byClaude",
+        "isByClaude",
         "angle",
         "strokeColor",
         "backgroundColor",
@@ -479,7 +483,7 @@
         "isAnswer": {
           "type": "boolean"
         },
-        "byClaude": {
+        "isByClaude": {
           "type": "boolean"
         },
         "angle": {
@@ -553,7 +557,7 @@
         "kind": {
           "type": "string"
         },
-        "code": {
+        "errorCode": {
           "type": "string"
         },
         "durationMs": {
@@ -562,13 +566,13 @@
         "count": {
           "type": "number"
         },
-        "held": {
+        "isScrollDeferred": {
           "type": [
             "boolean",
             "number"
           ]
         },
-        "moved": {
+        "isScrolled": {
           "type": [
             "boolean",
             "number"

@@ -11,10 +11,10 @@
       ],
       "properties": {
         "event": {
-          "const": "hello"
+          "const": "streamOpened"
         },
         "data": {
-          "$ref": "#/$defs/hello"
+          "$ref": "#/$defs/streamOpened"
         }
       },
       "additionalProperties": false
@@ -27,10 +27,10 @@
       ],
       "properties": {
         "event": {
-          "const": "elements"
+          "const": "elementsChanged"
         },
         "data": {
-          "$ref": "#/$defs/elements"
+          "$ref": "#/$defs/elementsChanged"
         }
       },
       "additionalProperties": false
@@ -43,10 +43,10 @@
       ],
       "properties": {
         "event": {
-          "const": "files"
+          "const": "filesAdded"
         },
         "data": {
-          "$ref": "#/$defs/files"
+          "$ref": "#/$defs/filesAdded"
         }
       },
       "additionalProperties": false
@@ -59,10 +59,10 @@
       ],
       "properties": {
         "event": {
-          "const": "role"
+          "const": "leaderChanged"
         },
         "data": {
-          "$ref": "#/$defs/role"
+          "$ref": "#/$defs/leaderChanged"
         }
       },
       "additionalProperties": false
@@ -75,10 +75,10 @@
       ],
       "properties": {
         "event": {
-          "const": "inbox"
+          "const": "sendStatusChanged"
         },
         "data": {
-          "$ref": "#/$defs/inbox"
+          "$ref": "#/$defs/sendStatusChanged"
         }
       },
       "additionalProperties": false
@@ -91,10 +91,10 @@
       ],
       "properties": {
         "event": {
-          "const": "signal"
+          "const": "signalChanged"
         },
         "data": {
-          "$ref": "#/$defs/signal"
+          "$ref": "#/$defs/signalChanged"
         }
       },
       "additionalProperties": false
@@ -107,10 +107,10 @@
       ],
       "properties": {
         "event": {
-          "const": "idle"
+          "const": "unloadScheduled"
         },
         "data": {
-          "$ref": "#/$defs/idle"
+          "$ref": "#/$defs/unloadScheduled"
         }
       },
       "additionalProperties": false
@@ -123,10 +123,10 @@
       ],
       "properties": {
         "event": {
-          "const": "lineHeight"
+          "const": "lineHeightChanged"
         },
         "data": {
-          "$ref": "#/$defs/lineHeight"
+          "$ref": "#/$defs/lineHeightChanged"
         }
       },
       "additionalProperties": false
@@ -139,10 +139,10 @@
       ],
       "properties": {
         "event": {
-          "const": "watchers"
+          "const": "watchersChanged"
         },
         "data": {
-          "$ref": "#/$defs/watchers"
+          "$ref": "#/$defs/watchersChanged"
         }
       },
       "additionalProperties": false
@@ -155,10 +155,10 @@
       ],
       "properties": {
         "event": {
-          "const": "moved"
+          "const": "boardIdChanged"
         },
         "data": {
-          "$ref": "#/$defs/moved"
+          "$ref": "#/$defs/boardIdChanged"
         }
       },
       "additionalProperties": false
@@ -171,10 +171,10 @@
       ],
       "properties": {
         "event": {
-          "const": "unmatched"
+          "const": "mentionUnmatched"
         },
         "data": {
-          "$ref": "#/$defs/unmatched"
+          "$ref": "#/$defs/mentionUnmatched"
         }
       },
       "additionalProperties": false
@@ -203,10 +203,10 @@
       ],
       "properties": {
         "event": {
-          "const": "bye"
+          "const": "streamClosing"
         },
         "data": {
-          "$ref": "#/$defs/bye"
+          "$ref": "#/$defs/streamClosing"
         }
       },
       "additionalProperties": false
@@ -219,10 +219,10 @@
       ],
       "properties": {
         "event": {
-          "const": "job"
+          "const": "jobAssigned"
         },
         "data": {
-          "$ref": "#/$defs/job"
+          "$ref": "#/$defs/jobAssigned"
         }
       },
       "additionalProperties": false
@@ -234,17 +234,17 @@
       "type": "string",
       "pattern": "^[A-Za-z0-9_-]{8,64}$"
     },
-    "joinTarget": {
-      "description": "One LAN address for the dialog Join. `url` holds the Token, so `join` goes to the Pages of the Board only. traces: FR-577, FR-579",
+    "lanLink": {
+      "description": "One LAN address for the dialog Join. `url` holds the Board Token, so `lanLinks` goes to the Pages of the Board only. traces: FR-577, FR-579",
       "type": "object",
       "required": [
         "url",
         "caUrl",
-        "address",
-        "name",
-        "kind",
+        "lanAddress",
+        "interfaceName",
+        "networkKind",
         "label",
-        "recommended"
+        "isRecommended"
       ],
       "properties": {
         "url": {
@@ -258,14 +258,14 @@
           ],
           "format": "uri"
         },
-        "address": {
+        "lanAddress": {
           "type": "string",
           "format": "ipv4"
         },
-        "name": {
+        "interfaceName": {
           "type": "string"
         },
-        "kind": {
+        "networkKind": {
           "enum": [
             "wifi",
             "wired",
@@ -276,14 +276,14 @@
         "label": {
           "type": "string"
         },
-        "recommended": {
+        "isRecommended": {
           "type": "boolean"
         }
       },
       "additionalProperties": false
     },
-    "job": {
-      "description": "The data of the event `job`, which the Leader gets; `kind` tells the form. traces: FR-027",
+    "jobAssigned": {
+      "description": "The data of the event `jobAssigned`, which the Leader Page gets; `jobKind` tells the form. traces: FR-027",
       "oneOf": [
         {
           "$ref": "#/$defs/answerJob"
@@ -313,7 +313,7 @@
       "type": "object",
       "required": [
         "jobId",
-        "kind",
+        "jobKind",
         "text",
         "x",
         "y",
@@ -323,7 +323,7 @@
         "jobId": {
           "$ref": "common.schema.json#/$defs/jobId"
         },
-        "kind": {
+        "jobKind": {
           "const": "answer"
         },
         "text": {
@@ -346,21 +346,21 @@
       "type": "object",
       "required": [
         "jobId",
-        "kind",
+        "jobKind",
         "opId",
         "figure",
         "elements",
         "x",
         "y",
         "lineHeight",
-        "boardIds",
-        "reused"
+        "connectedItemIds",
+        "reusedElementVersions"
       ],
       "properties": {
         "jobId": {
           "$ref": "common.schema.json#/$defs/jobId"
         },
-        "kind": {
+        "jobKind": {
           "const": "draw"
         },
         "opId": {
@@ -381,14 +381,14 @@
         "lineHeight": {
           "$ref": "common.schema.json#/$defs/lineHeight"
         },
-        "boardIds": {
+        "connectedItemIds": {
           "description": "The Items on the Board to which an arrow of the Job binds. traces: FR-460",
           "type": "array",
           "items": {
             "$ref": "common.schema.json#/$defs/elementId"
           }
         },
-        "reused": {
+        "reusedElementVersions": {
           "description": "The versions of the deleted Elements whose IDs the Job takes again. traces: FR-088",
           "type": "object",
           "additionalProperties": {
@@ -404,7 +404,7 @@
       "type": "object",
       "required": [
         "jobId",
-        "kind",
+        "jobKind",
         "opId",
         "figure",
         "source",
@@ -415,7 +415,7 @@
         "jobId": {
           "$ref": "common.schema.json#/$defs/jobId"
         },
-        "kind": {
+        "jobKind": {
           "const": "mermaid"
         },
         "opId": {
@@ -443,7 +443,7 @@
       "type": "object",
       "required": [
         "jobId",
-        "kind",
+        "jobKind",
         "opId",
         "changes"
       ],
@@ -451,7 +451,7 @@
         "jobId": {
           "$ref": "common.schema.json#/$defs/jobId"
         },
-        "kind": {
+        "jobKind": {
           "const": "edit"
         },
         "opId": {
@@ -472,7 +472,7 @@
       "type": "object",
       "required": [
         "jobId",
-        "kind",
+        "jobKind",
         "region",
         "scale"
       ],
@@ -480,7 +480,7 @@
         "jobId": {
           "$ref": "common.schema.json#/$defs/jobId"
         },
-        "kind": {
+        "jobKind": {
           "const": "shot"
         },
         "region": {
@@ -506,7 +506,7 @@
       "type": "object",
       "required": [
         "jobId",
-        "kind",
+        "jobKind",
         "format",
         "region",
         "elementIds",
@@ -516,7 +516,7 @@
         "jobId": {
           "$ref": "common.schema.json#/$defs/jobId"
         },
-        "kind": {
+        "jobKind": {
           "const": "export"
         },
         "format": {
@@ -554,7 +554,7 @@
       "type": "object",
       "required": [
         "jobId",
-        "kind",
+        "jobKind",
         "mimeType",
         "dataUrl",
         "at",
@@ -564,7 +564,7 @@
         "jobId": {
           "$ref": "common.schema.json#/$defs/jobId"
         },
-        "kind": {
+        "jobKind": {
           "const": "import"
         },
         "mimeType": {
@@ -586,28 +586,28 @@
       },
       "additionalProperties": false
     },
-    "hello": {
-      "description": "The data of the event `hello`. traces: FR-022, FR-677, FR-320",
+    "streamOpened": {
+      "description": "The data of the event `streamOpened`. traces: FR-022, FR-677, FR-320",
       "type": "object",
       "required": [
         "pageId",
-        "leader",
+        "isLeader",
         "boardId",
         "title",
         "watchers",
         "lineHeight",
         "signal",
-        "inbox",
+        "sendStatus",
         "elements",
         "files",
-        "join",
-        "idleStopAtMs"
+        "lanLinks",
+        "unloadAtMs"
       ],
       "properties": {
         "pageId": {
           "$ref": "#/$defs/pageId"
         },
-        "leader": {
+        "isLeader": {
           "type": "boolean"
         },
         "boardId": {
@@ -625,8 +625,8 @@
         "signal": {
           "$ref": "common.schema.json#/$defs/signal"
         },
-        "inbox": {
-          "$ref": "#/$defs/inbox"
+        "sendStatus": {
+          "$ref": "#/$defs/sendStatusChanged"
         },
         "elements": {
           "type": "array",
@@ -640,13 +640,13 @@
             "$ref": "common.schema.json#/$defs/imageFile"
           }
         },
-        "join": {
+        "lanLinks": {
           "type": "array",
           "items": {
-            "$ref": "#/$defs/joinTarget"
+            "$ref": "#/$defs/lanLink"
           }
         },
-        "idleStopAtMs": {
+        "unloadAtMs": {
           "anyOf": [
             {
               "$ref": "common.schema.json#/$defs/epochMs"
@@ -659,8 +659,8 @@
       },
       "additionalProperties": false
     },
-    "elements": {
-      "description": "The data of the event `elements`. traces: FR-020, FR-497",
+    "elementsChanged": {
+      "description": "The data of the event `elementsChanged`. traces: FR-020, FR-497",
       "type": "object",
       "required": [
         "elements"
@@ -675,8 +675,8 @@
       },
       "additionalProperties": false
     },
-    "files": {
-      "description": "The data of the event `files`. traces: FR-449",
+    "filesAdded": {
+      "description": "The data of the event `filesAdded`. traces: FR-449",
       "type": "object",
       "required": [
         "files"
@@ -691,58 +691,58 @@
       },
       "additionalProperties": false
     },
-    "role": {
-      "description": "The data of the event `role`. traces: FR-173",
+    "leaderChanged": {
+      "description": "The data of the event `leaderChanged`. traces: FR-173",
       "type": "object",
       "required": [
-        "leader"
+        "isLeader"
       ],
       "properties": {
-        "leader": {
+        "isLeader": {
           "type": "boolean"
         }
       },
       "additionalProperties": false
     },
-    "inbox": {
-      "description": "The data of the event `inbox`. `unsent` is the number of lines which the next Send will have (5.9). traces: FR-428, FR-438",
+    "sendStatusChanged": {
+      "description": "The data of the event `sendStatusChanged`. `unsentChangeCount` is the number of lines which the next Send will have (5.9). traces: FR-428, FR-438",
       "type": "object",
       "required": [
-        "unsent",
-        "autoSend"
+        "unsentChangeCount",
+        "isAutoSendOn"
       ],
       "properties": {
-        "unsent": {
+        "unsentChangeCount": {
           "type": "integer",
           "minimum": 0
         },
-        "autoSend": {
+        "isAutoSendOn": {
           "type": "boolean"
         }
       },
       "additionalProperties": false
     },
-    "signal": {
-      "description": "The data of the event `signal`. traces: FR-418",
+    "signalChanged": {
+      "description": "The data of the event `signalChanged`. traces: FR-418",
       "type": "object",
       "required": [
-        "state"
+        "signal"
       ],
       "properties": {
-        "state": {
+        "signal": {
           "$ref": "common.schema.json#/$defs/signal"
         }
       },
       "additionalProperties": false
     },
-    "idle": {
-      "description": "The data of the event `idle`. traces: FR-160, FR-569",
+    "unloadScheduled": {
+      "description": "The data of the event `unloadScheduled`. traces: FR-160, FR-569",
       "type": "object",
       "required": [
-        "stopAtMs"
+        "unloadAtMs"
       ],
       "properties": {
-        "stopAtMs": {
+        "unloadAtMs": {
           "anyOf": [
             {
               "$ref": "common.schema.json#/$defs/epochMs"
@@ -755,38 +755,38 @@
       },
       "additionalProperties": false
     },
-    "lineHeight": {
-      "description": "The data of the event `lineHeight`. traces: FR-320, FR-425",
+    "lineHeightChanged": {
+      "description": "The data of the event `lineHeightChanged`. traces: FR-320, FR-425",
       "type": "object",
       "required": [
-        "value"
+        "lineHeight"
       ],
       "properties": {
-        "value": {
+        "lineHeight": {
           "$ref": "common.schema.json#/$defs/lineHeight"
         }
       },
       "additionalProperties": false
     },
-    "watchers": {
-      "description": "The data of the event `watchers`. traces: FR-230",
+    "watchersChanged": {
+      "description": "The data of the event `watchersChanged`. traces: FR-230",
       "$ref": "common.schema.json#/$defs/watchers"
     },
-    "moved": {
-      "description": "The data of the event `moved`. traces: FR-671",
+    "boardIdChanged": {
+      "description": "The data of the event `boardIdChanged`. traces: FR-671",
       "type": "object",
       "required": [
-        "id"
+        "newBoardId"
       ],
       "properties": {
-        "id": {
+        "newBoardId": {
           "$ref": "common.schema.json#/$defs/boardId"
         }
       },
       "additionalProperties": false
     },
-    "unmatched": {
-      "description": "The data of the event `unmatched`. traces: FR-739",
+    "mentionUnmatched": {
+      "description": "The data of the event `mentionUnmatched`. traces: FR-739",
       "type": "object",
       "required": [
         "names"
@@ -808,8 +808,8 @@
       "properties": {},
       "additionalProperties": false
     },
-    "bye": {
-      "description": "The data of the event `bye`. traces: FR-226, FR-745, FR-006",
+    "streamClosing": {
+      "description": "The data of the event `streamClosing`. traces: FR-226, FR-745, FR-006",
       "type": "object",
       "required": [
         "reason"

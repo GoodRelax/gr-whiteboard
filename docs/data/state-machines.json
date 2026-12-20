@@ -29,7 +29,7 @@
           "source": "Starting",
           "target": "Waiting",
           "trigger": "ListenCompleted",
-          "effect": "start EmptyServerTimer, send ServerReady"
+          "effect": "start EmptyServerTimer, send ServerStarted"
         },
         {
           "source": "Waiting",
@@ -217,7 +217,7 @@
           "target": "Running",
           "trigger": "LeaderFreed",
           "guard": "first in queue",
-          "effect": "answer: choose Board Point; draw, mermaid: choose the Origin (5.10.4); send `job` to the Leader; start timer (mermaid, import, export: 2 x `jobTimeoutMs`)"
+          "effect": "answer: choose Board Point; draw, mermaid: choose the Drawing Start Point (5.10.4); send `jobAssigned` to the Leader Page; start timer (mermaid, import, export: 2 x `jobTimeoutMs`)"
         },
         {
           "source": "Running",
@@ -241,19 +241,19 @@
           "source": "Running",
           "target": "Queued",
           "trigger": "LeaderLeft",
-          "effect": "front of queue; stop timer; the next Page becomes Leader"
+          "effect": "front of queue; stop timer; the next Page becomes the Leader Page"
         },
         {
           "source": "Queued",
           "target": "Ended",
           "trigger": "BoardUnloadStarted",
-          "effect": "reject `Stopping` on a Server stop, `BoardStopped` on an unload"
+          "effect": "reject `ServerStopping` on a Server stop, `BoardNotLoaded` on an unload"
         },
         {
           "source": "Running",
           "target": "Ended",
           "trigger": "BoardUnloadStarted",
-          "effect": "reject `Stopping` on a Server stop, `BoardStopped` on an unload"
+          "effect": "reject `ServerStopping` on a Server stop, `BoardNotLoaded` on an unload"
         }
       ],
       "unhandled": [
@@ -284,7 +284,7 @@
         }
       ],
       "xTriggerNotes": {
-        "LeaderFreed": "a Leader exists and no Job runs"
+        "LeaderFreed": "a Leader Page exists and no Job runs"
       }
     },
     {
@@ -432,21 +432,21 @@
           "source": "Holding",
           "target": "Holding",
           "trigger": "UndoRequested",
-          "guard": "no conflict or force, and more than one Operation left",
+          "guard": "no conflict or overridesConflict, and more than one Operation left",
           "effect": "restore the Elements of the last Operation (FR-103), remove the Operation and the file of the Operation, send OperationUndone"
         },
         {
           "source": "Holding",
           "target": "Empty",
           "trigger": "UndoRequested",
-          "guard": "no conflict or force, and one Operation left",
+          "guard": "no conflict or overridesConflict, and one Operation left",
           "effect": "restore the Elements of the last Operation (FR-103), remove the Operation and the file of the Operation, send OperationUndone"
         },
         {
           "source": "Holding",
           "target": "Holding",
           "trigger": "UndoRequested",
-          "guard": "conflict and no force",
+          "guard": "conflict and no overridesConflict",
           "effect": "reply 409 `UndoConflict` with the IDs"
         }
       ]
@@ -466,7 +466,7 @@
         {
           "source": "initial",
           "target": "Unloaded",
-          "guard": "`isBoardId`, ID free, and `stored < 50`",
+          "guard": "`isBoardId`, ID free, and `storedCount < 50`",
           "effect": "make the folder"
         },
         {
@@ -487,13 +487,13 @@
           "source": "Loaded",
           "target": "Loaded",
           "trigger": "LoadRequested",
-          "effect": "touch, reply `wasLoaded: true`"
+          "effect": "touch, reply `isLoadedBeforeOpen: true`"
         },
         {
           "source": "Archived",
           "target": "Archived",
           "trigger": "LoadRequested",
-          "effect": "reply BoardArchived"
+          "effect": "reply BoardIsArchived"
         },
         {
           "source": "Loaded",
@@ -548,14 +548,14 @@
           "source": "Archived",
           "target": "Unloaded",
           "trigger": "RestoreRequested",
-          "guard": "`stored < 50`, moved",
+          "guard": "`storedCount < 50`, moved",
           "effect": "move folder"
         },
         {
           "source": "Archived",
           "target": "Archived",
           "trigger": "RestoreRequested",
-          "guard": "`stored < 50`, move failed",
+          "guard": "`storedCount < 50`, move failed",
           "effect": "reply FolderMoveFailed"
         },
         {
@@ -569,71 +569,71 @@
           "source": "Unloaded",
           "target": "Removed",
           "trigger": "DeleteRequested",
-          "guard": "confirm, moved",
-          "effect": "move to `.trash/`, rmSync, drop forwards"
+          "guard": "isDeletionPermitted, moved",
+          "effect": "move to `.deleting/`, rmSync, drop the Board ID Redirects"
         },
         {
           "source": "Unloaded",
           "target": "Unloaded",
           "trigger": "DeleteRequested",
-          "guard": "confirm, move failed",
+          "guard": "isDeletionPermitted, move failed",
           "effect": "reply FolderMoveFailed"
         },
         {
           "source": "Unloaded",
           "target": "Unloaded",
           "trigger": "DeleteRequested",
-          "guard": "no confirm",
-          "effect": "reply ConfirmNeeded"
+          "guard": "no isDeletionPermitted",
+          "effect": "reply PermissionNeeded"
         },
         {
           "source": "Loaded",
           "target": "Removed",
           "trigger": "DeleteRequested",
-          "guard": "confirm, moved",
-          "effect": "reject Jobs, `bye deleted`, end streams, move to `.trash/`, rmSync, drop forwards"
+          "guard": "isDeletionPermitted, moved",
+          "effect": "reject Jobs, `streamClosing deleted`, end streams, move to `.deleting/`, rmSync, drop the Board ID Redirects"
         },
         {
           "source": "Loaded",
           "target": "Unloaded",
           "trigger": "DeleteRequested",
-          "guard": "confirm, move failed",
+          "guard": "isDeletionPermitted, move failed",
           "effect": "steps of the order of an unload (4.5), reply FolderMoveFailed"
         },
         {
           "source": "Loaded",
           "target": "Loaded",
           "trigger": "DeleteRequested",
-          "guard": "no confirm",
-          "effect": "reply ConfirmNeeded"
+          "guard": "no isDeletionPermitted",
+          "effect": "reply PermissionNeeded"
         },
         {
           "source": "Archived",
           "target": "Removed",
           "trigger": "DeleteRequested",
-          "guard": "confirm, moved",
-          "effect": "move to `.trash/`, rmSync"
+          "guard": "isDeletionPermitted, moved",
+          "effect": "move to `.deleting/`, rmSync"
         },
         {
           "source": "Archived",
           "target": "Archived",
           "trigger": "DeleteRequested",
-          "guard": "confirm, move failed",
+          "guard": "isDeletionPermitted, move failed",
           "effect": "reply FolderMoveFailed"
         },
         {
           "source": "Archived",
           "target": "Archived",
           "trigger": "DeleteRequested",
-          "guard": "no confirm",
-          "effect": "reply ConfirmNeeded"
+          "guard": "no isDeletionPermitted",
+          "effect": "reply PermissionNeeded"
         },
         {
           "source": "Unloaded",
           "target": "Unloaded",
           "trigger": "RenameRequested",
           "guard": "free ID",
-          "effect": "forward, move folder, update meta"
+          "effect": "add the Board ID Redirect, move folder, update meta"
         },
         {
           "source": "Unloaded",
@@ -654,7 +654,7 @@
           "target": "Loaded",
           "trigger": "RenameRequested",
           "guard": "free ID",
-          "effect": "save, forward, move folder, `session.relocate`, `moved`, `BoardRenamed`"
+          "effect": "save, add the Board ID Redirect, move folder, `session.relocate`, `boardIdChanged`, `BoardIdChanged`"
         },
         {
           "source": "Loaded",
@@ -676,7 +676,7 @@
           "source": "Unloaded",
           "trigger": "UnloadRequested",
           "handling": "ignore",
-          "xEffect": "reply `wasLoaded: false`"
+          "xEffect": "reply `isLoadedBeforeClose: false`"
         },
         {
           "source": "Archived",
@@ -729,26 +729,26 @@
           "source": "Unwatched",
           "target": "Watched",
           "trigger": "WatcherJoined",
-          "effect": "send `watchers`"
+          "effect": "send `watchersChanged`"
         },
         {
           "source": "Watched",
           "target": "Watched",
           "trigger": "WatcherJoined",
-          "effect": "send `watchers`"
+          "effect": "send `watchersChanged`"
         },
         {
           "source": "GraceWaiting",
           "target": "Watched",
           "trigger": "WatcherJoined",
-          "effect": "stop timer, send `watchers`"
+          "effect": "stop timer, send `watchersChanged`"
         },
         {
           "source": "Watched",
           "target": "Watched",
           "trigger": "WatcherLeft",
           "guard": "others remain",
-          "effect": "send `watchers`"
+          "effect": "send `watchersChanged`"
         },
         {
           "source": "Watched",
@@ -761,7 +761,7 @@
           "source": "GraceWaiting",
           "target": "Unwatched",
           "trigger": "WatcherGraceTimerExpired",
-          "effect": "send `watchers {count: 0}`, set Signal `none`"
+          "effect": "send `watchersChanged {count: 0}`, set Signal `none`"
         }
       ],
       "unhandled": [
@@ -818,7 +818,7 @@
           "source": "Counting",
           "target": "Warned",
           "trigger": "WarnTimerExpired",
-          "effect": "send IdleWarning, `idle`"
+          "effect": "send BoardUnloadScheduled, `unloadScheduled`"
         },
         {
           "source": "Warned",
@@ -866,19 +866,19 @@
         {
           "source": "Connecting",
           "target": "Connected",
-          "trigger": "HelloReceived",
+          "trigger": "StreamOpenedReceived",
           "effect": "flush, show state"
         },
         {
           "source": "Connected",
           "target": "Connected",
-          "trigger": "HelloReceived",
+          "trigger": "StreamOpenedReceived",
           "effect": "flush"
         },
         {
           "source": "Retrying",
           "target": "Connected",
-          "trigger": "HelloReceived",
+          "trigger": "StreamOpenedReceived",
           "effect": "flush"
         },
         {
@@ -908,35 +908,35 @@
         {
           "source": "Connecting",
           "target": "Closed",
-          "trigger": "ByeReceived",
+          "trigger": "StreamClosingReceived",
           "guard": "reason archived or deleted",
           "effect": "notice"
         },
         {
           "source": "Connecting",
           "target": "Retrying",
-          "trigger": "ByeReceived",
+          "trigger": "StreamClosingReceived",
           "guard": "other reason",
           "effect": "start RetryTimer"
         },
         {
           "source": "Connected",
           "target": "Closed",
-          "trigger": "ByeReceived",
+          "trigger": "StreamClosingReceived",
           "guard": "reason archived or deleted",
           "effect": "notice"
         },
         {
           "source": "Connected",
           "target": "Retrying",
-          "trigger": "ByeReceived",
+          "trigger": "StreamClosingReceived",
           "guard": "other reason",
           "effect": "start RetryTimer"
         },
         {
           "source": "Retrying",
           "target": "Closed",
-          "trigger": "ByeReceived",
+          "trigger": "StreamClosingReceived",
           "guard": "reason archived or deleted",
           "effect": "notice"
         },
@@ -950,7 +950,7 @@
       "unhandled": [
         {
           "source": "Closed",
-          "trigger": "HelloReceived",
+          "trigger": "StreamOpenedReceived",
           "handling": "error"
         },
         {
@@ -975,13 +975,13 @@
         },
         {
           "source": "Retrying",
-          "trigger": "ByeReceived",
+          "trigger": "StreamClosingReceived",
           "handling": "ignore",
           "xGuard": "other reason"
         },
         {
           "source": "Closed",
-          "trigger": "ByeReceived",
+          "trigger": "StreamClosingReceived",
           "handling": "ignore"
         },
         {

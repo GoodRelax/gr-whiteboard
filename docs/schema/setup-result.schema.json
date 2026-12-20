@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "The result line of setup.js",
-  "description": "The JSON line which `setup.js` prints. The exit code is 0 for `ok` true, 7 for `MigrationFailed`, and 1 for any other result. traces: FR-047, FR-860, FR-861",
+  "description": "The JSON line which `setup.js` prints. The exit code is 0 for `isOk` true, 7 for `MigrationFailed`, and 1 for any other result. traces: FR-047, FR-860, FR-861",
   "anyOf": [
     {
       "$ref": "#/$defs/checkResult"
@@ -22,38 +22,38 @@
       "type": "object",
       "required": [
         "v",
-        "ok",
+        "isOk",
         "node",
-        "nodeOk",
-        "lanReady",
-        "forge",
-        "ca",
-        "cert",
+        "isNodeSupported",
+        "isLanReady",
+        "isForgeInstalled",
+        "hasCa",
+        "isCertUsable",
         "lanAddresses"
       ],
       "properties": {
         "v": {
-          "$ref": "common.schema.json#/$defs/formatVersion1"
+          "$ref": "common.schema.json#/$defs/formatVersion2"
         },
-        "ok": {
+        "isOk": {
           "type": "boolean"
         },
         "node": {
           "type": "string"
         },
-        "nodeOk": {
+        "isNodeSupported": {
           "type": "boolean"
         },
-        "lanReady": {
+        "isLanReady": {
           "type": "boolean"
         },
-        "forge": {
+        "isForgeInstalled": {
           "type": "boolean"
         },
-        "ca": {
+        "hasCa": {
           "type": "boolean"
         },
-        "cert": {
+        "isCertUsable": {
           "type": "boolean"
         },
         "lanAddresses": {
@@ -67,32 +67,32 @@
       "additionalProperties": false
     },
     "lanResult": {
-      "description": "The result of `setup.js --lan`. `namedAddresses` stands only with a new certificate. traces: FR-860, FR-861, FR-155, FR-558",
+      "description": "The result of `setup.js --lan`. `certAddresses` stands only with a new certificate. traces: FR-860, FR-861, FR-155, FR-558",
       "type": "object",
       "required": [
         "v",
-        "ok",
+        "isOk",
         "step",
-        "madeCa",
-        "madeCert",
+        "isCaCreated",
+        "isCertCreated",
         "caPath",
         "lanAddresses",
         "tail"
       ],
       "properties": {
         "v": {
-          "$ref": "common.schema.json#/$defs/formatVersion1"
+          "$ref": "common.schema.json#/$defs/formatVersion2"
         },
-        "ok": {
+        "isOk": {
           "const": true
         },
         "step": {
           "const": "done"
         },
-        "madeCa": {
+        "isCaCreated": {
           "type": "boolean"
         },
-        "madeCert": {
+        "isCertCreated": {
           "type": "boolean"
         },
         "caPath": {
@@ -105,7 +105,7 @@
             "format": "ipv4"
           }
         },
-        "namedAddresses": {
+        "certAddresses": {
           "type": "array",
           "items": {
             "type": "string",
@@ -127,15 +127,15 @@
       "type": "object",
       "required": [
         "v",
-        "ok",
+        "isOk",
         "step",
         "tail"
       ],
       "properties": {
         "v": {
-          "$ref": "common.schema.json#/$defs/formatVersion1"
+          "$ref": "common.schema.json#/$defs/formatVersion2"
         },
-        "ok": {
+        "isOk": {
           "const": false
         },
         "step": {
@@ -160,20 +160,20 @@
       "type": "object",
       "required": [
         "v",
-        "ok",
-        "error",
+        "isOk",
+        "errorCode",
         "step",
-        "message",
+        "problemText",
         "tail"
       ],
       "properties": {
         "v": {
-          "$ref": "common.schema.json#/$defs/formatVersion1"
+          "$ref": "common.schema.json#/$defs/formatVersion2"
         },
-        "ok": {
+        "isOk": {
           "const": false
         },
-        "error": {
+        "errorCode": {
           "$ref": "common.schema.json#/$defs/errorCode"
         },
         "step": {
@@ -182,7 +182,7 @@
             "setup"
           ]
         },
-        "message": {
+        "problemText": {
           "type": "string"
         },
         "tail": {

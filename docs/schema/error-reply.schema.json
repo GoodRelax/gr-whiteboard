@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "One error reply",
-  "description": "The body of an error reply of the Board API and the Control API. `error` holds the code. traces: FR-140, NFR-006",
+  "description": "The body of an error reply of the Board API and the Control API. `errorCode` holds the code. traces: FR-140, NFR-006",
   "oneOf": [
     {
       "$ref": "#/$defs/InvalidJson"
@@ -70,7 +70,7 @@
       "$ref": "#/$defs/NoSuchBoard"
     },
     {
-      "$ref": "#/$defs/NoSent"
+      "$ref": "#/$defs/UnknownSend"
     },
     {
       "$ref": "#/$defs/UnknownItem"
@@ -85,7 +85,7 @@
       "$ref": "#/$defs/ItemBusy"
     },
     {
-      "$ref": "#/$defs/ConfirmNeeded"
+      "$ref": "#/$defs/PermissionNeeded"
     },
     {
       "$ref": "#/$defs/NothingToUndo"
@@ -100,10 +100,10 @@
       "$ref": "#/$defs/BoardExists"
     },
     {
-      "$ref": "#/$defs/BoardStopped"
+      "$ref": "#/$defs/BoardNotLoaded"
     },
     {
-      "$ref": "#/$defs/BoardArchived"
+      "$ref": "#/$defs/BoardIsArchived"
     },
     {
       "$ref": "#/$defs/TooManyBoards"
@@ -148,9 +148,6 @@
       "$ref": "#/$defs/NoPage"
     },
     {
-      "$ref": "#/$defs/Stopping"
-    },
-    {
       "$ref": "#/$defs/ServerStopping"
     },
     {
@@ -159,21 +156,21 @@
   ],
   "$defs": {
     "errorBase": {
-      "description": "The fields of every error reply. The fields `board`, `sendCount`, and `movedFrom` stand in a reply of the Control API for one Board. traces: NFR-006, FR-140",
+      "description": "The fields of every error reply. The fields `board`, `sendCount`, and `oldBoardId` stand in a reply of the Control API for one Board. traces: NFR-006, FR-140",
       "type": "object",
       "required": [
         "v",
-        "error",
-        "message"
+        "errorCode",
+        "problemText"
       ],
       "properties": {
         "v": {
-          "$ref": "common.schema.json#/$defs/formatVersion1"
+          "$ref": "common.schema.json#/$defs/formatVersion2"
         },
-        "error": {
+        "errorCode": {
           "$ref": "common.schema.json#/$defs/errorCode"
         },
-        "message": {
+        "problemText": {
           "type": "string"
         },
         "board": {
@@ -183,7 +180,7 @@
           "type": "integer",
           "minimum": 0
         },
-        "movedFrom": {
+        "oldBoardId": {
           "$ref": "common.schema.json#/$defs/boardId"
         }
       }
@@ -197,10 +194,10 @@
       ],
       "type": "object",
       "required": [
-        "error"
+        "errorCode"
       ],
       "properties": {
-        "error": {
+        "errorCode": {
           "const": "InvalidJson"
         }
       },
@@ -215,10 +212,10 @@
       ],
       "type": "object",
       "required": [
-        "error"
+        "errorCode"
       ],
       "properties": {
-        "error": {
+        "errorCode": {
           "const": "InvalidText"
         }
       },
@@ -233,10 +230,10 @@
       ],
       "type": "object",
       "required": [
-        "error"
+        "errorCode"
       ],
       "properties": {
-        "error": {
+        "errorCode": {
           "const": "InvalidAt"
         }
       },
@@ -251,10 +248,10 @@
       ],
       "type": "object",
       "required": [
-        "error"
+        "errorCode"
       ],
       "properties": {
-        "error": {
+        "errorCode": {
           "const": "InvalidSignal"
         }
       },
@@ -269,10 +266,10 @@
       ],
       "type": "object",
       "required": [
-        "error"
+        "errorCode"
       ],
       "properties": {
-        "error": {
+        "errorCode": {
           "const": "InvalidScale"
         }
       },
@@ -287,10 +284,10 @@
       ],
       "type": "object",
       "required": [
-        "error"
+        "errorCode"
       ],
       "properties": {
-        "error": {
+        "errorCode": {
           "const": "InvalidRegion"
         }
       },
@@ -305,10 +302,10 @@
       ],
       "type": "object",
       "required": [
-        "error"
+        "errorCode"
       ],
       "properties": {
-        "error": {
+        "errorCode": {
           "const": "InvalidBoardId"
         }
       },
@@ -323,17 +320,17 @@
       ],
       "type": "object",
       "required": [
-        "error"
+        "errorCode"
       ],
       "properties": {
-        "error": {
+        "errorCode": {
           "const": "InvalidLineHeight"
         }
       },
       "unevaluatedProperties": false
     },
     "InvalidWatcherName": {
-      "description": "HTTP 400. `as` is not a Watcher name. traces: FR-223",
+      "description": "HTTP 400. `watcherName` is not a Watcher name. traces: FR-223",
       "allOf": [
         {
           "$ref": "#/$defs/errorBase"
@@ -341,10 +338,10 @@
       ],
       "type": "object",
       "required": [
-        "error"
+        "errorCode"
       ],
       "properties": {
-        "error": {
+        "errorCode": {
           "const": "InvalidWatcherName"
         }
       },
@@ -359,17 +356,17 @@
       ],
       "type": "object",
       "required": [
-        "error"
+        "errorCode"
       ],
       "properties": {
-        "error": {
+        "errorCode": {
           "const": "InvalidTitle"
         }
       },
       "unevaluatedProperties": false
     },
     "InvalidQuery": {
-      "description": "HTTP 400. `since` or `atMs` is not a whole number. traces: FR-757, FR-762",
+      "description": "HTTP 400. `since` or `sentAtMs` is not a whole number. traces: FR-757, FR-762",
       "allOf": [
         {
           "$ref": "#/$defs/errorBase"
@@ -377,10 +374,10 @@
       ],
       "type": "object",
       "required": [
-        "error"
+        "errorCode"
       ],
       "properties": {
-        "error": {
+        "errorCode": {
           "const": "InvalidQuery"
         }
       },
@@ -395,10 +392,10 @@
       ],
       "type": "object",
       "required": [
-        "error"
+        "errorCode"
       ],
       "properties": {
-        "error": {
+        "errorCode": {
           "const": "InvalidFormat"
         }
       },
@@ -413,10 +410,10 @@
       ],
       "type": "object",
       "required": [
-        "error"
+        "errorCode"
       ],
       "properties": {
-        "error": {
+        "errorCode": {
           "const": "BadPageId"
         }
       },
@@ -431,10 +428,10 @@
       ],
       "type": "object",
       "required": [
-        "error"
+        "errorCode"
       ],
       "properties": {
-        "error": {
+        "errorCode": {
           "const": "InvalidElements"
         },
         "index": {
@@ -461,10 +458,10 @@
       ],
       "type": "object",
       "required": [
-        "error"
+        "errorCode"
       ],
       "properties": {
-        "error": {
+        "errorCode": {
           "const": "InvalidChanges"
         },
         "index": {
@@ -486,7 +483,7 @@
       "unevaluatedProperties": false
     },
     "InvalidIds": {
-      "description": "HTTP 400. `delete` does not hold exactly one of `ids`, `figure`, and `all`, or `ids` is out of range. traces: FR-100, FR-261",
+      "description": "HTTP 400. `delete-items` does not hold exactly one of `ids`, `figure`, and `deletesAllItems`, or `ids` is out of range. traces: FR-100, FR-261",
       "allOf": [
         {
           "$ref": "#/$defs/errorBase"
@@ -494,10 +491,10 @@
       ],
       "type": "object",
       "required": [
-        "error"
+        "errorCode"
       ],
       "properties": {
-        "error": {
+        "errorCode": {
           "const": "InvalidIds"
         }
       },
@@ -512,17 +509,17 @@
       ],
       "type": "object",
       "required": [
-        "error"
+        "errorCode"
       ],
       "properties": {
-        "error": {
+        "errorCode": {
           "const": "InvalidSource"
         }
       },
       "unevaluatedProperties": false
     },
     "BadToken": {
-      "description": "HTTP 403. The Token is missing or wrong. traces: FR-857, FR-754",
+      "description": "HTTP 403. The Board Token is missing or wrong. traces: FR-857, FR-754",
       "allOf": [
         {
           "$ref": "#/$defs/errorBase"
@@ -530,10 +527,10 @@
       ],
       "type": "object",
       "required": [
-        "error"
+        "errorCode"
       ],
       "properties": {
-        "error": {
+        "errorCode": {
           "const": "BadToken"
         }
       },
@@ -548,10 +545,10 @@
       ],
       "type": "object",
       "required": [
-        "error"
+        "errorCode"
       ],
       "properties": {
-        "error": {
+        "errorCode": {
           "const": "BadOrigin"
         }
       },
@@ -566,10 +563,10 @@
       ],
       "type": "object",
       "required": [
-        "error"
+        "errorCode"
       ],
       "properties": {
-        "error": {
+        "errorCode": {
           "const": "NotLocal"
         }
       },
@@ -584,10 +581,10 @@
       ],
       "type": "object",
       "required": [
-        "error"
+        "errorCode"
       ],
       "properties": {
-        "error": {
+        "errorCode": {
           "const": "NotFound"
         }
       },
@@ -602,16 +599,16 @@
       ],
       "type": "object",
       "required": [
-        "error"
+        "errorCode"
       ],
       "properties": {
-        "error": {
+        "errorCode": {
           "const": "NoSuchBoard"
         }
       },
       "unevaluatedProperties": false
     },
-    "NoSent": {
+    "UnknownSend": {
       "description": "HTTP 404. `sends.json` has no such Send. traces: FR-762",
       "allOf": [
         {
@@ -620,11 +617,11 @@
       ],
       "type": "object",
       "required": [
-        "error"
+        "errorCode"
       ],
       "properties": {
-        "error": {
-          "const": "NoSent"
+        "errorCode": {
+          "const": "UnknownSend"
         }
       },
       "unevaluatedProperties": false
@@ -638,11 +635,11 @@
       ],
       "type": "object",
       "required": [
-        "error",
+        "errorCode",
         "ids"
       ],
       "properties": {
-        "error": {
+        "errorCode": {
           "const": "UnknownItem"
         },
         "ids": {
@@ -663,11 +660,11 @@
       ],
       "type": "object",
       "required": [
-        "error",
+        "errorCode",
         "figure"
       ],
       "properties": {
-        "error": {
+        "errorCode": {
           "const": "UnknownFigure"
         },
         "figure": {
@@ -685,11 +682,11 @@
       ],
       "type": "object",
       "required": [
-        "error",
+        "errorCode",
         "ids"
       ],
       "properties": {
-        "error": {
+        "errorCode": {
           "const": "DuplicateId"
         },
         "ids": {
@@ -710,11 +707,11 @@
       ],
       "type": "object",
       "required": [
-        "error",
+        "errorCode",
         "ids"
       ],
       "properties": {
-        "error": {
+        "errorCode": {
           "const": "ItemBusy"
         },
         "ids": {
@@ -726,8 +723,8 @@
       },
       "unevaluatedProperties": false
     },
-    "ConfirmNeeded": {
-      "description": "HTTP 409. The deletion needs `confirm: true`. `count` is the number of Items, and a deletion of a Board has no `count`. traces: FR-101, FR-713",
+    "PermissionNeeded": {
+      "description": "HTTP 409. The deletion needs `isDeletionPermitted: true`. `itemsToDeleteCount` is the number of Items, and a deletion of a Board has no `itemsToDeleteCount`. traces: FR-101, FR-713",
       "allOf": [
         {
           "$ref": "#/$defs/errorBase"
@@ -735,13 +732,13 @@
       ],
       "type": "object",
       "required": [
-        "error"
+        "errorCode"
       ],
       "properties": {
-        "error": {
-          "const": "ConfirmNeeded"
+        "errorCode": {
+          "const": "PermissionNeeded"
         },
-        "count": {
+        "itemsToDeleteCount": {
           "type": "integer",
           "minimum": 0
         }
@@ -757,10 +754,10 @@
       ],
       "type": "object",
       "required": [
-        "error"
+        "errorCode"
       ],
       "properties": {
-        "error": {
+        "errorCode": {
           "const": "NothingToUndo"
         }
       },
@@ -775,11 +772,11 @@
       ],
       "type": "object",
       "required": [
-        "error",
+        "errorCode",
         "ids"
       ],
       "properties": {
-        "error": {
+        "errorCode": {
           "const": "UndoConflict"
         },
         "ids": {
@@ -803,17 +800,17 @@
       ],
       "type": "object",
       "required": [
-        "error"
+        "errorCode"
       ],
       "properties": {
-        "error": {
+        "errorCode": {
           "const": "UnknownJob"
         }
       },
       "unevaluatedProperties": false
     },
     "BoardExists": {
-      "description": "HTTP 409. A Board, an archived Board, or a forward uses the ID. traces: FR-680, FR-681",
+      "description": "HTTP 409. A Board, an archived Board, or a Board ID Redirect uses the ID. traces: FR-680, FR-681",
       "allOf": [
         {
           "$ref": "#/$defs/errorBase"
@@ -821,12 +818,12 @@
       ],
       "type": "object",
       "required": [
-        "error",
+        "errorCode",
         "id",
         "title"
       ],
       "properties": {
-        "error": {
+        "errorCode": {
           "const": "BoardExists"
         },
         "id": {
@@ -835,13 +832,13 @@
         "title": {
           "$ref": "common.schema.json#/$defs/boardTitle"
         },
-        "archived": {
+        "isArchived": {
           "const": true
         }
       },
       "unevaluatedProperties": false
     },
-    "BoardStopped": {
+    "BoardNotLoaded": {
       "description": "HTTP 409. The Board is an Unloaded Board, or the Server unloaded the Board while a Job waited. traces: FR-434, FR-777",
       "allOf": [
         {
@@ -850,17 +847,17 @@
       ],
       "type": "object",
       "required": [
-        "error"
+        "errorCode"
       ],
       "properties": {
-        "error": {
-          "const": "BoardStopped"
+        "errorCode": {
+          "const": "BoardNotLoaded"
         }
       },
       "unevaluatedProperties": false
     },
-    "BoardArchived": {
-      "description": "HTTP 409. The Board is archived. traces: FR-705",
+    "BoardIsArchived": {
+      "description": "HTTP 409. The Board is archived. `unarchive_board` brings the Board back. traces: FR-705",
       "allOf": [
         {
           "$ref": "#/$defs/errorBase"
@@ -868,11 +865,11 @@
       ],
       "type": "object",
       "required": [
-        "error"
+        "errorCode"
       ],
       "properties": {
-        "error": {
-          "const": "BoardArchived"
+        "errorCode": {
+          "const": "BoardIsArchived"
         }
       },
       "unevaluatedProperties": false
@@ -886,14 +883,14 @@
       ],
       "type": "object",
       "required": [
-        "error",
-        "stored"
+        "errorCode",
+        "storedCount"
       ],
       "properties": {
-        "error": {
+        "errorCode": {
           "const": "TooManyBoards"
         },
-        "stored": {
+        "storedCount": {
           "type": "integer",
           "minimum": 0
         }
@@ -909,10 +906,10 @@
       ],
       "type": "object",
       "required": [
-        "error"
+        "errorCode"
       ],
       "properties": {
-        "error": {
+        "errorCode": {
           "const": "TooLarge"
         }
       },
@@ -927,17 +924,17 @@
       ],
       "type": "object",
       "required": [
-        "error"
+        "errorCode"
       ],
       "properties": {
-        "error": {
+        "errorCode": {
           "const": "BadContentType"
         }
       },
       "unevaluatedProperties": false
     },
     "MermaidError": {
-      "description": "HTTP 422. Mermaid cannot read the source. `message` holds the first 300 characters of the Mermaid message. traces: FR-479",
+      "description": "HTTP 422. Mermaid cannot read the source. `problemText` holds the first 300 characters of the Mermaid message. traces: FR-479",
       "allOf": [
         {
           "$ref": "#/$defs/errorBase"
@@ -945,10 +942,10 @@
       ],
       "type": "object",
       "required": [
-        "error"
+        "errorCode"
       ],
       "properties": {
-        "error": {
+        "errorCode": {
           "const": "MermaidError"
         }
       },
@@ -963,10 +960,10 @@
       ],
       "type": "object",
       "required": [
-        "error"
+        "errorCode"
       ],
       "properties": {
-        "error": {
+        "errorCode": {
           "const": "MermaidUnsupported"
         }
       },
@@ -981,10 +978,10 @@
       ],
       "type": "object",
       "required": [
-        "error"
+        "errorCode"
       ],
       "properties": {
-        "error": {
+        "errorCode": {
           "const": "ImportUnsupported"
         }
       },
@@ -999,10 +996,10 @@
       ],
       "type": "object",
       "required": [
-        "error"
+        "errorCode"
       ],
       "properties": {
-        "error": {
+        "errorCode": {
           "const": "SnapshotFailed"
         }
       },
@@ -1017,10 +1014,10 @@
       ],
       "type": "object",
       "required": [
-        "error"
+        "errorCode"
       ],
       "properties": {
-        "error": {
+        "errorCode": {
           "const": "RenameFailed"
         },
         "tries": {
@@ -1031,7 +1028,7 @@
       "unevaluatedProperties": false
     },
     "FolderMoveFailed": {
-      "description": "HTTP 500. The Server could not move the Board Folder for an archive, a restore, or a delete, and the data is whole. traces: FR-711, FR-712, FR-1003, FR-1004, ADR-013",
+      "description": "HTTP 500. The Server could not move the Board Folder for an archive, an unarchive, or a delete, and the data is whole. traces: FR-711, FR-712, FR-1003, FR-1004, ADR-013",
       "allOf": [
         {
           "$ref": "#/$defs/errorBase"
@@ -1039,10 +1036,10 @@
       ],
       "type": "object",
       "required": [
-        "error"
+        "errorCode"
       ],
       "properties": {
-        "error": {
+        "errorCode": {
           "const": "FolderMoveFailed"
         },
         "tries": {
@@ -1061,10 +1058,10 @@
       ],
       "type": "object",
       "required": [
-        "error"
+        "errorCode"
       ],
       "properties": {
-        "error": {
+        "errorCode": {
           "const": "SaveFailed"
         }
       },
@@ -1079,20 +1076,20 @@
       ],
       "type": "object",
       "required": [
-        "error"
+        "errorCode"
       ],
       "properties": {
-        "error": {
+        "errorCode": {
           "const": "UnsupportedDataVersion"
         },
         "file": {
           "type": "string"
         },
-        "found": {
+        "foundVersion": {
           "type": "integer",
           "minimum": 0
         },
-        "known": {
+        "knownVersion": {
           "type": "integer",
           "minimum": 0
         }
@@ -1108,17 +1105,17 @@
       ],
       "type": "object",
       "required": [
-        "error"
+        "errorCode"
       ],
       "properties": {
-        "error": {
+        "errorCode": {
           "const": "Internal"
         }
       },
       "unevaluatedProperties": false
     },
     "JobFailed": {
-      "description": "HTTP 502. The Leader could not do the Job, or no Item has the `focusId` of `shot`. traces: FR-407",
+      "description": "HTTP 502. The Leader Page could not do the Job, or no Item has the `focusId` of `screenshot`. traces: FR-407",
       "allOf": [
         {
           "$ref": "#/$defs/errorBase"
@@ -1126,10 +1123,10 @@
       ],
       "type": "object",
       "required": [
-        "error"
+        "errorCode"
       ],
       "properties": {
-        "error": {
+        "errorCode": {
           "const": "JobFailed"
         }
       },
@@ -1144,35 +1141,17 @@
       ],
       "type": "object",
       "required": [
-        "error"
+        "errorCode"
       ],
       "properties": {
-        "error": {
+        "errorCode": {
           "const": "NoPage"
         }
       },
       "unevaluatedProperties": false
     },
-    "Stopping": {
-      "description": "HTTP 503. The Server rejected a waiting Job, because the Server is stopping. traces: FR-377",
-      "allOf": [
-        {
-          "$ref": "#/$defs/errorBase"
-        }
-      ],
-      "type": "object",
-      "required": [
-        "error"
-      ],
-      "properties": {
-        "error": {
-          "const": "Stopping"
-        }
-      },
-      "unevaluatedProperties": false
-    },
     "ServerStopping": {
-      "description": "HTTP 503. The Server is stopping. traces: FR-298",
+      "description": "HTTP 503. The Server is stopping, and refuses a request or rejected a waiting Job. traces: FR-298, FR-377",
       "allOf": [
         {
           "$ref": "#/$defs/errorBase"
@@ -1180,17 +1159,17 @@
       ],
       "type": "object",
       "required": [
-        "error"
+        "errorCode"
       ],
       "properties": {
-        "error": {
+        "errorCode": {
           "const": "ServerStopping"
         }
       },
       "unevaluatedProperties": false
     },
     "JobTimeout": {
-      "description": "HTTP 504. The Leader did not finish the Job in time. traces: FR-033",
+      "description": "HTTP 504. The Leader Page did not finish the Job in time. traces: FR-033",
       "allOf": [
         {
           "$ref": "#/$defs/errorBase"
@@ -1198,10 +1177,10 @@
       ],
       "type": "object",
       "required": [
-        "error"
+        "errorCode"
       ],
       "properties": {
-        "error": {
+        "errorCode": {
           "const": "JobTimeout"
         }
       },
