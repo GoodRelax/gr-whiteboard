@@ -1,0 +1,554 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "The content of one Send",
+  "description": "The content of one Send: the Event `MessagesSent` without `v` and `atMs`. An entry of automatic sending has the same form. traces: FR-240, FR-299, FR-431",
+  "type": "object",
+  "required": [
+    "event",
+    "messages",
+    "changes"
+  ],
+  "properties": {
+    "event": {
+      "const": "MessagesSent"
+    },
+    "messages": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/message"
+      }
+    },
+    "changes": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/change"
+      }
+    },
+    "board": {
+      "$ref": "common.schema.json#/$defs/boardId"
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "message": {
+      "description": "One new text of a Person. traces: FR-077, FR-223, FR-737",
+      "type": "object",
+      "required": [
+        "id",
+        "text",
+        "x",
+        "y",
+        "inShape"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "common.schema.json#/$defs/elementId"
+        },
+        "text": {
+          "type": "string"
+        },
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
+        },
+        "inShape": {
+          "type": "boolean"
+        },
+        "to": {
+          "description": "The Watcher names of the Address; left out when the text has no Address. traces: FR-737",
+          "type": "array",
+          "items": {
+            "$ref": "common.schema.json#/$defs/watcherName"
+          },
+          "minItems": 1
+        }
+      },
+      "additionalProperties": false
+    },
+    "change": {
+      "description": "One change since the Baseline; `kind` tells the form. traces: FR-075, FR-302, FR-305, FR-443, FR-445",
+      "oneOf": [
+        {
+          "$ref": "#/$defs/added"
+        },
+        {
+          "$ref": "#/$defs/edited"
+        },
+        {
+          "$ref": "#/$defs/deleted"
+        },
+        {
+          "$ref": "#/$defs/changed"
+        },
+        {
+          "$ref": "#/$defs/movedTogether"
+        },
+        {
+          "$ref": "#/$defs/rewired"
+        },
+        {
+          "$ref": "#/$defs/reordered"
+        },
+        {
+          "$ref": "#/$defs/mermaidChanged"
+        }
+      ]
+    },
+    "changeParts": {
+      "description": "The ways in which an Item changed. traces: FR-075",
+      "type": "array",
+      "items": {
+        "enum": [
+          "moved",
+          "resized",
+          "rotated",
+          "restyled",
+          "reshaped"
+        ]
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "styleNames": {
+      "description": "The names of the style fields which changed. traces: FR-075, FR-084",
+      "type": "array",
+      "items": {
+        "enum": [
+          "strokeColor",
+          "backgroundColor",
+          "fillStyle",
+          "strokeWidth",
+          "strokeStyle",
+          "roughness",
+          "opacity",
+          "fontSize",
+          "fontFamily",
+          "textAlign",
+          "fileId"
+        ]
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "firstIds": {
+      "description": "The first IDs of the Items of the change, from top to bottom, at most 5. traces: FR-302, FR-445",
+      "type": "array",
+      "items": {
+        "$ref": "common.schema.json#/$defs/elementId"
+      },
+      "minItems": 1,
+      "maxItems": 5
+    },
+    "arrowEnd": {
+      "description": "The target of one end of an arrow or a line with the label text of the target; null with no target. traces: FR-443",
+      "anyOf": [
+        {
+          "type": "object",
+          "required": [
+            "id",
+            "text"
+          ],
+          "properties": {
+            "id": {
+              "$ref": "common.schema.json#/$defs/elementId"
+            },
+            "text": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "added": {
+      "description": "A new Item which is not text. traces: FR-075, FR-084",
+      "type": "object",
+      "required": [
+        "kind",
+        "id",
+        "type",
+        "x",
+        "y",
+        "isAnswer",
+        "byClaude",
+        "width",
+        "height"
+      ],
+      "properties": {
+        "kind": {
+          "const": "added"
+        },
+        "id": {
+          "$ref": "common.schema.json#/$defs/elementId"
+        },
+        "type": {
+          "type": "string"
+        },
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
+        },
+        "isAnswer": {
+          "type": "boolean"
+        },
+        "byClaude": {
+          "type": "boolean"
+        },
+        "width": {
+          "type": "number"
+        },
+        "height": {
+          "type": "number"
+        }
+      },
+      "additionalProperties": false
+    },
+    "edited": {
+      "description": "A text with other words. traces: FR-075",
+      "type": "object",
+      "required": [
+        "kind",
+        "id",
+        "type",
+        "x",
+        "y",
+        "isAnswer",
+        "byClaude",
+        "text",
+        "oldText"
+      ],
+      "properties": {
+        "kind": {
+          "const": "edited"
+        },
+        "id": {
+          "$ref": "common.schema.json#/$defs/elementId"
+        },
+        "type": {
+          "type": "string"
+        },
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
+        },
+        "isAnswer": {
+          "type": "boolean"
+        },
+        "byClaude": {
+          "type": "boolean"
+        },
+        "text": {
+          "type": "string"
+        },
+        "oldText": {
+          "type": "string"
+        },
+        "what": {
+          "$ref": "#/$defs/changeParts"
+        },
+        "from": {
+          "$ref": "common.schema.json#/$defs/point"
+        },
+        "style": {
+          "$ref": "#/$defs/styleNames"
+        }
+      },
+      "additionalProperties": false
+    },
+    "deleted": {
+      "description": "An Item which is gone; `text` only for a text. traces: FR-075",
+      "type": "object",
+      "required": [
+        "kind",
+        "id",
+        "type",
+        "x",
+        "y",
+        "isAnswer",
+        "byClaude"
+      ],
+      "properties": {
+        "kind": {
+          "const": "deleted"
+        },
+        "id": {
+          "$ref": "common.schema.json#/$defs/elementId"
+        },
+        "type": {
+          "type": "string"
+        },
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
+        },
+        "isAnswer": {
+          "type": "boolean"
+        },
+        "byClaude": {
+          "type": "boolean"
+        },
+        "text": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "changed": {
+      "description": "An Item with another place, size, angle, style, or shape. `from` holds the old place. traces: FR-075",
+      "type": "object",
+      "required": [
+        "kind",
+        "id",
+        "type",
+        "x",
+        "y",
+        "isAnswer",
+        "byClaude",
+        "what"
+      ],
+      "properties": {
+        "kind": {
+          "const": "changed"
+        },
+        "id": {
+          "$ref": "common.schema.json#/$defs/elementId"
+        },
+        "type": {
+          "type": "string"
+        },
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
+        },
+        "isAnswer": {
+          "type": "boolean"
+        },
+        "byClaude": {
+          "type": "boolean"
+        },
+        "what": {
+          "$ref": "#/$defs/changeParts"
+        },
+        "from": {
+          "$ref": "common.schema.json#/$defs/point"
+        },
+        "style": {
+          "$ref": "#/$defs/styleNames"
+        }
+      },
+      "additionalProperties": false
+    },
+    "movedTogether": {
+      "description": "Items which moved by the same distance. `figure` is null for a set with no figure ID. traces: FR-302, FR-305, FR-446, FR-447",
+      "type": "object",
+      "required": [
+        "kind",
+        "figure",
+        "count",
+        "by",
+        "firstIds",
+        "partial"
+      ],
+      "properties": {
+        "kind": {
+          "const": "movedTogether"
+        },
+        "figure": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/figureId"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "count": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "by": {
+          "anyOf": [
+            {
+              "type": "object",
+              "required": [
+                "dx",
+                "dy"
+              ],
+              "properties": {
+                "dx": {
+                  "type": "number"
+                },
+                "dy": {
+                  "type": "number"
+                }
+              },
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "firstIds": {
+          "$ref": "#/$defs/firstIds"
+        },
+        "partial": {
+          "type": "boolean"
+        },
+        "shot": {
+          "const": true
+        }
+      },
+      "additionalProperties": false
+    },
+    "rewired": {
+      "description": "An arrow or a line with another start or end target. traces: FR-443, FR-446",
+      "type": "object",
+      "required": [
+        "kind",
+        "id",
+        "type",
+        "x",
+        "y",
+        "isAnswer",
+        "byClaude",
+        "figure",
+        "oldStart",
+        "newStart",
+        "oldEnd",
+        "newEnd",
+        "shot"
+      ],
+      "properties": {
+        "kind": {
+          "const": "rewired"
+        },
+        "id": {
+          "$ref": "common.schema.json#/$defs/elementId"
+        },
+        "type": {
+          "type": "string"
+        },
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
+        },
+        "isAnswer": {
+          "type": "boolean"
+        },
+        "byClaude": {
+          "type": "boolean"
+        },
+        "figure": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/figureId"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "oldStart": {
+          "$ref": "#/$defs/arrowEnd"
+        },
+        "newStart": {
+          "$ref": "#/$defs/arrowEnd"
+        },
+        "oldEnd": {
+          "$ref": "#/$defs/arrowEnd"
+        },
+        "newEnd": {
+          "$ref": "#/$defs/arrowEnd"
+        },
+        "shot": {
+          "const": true
+        }
+      },
+      "additionalProperties": false
+    },
+    "reordered": {
+      "description": "The arrows and lines of one figure in another order from top to bottom. traces: FR-445, FR-446",
+      "type": "object",
+      "required": [
+        "kind",
+        "figure",
+        "firstIds",
+        "shot"
+      ],
+      "properties": {
+        "kind": {
+          "const": "reordered"
+        },
+        "figure": {
+          "$ref": "common.schema.json#/$defs/figureId"
+        },
+        "firstIds": {
+          "$ref": "#/$defs/firstIds"
+        },
+        "shot": {
+          "const": true
+        }
+      },
+      "additionalProperties": false
+    },
+    "mermaidChanged": {
+      "description": "A figure with another Mermaid form: the Mermaid lines taken away and put in. `diagram` holds the kind of the diagram. traces: FR-305",
+      "type": "object",
+      "required": [
+        "kind",
+        "figure",
+        "diagram",
+        "removed",
+        "added",
+        "shot"
+      ],
+      "properties": {
+        "kind": {
+          "const": "mermaidChanged"
+        },
+        "figure": {
+          "$ref": "common.schema.json#/$defs/figureId"
+        },
+        "diagram": {
+          "$ref": "common.schema.json#/$defs/diagramKind"
+        },
+        "removed": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "added": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "shot": {
+          "const": true
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

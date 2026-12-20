@@ -1,0 +1,990 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "One Event line",
+  "description": "One Event: one JSON object on one line of `<Data Root>/server.log`, of the output of the Server, and of the watch stream. traces: FR-060, NFR-006",
+  "oneOf": [
+    {
+      "$ref": "#/$defs/ServerReady"
+    },
+    {
+      "$ref": "#/$defs/ServerStopped"
+    },
+    {
+      "$ref": "#/$defs/ServerFailed"
+    },
+    {
+      "$ref": "#/$defs/IdleWarning"
+    },
+    {
+      "$ref": "#/$defs/MessagesSent"
+    },
+    {
+      "$ref": "#/$defs/MessageReceived"
+    },
+    {
+      "$ref": "#/$defs/MessageEdited"
+    },
+    {
+      "$ref": "#/$defs/DrawingAdded"
+    },
+    {
+      "$ref": "#/$defs/PageJoined"
+    },
+    {
+      "$ref": "#/$defs/PageLeft"
+    },
+    {
+      "$ref": "#/$defs/AnswerQueued"
+    },
+    {
+      "$ref": "#/$defs/AnswerPosted"
+    },
+    {
+      "$ref": "#/$defs/AnswerFailed"
+    },
+    {
+      "$ref": "#/$defs/SaveFailed"
+    },
+    {
+      "$ref": "#/$defs/FileRejected"
+    },
+    {
+      "$ref": "#/$defs/JobRetried"
+    },
+    {
+      "$ref": "#/$defs/OperationApplied"
+    },
+    {
+      "$ref": "#/$defs/OperationFailed"
+    },
+    {
+      "$ref": "#/$defs/OperationUndone"
+    },
+    {
+      "$ref": "#/$defs/BoardWarning"
+    },
+    {
+      "$ref": "#/$defs/WatchStarted"
+    },
+    {
+      "$ref": "#/$defs/BoardLoaded"
+    },
+    {
+      "$ref": "#/$defs/BoardRenamed"
+    },
+    {
+      "$ref": "#/$defs/BoardArchived"
+    },
+    {
+      "$ref": "#/$defs/BoardDeleted"
+    },
+    {
+      "$ref": "#/$defs/BoardUnloaded"
+    },
+    {
+      "$ref": "#/$defs/WatchLost"
+    },
+    {
+      "$ref": "#/$defs/WatchReplaced"
+    }
+  ],
+  "$defs": {
+    "eventBase": {
+      "description": "The fields of every Event. traces: NFR-006, FR-060",
+      "type": "object",
+      "required": [
+        "v",
+        "event",
+        "atMs"
+      ],
+      "properties": {
+        "v": {
+          "$ref": "common.schema.json#/$defs/formatVersion1"
+        },
+        "event": {
+          "type": "string"
+        },
+        "atMs": {
+          "$ref": "common.schema.json#/$defs/epochMs"
+        }
+      }
+    },
+    "boardEventBase": {
+      "description": "The fields of every Event of one Board. traces: FR-060",
+      "allOf": [
+        {
+          "$ref": "#/$defs/eventBase"
+        }
+      ],
+      "required": [
+        "board"
+      ],
+      "properties": {
+        "board": {
+          "$ref": "common.schema.json#/$defs/boardId"
+        }
+      }
+    },
+    "ServerReady": {
+      "description": "The Event `ServerReady`. traces: FR-005, NFR-007",
+      "allOf": [
+        {
+          "$ref": "#/$defs/eventBase"
+        }
+      ],
+      "type": "object",
+      "required": [
+        "event",
+        "version",
+        "lan",
+        "port",
+        "controlPort",
+        "itemCount",
+        "lanAddressCount"
+      ],
+      "properties": {
+        "event": {
+          "const": "ServerReady"
+        },
+        "version": {
+          "type": "string"
+        },
+        "lan": {
+          "type": "boolean"
+        },
+        "port": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "controlPort": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "itemCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "lanAddressCount": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "ServerStopped": {
+      "description": "The Event `ServerStopped`. traces: FR-573",
+      "allOf": [
+        {
+          "$ref": "#/$defs/eventBase"
+        }
+      ],
+      "type": "object",
+      "required": [
+        "event",
+        "reason"
+      ],
+      "properties": {
+        "event": {
+          "const": "ServerStopped"
+        },
+        "reason": {
+          "enum": [
+            "request",
+            "lastBoard",
+            "noBoard"
+          ]
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "ServerFailed": {
+      "description": "The Event `ServerFailed`. traces: FR-665",
+      "allOf": [
+        {
+          "$ref": "#/$defs/eventBase"
+        }
+      ],
+      "type": "object",
+      "required": [
+        "event",
+        "reason",
+        "message"
+      ],
+      "properties": {
+        "event": {
+          "const": "ServerFailed"
+        },
+        "reason": {
+          "enum": [
+            "InvalidConfig",
+            "CertMissing",
+            "PortInUse",
+            "Internal",
+            "MigrationFailed"
+          ]
+        },
+        "message": {
+          "type": "string"
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "IdleWarning": {
+      "description": "The Event `IdleWarning`. traces: FR-160",
+      "allOf": [
+        {
+          "$ref": "#/$defs/boardEventBase"
+        }
+      ],
+      "type": "object",
+      "required": [
+        "event",
+        "stopAtMs"
+      ],
+      "properties": {
+        "event": {
+          "const": "IdleWarning"
+        },
+        "stopAtMs": {
+          "$ref": "common.schema.json#/$defs/epochMs"
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "MessagesSent": {
+      "description": "The Event `MessagesSent`. traces: FR-072, FR-431, FR-737",
+      "allOf": [
+        {
+          "$ref": "#/$defs/boardEventBase"
+        }
+      ],
+      "type": "object",
+      "required": [
+        "event",
+        "messages",
+        "changes"
+      ],
+      "properties": {
+        "event": {
+          "const": "MessagesSent"
+        },
+        "messages": {
+          "type": "array",
+          "items": {
+            "$ref": "send-content.schema.json#/$defs/message"
+          }
+        },
+        "changes": {
+          "type": "array",
+          "items": {
+            "$ref": "send-content.schema.json#/$defs/change"
+          }
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "MessageReceived": {
+      "description": "The Event `MessageReceived`. traces: FR-011, FR-223, FR-737",
+      "allOf": [
+        {
+          "$ref": "#/$defs/boardEventBase"
+        }
+      ],
+      "type": "object",
+      "required": [
+        "event",
+        "id",
+        "text",
+        "x",
+        "y",
+        "inShape"
+      ],
+      "properties": {
+        "event": {
+          "const": "MessageReceived"
+        },
+        "id": {
+          "$ref": "send-content.schema.json#/$defs/message/properties/id"
+        },
+        "text": {
+          "$ref": "send-content.schema.json#/$defs/message/properties/text"
+        },
+        "x": {
+          "$ref": "send-content.schema.json#/$defs/message/properties/x"
+        },
+        "y": {
+          "$ref": "send-content.schema.json#/$defs/message/properties/y"
+        },
+        "inShape": {
+          "$ref": "send-content.schema.json#/$defs/message/properties/inShape"
+        },
+        "to": {
+          "$ref": "send-content.schema.json#/$defs/message/properties/to"
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "MessageEdited": {
+      "description": "The Event `MessageEdited`. traces: FR-012, FR-223, FR-737",
+      "allOf": [
+        {
+          "$ref": "#/$defs/boardEventBase"
+        }
+      ],
+      "type": "object",
+      "required": [
+        "event",
+        "id",
+        "text",
+        "x",
+        "y",
+        "inShape"
+      ],
+      "properties": {
+        "event": {
+          "const": "MessageEdited"
+        },
+        "id": {
+          "$ref": "send-content.schema.json#/$defs/message/properties/id"
+        },
+        "text": {
+          "$ref": "send-content.schema.json#/$defs/message/properties/text"
+        },
+        "x": {
+          "$ref": "send-content.schema.json#/$defs/message/properties/x"
+        },
+        "y": {
+          "$ref": "send-content.schema.json#/$defs/message/properties/y"
+        },
+        "inShape": {
+          "$ref": "send-content.schema.json#/$defs/message/properties/inShape"
+        },
+        "to": {
+          "$ref": "send-content.schema.json#/$defs/message/properties/to"
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "DrawingAdded": {
+      "description": "The Event `DrawingAdded`. traces: FR-016, FR-468",
+      "allOf": [
+        {
+          "$ref": "#/$defs/boardEventBase"
+        }
+      ],
+      "type": "object",
+      "required": [
+        "event",
+        "drawingCount",
+        "added"
+      ],
+      "properties": {
+        "event": {
+          "const": "DrawingAdded"
+        },
+        "drawingCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "added": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "PageJoined": {
+      "description": "The Event `PageJoined`. traces: FR-022",
+      "allOf": [
+        {
+          "$ref": "#/$defs/boardEventBase"
+        }
+      ],
+      "type": "object",
+      "required": [
+        "event",
+        "pageCount"
+      ],
+      "properties": {
+        "event": {
+          "const": "PageJoined"
+        },
+        "pageCount": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "PageLeft": {
+      "description": "The Event `PageLeft`. traces: FR-396, FR-405, FR-454",
+      "allOf": [
+        {
+          "$ref": "#/$defs/boardEventBase"
+        }
+      ],
+      "type": "object",
+      "required": [
+        "event",
+        "pageCount"
+      ],
+      "properties": {
+        "event": {
+          "const": "PageLeft"
+        },
+        "pageCount": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "AnswerQueued": {
+      "description": "The Event `AnswerQueued`. traces: FR-397",
+      "allOf": [
+        {
+          "$ref": "#/$defs/boardEventBase"
+        }
+      ],
+      "type": "object",
+      "required": [
+        "event",
+        "jobId",
+        "pageCount"
+      ],
+      "properties": {
+        "event": {
+          "const": "AnswerQueued"
+        },
+        "jobId": {
+          "$ref": "common.schema.json#/$defs/jobId"
+        },
+        "pageCount": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "AnswerPosted": {
+      "description": "The Event `AnswerPosted`. traces: FR-396",
+      "allOf": [
+        {
+          "$ref": "#/$defs/boardEventBase"
+        }
+      ],
+      "type": "object",
+      "required": [
+        "event",
+        "jobId",
+        "ids",
+        "x",
+        "y"
+      ],
+      "properties": {
+        "event": {
+          "const": "AnswerPosted"
+        },
+        "jobId": {
+          "$ref": "common.schema.json#/$defs/jobId"
+        },
+        "ids": {
+          "type": "array",
+          "items": {
+            "$ref": "common.schema.json#/$defs/elementId"
+          }
+        },
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "AnswerFailed": {
+      "description": "The Event `AnswerFailed`. traces: FR-408",
+      "allOf": [
+        {
+          "$ref": "#/$defs/boardEventBase"
+        }
+      ],
+      "type": "object",
+      "required": [
+        "event",
+        "jobId",
+        "error",
+        "message"
+      ],
+      "properties": {
+        "event": {
+          "const": "AnswerFailed"
+        },
+        "jobId": {
+          "$ref": "common.schema.json#/$defs/jobId"
+        },
+        "error": {
+          "$ref": "common.schema.json#/$defs/errorCode"
+        },
+        "message": {
+          "type": "string"
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "SaveFailed": {
+      "description": "The Event `SaveFailed`. traces: FR-040, FR-688",
+      "allOf": [
+        {
+          "$ref": "#/$defs/boardEventBase"
+        }
+      ],
+      "type": "object",
+      "required": [
+        "event",
+        "message"
+      ],
+      "properties": {
+        "event": {
+          "const": "SaveFailed"
+        },
+        "message": {
+          "type": "string"
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "FileRejected": {
+      "description": "The Event `FileRejected`. traces: FR-083, FR-453",
+      "allOf": [
+        {
+          "$ref": "#/$defs/boardEventBase"
+        }
+      ],
+      "type": "object",
+      "required": [
+        "event",
+        "id",
+        "reason"
+      ],
+      "properties": {
+        "event": {
+          "const": "FileRejected"
+        },
+        "id": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "JobRetried": {
+      "description": "The Event `JobRetried`. traces: FR-033",
+      "allOf": [
+        {
+          "$ref": "#/$defs/boardEventBase"
+        }
+      ],
+      "type": "object",
+      "required": [
+        "event",
+        "jobId",
+        "kind"
+      ],
+      "properties": {
+        "event": {
+          "const": "JobRetried"
+        },
+        "jobId": {
+          "$ref": "common.schema.json#/$defs/jobId"
+        },
+        "kind": {
+          "$ref": "common.schema.json#/$defs/jobKind"
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "OperationApplied": {
+      "description": "The Event `OperationApplied`. traces: FR-102, FR-260",
+      "allOf": [
+        {
+          "$ref": "#/$defs/boardEventBase"
+        }
+      ],
+      "type": "object",
+      "required": [
+        "event",
+        "opId",
+        "kind",
+        "count"
+      ],
+      "properties": {
+        "event": {
+          "const": "OperationApplied"
+        },
+        "opId": {
+          "$ref": "common.schema.json#/$defs/opId"
+        },
+        "kind": {
+          "$ref": "common.schema.json#/$defs/operationKind"
+        },
+        "count": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "OperationFailed": {
+      "description": "The Event `OperationFailed`. traces: FR-518",
+      "allOf": [
+        {
+          "$ref": "#/$defs/boardEventBase"
+        }
+      ],
+      "type": "object",
+      "required": [
+        "event",
+        "kind",
+        "jobId",
+        "error",
+        "message"
+      ],
+      "properties": {
+        "event": {
+          "const": "OperationFailed"
+        },
+        "kind": {
+          "$ref": "common.schema.json#/$defs/operationKind"
+        },
+        "jobId": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/jobId"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "error": {
+          "$ref": "common.schema.json#/$defs/errorCode"
+        },
+        "message": {
+          "type": "string"
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "OperationUndone": {
+      "description": "The Event `OperationUndone`. traces: FR-103, FR-512",
+      "allOf": [
+        {
+          "$ref": "#/$defs/boardEventBase"
+        }
+      ],
+      "type": "object",
+      "required": [
+        "event",
+        "opId",
+        "kind",
+        "restored",
+        "forced"
+      ],
+      "properties": {
+        "event": {
+          "const": "OperationUndone"
+        },
+        "opId": {
+          "$ref": "common.schema.json#/$defs/opId"
+        },
+        "kind": {
+          "$ref": "common.schema.json#/$defs/operationKind"
+        },
+        "restored": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "forced": {
+          "type": "boolean"
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "BoardWarning": {
+      "description": "The Event `BoardWarning`. traces: FR-855, FR-516, FR-578",
+      "allOf": [
+        {
+          "$ref": "#/$defs/eventBase"
+        }
+      ],
+      "type": "object",
+      "required": [
+        "event",
+        "message"
+      ],
+      "properties": {
+        "event": {
+          "const": "BoardWarning"
+        },
+        "message": {
+          "type": "string"
+        },
+        "board": {
+          "$ref": "common.schema.json#/$defs/boardId"
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "WatchStarted": {
+      "description": "The Event `WatchStarted`. traces: FR-716",
+      "allOf": [
+        {
+          "$ref": "#/$defs/boardEventBase"
+        }
+      ],
+      "type": "object",
+      "required": [
+        "event",
+        "as"
+      ],
+      "properties": {
+        "event": {
+          "const": "WatchStarted"
+        },
+        "as": {
+          "$ref": "common.schema.json#/$defs/watcherName"
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "BoardLoaded": {
+      "description": "The Event `BoardLoaded`. traces: FR-695",
+      "allOf": [
+        {
+          "$ref": "#/$defs/boardEventBase"
+        }
+      ],
+      "type": "object",
+      "required": [
+        "event",
+        "title"
+      ],
+      "properties": {
+        "event": {
+          "const": "BoardLoaded"
+        },
+        "title": {
+          "$ref": "common.schema.json#/$defs/boardTitle"
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "BoardRenamed": {
+      "description": "The Event `BoardRenamed`. traces: FR-670",
+      "allOf": [
+        {
+          "$ref": "#/$defs/boardEventBase"
+        }
+      ],
+      "type": "object",
+      "required": [
+        "event",
+        "oldBoard"
+      ],
+      "properties": {
+        "event": {
+          "const": "BoardRenamed"
+        },
+        "oldBoard": {
+          "$ref": "common.schema.json#/$defs/boardId"
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "BoardArchived": {
+      "description": "The Event `BoardArchived`. traces: FR-711",
+      "allOf": [
+        {
+          "$ref": "#/$defs/boardEventBase"
+        }
+      ],
+      "type": "object",
+      "required": [
+        "event"
+      ],
+      "properties": {
+        "event": {
+          "const": "BoardArchived"
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "BoardDeleted": {
+      "description": "The Event `BoardDeleted`. traces: FR-712",
+      "allOf": [
+        {
+          "$ref": "#/$defs/boardEventBase"
+        }
+      ],
+      "type": "object",
+      "required": [
+        "event"
+      ],
+      "properties": {
+        "event": {
+          "const": "BoardDeleted"
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "BoardUnloaded": {
+      "description": "The Event `BoardUnloaded`. traces: FR-162, FR-219",
+      "allOf": [
+        {
+          "$ref": "#/$defs/boardEventBase"
+        }
+      ],
+      "type": "object",
+      "required": [
+        "event",
+        "reason"
+      ],
+      "properties": {
+        "event": {
+          "const": "BoardUnloaded"
+        },
+        "reason": {
+          "$ref": "common.schema.json#/$defs/unloadReason"
+        },
+        "idleMinutes": {
+          "type": "number"
+        },
+        "exportPath": {
+          "type": "string"
+        }
+      },
+      "unevaluatedProperties": false,
+      "if": {
+        "properties": {
+          "reason": {
+            "const": "idle"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "idleMinutes"
+        ]
+      },
+      "else": {
+        "properties": {
+          "idleMinutes": false,
+          "exportPath": false
+        }
+      }
+    },
+    "WatchLost": {
+      "description": "The Event `WatchLost`. traces: FR-723",
+      "allOf": [
+        {
+          "$ref": "#/$defs/boardEventBase"
+        }
+      ],
+      "type": "object",
+      "required": [
+        "event"
+      ],
+      "properties": {
+        "event": {
+          "const": "WatchLost"
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "WatchReplaced": {
+      "description": "The Event `WatchReplaced`. traces: FR-219, FR-719",
+      "allOf": [
+        {
+          "$ref": "#/$defs/boardEventBase"
+        }
+      ],
+      "type": "object",
+      "required": [
+        "event",
+        "as"
+      ],
+      "properties": {
+        "event": {
+          "const": "WatchReplaced"
+        },
+        "as": {
+          "$ref": "common.schema.json#/$defs/watcherName"
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "monitorEvent": {
+      "description": "An Event of the Monitor list, which the watch stream carries. The client makes `WatchStarted` and `WatchLost`. traces: FR-715, FR-716, FR-723",
+      "oneOf": [
+        {
+          "$ref": "#/$defs/ServerReady"
+        },
+        {
+          "$ref": "#/$defs/ServerStopped"
+        },
+        {
+          "$ref": "#/$defs/ServerFailed"
+        },
+        {
+          "$ref": "#/$defs/MessagesSent"
+        },
+        {
+          "$ref": "#/$defs/MessageReceived"
+        },
+        {
+          "$ref": "#/$defs/MessageEdited"
+        },
+        {
+          "$ref": "#/$defs/DrawingAdded"
+        },
+        {
+          "$ref": "#/$defs/PageJoined"
+        },
+        {
+          "$ref": "#/$defs/PageLeft"
+        },
+        {
+          "$ref": "#/$defs/AnswerFailed"
+        },
+        {
+          "$ref": "#/$defs/SaveFailed"
+        },
+        {
+          "$ref": "#/$defs/FileRejected"
+        },
+        {
+          "$ref": "#/$defs/BoardWarning"
+        },
+        {
+          "$ref": "#/$defs/WatchStarted"
+        },
+        {
+          "$ref": "#/$defs/BoardRenamed"
+        },
+        {
+          "$ref": "#/$defs/BoardUnloaded"
+        },
+        {
+          "$ref": "#/$defs/WatchLost"
+        },
+        {
+          "$ref": "#/$defs/WatchReplaced"
+        }
+      ]
+    }
+  }
+}

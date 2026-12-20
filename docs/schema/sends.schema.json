@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "sends.json",
+  "description": "The last 20 Sends of one Board, in `<Board Folder>/sends.json`. traces: FR-240, FR-244",
+  "type": "object",
+  "required": [
+    "v",
+    "sendCount",
+    "sends"
+  ],
+  "properties": {
+    "v": {
+      "$ref": "common.schema.json#/$defs/formatVersion1"
+    },
+    "sendCount": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "sends": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/sendRecord"
+      },
+      "maxItems": 20
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "sendRecord": {
+      "description": "One Send. `seq` equals the `sendCount` of the Send. traces: FR-240",
+      "type": "object",
+      "required": [
+        "seq",
+        "atMs",
+        "sent"
+      ],
+      "properties": {
+        "seq": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "atMs": {
+          "$ref": "common.schema.json#/$defs/epochMs"
+        },
+        "sent": {
+          "$ref": "send-content.schema.json"
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

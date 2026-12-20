@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "aliases.json",
+  "description": "The forwards from old Board IDs to new Board IDs, in `<Data Root>/aliases.json`. traces: FR-207",
+  "type": "object",
+  "required": [
+    "v",
+    "forwards"
+  ],
+  "properties": {
+    "v": {
+      "$ref": "common.schema.json#/$defs/formatVersion1"
+    },
+    "forwards": {
+      "type": "array",
+      "items": {
+        "description": "One forward, which ends 30 days after the rename. traces: FR-207, FR-678",
+        "type": "object",
+        "required": [
+          "oldId",
+          "newId",
+          "expiresAtMs"
+        ],
+        "properties": {
+          "oldId": {
+            "$ref": "common.schema.json#/$defs/boardId"
+          },
+          "newId": {
+            "$ref": "common.schema.json#/$defs/boardId"
+          },
+          "expiresAtMs": {
+            "$ref": "common.schema.json#/$defs/epochMs"
+          }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false
+}

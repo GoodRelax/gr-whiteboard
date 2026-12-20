@@ -1,0 +1,137 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "The result line of setup.js",
+  "description": "The JSON line which `setup.js` prints. traces: FR-047, FR-860, FR-861",
+  "anyOf": [
+    {
+      "$ref": "#/$defs/checkResult"
+    },
+    {
+      "$ref": "#/$defs/lanResult"
+    },
+    {
+      "$ref": "#/$defs/lanFailure"
+    }
+  ],
+  "$defs": {
+    "checkResult": {
+      "description": "The result of `setup.js --check`. traces: FR-047",
+      "type": "object",
+      "required": [
+        "v",
+        "ok",
+        "node",
+        "nodeOk",
+        "lanReady",
+        "forge",
+        "cert",
+        "lanAddresses"
+      ],
+      "properties": {
+        "v": {
+          "$ref": "common.schema.json#/$defs/formatVersion1"
+        },
+        "ok": {
+          "type": "boolean"
+        },
+        "node": {
+          "type": "string"
+        },
+        "nodeOk": {
+          "type": "boolean"
+        },
+        "lanReady": {
+          "type": "boolean"
+        },
+        "forge": {
+          "type": "boolean"
+        },
+        "cert": {
+          "type": "boolean"
+        },
+        "lanAddresses": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "format": "ipv4"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "lanResult": {
+      "description": "The result of `setup.js --lan`. traces: FR-860, FR-861",
+      "type": "object",
+      "required": [
+        "v",
+        "ok",
+        "step",
+        "madeCert",
+        "lanAddresses",
+        "tail"
+      ],
+      "properties": {
+        "v": {
+          "$ref": "common.schema.json#/$defs/formatVersion1"
+        },
+        "ok": {
+          "const": true
+        },
+        "step": {
+          "type": "string"
+        },
+        "madeCert": {
+          "type": "boolean"
+        },
+        "lanAddresses": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "format": "ipv4"
+          }
+        },
+        "tail": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 20
+        }
+      },
+      "additionalProperties": false
+    },
+    "lanFailure": {
+      "description": "The failure of `setup.js --lan`; `tail` holds the last 20 lines of the output. traces: FR-047",
+      "type": "object",
+      "required": [
+        "v",
+        "ok",
+        "step",
+        "tail"
+      ],
+      "properties": {
+        "v": {
+          "$ref": "common.schema.json#/$defs/formatVersion1"
+        },
+        "ok": {
+          "const": false
+        },
+        "step": {
+          "enum": [
+            "node",
+            "npm",
+            "address"
+          ]
+        },
+        "tail": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 20
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "One line of debug.log",
+  "description": "One JSON line of `<Data Root>/debug.log` and `debug.1.log`. A line holds codes and names only, never a Board text, a Token, a link, a path, or an error message. traces: FR-287, FR-289, FR-869",
+  "type": "object",
+  "required": [
+    "v",
+    "atMs"
+  ],
+  "properties": {
+    "v": {
+      "$ref": "common.schema.json#/$defs/formatVersion1"
+    },
+    "atMs": {
+      "$ref": "common.schema.json#/$defs/epochMs"
+    },
+    "source": {
+      "type": "string"
+    },
+    "event": {
+      "type": "string"
+    },
+    "board": {
+      "$ref": "common.schema.json#/$defs/boardId"
+    },
+    "tool": {
+      "type": "string"
+    },
+    "kind": {
+      "type": "string"
+    },
+    "code": {
+      "type": "string"
+    },
+    "durationMs": {
+      "type": "number"
+    },
+    "count": {
+      "type": "number"
+    },
+    "held": {
+      "type": [
+        "boolean",
+        "number"
+      ]
+    },
+    "moved": {
+      "type": [
+        "boolean",
+        "number"
+      ]
+    }
+  },
+  "additionalProperties": false
+}

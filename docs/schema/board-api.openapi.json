@@ -1,0 +1,1583 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "gr-whiteboard Board API",
+    "version": "0.8.0",
+    "description": "The API of the Board Server for the Pages. A request for an unknown path gets 404 `NotFound`. A wrong Token gets the same 403 `BadToken` for every Board ID. traces: FR-200, FR-754",
+    "license": {
+      "name": "Apache-2.0",
+      "identifier": "Apache-2.0"
+    }
+  },
+  "jsonSchemaDialect": "https://json-schema.org/draft/2020-12/schema",
+  "servers": [
+    {
+      "url": "http://127.0.0.1:{port}",
+      "description": "The Server with LAN mode off. traces: FR-044",
+      "variables": {
+        "port": {
+          "default": "47830",
+          "description": "The value of `--port`. traces: FR-044"
+        }
+      }
+    },
+    {
+      "url": "https://{host}:{port}",
+      "description": "The Server with LAN mode on. traces: FR-046",
+      "variables": {
+        "host": {
+          "default": "localhost",
+          "description": "`localhost` or a LAN address. traces: FR-046, FR-859"
+        },
+        "port": {
+          "default": "47830",
+          "description": "The value of `--port`. traces: FR-046"
+        }
+      }
+    }
+  ],
+  "security": [
+    {
+      "tokenInHeader": []
+    }
+  ],
+  "paths": {
+    "/": {
+      "get": {
+        "operationId": "openRoot",
+        "description": "Leads to the Board `default`. traces: FR-205",
+        "security": [],
+        "responses": {
+          "302": {
+            "description": "The way to `/b/default/`. traces: FR-205",
+            "headers": {
+              "Location": {
+                "description": "The path of the Board `default`. traces: FR-205",
+                "schema": {
+                  "const": "/b/default/"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/index.html": {
+      "get": {
+        "operationId": "openIndex",
+        "description": "Leads to the Board `default`. traces: FR-205",
+        "security": [],
+        "responses": {
+          "302": {
+            "description": "The way to `/b/default/`. traces: FR-205",
+            "headers": {
+              "Location": {
+                "description": "The path of the Board `default`. traces: FR-205",
+                "schema": {
+                  "const": "/b/default/"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/app.js": {
+      "get": {
+        "operationId": "readPageScript",
+        "description": "The script of the Page. traces: FR-200",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "The script. traces: FR-200",
+            "content": {
+              "text/javascript": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "An error reply with the code `BadOrigin`. traces: FR-200, FR-048",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "error-reply.schema.json#/$defs/BadOrigin"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "An error reply with the code `Internal`. traces: FR-200, FR-048",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "error-reply.schema.json#/$defs/Internal"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/page/{name}.mjs": {
+      "parameters": [
+        {
+          "name": "name",
+          "in": "path",
+          "required": true,
+          "description": "The name of a pure module of the Page, from a fixed list. traces: FR-200, ADR-022",
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "get": {
+        "operationId": "readPageModule",
+        "description": "A pure module of the Page. traces: FR-200, ADR-022",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "The module. traces: FR-200",
+            "content": {
+              "text/javascript": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "An error reply with the code `BadOrigin`. traces: FR-200, FR-048",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "error-reply.schema.json#/$defs/BadOrigin"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "An error reply with the code `NotFound`. traces: FR-857",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "error-reply.schema.json#/$defs/NotFound"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "An error reply with the code `Internal`. traces: FR-200, FR-048",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "error-reply.schema.json#/$defs/Internal"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/ca.crt": {
+      "get": {
+        "operationId": "readCaCertificate",
+        "description": "The CA certificate of LAN mode. The port `--ca-port` serves the same path with plain http. traces: FR-560, FR-166, FR-577",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "The certificate in DER form (RFC 5280). traces: FR-560",
+            "content": {
+              "application/x-x509-ca-cert": {}
+            }
+          },
+          "403": {
+            "description": "An error reply with the code `BadOrigin`. traces: FR-560, FR-048",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "error-reply.schema.json#/$defs/BadOrigin"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "An error reply with the code `NotFound`. traces: FR-561",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "error-reply.schema.json#/$defs/NotFound"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "An error reply with the code `Internal`. traces: FR-560, FR-048",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "error-reply.schema.json#/$defs/Internal"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/favicon.ico": {
+      "get": {
+        "operationId": "readFavicon",
+        "description": "No icon. traces: FR-200",
+        "security": [],
+        "responses": {
+          "204": {
+            "description": "No content. traces: FR-200"
+          },
+          "403": {
+            "description": "An error reply with the code `BadOrigin`. traces: FR-200, FR-048",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "error-reply.schema.json#/$defs/BadOrigin"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "An error reply with the code `Internal`. traces: FR-200, FR-048",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "error-reply.schema.json#/$defs/Internal"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/b/{id}/": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/boardIdInPath"
+        }
+      ],
+      "get": {
+        "operationId": "openPage",
+        "description": "The Page for any valid Board ID, with the Content Security Policy. The Page holds no Board data. traces: FR-200, FR-677, FR-863",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "The Page. traces: FR-677, FR-863",
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "An error reply with the code `InvalidBoardId`. traces: FR-201",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "error-reply.schema.json#/$defs/InvalidBoardId"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "An error reply with the code `BadOrigin`. traces: FR-200, FR-048",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "error-reply.schema.json#/$defs/BadOrigin"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "An error reply with the code `Internal`. traces: FR-200, FR-048",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "error-reply.schema.json#/$defs/Internal"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/b/{id}/api/stream": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/boardIdInPath"
+        }
+      ],
+      "get": {
+        "operationId": "openPageStream",
+        "description": "Opens the stream of Server-Sent Events of one Page. traces: FR-022, FR-200",
+        "security": [
+          {
+            "tokenInQuery": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": true,
+            "description": "The ID of the Page. traces: FR-022",
+            "schema": {
+              "$ref": "page-event.schema.json#/$defs/pageId"
+            }
+          },
+          {
+            "name": "visible",
+            "in": "query",
+            "description": "`0` for a hidden Page. traces: FR-396, FR-405, FR-454",
+            "schema": {
+              "enum": [
+                "0",
+                "1"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The stream; the schema describes one message as `{event, data}`. traces: FR-022",
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "$ref": "page-event.schema.json"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "An error reply with the code `BadPageId`. traces: FR-857",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "error-reply.schema.json#/$defs/BadPageId"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "An error reply with the code `BadOrigin` or `BadToken`. traces: FR-857",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "error-reply.schema.json#/$defs/BadOrigin"
+                    },
+                    {
+                      "$ref": "error-reply.schema.json#/$defs/BadToken"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "An error reply with the code `BoardStopped`. traces: FR-857",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "error-reply.schema.json#/$defs/BoardStopped"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "An error reply with the code `Internal`. traces: FR-857",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "error-reply.schema.json#/$defs/Internal"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/b/{id}/api/elements": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/boardIdInPath"
+        }
+      ],
+      "post": {
+        "operationId": "postElements",
+        "description": "Takes the changed Elements of a Page. traces: FR-020",
+        "requestBody": {
+          "description": "The body, of at most 8 MB. traces: FR-020",
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/elementsRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The reply. traces: FR-020",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/elementsReply"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "An error reply with the code `BadPageId` or `InvalidJson`. traces: FR-020, FR-857",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "error-reply.schema.json#/$defs/BadPageId"
+                    },
+                    {
+                      "$ref": "error-reply.schema.json#/$defs/InvalidJson"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "An error reply with the code `BadOrigin` or `BadToken`. traces: FR-020, FR-857",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "error-reply.schema.json#/$defs/BadOrigin"
+                    },
+                    {
+                      "$ref": "error-reply.schema.json#/$defs/BadToken"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "An error reply with the code `BoardStopped`. traces: FR-020, FR-857",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "error-reply.schema.json#/$defs/BoardStopped"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "An error reply with the code `TooLarge`. traces: FR-020, FR-857",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "error-reply.schema.json#/$defs/TooLarge"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "An error reply with the code `BadContentType`. traces: FR-020, FR-857",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "error-reply.schema.json#/$defs/BadContentType"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "An error reply with the code `Internal`. traces: FR-020, FR-857",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "error-reply.schema.json#/$defs/Internal"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/b/{id}/api/send": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/boardIdInPath"
+        }
+      ],
+      "post": {
+        "operationId": "postSend",
+        "description": "Sends every change since the Baseline. traces: FR-431, FR-434",
+        "requestBody": {
+          "description": "The body, of at most 8 MB. traces: FR-431",
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/sendRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The reply. traces: FR-431",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/sendReply"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "An error reply with the code `BadPageId` or `InvalidJson`. traces: FR-857",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "error-reply.schema.json#/$defs/BadPageId"
+                    },
+                    {
+                      "$ref": "error-reply.schema.json#/$defs/InvalidJson"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "An error reply with the code `BadOrigin` or `BadToken`. traces: FR-857",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "error-reply.schema.json#/$defs/BadOrigin"
+                    },
+                    {
+                      "$ref": "error-reply.schema.json#/$defs/BadToken"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "An error reply with the code `BoardStopped`. traces: FR-857",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "error-reply.schema.json#/$defs/BoardStopped"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "An error reply with the code `TooLarge`. traces: FR-857",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "error-reply.schema.json#/$defs/TooLarge"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "An error reply with the code `BadContentType`. traces: FR-857",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "error-reply.schema.json#/$defs/BadContentType"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "An error reply with the code `Internal`. traces: FR-857",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "error-reply.schema.json#/$defs/Internal"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/b/{id}/api/auto-send": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/boardIdInPath"
+        }
+      ],
+      "post": {
+        "operationId": "postAutoSend",
+        "description": "Turns automatic sending on or off. traces: FR-074, FR-438",
+        "requestBody": {
+          "description": "The body, of at most 8 MB. traces: FR-074",
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/autoSendRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The reply. traces: FR-074",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/autoSendReply"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "An error reply with the code `BadPageId` or `InvalidJson`. traces: FR-074, FR-857",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "error-reply.schema.json#/$defs/BadPageId"
+                    },
+                    {
+                      "$ref": "error-reply.schema.json#/$defs/InvalidJson"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "An error reply with the code `BadOrigin` or `BadToken`. traces: FR-074, FR-857",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "error-reply.schema.json#/$defs/BadOrigin"
+                    },
+                    {
+                      "$ref": "error-reply.schema.json#/$defs/BadToken"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "An error reply with the code `BoardStopped`. traces: FR-074, FR-857",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "error-reply.schema.json#/$defs/BoardStopped"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "An error reply with the code `TooLarge`. traces: FR-074, FR-857",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "error-reply.schema.json#/$defs/TooLarge"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "An error reply with the code `BadContentType`. traces: FR-074, FR-857",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "error-reply.schema.json#/$defs/BadContentType"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "An error reply with the code `Internal`. traces: FR-074, FR-857",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "error-reply.schema.json#/$defs/Internal"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/b/{id}/api/visibility": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/boardIdInPath"
+        }
+      ],
+      "post": {
+        "operationId": "postVisibility",
+        "description": "Tells whether the Page is on screen. traces: FR-396, FR-405, FR-454",
+        "requestBody": {
+          "description": "The body, of at most 8 MB. traces: FR-396, FR-405, FR-454",
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/visibilityRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The reply. traces: FR-396, FR-405, FR-454",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/emptyReply"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "An error reply with the code `BadPageId` or `InvalidJson`. traces: FR-857",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "error-reply.schema.json#/$defs/BadPageId"
+                    },
+                    {
+                      "$ref": "error-reply.schema.json#/$defs/InvalidJson"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "An error reply with the code `BadOrigin` or `BadToken`. traces: FR-857",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "error-reply.schema.json#/$defs/BadOrigin"
+                    },
+                    {
+                      "$ref": "error-reply.schema.json#/$defs/BadToken"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "An error reply with the code `BoardStopped`. traces: FR-857",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "error-reply.schema.json#/$defs/BoardStopped"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "An error reply with the code `TooLarge`. traces: FR-857",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "error-reply.schema.json#/$defs/TooLarge"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "An error reply with the code `BadContentType`. traces: FR-857",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "error-reply.schema.json#/$defs/BadContentType"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "An error reply with the code `Internal`. traces: FR-857",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "error-reply.schema.json#/$defs/Internal"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/b/{id}/api/activity": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/boardIdInPath"
+        }
+      ],
+      "post": {
+        "operationId": "postActivity",
+        "description": "Tells that the Person touched the Page. traces: FR-159",
+        "requestBody": {
+          "description": "The body, of at most 8 MB. traces: FR-159",
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/activityRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The reply. traces: FR-159",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/emptyReply"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "An error reply with the code `BadPageId` or `InvalidJson`. traces: FR-857",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "error-reply.schema.json#/$defs/BadPageId"
+                    },
+                    {
+                      "$ref": "error-reply.schema.json#/$defs/InvalidJson"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "An error reply with the code `BadOrigin` or `BadToken`. traces: FR-857",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "error-reply.schema.json#/$defs/BadOrigin"
+                    },
+                    {
+                      "$ref": "error-reply.schema.json#/$defs/BadToken"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "An error reply with the code `BoardStopped`. traces: FR-857",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "error-reply.schema.json#/$defs/BoardStopped"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "An error reply with the code `TooLarge`. traces: FR-857",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "error-reply.schema.json#/$defs/TooLarge"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "An error reply with the code `BadContentType`. traces: FR-857",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "error-reply.schema.json#/$defs/BadContentType"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "An error reply with the code `Internal`. traces: FR-857",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "error-reply.schema.json#/$defs/Internal"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/b/{id}/api/files": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/boardIdInPath"
+        }
+      ],
+      "post": {
+        "operationId": "postFiles",
+        "description": "Takes new image files. traces: FR-083",
+        "requestBody": {
+          "description": "The body, of at most 40 MB. traces: FR-449",
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/filesRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The reply. traces: FR-449",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/filesReply"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "An error reply with the code `BadPageId` or `InvalidJson`. traces: FR-857",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "error-reply.schema.json#/$defs/BadPageId"
+                    },
+                    {
+                      "$ref": "error-reply.schema.json#/$defs/InvalidJson"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "An error reply with the code `BadOrigin` or `BadToken`. traces: FR-857",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "error-reply.schema.json#/$defs/BadOrigin"
+                    },
+                    {
+                      "$ref": "error-reply.schema.json#/$defs/BadToken"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "An error reply with the code `BoardStopped`. traces: FR-857",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "error-reply.schema.json#/$defs/BoardStopped"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "An error reply with the code `TooLarge`. traces: FR-857",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "error-reply.schema.json#/$defs/TooLarge"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "An error reply with the code `BadContentType`. traces: FR-857",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "error-reply.schema.json#/$defs/BadContentType"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "An error reply with the code `Internal`. traces: FR-857",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "error-reply.schema.json#/$defs/Internal"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/b/{id}/api/job": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/boardIdInPath"
+        }
+      ],
+      "post": {
+        "operationId": "postJobResult",
+        "description": "Takes the result of a Job. traces: FR-415, FR-106",
+        "requestBody": {
+          "description": "The body, of at most 32 MB. traces: FR-415",
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/jobResult"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The reply. traces: FR-415",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/emptyReply"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "An error reply with the code `BadPageId` or `InvalidJson`. traces: FR-415, FR-857",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "error-reply.schema.json#/$defs/BadPageId"
+                    },
+                    {
+                      "$ref": "error-reply.schema.json#/$defs/InvalidJson"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "An error reply with the code `BadOrigin` or `BadToken`. traces: FR-415, FR-857",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "error-reply.schema.json#/$defs/BadOrigin"
+                    },
+                    {
+                      "$ref": "error-reply.schema.json#/$defs/BadToken"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "An error reply with the code `BoardStopped` or `UnknownJob` or `SnapshotFailed`. traces: FR-415, FR-857",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "error-reply.schema.json#/$defs/BoardStopped"
+                    },
+                    {
+                      "$ref": "error-reply.schema.json#/$defs/UnknownJob"
+                    },
+                    {
+                      "$ref": "error-reply.schema.json#/$defs/SnapshotFailed"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "An error reply with the code `TooLarge`. traces: FR-415, FR-857",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "error-reply.schema.json#/$defs/TooLarge"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "An error reply with the code `BadContentType`. traces: FR-415, FR-857",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "error-reply.schema.json#/$defs/BadContentType"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "An error reply with the code `Internal`. traces: FR-415, FR-857",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "error-reply.schema.json#/$defs/Internal"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "tokenInHeader": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "x-board-token",
+        "description": "The Token of the Board. traces: FR-045, FR-857, FR-858"
+      },
+      "tokenInQuery": {
+        "type": "apiKey",
+        "in": "query",
+        "name": "t",
+        "description": "The Token of the Board. An event stream cannot send a header. traces: FR-045, FR-857"
+      }
+    },
+    "parameters": {
+      "boardIdInPath": {
+        "name": "id",
+        "in": "path",
+        "required": true,
+        "description": "The Board ID. An old ID of a forward works too. traces: FR-200, FR-207",
+        "schema": {
+          "$ref": "common.schema.json#/$defs/boardId"
+        }
+      }
+    },
+    "schemas": {
+      "emptyReply": {
+        "description": "A reply with no other field than `v`. traces: NFR-006",
+        "type": "object",
+        "required": [
+          "v"
+        ],
+        "properties": {
+          "v": {
+            "$ref": "common.schema.json#/$defs/formatVersion1"
+          }
+        },
+        "additionalProperties": false
+      },
+      "elementsRequest": {
+        "description": "The changed Elements of the Page, and the text in which the Person types. traces: FR-013",
+        "type": "object",
+        "required": [
+          "page",
+          "elements"
+        ],
+        "properties": {
+          "page": {
+            "$ref": "page-event.schema.json#/$defs/pageId"
+          },
+          "elements": {
+            "type": "array",
+            "items": {
+              "$ref": "common.schema.json#/$defs/element"
+            }
+          },
+          "editingId": {
+            "anyOf": [
+              {
+                "$ref": "common.schema.json#/$defs/elementId"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "debug": {
+            "description": "The newest events of the Page for the debug log. traces: FR-287",
+            "type": "array",
+            "items": {
+              "$ref": "common.schema.json#/$defs/debugEvent"
+            },
+            "maxItems": 50
+          }
+        },
+        "additionalProperties": false
+      },
+      "elementsReply": {
+        "description": "The number of Elements which changed the Board. traces: FR-020",
+        "type": "object",
+        "required": [
+          "v",
+          "changed"
+        ],
+        "properties": {
+          "v": {
+            "$ref": "common.schema.json#/$defs/formatVersion1"
+          },
+          "changed": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "additionalProperties": false
+      },
+      "sendRequest": {
+        "description": "The Person pressed Send. traces: FR-431",
+        "type": "object",
+        "required": [
+          "page"
+        ],
+        "properties": {
+          "page": {
+            "$ref": "page-event.schema.json#/$defs/pageId"
+          },
+          "debug": {
+            "description": "The newest events of the Page for the debug log. traces: FR-287",
+            "type": "array",
+            "items": {
+              "$ref": "common.schema.json#/$defs/debugEvent"
+            },
+            "maxItems": 50
+          }
+        },
+        "additionalProperties": false
+      },
+      "sendReply": {
+        "description": "The number of changes in the Send. traces: FR-072, FR-433",
+        "type": "object",
+        "required": [
+          "v",
+          "sent"
+        ],
+        "properties": {
+          "v": {
+            "$ref": "common.schema.json#/$defs/formatVersion1"
+          },
+          "sent": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "additionalProperties": false
+      },
+      "autoSendRequest": {
+        "description": "The new setting of automatic sending. traces: FR-074",
+        "type": "object",
+        "required": [
+          "page",
+          "on"
+        ],
+        "properties": {
+          "page": {
+            "$ref": "page-event.schema.json#/$defs/pageId"
+          },
+          "on": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
+      "autoSendReply": {
+        "description": "The setting of automatic sending. traces: FR-074, FR-438",
+        "type": "object",
+        "required": [
+          "v",
+          "autoSend"
+        ],
+        "properties": {
+          "v": {
+            "$ref": "common.schema.json#/$defs/formatVersion1"
+          },
+          "autoSend": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
+      "visibilityRequest": {
+        "description": "The Page was shown or hidden. traces: FR-396, FR-405, FR-454",
+        "type": "object",
+        "required": [
+          "page",
+          "visible"
+        ],
+        "properties": {
+          "page": {
+            "$ref": "page-event.schema.json#/$defs/pageId"
+          },
+          "visible": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
+      "activityRequest": {
+        "description": "The Person touched the Page. traces: FR-159",
+        "type": "object",
+        "required": [
+          "page"
+        ],
+        "properties": {
+          "page": {
+            "$ref": "page-event.schema.json#/$defs/pageId"
+          },
+          "debug": {
+            "description": "The newest events of the Page for the debug log. traces: FR-287",
+            "type": "array",
+            "items": {
+              "$ref": "common.schema.json#/$defs/debugEvent"
+            },
+            "maxItems": 50
+          }
+        },
+        "additionalProperties": false
+      },
+      "filesRequest": {
+        "description": "New image files of the Page. traces: FR-449",
+        "type": "object",
+        "required": [
+          "page",
+          "files"
+        ],
+        "properties": {
+          "page": {
+            "$ref": "page-event.schema.json#/$defs/pageId"
+          },
+          "files": {
+            "type": "array",
+            "items": {
+              "$ref": "common.schema.json#/$defs/imageFile"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "filesReply": {
+        "description": "The number of new files and the files which the Server refused. traces: FR-453",
+        "type": "object",
+        "required": [
+          "v",
+          "added",
+          "rejected"
+        ],
+        "properties": {
+          "v": {
+            "$ref": "common.schema.json#/$defs/formatVersion1"
+          },
+          "added": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "rejected": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "reason"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "reason": {
+                  "type": "string"
+                }
+              },
+              "additionalProperties": false
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "jobResult": {
+        "description": "The result of one Job. traces: FR-403, FR-486",
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/elementsResult"
+          },
+          {
+            "$ref": "#/components/schemas/pngResult"
+          },
+          {
+            "$ref": "#/components/schemas/svgResult"
+          },
+          {
+            "$ref": "#/components/schemas/failedResult"
+          }
+        ]
+      },
+      "elementsResult": {
+        "description": "The Elements of an `answer`, `draw`, `edit`, `mermaid`, or `import` Job. `files` holds the pictures. traces: FR-095",
+        "type": "object",
+        "required": [
+          "page",
+          "jobId",
+          "ok",
+          "elements"
+        ],
+        "properties": {
+          "page": {
+            "$ref": "page-event.schema.json#/$defs/pageId"
+          },
+          "jobId": {
+            "$ref": "common.schema.json#/$defs/jobId"
+          },
+          "ok": {
+            "const": true
+          },
+          "elements": {
+            "type": "array",
+            "items": {
+              "$ref": "common.schema.json#/$defs/element"
+            },
+            "maxItems": 5000
+          },
+          "files": {
+            "type": "array",
+            "items": {
+              "$ref": "common.schema.json#/$defs/imageFile"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "pngResult": {
+        "description": "The PNG of a `shot` or `export` Job as base64 text. traces: FR-403",
+        "type": "object",
+        "required": [
+          "page",
+          "jobId",
+          "ok",
+          "png"
+        ],
+        "properties": {
+          "page": {
+            "$ref": "page-event.schema.json#/$defs/pageId"
+          },
+          "jobId": {
+            "$ref": "common.schema.json#/$defs/jobId"
+          },
+          "ok": {
+            "const": true
+          },
+          "png": {
+            "type": "string",
+            "contentEncoding": "base64",
+            "contentMediaType": "image/png"
+          }
+        },
+        "additionalProperties": false
+      },
+      "svgResult": {
+        "description": "The SVG of an `export` Job. traces: FR-826",
+        "type": "object",
+        "required": [
+          "page",
+          "jobId",
+          "ok",
+          "svg"
+        ],
+        "properties": {
+          "page": {
+            "$ref": "page-event.schema.json#/$defs/pageId"
+          },
+          "jobId": {
+            "$ref": "common.schema.json#/$defs/jobId"
+          },
+          "ok": {
+            "const": true
+          },
+          "svg": {
+            "type": "string",
+            "contentMediaType": "image/svg+xml"
+          }
+        },
+        "additionalProperties": false
+      },
+      "failedResult": {
+        "description": "The Job failed. traces: FR-479, FR-483, FR-279",
+        "type": "object",
+        "required": [
+          "page",
+          "jobId",
+          "ok",
+          "error"
+        ],
+        "properties": {
+          "page": {
+            "$ref": "page-event.schema.json#/$defs/pageId"
+          },
+          "jobId": {
+            "$ref": "common.schema.json#/$defs/jobId"
+          },
+          "ok": {
+            "const": false
+          },
+          "error": {
+            "type": "string"
+          },
+          "code": {
+            "enum": [
+              "MermaidError",
+              "MermaidUnsupported",
+              "ImportUnsupported"
+            ]
+          }
+        },
+        "additionalProperties": false
+      }
+    }
+  }
+}

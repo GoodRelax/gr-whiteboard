@@ -1,0 +1,154 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "docs/data/state-machines.json",
+  "description": "The state transition tables, `docs/data/state-machines.json`, with the keys of ANMS v0.36. A key which the project adds starts with `x`. traces: APR-7",
+  "type": "object",
+  "required": [
+    "stateMachines"
+  ],
+  "properties": {
+    "stateMachines": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/stateMachine"
+      }
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "stateMachine": {
+      "description": "One state machine. traces: APR-7",
+      "type": "object",
+      "required": [
+        "name",
+        "states",
+        "transitions"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "pattern": "^[A-Za-z][A-Za-z0-9]*StateMachine$"
+        },
+        "states": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "not": {
+              "const": "initial"
+            }
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "finalStates": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "transitions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/transition"
+          },
+          "minItems": 1
+        },
+        "unhandled": {
+          "type": "array",
+          "items": {
+            "description": "One pair of a state and an event with no transition. traces: APR-7",
+            "type": "object",
+            "required": [
+              "source",
+              "trigger",
+              "handling"
+            ],
+            "properties": {
+              "source": {
+                "type": "string",
+                "minLength": 1
+              },
+              "trigger": {
+                "type": "string",
+                "minLength": 1
+              },
+              "handling": {
+                "enum": [
+                  "ignore",
+                  "error"
+                ]
+              },
+              "xEffect": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "additionalProperties": false
+          },
+          "minItems": 1
+        },
+        "xTriggerNotes": {
+          "description": "A note for an event, with the event as the key. traces: APR-7",
+          "type": "object",
+          "additionalProperties": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "transition": {
+      "description": "One transition. Only the transition from `initial` has no `trigger`. traces: APR-7",
+      "type": "object",
+      "required": [
+        "source",
+        "target"
+      ],
+      "properties": {
+        "source": {
+          "type": "string",
+          "minLength": 1
+        },
+        "target": {
+          "type": "string",
+          "minLength": 1
+        },
+        "trigger": {
+          "type": "string",
+          "minLength": 1
+        },
+        "guard": {
+          "type": "string",
+          "minLength": 1
+        },
+        "effect": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "additionalProperties": false,
+      "if": {
+        "properties": {
+          "source": {
+            "const": "initial"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "trigger": false
+        }
+      },
+      "else": {
+        "required": [
+          "trigger"
+        ]
+      }
+    }
+  }
+}

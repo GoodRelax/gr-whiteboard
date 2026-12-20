@@ -1,0 +1,615 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Skeleton and Change",
+  "description": "The forms with which the Agent draws and changes Items. The Server checks each Skeleton and each Change against the rules here. traces: FR-088, FR-486",
+  "$defs": {
+    "coordinate": {
+      "description": "A coordinate in px. The coordinates of a Skeleton count from the Origin. traces: FR-088, FR-308",
+      "type": "number",
+      "minimum": -100000,
+      "maximum": 100000
+    },
+    "drawnSize": {
+      "description": "A width or a height of a Skeleton in px. traces: FR-088",
+      "type": "number",
+      "minimum": 0,
+      "maximum": 20000
+    },
+    "changedSize": {
+      "description": "A new width or height of an Item in px. traces: FR-486",
+      "type": "number",
+      "minimum": 1,
+      "maximum": 20000
+    },
+    "angle": {
+      "description": "An angle in radians. traces: FR-088",
+      "type": "number",
+      "minimum": -6.3,
+      "maximum": 6.3
+    },
+    "color": {
+      "description": "A color. traces: FR-088",
+      "type": "string",
+      "pattern": "^(#[0-9a-fA-F]{3}|#[0-9a-fA-F]{6}|transparent)$"
+    },
+    "fillStyle": {
+      "description": "The fill of a shape. traces: FR-088",
+      "enum": [
+        "hachure",
+        "cross-hatch",
+        "solid",
+        "zigzag"
+      ]
+    },
+    "strokeWidth": {
+      "description": "The width of a line in px. traces: FR-088",
+      "type": "number",
+      "minimum": 0.5,
+      "maximum": 16
+    },
+    "strokeStyle": {
+      "description": "The style of a line. traces: FR-088",
+      "enum": [
+        "solid",
+        "dashed",
+        "dotted"
+      ]
+    },
+    "roughness": {
+      "description": "How rough a line looks. traces: FR-088",
+      "enum": [
+        0,
+        1,
+        2
+      ]
+    },
+    "roundness": {
+      "description": "The round corners of a Skeleton. traces: FR-263",
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "required": [
+            "type"
+          ],
+          "properties": {
+            "type": {
+              "enum": [
+                2,
+                3
+              ]
+            }
+          },
+          "additionalProperties": false
+        }
+      ]
+    },
+    "opacity": {
+      "description": "The opacity in percent. traces: FR-088",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "boardText": {
+      "description": "A text which is not blank. The setting `--max-text-chars` sets the limit: 2000 characters by default, 20000 at most. traces: FR-026, FR-088",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 20000,
+      "pattern": "\\S"
+    },
+    "fontSize": {
+      "description": "The font size in px. traces: FR-088",
+      "type": "number",
+      "minimum": 8,
+      "maximum": 200
+    },
+    "fontFamily": {
+      "description": "The font number of Excalidraw 0.18.1. traces: FR-088, NFR-009",
+      "enum": [
+        1,
+        2,
+        3,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    "textAlign": {
+      "description": "The horizontal place of a text. traces: FR-088",
+      "enum": [
+        "left",
+        "center",
+        "right"
+      ]
+    },
+    "verticalAlign": {
+      "description": "The vertical place of a text. traces: FR-088",
+      "enum": [
+        "top",
+        "middle",
+        "bottom"
+      ]
+    },
+    "arrowhead": {
+      "description": "The head at one end of an arrow or a line. traces: FR-088, FR-263",
+      "enum": [
+        null,
+        "arrow",
+        "bar",
+        "dot",
+        "triangle",
+        "triangle_outline",
+        "diamond_outline"
+      ]
+    },
+    "points": {
+      "description": "The points of an arrow or a line, which count from `x` and `y`. traces: FR-088, FR-265",
+      "type": "array",
+      "items": {
+        "type": "array",
+        "items": {
+          "$ref": "#/$defs/coordinate"
+        },
+        "minItems": 2,
+        "maxItems": 2
+      },
+      "minItems": 2,
+      "maxItems": 100
+    },
+    "label": {
+      "description": "The text inside a shape or on an arrow. traces: FR-088",
+      "type": "object",
+      "required": [
+        "text"
+      ],
+      "properties": {
+        "text": {
+          "$ref": "#/$defs/boardText"
+        },
+        "fontSize": {
+          "$ref": "#/$defs/fontSize"
+        },
+        "strokeColor": {
+          "$ref": "#/$defs/color"
+        },
+        "textAlign": {
+          "$ref": "#/$defs/textAlign"
+        },
+        "verticalAlign": {
+          "$ref": "#/$defs/verticalAlign"
+        }
+      },
+      "additionalProperties": false
+    },
+    "bindTarget": {
+      "description": "The shape to which an arrow end binds. traces: FR-460",
+      "type": "object",
+      "required": [
+        "id"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "skeleton": {
+      "description": "One shape, text, arrow, or line to draw; `type` tells the form. traces: FR-088, NFR-29",
+      "oneOf": [
+        {
+          "$ref": "#/$defs/shapeSkeleton"
+        },
+        {
+          "$ref": "#/$defs/textSkeleton"
+        },
+        {
+          "$ref": "#/$defs/arrowSkeleton"
+        },
+        {
+          "$ref": "#/$defs/lineSkeleton"
+        }
+      ]
+    },
+    "skeletonList": {
+      "description": "The Skeletons of one `draw`. traces: FR-088",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/skeleton"
+      },
+      "minItems": 1,
+      "maxItems": 500
+    },
+    "shapeSkeleton": {
+      "description": "A rectangle, an ellipse, or a diamond. traces: FR-088, FR-263",
+      "type": "object",
+      "required": [
+        "type",
+        "x",
+        "y"
+      ],
+      "properties": {
+        "type": {
+          "enum": [
+            "rectangle",
+            "ellipse",
+            "diamond"
+          ]
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,64}$"
+        },
+        "x": {
+          "$ref": "#/$defs/coordinate"
+        },
+        "y": {
+          "$ref": "#/$defs/coordinate"
+        },
+        "strokeColor": {
+          "$ref": "#/$defs/color"
+        },
+        "backgroundColor": {
+          "$ref": "#/$defs/color"
+        },
+        "opacity": {
+          "$ref": "#/$defs/opacity"
+        },
+        "width": {
+          "$ref": "#/$defs/drawnSize"
+        },
+        "height": {
+          "$ref": "#/$defs/drawnSize"
+        },
+        "strokeWidth": {
+          "$ref": "#/$defs/strokeWidth"
+        },
+        "strokeStyle": {
+          "$ref": "#/$defs/strokeStyle"
+        },
+        "roughness": {
+          "$ref": "#/$defs/roughness"
+        },
+        "roundness": {
+          "$ref": "#/$defs/roundness"
+        },
+        "angle": {
+          "$ref": "#/$defs/angle"
+        },
+        "fillStyle": {
+          "$ref": "#/$defs/fillStyle"
+        },
+        "label": {
+          "$ref": "#/$defs/label"
+        }
+      },
+      "additionalProperties": false
+    },
+    "textSkeleton": {
+      "description": "A free text. traces: FR-088",
+      "type": "object",
+      "required": [
+        "type",
+        "x",
+        "y",
+        "text"
+      ],
+      "properties": {
+        "type": {
+          "const": "text"
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,64}$"
+        },
+        "x": {
+          "$ref": "#/$defs/coordinate"
+        },
+        "y": {
+          "$ref": "#/$defs/coordinate"
+        },
+        "text": {
+          "$ref": "#/$defs/boardText"
+        },
+        "strokeColor": {
+          "$ref": "#/$defs/color"
+        },
+        "backgroundColor": {
+          "$ref": "#/$defs/color"
+        },
+        "opacity": {
+          "$ref": "#/$defs/opacity"
+        },
+        "angle": {
+          "$ref": "#/$defs/angle"
+        },
+        "fontSize": {
+          "$ref": "#/$defs/fontSize"
+        },
+        "fontFamily": {
+          "$ref": "#/$defs/fontFamily"
+        },
+        "textAlign": {
+          "$ref": "#/$defs/textAlign"
+        },
+        "verticalAlign": {
+          "$ref": "#/$defs/verticalAlign"
+        }
+      },
+      "additionalProperties": false
+    },
+    "arrowSkeleton": {
+      "description": "An arrow. traces: FR-088, FR-263, FR-460",
+      "type": "object",
+      "required": [
+        "type",
+        "x",
+        "y"
+      ],
+      "properties": {
+        "type": {
+          "const": "arrow"
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,64}$"
+        },
+        "x": {
+          "$ref": "#/$defs/coordinate"
+        },
+        "y": {
+          "$ref": "#/$defs/coordinate"
+        },
+        "strokeColor": {
+          "$ref": "#/$defs/color"
+        },
+        "backgroundColor": {
+          "$ref": "#/$defs/color"
+        },
+        "opacity": {
+          "$ref": "#/$defs/opacity"
+        },
+        "width": {
+          "$ref": "#/$defs/drawnSize"
+        },
+        "height": {
+          "$ref": "#/$defs/drawnSize"
+        },
+        "strokeWidth": {
+          "$ref": "#/$defs/strokeWidth"
+        },
+        "strokeStyle": {
+          "$ref": "#/$defs/strokeStyle"
+        },
+        "roughness": {
+          "$ref": "#/$defs/roughness"
+        },
+        "roundness": {
+          "$ref": "#/$defs/roundness"
+        },
+        "points": {
+          "$ref": "#/$defs/points"
+        },
+        "startArrowhead": {
+          "$ref": "#/$defs/arrowhead"
+        },
+        "endArrowhead": {
+          "$ref": "#/$defs/arrowhead"
+        },
+        "label": {
+          "$ref": "#/$defs/label"
+        },
+        "start": {
+          "$ref": "#/$defs/bindTarget"
+        },
+        "end": {
+          "$ref": "#/$defs/bindTarget"
+        },
+        "elbowed": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false
+    },
+    "lineSkeleton": {
+      "description": "A line. traces: FR-088, FR-263",
+      "type": "object",
+      "required": [
+        "type",
+        "x",
+        "y"
+      ],
+      "properties": {
+        "type": {
+          "const": "line"
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,64}$"
+        },
+        "x": {
+          "$ref": "#/$defs/coordinate"
+        },
+        "y": {
+          "$ref": "#/$defs/coordinate"
+        },
+        "strokeColor": {
+          "$ref": "#/$defs/color"
+        },
+        "backgroundColor": {
+          "$ref": "#/$defs/color"
+        },
+        "opacity": {
+          "$ref": "#/$defs/opacity"
+        },
+        "width": {
+          "$ref": "#/$defs/drawnSize"
+        },
+        "height": {
+          "$ref": "#/$defs/drawnSize"
+        },
+        "strokeWidth": {
+          "$ref": "#/$defs/strokeWidth"
+        },
+        "strokeStyle": {
+          "$ref": "#/$defs/strokeStyle"
+        },
+        "roughness": {
+          "$ref": "#/$defs/roughness"
+        },
+        "roundness": {
+          "$ref": "#/$defs/roundness"
+        },
+        "points": {
+          "$ref": "#/$defs/points"
+        },
+        "startArrowhead": {
+          "$ref": "#/$defs/arrowhead"
+        },
+        "endArrowhead": {
+          "$ref": "#/$defs/arrowhead"
+        }
+      },
+      "additionalProperties": false
+    },
+    "change": {
+      "description": "A change of one Item: `id` and one other field at least. A Change holds `x` and `y`, or `dx` and `dy`, not both. traces: FR-265, FR-486",
+      "type": "object",
+      "required": [
+        "id"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "x": {
+          "$ref": "#/$defs/coordinate"
+        },
+        "y": {
+          "$ref": "#/$defs/coordinate"
+        },
+        "dx": {
+          "$ref": "#/$defs/coordinate"
+        },
+        "dy": {
+          "$ref": "#/$defs/coordinate"
+        },
+        "width": {
+          "$ref": "#/$defs/changedSize"
+        },
+        "height": {
+          "$ref": "#/$defs/changedSize"
+        },
+        "angle": {
+          "$ref": "#/$defs/angle"
+        },
+        "text": {
+          "$ref": "#/$defs/boardText"
+        },
+        "strokeColor": {
+          "$ref": "#/$defs/color"
+        },
+        "backgroundColor": {
+          "$ref": "#/$defs/color"
+        },
+        "fillStyle": {
+          "$ref": "#/$defs/fillStyle"
+        },
+        "strokeWidth": {
+          "$ref": "#/$defs/strokeWidth"
+        },
+        "strokeStyle": {
+          "$ref": "#/$defs/strokeStyle"
+        },
+        "roughness": {
+          "$ref": "#/$defs/roughness"
+        },
+        "opacity": {
+          "$ref": "#/$defs/opacity"
+        },
+        "fontSize": {
+          "$ref": "#/$defs/fontSize"
+        },
+        "fontFamily": {
+          "$ref": "#/$defs/fontFamily"
+        },
+        "textAlign": {
+          "$ref": "#/$defs/textAlign"
+        },
+        "points": {
+          "$ref": "#/$defs/points"
+        }
+      },
+      "additionalProperties": false,
+      "minProperties": 2,
+      "not": {
+        "allOf": [
+          {
+            "anyOf": [
+              {
+                "required": [
+                  "x"
+                ]
+              },
+              {
+                "required": [
+                  "y"
+                ]
+              }
+            ]
+          },
+          {
+            "anyOf": [
+              {
+                "required": [
+                  "dx"
+                ]
+              },
+              {
+                "required": [
+                  "dy"
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "changeList": {
+      "description": "The Changes of one `edit`; one ID appears at most once. traces: FR-486",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/change"
+      },
+      "minItems": 1,
+      "maxItems": 200
+    },
+    "figureChange": {
+      "description": "A change of every Item of one figure. traces: FR-261, FR-629",
+      "type": "object",
+      "properties": {
+        "strokeColor": {
+          "$ref": "#/$defs/color"
+        },
+        "backgroundColor": {
+          "$ref": "#/$defs/color"
+        },
+        "fillStyle": {
+          "$ref": "#/$defs/fillStyle"
+        },
+        "dx": {
+          "$ref": "#/$defs/coordinate"
+        },
+        "dy": {
+          "$ref": "#/$defs/coordinate"
+        }
+      },
+      "additionalProperties": false,
+      "minProperties": 1
+    }
+  }
+}

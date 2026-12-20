@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "files/<id>.json",
+  "description": "One image file of a Board, in `<Board Folder>/files/<id>.json`. traces: FR-083, FR-244",
+  "allOf": [
+    {
+      "$ref": "common.schema.json#/$defs/imageFile"
+    }
+  ],
+  "type": "object",
+  "required": [
+    "v"
+  ],
+  "properties": {
+    "v": {
+      "$ref": "common.schema.json#/$defs/formatVersion1"
+    }
+  },
+  "unevaluatedProperties": false
+}

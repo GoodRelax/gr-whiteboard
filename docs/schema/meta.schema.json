@@ -1,0 +1,34 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "meta.json",
+  "description": "The name and the times of one Board, in `<Board Folder>/meta.json`. `token.txt` beside `meta.json` is plain text: the Token and a line break. traces: FR-203, FR-319",
+  "type": "object",
+  "required": [
+    "v",
+    "id",
+    "title",
+    "createdMs",
+    "lastUsedMs"
+  ],
+  "properties": {
+    "v": {
+      "$ref": "common.schema.json#/$defs/formatVersion1"
+    },
+    "id": {
+      "$ref": "common.schema.json#/$defs/boardId"
+    },
+    "title": {
+      "$ref": "common.schema.json#/$defs/boardTitle"
+    },
+    "createdMs": {
+      "$ref": "common.schema.json#/$defs/epochMs"
+    },
+    "lastUsedMs": {
+      "$ref": "common.schema.json#/$defs/epochMs"
+    },
+    "lineHeight": {
+      "$ref": "common.schema.json#/$defs/lineHeight"
+    }
+  },
+  "additionalProperties": false
+}

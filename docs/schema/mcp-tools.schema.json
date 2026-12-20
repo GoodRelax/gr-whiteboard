@@ -1,0 +1,1283 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "The inputs of the MCP tools",
+  "description": "One call of a tool as the pair `{name, arguments}`. Each definition with the name of a tool is the input schema of the tool. The calls travel in JSON-RPC 2.0 and the Model Context Protocol, versions 2025-06-18, 2025-03-26, and 2024-11-05. traces: FR-125, FR-127, FR-141",
+  "oneOf": [
+    {
+      "type": "object",
+      "required": [
+        "name",
+        "arguments"
+      ],
+      "properties": {
+        "name": {
+          "const": "open_board"
+        },
+        "arguments": {
+          "$ref": "#/$defs/open_board"
+        }
+      },
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "required": [
+        "name",
+        "arguments"
+      ],
+      "properties": {
+        "name": {
+          "const": "create_board"
+        },
+        "arguments": {
+          "$ref": "#/$defs/create_board"
+        }
+      },
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "required": [
+        "name",
+        "arguments"
+      ],
+      "properties": {
+        "name": {
+          "const": "list_boards"
+        },
+        "arguments": {
+          "$ref": "#/$defs/list_boards"
+        }
+      },
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "required": [
+        "name",
+        "arguments"
+      ],
+      "properties": {
+        "name": {
+          "const": "rename_board"
+        },
+        "arguments": {
+          "$ref": "#/$defs/rename_board"
+        }
+      },
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "required": [
+        "name",
+        "arguments"
+      ],
+      "properties": {
+        "name": {
+          "const": "archive_board"
+        },
+        "arguments": {
+          "$ref": "#/$defs/archive_board"
+        }
+      },
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "required": [
+        "name",
+        "arguments"
+      ],
+      "properties": {
+        "name": {
+          "const": "restore_board"
+        },
+        "arguments": {
+          "$ref": "#/$defs/restore_board"
+        }
+      },
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "required": [
+        "name",
+        "arguments"
+      ],
+      "properties": {
+        "name": {
+          "const": "delete_board"
+        },
+        "arguments": {
+          "$ref": "#/$defs/delete_board"
+        }
+      },
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "required": [
+        "name",
+        "arguments"
+      ],
+      "properties": {
+        "name": {
+          "const": "close_board"
+        },
+        "arguments": {
+          "$ref": "#/$defs/close_board"
+        }
+      },
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "required": [
+        "name",
+        "arguments"
+      ],
+      "properties": {
+        "name": {
+          "const": "read_status"
+        },
+        "arguments": {
+          "$ref": "#/$defs/read_status"
+        }
+      },
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "required": [
+        "name",
+        "arguments"
+      ],
+      "properties": {
+        "name": {
+          "const": "read_messages"
+        },
+        "arguments": {
+          "$ref": "#/$defs/read_messages"
+        }
+      },
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "required": [
+        "name",
+        "arguments"
+      ],
+      "properties": {
+        "name": {
+          "const": "read_board"
+        },
+        "arguments": {
+          "$ref": "#/$defs/read_board"
+        }
+      },
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "required": [
+        "name",
+        "arguments"
+      ],
+      "properties": {
+        "name": {
+          "const": "find_cell"
+        },
+        "arguments": {
+          "$ref": "#/$defs/find_cell"
+        }
+      },
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "required": [
+        "name",
+        "arguments"
+      ],
+      "properties": {
+        "name": {
+          "const": "write_answer"
+        },
+        "arguments": {
+          "$ref": "#/$defs/write_answer"
+        }
+      },
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "required": [
+        "name",
+        "arguments"
+      ],
+      "properties": {
+        "name": {
+          "const": "show_activity"
+        },
+        "arguments": {
+          "$ref": "#/$defs/show_activity"
+        }
+      },
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "required": [
+        "name",
+        "arguments"
+      ],
+      "properties": {
+        "name": {
+          "const": "draw_mermaid"
+        },
+        "arguments": {
+          "$ref": "#/$defs/draw_mermaid"
+        }
+      },
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "required": [
+        "name",
+        "arguments"
+      ],
+      "properties": {
+        "name": {
+          "const": "draw_table"
+        },
+        "arguments": {
+          "$ref": "#/$defs/draw_table"
+        }
+      },
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "required": [
+        "name",
+        "arguments"
+      ],
+      "properties": {
+        "name": {
+          "const": "draw_skeletons"
+        },
+        "arguments": {
+          "$ref": "#/$defs/draw_skeletons"
+        }
+      },
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "required": [
+        "name",
+        "arguments"
+      ],
+      "properties": {
+        "name": {
+          "const": "edit_items"
+        },
+        "arguments": {
+          "$ref": "#/$defs/edit_items"
+        }
+      },
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "required": [
+        "name",
+        "arguments"
+      ],
+      "properties": {
+        "name": {
+          "const": "delete_items"
+        },
+        "arguments": {
+          "$ref": "#/$defs/delete_items"
+        }
+      },
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "required": [
+        "name",
+        "arguments"
+      ],
+      "properties": {
+        "name": {
+          "const": "undo_operation"
+        },
+        "arguments": {
+          "$ref": "#/$defs/undo_operation"
+        }
+      },
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "required": [
+        "name",
+        "arguments"
+      ],
+      "properties": {
+        "name": {
+          "const": "take_screenshot"
+        },
+        "arguments": {
+          "$ref": "#/$defs/take_screenshot"
+        }
+      },
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "required": [
+        "name",
+        "arguments"
+      ],
+      "properties": {
+        "name": {
+          "const": "save_excalidraw"
+        },
+        "arguments": {
+          "$ref": "#/$defs/save_excalidraw"
+        }
+      },
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "required": [
+        "name",
+        "arguments"
+      ],
+      "properties": {
+        "name": {
+          "const": "load_excalidraw"
+        },
+        "arguments": {
+          "$ref": "#/$defs/load_excalidraw"
+        }
+      },
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "required": [
+        "name",
+        "arguments"
+      ],
+      "properties": {
+        "name": {
+          "const": "export_png"
+        },
+        "arguments": {
+          "$ref": "#/$defs/export_png"
+        }
+      },
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "required": [
+        "name",
+        "arguments"
+      ],
+      "properties": {
+        "name": {
+          "const": "export_svg"
+        },
+        "arguments": {
+          "$ref": "#/$defs/export_svg"
+        }
+      },
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "required": [
+        "name",
+        "arguments"
+      ],
+      "properties": {
+        "name": {
+          "const": "import_png"
+        },
+        "arguments": {
+          "$ref": "#/$defs/import_png"
+        }
+      },
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "required": [
+        "name",
+        "arguments"
+      ],
+      "properties": {
+        "name": {
+          "const": "import_svg"
+        },
+        "arguments": {
+          "$ref": "#/$defs/import_svg"
+        }
+      },
+      "additionalProperties": false
+    }
+  ],
+  "$defs": {
+    "board": {
+      "description": "The Board ID; left out, the Current Board. traces: FR-201, FR-696",
+      "type": "string"
+    },
+    "at": {
+      "description": "A place on the Board. traces: FR-089, FR-120",
+      "type": "object",
+      "required": [
+        "x",
+        "y"
+      ],
+      "properties": {
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
+        }
+      },
+      "additionalProperties": false
+    },
+    "region": {
+      "description": "An area of the Board with a `width` and a `height` above 0. traces: FR-256",
+      "type": "object",
+      "required": [
+        "x",
+        "y",
+        "width",
+        "height"
+      ],
+      "properties": {
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
+        },
+        "width": {
+          "type": "number"
+        },
+        "height": {
+          "type": "number"
+        }
+      },
+      "additionalProperties": false
+    },
+    "toolErrorCode": {
+      "description": "The codes of a tool error which no HTTP reply has. traces: FR-140, FR-141, FR-258, FR-540, FR-702, FR-813, FR-875",
+      "enum": [
+        "NoServer",
+        "NoBoard",
+        "InvalidArguments",
+        "InvalidPage",
+        "FileExists",
+        "UnsafeExport",
+        "ServerOutdated",
+        "RunningInOtherMode",
+        "LanSetupFailed",
+        "UnknownTool"
+      ]
+    },
+    "open_board": {
+      "description": "Opens an existing Board. traces: FR-213, FR-424",
+      "type": "object",
+      "required": [
+        "board"
+      ],
+      "properties": {
+        "board": {
+          "$ref": "#/$defs/board"
+        },
+        "lan": {
+          "type": "boolean"
+        },
+        "as": {
+          "$ref": "common.schema.json#/$defs/watcherName"
+        },
+        "lineHeight": {
+          "$ref": "common.schema.json#/$defs/lineHeight"
+        }
+      },
+      "additionalProperties": false
+    },
+    "create_board": {
+      "description": "Makes a Board and opens the Board. traces: FR-214, FR-201",
+      "type": "object",
+      "required": [
+        "id",
+        "title"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "title": {
+          "$ref": "common.schema.json#/$defs/boardTitle"
+        },
+        "lan": {
+          "type": "boolean"
+        },
+        "as": {
+          "$ref": "common.schema.json#/$defs/watcherName"
+        }
+      },
+      "additionalProperties": false
+    },
+    "list_boards": {
+      "description": "Lists the Boards. traces: FR-215",
+      "type": "object",
+      "properties": {
+        "archived": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false
+    },
+    "rename_board": {
+      "description": "Changes the title, the ID, or both. traces: FR-216, FR-206",
+      "type": "object",
+      "required": [
+        "board"
+      ],
+      "properties": {
+        "board": {
+          "$ref": "#/$defs/board"
+        },
+        "id": {
+          "type": "string"
+        },
+        "title": {
+          "$ref": "common.schema.json#/$defs/boardTitle"
+        }
+      },
+      "additionalProperties": false,
+      "anyOf": [
+        {
+          "required": [
+            "id"
+          ]
+        },
+        {
+          "required": [
+            "title"
+          ]
+        }
+      ]
+    },
+    "archive_board": {
+      "description": "Unloads a Board and moves the Board to the archive. traces: FR-216, FR-710, FR-711",
+      "type": "object",
+      "required": [
+        "board"
+      ],
+      "properties": {
+        "board": {
+          "$ref": "#/$defs/board"
+        }
+      },
+      "additionalProperties": false
+    },
+    "restore_board": {
+      "description": "Moves an archived Board back. traces: FR-216",
+      "type": "object",
+      "required": [
+        "board"
+      ],
+      "properties": {
+        "board": {
+          "$ref": "#/$defs/board"
+        }
+      },
+      "additionalProperties": false
+    },
+    "delete_board": {
+      "description": "Deletes a Board for good. traces: FR-216, FR-712, FR-713",
+      "type": "object",
+      "required": [
+        "board",
+        "confirm"
+      ],
+      "properties": {
+        "board": {
+          "$ref": "#/$defs/board"
+        },
+        "confirm": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false
+    },
+    "close_board": {
+      "description": "Saves and unloads a Board. traces: FR-178",
+      "type": "object",
+      "properties": {
+        "board": {
+          "$ref": "#/$defs/board"
+        }
+      },
+      "additionalProperties": false
+    },
+    "read_status": {
+      "description": "Tells the state of a Board. traces: FR-726, FR-775",
+      "type": "object",
+      "properties": {
+        "board": {
+          "$ref": "#/$defs/board"
+        }
+      },
+      "additionalProperties": false
+    },
+    "read_messages": {
+      "description": "Reads the Sends of a Person. `full` is the ID of one Message to read whole. traces: FR-757, FR-762, FR-388, FR-390",
+      "type": "object",
+      "properties": {
+        "atMs": {
+          "type": "integer"
+        },
+        "page": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "full": {
+          "type": "string",
+          "minLength": 1
+        },
+        "board": {
+          "$ref": "#/$defs/board"
+        }
+      },
+      "additionalProperties": false
+    },
+    "read_board": {
+      "description": "Lists Items. traces: FR-256, FR-258, FR-313, FR-389",
+      "type": "object",
+      "properties": {
+        "fields": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "id",
+              "type",
+              "text",
+              "x",
+              "y",
+              "width",
+              "height",
+              "angle",
+              "containerId",
+              "updatedMs",
+              "isAnswer",
+              "byClaude",
+              "strokeColor",
+              "backgroundColor",
+              "startId",
+              "endId",
+              "points",
+              "figure"
+            ]
+          },
+          "minItems": 1
+        },
+        "near": {
+          "type": "string"
+        },
+        "region": {
+          "$ref": "#/$defs/region"
+        },
+        "byClaude": {
+          "type": "boolean"
+        },
+        "type": {
+          "type": "string"
+        },
+        "answers": {
+          "type": "boolean"
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 200
+        },
+        "textMax": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 500
+        },
+        "figure": {
+          "type": "string",
+          "minLength": 1
+        },
+        "page": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "board": {
+          "$ref": "#/$defs/board"
+        }
+      },
+      "additionalProperties": false
+    },
+    "find_cell": {
+      "description": "Finds the table cell at a point. traces: FR-185, FR-603",
+      "type": "object",
+      "required": [
+        "x",
+        "y"
+      ],
+      "properties": {
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
+        },
+        "board": {
+          "$ref": "#/$defs/board"
+        }
+      },
+      "additionalProperties": false
+    },
+    "write_answer": {
+      "description": "Writes an Answer. traces: FR-120, FR-133",
+      "type": "object",
+      "required": [
+        "text"
+      ],
+      "properties": {
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000
+        },
+        "at": {
+          "$ref": "#/$defs/at"
+        },
+        "board": {
+          "$ref": "#/$defs/board"
+        }
+      },
+      "additionalProperties": false
+    },
+    "show_activity": {
+      "description": "Shows on every Page what the Agent does. traces: FR-418",
+      "type": "object",
+      "required": [
+        "state"
+      ],
+      "properties": {
+        "state": {
+          "$ref": "common.schema.json#/$defs/signal"
+        },
+        "board": {
+          "$ref": "#/$defs/board"
+        }
+      },
+      "additionalProperties": false
+    },
+    "draw_mermaid": {
+      "description": "Draws a Mermaid diagram from `source` or from a file. traces: FR-137, FR-138, FR-139, FR-264",
+      "type": "object",
+      "properties": {
+        "source": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 20000
+        },
+        "file": {
+          "type": "string",
+          "minLength": 1
+        },
+        "block": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "heading": {
+          "type": "string",
+          "minLength": 1
+        },
+        "stripStyles": {
+          "type": "boolean",
+          "default": true
+        },
+        "style": {
+          "enum": [
+            "clean"
+          ]
+        },
+        "at": {
+          "$ref": "#/$defs/at"
+        },
+        "board": {
+          "$ref": "#/$defs/board"
+        }
+      },
+      "additionalProperties": false,
+      "oneOf": [
+        {
+          "required": [
+            "source"
+          ]
+        },
+        {
+          "required": [
+            "file"
+          ]
+        }
+      ]
+    },
+    "draw_table": {
+      "description": "Draws a table from `rows` or from a file. traces: FR-134, FR-135, FR-137",
+      "type": "object",
+      "properties": {
+        "rows": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 2000
+            },
+            "minItems": 1,
+            "maxItems": 10
+          },
+          "minItems": 1,
+          "maxItems": 40
+        },
+        "file": {
+          "type": "string",
+          "minLength": 1
+        },
+        "block": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "header": {
+          "type": "boolean"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "colWidths": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "minimum": 20,
+            "maximum": 2000
+          },
+          "maxItems": 10
+        },
+        "color": {
+          "enum": [
+            "blue",
+            "red",
+            "green",
+            "orange",
+            "gray",
+            "black"
+          ]
+        },
+        "prefix": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_]{1,12}$"
+        },
+        "at": {
+          "$ref": "#/$defs/at"
+        },
+        "board": {
+          "$ref": "#/$defs/board"
+        }
+      },
+      "additionalProperties": false,
+      "oneOf": [
+        {
+          "required": [
+            "rows"
+          ]
+        },
+        {
+          "required": [
+            "file"
+          ]
+        }
+      ]
+    },
+    "draw_skeletons": {
+      "description": "Draws Skeletons from a list or from a file. traces: FR-262",
+      "type": "object",
+      "properties": {
+        "elements": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$comment": "The Board Server checks each entry by drawing.schema.json#/$defs/skeleton."
+          },
+          "minItems": 1,
+          "maxItems": 500
+        },
+        "file": {
+          "type": "string",
+          "minLength": 1
+        },
+        "block": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "heading": {
+          "type": "string",
+          "minLength": 1
+        },
+        "at": {
+          "$ref": "#/$defs/at"
+        },
+        "board": {
+          "$ref": "#/$defs/board"
+        }
+      },
+      "additionalProperties": false,
+      "oneOf": [
+        {
+          "required": [
+            "elements"
+          ]
+        },
+        {
+          "required": [
+            "file"
+          ]
+        }
+      ]
+    },
+    "edit_items": {
+      "description": "Changes Items by `changes`, by `set`, or by `figure`. traces: FR-261, FR-311",
+      "type": "object",
+      "properties": {
+        "changes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$comment": "The Board Server checks each entry by drawing.schema.json#/$defs/change."
+          },
+          "minItems": 1,
+          "maxItems": 200
+        },
+        "set": {
+          "type": "string",
+          "minLength": 1
+        },
+        "figure": {
+          "type": "string",
+          "minLength": 1
+        },
+        "color": {
+          "enum": [
+            "blue",
+            "red",
+            "green",
+            "orange",
+            "gray",
+            "black",
+            "transparent"
+          ]
+        },
+        "bg": {
+          "enum": [
+            "blue",
+            "red",
+            "green",
+            "orange",
+            "gray",
+            "black",
+            "none",
+            "transparent"
+          ]
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000
+        },
+        "dx": {
+          "type": "number"
+        },
+        "dy": {
+          "type": "number"
+        },
+        "board": {
+          "$ref": "#/$defs/board"
+        }
+      },
+      "additionalProperties": false,
+      "oneOf": [
+        {
+          "required": [
+            "changes"
+          ]
+        },
+        {
+          "required": [
+            "set"
+          ]
+        },
+        {
+          "required": [
+            "figure"
+          ]
+        }
+      ]
+    },
+    "delete_items": {
+      "description": "Deletes Items by `ids`, by `figure`, or all Items. traces: FR-100, FR-101, FR-261",
+      "type": "object",
+      "properties": {
+        "ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "maxItems": 2000
+        },
+        "figure": {
+          "type": "string",
+          "minLength": 1
+        },
+        "all": {
+          "enum": [
+            true
+          ]
+        },
+        "confirm": {
+          "type": "boolean"
+        },
+        "board": {
+          "$ref": "#/$defs/board"
+        }
+      },
+      "additionalProperties": false,
+      "oneOf": [
+        {
+          "required": [
+            "ids"
+          ]
+        },
+        {
+          "required": [
+            "figure"
+          ]
+        },
+        {
+          "required": [
+            "all"
+          ]
+        }
+      ]
+    },
+    "undo_operation": {
+      "description": "Takes back the last Operation. traces: FR-103, FR-104",
+      "type": "object",
+      "properties": {
+        "force": {
+          "type": "boolean"
+        },
+        "board": {
+          "$ref": "#/$defs/board"
+        }
+      },
+      "additionalProperties": false
+    },
+    "take_screenshot": {
+      "description": "Makes a picture of the Board, of a region, or of the figure of `focusId`. traces: FR-256, FR-257, FR-123",
+      "type": "object",
+      "properties": {
+        "focusId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "region": {
+          "$ref": "#/$defs/region"
+        },
+        "scale": {
+          "type": "number",
+          "minimum": 0.1,
+          "maximum": 1,
+          "default": 0.5
+        },
+        "as": {
+          "enum": [
+            "image",
+            "path"
+          ]
+        },
+        "board": {
+          "$ref": "#/$defs/board"
+        }
+      },
+      "additionalProperties": false
+    },
+    "save_excalidraw": {
+      "description": "Writes the Board as a new `.excalidraw` file. traces: FR-272, FR-273",
+      "type": "object",
+      "required": [
+        "folder"
+      ],
+      "properties": {
+        "folder": {
+          "type": "string",
+          "minLength": 1
+        },
+        "board": {
+          "$ref": "#/$defs/board"
+        }
+      },
+      "additionalProperties": false
+    },
+    "load_excalidraw": {
+      "description": "Adds the Elements of a `.excalidraw` file. traces: FR-272, FR-274",
+      "type": "object",
+      "required": [
+        "file"
+      ],
+      "properties": {
+        "file": {
+          "type": "string",
+          "minLength": 1
+        },
+        "at": {
+          "$ref": "#/$defs/at"
+        },
+        "board": {
+          "$ref": "#/$defs/board"
+        }
+      },
+      "additionalProperties": false
+    },
+    "export_png": {
+      "description": "Writes a new PNG file. traces: FR-272, FR-275, FR-825",
+      "type": "object",
+      "required": [
+        "folder"
+      ],
+      "properties": {
+        "folder": {
+          "type": "string",
+          "minLength": 1
+        },
+        "region": {
+          "$ref": "#/$defs/region"
+        },
+        "figure": {
+          "type": "string",
+          "minLength": 1
+        },
+        "exclude": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "scale": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 4,
+          "default": 1
+        },
+        "board": {
+          "$ref": "#/$defs/board"
+        }
+      },
+      "additionalProperties": false
+    },
+    "export_svg": {
+      "description": "Writes a new SVG file. traces: FR-272, FR-275",
+      "type": "object",
+      "required": [
+        "folder"
+      ],
+      "properties": {
+        "folder": {
+          "type": "string",
+          "minLength": 1
+        },
+        "region": {
+          "$ref": "#/$defs/region"
+        },
+        "figure": {
+          "type": "string",
+          "minLength": 1
+        },
+        "exclude": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "board": {
+          "$ref": "#/$defs/board"
+        }
+      },
+      "additionalProperties": false
+    },
+    "import_png": {
+      "description": "Places a PNG file as one image. traces: FR-272",
+      "type": "object",
+      "required": [
+        "file"
+      ],
+      "properties": {
+        "file": {
+          "type": "string",
+          "minLength": 1
+        },
+        "at": {
+          "$ref": "#/$defs/at"
+        },
+        "board": {
+          "$ref": "#/$defs/board"
+        }
+      },
+      "additionalProperties": false
+    },
+    "import_svg": {
+      "description": "Places an SVG file as one image. traces: FR-272, FR-278",
+      "type": "object",
+      "required": [
+        "file"
+      ],
+      "properties": {
+        "file": {
+          "type": "string",
+          "minLength": 1
+        },
+        "at": {
+          "$ref": "#/$defs/at"
+        },
+        "board": {
+          "$ref": "#/$defs/board"
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

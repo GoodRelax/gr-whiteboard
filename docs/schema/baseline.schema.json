@@ -1,0 +1,175 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "baseline.json",
+  "description": "The Board at the last Send, as summaries, in `<Board Folder>/baseline.json`. traces: FR-076, FR-244",
+  "type": "object",
+  "required": [
+    "v",
+    "items"
+  ],
+  "properties": {
+    "v": {
+      "$ref": "common.schema.json#/$defs/formatVersion1"
+    },
+    "items": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/summary"
+      }
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "summary": {
+      "description": "The summary of one Item. A summary of an earlier version has no `byClaude` and none of the fields for the figure, the ends, and the heads. traces: FR-076, FR-092, FR-305",
+      "type": "object",
+      "required": [
+        "id",
+        "type",
+        "x",
+        "y",
+        "width",
+        "height",
+        "angle",
+        "text",
+        "containerId",
+        "isAnswer",
+        "style",
+        "shape"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "common.schema.json#/$defs/elementId"
+        },
+        "type": {
+          "type": "string"
+        },
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
+        },
+        "width": {
+          "type": "number"
+        },
+        "height": {
+          "type": "number"
+        },
+        "angle": {
+          "type": "number"
+        },
+        "text": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "containerId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "isAnswer": {
+          "type": "boolean"
+        },
+        "byClaude": {
+          "type": "boolean"
+        },
+        "style": {
+          "type": "object",
+          "properties": {
+            "strokeColor": {
+              "type": "string"
+            },
+            "backgroundColor": {
+              "type": "string"
+            },
+            "fillStyle": {
+              "type": "string"
+            },
+            "strokeWidth": {
+              "type": "number"
+            },
+            "strokeStyle": {
+              "type": "string"
+            },
+            "roughness": {
+              "type": "number"
+            },
+            "opacity": {
+              "type": "number"
+            },
+            "fontSize": {
+              "type": "number"
+            },
+            "fontFamily": {
+              "type": "number"
+            },
+            "textAlign": {
+              "type": "string"
+            },
+            "fileId": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "additionalProperties": false
+        },
+        "shape": {
+          "description": "The points of a line, an arrow, or a pen drawing as `x,y` pairs, rounded to whole pixels; empty for the other types. traces: FR-076",
+          "type": "string",
+          "pattern": "^(-?[0-9]+,-?[0-9]+( -?[0-9]+,-?[0-9]+)*)?$"
+        },
+        "figure": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/figureId"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "mermaid": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/diagramKind"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "startId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "endId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "startArrowhead": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "endArrowhead": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

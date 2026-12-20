@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "migration.lock",
+  "description": "The lock file of a migration, in `<Data Root>/migration.lock`. The file lives only during a migration and has no `v`. traces: FR-653",
+  "type": "object",
+  "required": [
+    "pid",
+    "startedMs"
+  ],
+  "properties": {
+    "pid": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "startedMs": {
+      "$ref": "common.schema.json#/$defs/epochMs"
+    }
+  },
+  "additionalProperties": false
+}

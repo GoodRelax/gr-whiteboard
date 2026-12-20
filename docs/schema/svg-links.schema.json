@@ -1,0 +1,37 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "svg-links.json",
+  "description": "The links from image files to original SVG files (SVG 1.1 Second Edition), in `<Board Folder>/svg-links.json`. Each key of `links` is the file ID of an image. traces: FR-845",
+  "type": "object",
+  "required": [
+    "v",
+    "links"
+  ],
+  "properties": {
+    "v": {
+      "$ref": "common.schema.json#/$defs/formatVersion1"
+    },
+    "links": {
+      "type": "object",
+      "additionalProperties": {
+        "description": "One link. traces: FR-845",
+        "allOf": [
+          {
+            "$ref": "common.schema.json#/$defs/svgLink"
+          }
+        ],
+        "type": "object",
+        "required": [
+          "createdMs"
+        ],
+        "properties": {
+          "createdMs": {
+            "$ref": "common.schema.json#/$defs/epochMs"
+          }
+        },
+        "unevaluatedProperties": false
+      }
+    }
+  },
+  "additionalProperties": false
+}

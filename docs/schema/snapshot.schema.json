@@ -1,0 +1,56 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "snapshots/<opId>.json",
+  "description": "The whole Board before one Operation, in `<Board Folder>/snapshots/<opId>.json`. traces: FR-102, FR-103, FR-104, FR-244",
+  "type": "object",
+  "required": [
+    "v",
+    "opId",
+    "kind",
+    "atMs",
+    "elements",
+    "changed"
+  ],
+  "properties": {
+    "v": {
+      "$ref": "common.schema.json#/$defs/formatVersion1"
+    },
+    "opId": {
+      "$ref": "common.schema.json#/$defs/opId"
+    },
+    "kind": {
+      "$ref": "common.schema.json#/$defs/operationKind"
+    },
+    "atMs": {
+      "$ref": "common.schema.json#/$defs/epochMs"
+    },
+    "elements": {
+      "type": "array",
+      "items": {
+        "$ref": "common.schema.json#/$defs/element"
+      }
+    },
+    "changed": {
+      "type": "array",
+      "items": {
+        "description": "One Element which the Operation changed, with the version after the Operation. traces: FR-102, FR-104",
+        "type": "object",
+        "required": [
+          "id",
+          "version"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "common.schema.json#/$defs/elementId"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false
+}

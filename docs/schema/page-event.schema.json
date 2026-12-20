@@ -1,0 +1,832 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "One Server-Sent Event to a Page",
+  "description": "One message of the stream `GET /b/<id>/api/stream` as the pair `{event, data}`: `event` is the event name, and `data` is the parsed JSON of the data line. The stream follows the section Server-sent events of the HTML Living Standard. traces: FR-022, FR-200",
+  "oneOf": [
+    {
+      "type": "object",
+      "required": [
+        "event",
+        "data"
+      ],
+      "properties": {
+        "event": {
+          "const": "hello"
+        },
+        "data": {
+          "$ref": "#/$defs/hello"
+        }
+      },
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "required": [
+        "event",
+        "data"
+      ],
+      "properties": {
+        "event": {
+          "const": "elements"
+        },
+        "data": {
+          "$ref": "#/$defs/elements"
+        }
+      },
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "required": [
+        "event",
+        "data"
+      ],
+      "properties": {
+        "event": {
+          "const": "files"
+        },
+        "data": {
+          "$ref": "#/$defs/files"
+        }
+      },
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "required": [
+        "event",
+        "data"
+      ],
+      "properties": {
+        "event": {
+          "const": "role"
+        },
+        "data": {
+          "$ref": "#/$defs/role"
+        }
+      },
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "required": [
+        "event",
+        "data"
+      ],
+      "properties": {
+        "event": {
+          "const": "inbox"
+        },
+        "data": {
+          "$ref": "#/$defs/inbox"
+        }
+      },
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "required": [
+        "event",
+        "data"
+      ],
+      "properties": {
+        "event": {
+          "const": "signal"
+        },
+        "data": {
+          "$ref": "#/$defs/signal"
+        }
+      },
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "required": [
+        "event",
+        "data"
+      ],
+      "properties": {
+        "event": {
+          "const": "idle"
+        },
+        "data": {
+          "$ref": "#/$defs/idle"
+        }
+      },
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "required": [
+        "event",
+        "data"
+      ],
+      "properties": {
+        "event": {
+          "const": "lineHeight"
+        },
+        "data": {
+          "$ref": "#/$defs/lineHeight"
+        }
+      },
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "required": [
+        "event",
+        "data"
+      ],
+      "properties": {
+        "event": {
+          "const": "watchers"
+        },
+        "data": {
+          "$ref": "#/$defs/watchers"
+        }
+      },
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "required": [
+        "event",
+        "data"
+      ],
+      "properties": {
+        "event": {
+          "const": "moved"
+        },
+        "data": {
+          "$ref": "#/$defs/moved"
+        }
+      },
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "required": [
+        "event",
+        "data"
+      ],
+      "properties": {
+        "event": {
+          "const": "unmatched"
+        },
+        "data": {
+          "$ref": "#/$defs/unmatched"
+        }
+      },
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "required": [
+        "event",
+        "data"
+      ],
+      "properties": {
+        "event": {
+          "const": "ping"
+        },
+        "data": {
+          "$ref": "#/$defs/ping"
+        }
+      },
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "required": [
+        "event",
+        "data"
+      ],
+      "properties": {
+        "event": {
+          "const": "bye"
+        },
+        "data": {
+          "$ref": "#/$defs/bye"
+        }
+      },
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "required": [
+        "event",
+        "data"
+      ],
+      "properties": {
+        "event": {
+          "const": "job"
+        },
+        "data": {
+          "$ref": "#/$defs/job"
+        }
+      },
+      "additionalProperties": false
+    }
+  ],
+  "$defs": {
+    "pageId": {
+      "description": "The ID which a Page gives to the stream of the Page. traces: FR-022",
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{8,64}$"
+    },
+    "joinTarget": {
+      "description": "One LAN address for the dialog Join. `url` holds the Token, so `join` goes to the Pages of the Board only. traces: FR-577, FR-579",
+      "type": "object",
+      "required": [
+        "url",
+        "caUrl",
+        "address",
+        "name",
+        "kind",
+        "label",
+        "recommended"
+      ],
+      "properties": {
+        "url": {
+          "type": "string",
+          "format": "uri"
+        },
+        "caUrl": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "uri"
+        },
+        "address": {
+          "type": "string",
+          "format": "ipv4"
+        },
+        "name": {
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "wifi",
+            "wired",
+            "other",
+            "virtual"
+          ]
+        },
+        "label": {
+          "type": "string"
+        },
+        "recommended": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false
+    },
+    "job": {
+      "description": "The data of the event `job`, which the Leader gets; `kind` tells the form. traces: FR-027",
+      "oneOf": [
+        {
+          "$ref": "#/$defs/answerJob"
+        },
+        {
+          "$ref": "#/$defs/drawJob"
+        },
+        {
+          "$ref": "#/$defs/mermaidJob"
+        },
+        {
+          "$ref": "#/$defs/editJob"
+        },
+        {
+          "$ref": "#/$defs/shotJob"
+        },
+        {
+          "$ref": "#/$defs/exportJob"
+        },
+        {
+          "$ref": "#/$defs/importJob"
+        }
+      ]
+    },
+    "answerJob": {
+      "description": "The Job `answer`. traces: FR-399, FR-426",
+      "type": "object",
+      "required": [
+        "jobId",
+        "kind",
+        "text",
+        "x",
+        "y",
+        "lineHeight"
+      ],
+      "properties": {
+        "jobId": {
+          "$ref": "common.schema.json#/$defs/jobId"
+        },
+        "kind": {
+          "const": "answer"
+        },
+        "text": {
+          "type": "string"
+        },
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
+        },
+        "lineHeight": {
+          "$ref": "common.schema.json#/$defs/lineHeight"
+        }
+      },
+      "additionalProperties": false
+    },
+    "drawJob": {
+      "description": "The Job `draw`. traces: FR-460, FR-260, FR-426",
+      "type": "object",
+      "required": [
+        "jobId",
+        "kind",
+        "opId",
+        "figure",
+        "elements",
+        "x",
+        "y",
+        "lineHeight",
+        "boardIds",
+        "reused"
+      ],
+      "properties": {
+        "jobId": {
+          "$ref": "common.schema.json#/$defs/jobId"
+        },
+        "kind": {
+          "const": "draw"
+        },
+        "opId": {
+          "$ref": "common.schema.json#/$defs/opId"
+        },
+        "figure": {
+          "$ref": "common.schema.json#/$defs/figureId"
+        },
+        "elements": {
+          "$ref": "drawing.schema.json#/$defs/skeletonList"
+        },
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
+        },
+        "lineHeight": {
+          "$ref": "common.schema.json#/$defs/lineHeight"
+        },
+        "boardIds": {
+          "description": "The Items on the Board to which an arrow of the Job binds. traces: FR-460",
+          "type": "array",
+          "items": {
+            "$ref": "common.schema.json#/$defs/elementId"
+          }
+        },
+        "reused": {
+          "description": "The versions of the deleted Elements whose IDs the Job takes again. traces: FR-088",
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "mermaidJob": {
+      "description": "The Job `mermaid`. traces: FR-260",
+      "type": "object",
+      "required": [
+        "jobId",
+        "kind",
+        "opId",
+        "figure",
+        "source",
+        "x",
+        "y"
+      ],
+      "properties": {
+        "jobId": {
+          "$ref": "common.schema.json#/$defs/jobId"
+        },
+        "kind": {
+          "const": "mermaid"
+        },
+        "opId": {
+          "$ref": "common.schema.json#/$defs/opId"
+        },
+        "figure": {
+          "$ref": "common.schema.json#/$defs/figureId"
+        },
+        "source": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 20000
+        },
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
+        }
+      },
+      "additionalProperties": false
+    },
+    "editJob": {
+      "description": "The Job `edit`. traces: FR-484",
+      "type": "object",
+      "required": [
+        "jobId",
+        "kind",
+        "opId",
+        "changes"
+      ],
+      "properties": {
+        "jobId": {
+          "$ref": "common.schema.json#/$defs/jobId"
+        },
+        "kind": {
+          "const": "edit"
+        },
+        "opId": {
+          "$ref": "common.schema.json#/$defs/opId"
+        },
+        "changes": {
+          "type": "array",
+          "items": {
+            "$ref": "drawing.schema.json#/$defs/change"
+          },
+          "minItems": 1
+        }
+      },
+      "additionalProperties": false
+    },
+    "shotJob": {
+      "description": "The Job `shot`. traces: FR-403, FR-619, FR-123",
+      "type": "object",
+      "required": [
+        "jobId",
+        "kind",
+        "region",
+        "scale"
+      ],
+      "properties": {
+        "jobId": {
+          "$ref": "common.schema.json#/$defs/jobId"
+        },
+        "kind": {
+          "const": "shot"
+        },
+        "region": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/region"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "scale": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 1
+        }
+      },
+      "additionalProperties": false
+    },
+    "exportJob": {
+      "description": "The Job `export`. traces: FR-275, FR-825",
+      "type": "object",
+      "required": [
+        "jobId",
+        "kind",
+        "format",
+        "region",
+        "elementIds",
+        "scale"
+      ],
+      "properties": {
+        "jobId": {
+          "$ref": "common.schema.json#/$defs/jobId"
+        },
+        "kind": {
+          "const": "export"
+        },
+        "format": {
+          "enum": [
+            "png",
+            "svg"
+          ]
+        },
+        "region": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/region"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "elementIds": {
+          "type": "array",
+          "items": {
+            "$ref": "common.schema.json#/$defs/elementId"
+          }
+        },
+        "scale": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 4
+        }
+      },
+      "additionalProperties": false
+    },
+    "importJob": {
+      "description": "The Job `import`. traces: FR-260",
+      "type": "object",
+      "required": [
+        "jobId",
+        "kind",
+        "mimeType",
+        "dataUrl",
+        "at",
+        "figure"
+      ],
+      "properties": {
+        "jobId": {
+          "$ref": "common.schema.json#/$defs/jobId"
+        },
+        "kind": {
+          "const": "import"
+        },
+        "mimeType": {
+          "enum": [
+            "image/png",
+            "image/svg+xml"
+          ]
+        },
+        "dataUrl": {
+          "type": "string",
+          "pattern": "^data:image/(png|svg\\+xml);base64,"
+        },
+        "at": {
+          "$ref": "common.schema.json#/$defs/point"
+        },
+        "figure": {
+          "$ref": "common.schema.json#/$defs/figureId"
+        }
+      },
+      "additionalProperties": false
+    },
+    "hello": {
+      "description": "The data of the event `hello`. traces: FR-022, FR-677, FR-320",
+      "type": "object",
+      "required": [
+        "pageId",
+        "leader",
+        "boardId",
+        "title",
+        "watchers",
+        "lineHeight",
+        "signal",
+        "inbox",
+        "elements",
+        "files",
+        "join",
+        "idleStopAtMs"
+      ],
+      "properties": {
+        "pageId": {
+          "$ref": "#/$defs/pageId"
+        },
+        "leader": {
+          "type": "boolean"
+        },
+        "boardId": {
+          "$ref": "common.schema.json#/$defs/boardId"
+        },
+        "title": {
+          "$ref": "common.schema.json#/$defs/boardTitle"
+        },
+        "watchers": {
+          "$ref": "common.schema.json#/$defs/watchers"
+        },
+        "lineHeight": {
+          "$ref": "common.schema.json#/$defs/lineHeight"
+        },
+        "signal": {
+          "$ref": "common.schema.json#/$defs/signal"
+        },
+        "inbox": {
+          "$ref": "#/$defs/inbox"
+        },
+        "elements": {
+          "type": "array",
+          "items": {
+            "$ref": "common.schema.json#/$defs/element"
+          }
+        },
+        "files": {
+          "type": "array",
+          "items": {
+            "$ref": "common.schema.json#/$defs/imageFile"
+          }
+        },
+        "join": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/joinTarget"
+          }
+        },
+        "idleStopAtMs": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/epochMs"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "elements": {
+      "description": "The data of the event `elements`. traces: FR-020, FR-497",
+      "type": "object",
+      "required": [
+        "elements"
+      ],
+      "properties": {
+        "elements": {
+          "type": "array",
+          "items": {
+            "$ref": "common.schema.json#/$defs/element"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "files": {
+      "description": "The data of the event `files`. traces: FR-449",
+      "type": "object",
+      "required": [
+        "files"
+      ],
+      "properties": {
+        "files": {
+          "type": "array",
+          "items": {
+            "$ref": "common.schema.json#/$defs/imageFile"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "role": {
+      "description": "The data of the event `role`. traces: FR-173",
+      "type": "object",
+      "required": [
+        "leader"
+      ],
+      "properties": {
+        "leader": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false
+    },
+    "inbox": {
+      "description": "The data of the event `inbox`. traces: FR-438",
+      "type": "object",
+      "required": [
+        "unsent",
+        "autoSend"
+      ],
+      "properties": {
+        "unsent": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "autoSend": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false
+    },
+    "signal": {
+      "description": "The data of the event `signal`. traces: FR-418",
+      "type": "object",
+      "required": [
+        "state"
+      ],
+      "properties": {
+        "state": {
+          "$ref": "common.schema.json#/$defs/signal"
+        }
+      },
+      "additionalProperties": false
+    },
+    "idle": {
+      "description": "The data of the event `idle`. traces: FR-160, FR-569",
+      "type": "object",
+      "required": [
+        "stopAtMs"
+      ],
+      "properties": {
+        "stopAtMs": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/epochMs"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "lineHeight": {
+      "description": "The data of the event `lineHeight`. traces: FR-320, FR-425",
+      "type": "object",
+      "required": [
+        "value"
+      ],
+      "properties": {
+        "value": {
+          "$ref": "common.schema.json#/$defs/lineHeight"
+        }
+      },
+      "additionalProperties": false
+    },
+    "watchers": {
+      "description": "The data of the event `watchers`. traces: FR-230",
+      "$ref": "common.schema.json#/$defs/watchers"
+    },
+    "moved": {
+      "description": "The data of the event `moved`. traces: FR-671",
+      "type": "object",
+      "required": [
+        "id"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "common.schema.json#/$defs/boardId"
+        }
+      },
+      "additionalProperties": false
+    },
+    "unmatched": {
+      "description": "The data of the event `unmatched`. traces: FR-739",
+      "type": "object",
+      "required": [
+        "names"
+      ],
+      "properties": {
+        "names": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1
+        }
+      },
+      "additionalProperties": false
+    },
+    "ping": {
+      "description": "The data of the event `ping`. traces: FR-748",
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "bye": {
+      "description": "The data of the event `bye`. traces: FR-226, FR-745, FR-006",
+      "type": "object",
+      "required": [
+        "reason"
+      ],
+      "properties": {
+        "reason": {
+          "anyOf": [
+            {
+              "const": "stopped"
+            },
+            {
+              "$ref": "common.schema.json#/$defs/unloadReason"
+            }
+          ]
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

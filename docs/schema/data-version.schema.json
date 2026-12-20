@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "data-version.json",
+  "description": "The version of the layout of the Data Root, in `<Data Root>/data-version.json`. traces: FR-203, NFR-006",
+  "type": "object",
+  "required": [
+    "v"
+  ],
+  "properties": {
+    "v": {
+      "const": 2
+    }
+  },
+  "additionalProperties": false
+}

@@ -1,0 +1,581 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Shared definitions",
+  "description": "The definitions which two or more formats of gr-whiteboard share. An own format of the product carries `v`; a reader refuses a `v` above the `v` which the reader knows. traces: FR-244, FR-771, NFR-006",
+  "$defs": {
+    "formatVersion1": {
+      "description": "The version of a format in version 1. A data file with no `v` reads as version 1. traces: FR-244, NFR-006, NFR-22",
+      "const": 1
+    },
+    "epochMs": {
+      "description": "A time in ms since 1970-01-01 UTC. traces: NFR-006",
+      "type": "integer",
+      "minimum": 0
+    },
+    "boardId": {
+      "description": "A Board ID: 1 to 32 of `a-z`, `0-9`, and `-`, with no `-` at the start or the end, and no device name of Windows. traces: FR-201, FR-649",
+      "type": "string",
+      "pattern": "^[a-z0-9](?:[a-z0-9-]{0,30}[a-z0-9])?$",
+      "not": {
+        "enum": [
+          "con",
+          "prn",
+          "aux",
+          "nul",
+          "com1",
+          "lpt1",
+          "com2",
+          "lpt2",
+          "com3",
+          "lpt3",
+          "com4",
+          "lpt4",
+          "com5",
+          "lpt5",
+          "com6",
+          "lpt6",
+          "com7",
+          "lpt7",
+          "com8",
+          "lpt8",
+          "com9",
+          "lpt9"
+        ]
+      }
+    },
+    "boardTitle": {
+      "description": "A Board title: 1 to 80 characters. traces: FR-202, FR-203",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80
+    },
+    "watcherName": {
+      "description": "The name of a Watcher: 1 to 32 characters with no white space, no `>`, no U+FF1E, and no control character. traces: FR-223",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 32,
+      "pattern": "^[^\\s>\\uff1e\\u0000-\\u001f\\u007f]+$"
+    },
+    "watchers": {
+      "description": "The Watchers of a Board. traces: FR-726",
+      "type": "object",
+      "required": [
+        "count",
+        "names"
+      ],
+      "properties": {
+        "count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "names": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/watcherName"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "lineHeight": {
+      "description": "The line height of the texts of a Board. traces: FR-319, FR-423, FR-424",
+      "type": "number",
+      "minimum": 1,
+      "maximum": 3
+    },
+    "signal": {
+      "description": "What the Agent does now. traces: FR-418",
+      "enum": [
+        "reading",
+        "working",
+        "waiting",
+        "none"
+      ]
+    },
+    "elementId": {
+      "description": "The ID of an Element. traces: FR-020",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+    },
+    "opId": {
+      "description": "The number of an Operation, never given twice. traces: FR-515",
+      "type": "integer",
+      "minimum": 1
+    },
+    "jobId": {
+      "description": "The number of a Job. traces: FR-027",
+      "type": "integer",
+      "minimum": 1
+    },
+    "figureId": {
+      "description": "The figure ID `fig-N` of the Operation with `opId` N. traces: FR-260, ADR-017",
+      "type": "string",
+      "pattern": "^fig-[1-9][0-9]*$"
+    },
+    "diagramKind": {
+      "description": "The kind of a Mermaid diagram with a Mermaid form. traces: FR-305",
+      "enum": [
+        "flowchart",
+        "sequence",
+        "class",
+        "state",
+        "er"
+      ]
+    },
+    "operationKind": {
+      "description": "The kind of an Operation. traces: FR-102, FR-260, FR-274",
+      "enum": [
+        "draw",
+        "mermaid",
+        "edit",
+        "delete",
+        "import",
+        "load"
+      ]
+    },
+    "jobKind": {
+      "description": "The kind of a Job. traces: FR-027",
+      "enum": [
+        "answer",
+        "shot",
+        "draw",
+        "mermaid",
+        "edit",
+        "export",
+        "import"
+      ]
+    },
+    "unloadReason": {
+      "description": "Why the Server unloads a Board. traces: FR-162",
+      "enum": [
+        "idle",
+        "lru",
+        "request",
+        "archived",
+        "deleted"
+      ]
+    },
+    "point": {
+      "description": "A place on the Board. traces: FR-026, FR-089",
+      "type": "object",
+      "required": [
+        "x",
+        "y"
+      ],
+      "properties": {
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
+        }
+      },
+      "additionalProperties": false
+    },
+    "region": {
+      "description": "A half-open area of the Board. traces: FR-256, FR-621",
+      "type": "object",
+      "required": [
+        "x",
+        "y",
+        "width",
+        "height"
+      ],
+      "properties": {
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
+        },
+        "width": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "height": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        }
+      },
+      "additionalProperties": false
+    },
+    "element": {
+      "description": "An Element of Excalidraw, as `@excalidraw/excalidraw` 0.18.1 defines an Element. The schema holds only the fields which the Server reads or writes; the Server keeps the other fields as the fields are. traces: NFR-009",
+      "type": "object",
+      "required": [
+        "id",
+        "type",
+        "version",
+        "versionNonce"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/elementId"
+        },
+        "type": {
+          "type": "string"
+        },
+        "version": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "versionNonce": {
+          "type": "number"
+        },
+        "isDeleted": {
+          "type": "boolean"
+        },
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
+        },
+        "width": {
+          "type": "number"
+        },
+        "height": {
+          "type": "number"
+        },
+        "text": {
+          "type": "string"
+        },
+        "containerId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "updated": {
+          "type": "number"
+        },
+        "customData": {
+          "description": "The marks which the product adds to an Element. traces: FR-399",
+          "type": "object",
+          "properties": {
+            "grwbKind": {
+              "enum": [
+                "answer",
+                "claudeItem"
+              ]
+            },
+            "grwbFigure": {
+              "$ref": "#/$defs/figureId"
+            },
+            "grwbMermaid": {
+              "$ref": "#/$defs/diagramKind"
+            }
+          }
+        }
+      }
+    },
+    "imageMimeType": {
+      "description": "The types of image which the Server takes. PNG: W3C PNG (Second Edition). JPEG: ISO/IEC 10918-1. GIF: GIF89a. WebP: RFC 9649. traces: FR-083",
+      "enum": [
+        "image/png",
+        "image/jpeg",
+        "image/gif",
+        "image/webp"
+      ]
+    },
+    "imageFile": {
+      "description": "One image file of a Board. `dataURL` holds at most 8 MB of text and has the type of `mimeType`. traces: FR-083",
+      "type": "object",
+      "required": [
+        "id",
+        "mimeType",
+        "dataURL",
+        "created"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "mimeType": {
+          "$ref": "#/$defs/imageMimeType"
+        },
+        "dataURL": {
+          "type": "string",
+          "maxLength": 8388608
+        },
+        "created": {
+          "type": "number"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "mimeType": {
+                "const": "image/png"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "dataURL": {
+                "pattern": "^data:image/png;base64,"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "mimeType": {
+                "const": "image/jpeg"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "dataURL": {
+                "pattern": "^data:image/jpeg;base64,"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "mimeType": {
+                "const": "image/gif"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "dataURL": {
+                "pattern": "^data:image/gif;base64,"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "mimeType": {
+                "const": "image/webp"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "dataURL": {
+                "pattern": "^data:image/webp;base64,"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "svgLink": {
+      "description": "The link from a placed image to the original SVG file. `path` is a real path, and only the MCP Server opens the file. traces: FR-845, FR-866",
+      "type": "object",
+      "required": [
+        "path",
+        "sha256",
+        "size"
+      ],
+      "properties": {
+        "path": {
+          "type": "string",
+          "minLength": 1
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "size": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "excalidrawFile": {
+      "description": "A file in the JSON format of Excalidraw, as `@excalidraw/excalidraw` 0.18.1 defines the format. The product takes only the `type` and the `version` given here. traces: FR-161, FR-273, FR-822",
+      "type": "object",
+      "required": [
+        "type",
+        "version",
+        "elements"
+      ],
+      "properties": {
+        "type": {
+          "const": "excalidraw"
+        },
+        "version": {
+          "const": 2
+        },
+        "elements": {
+          "type": "array"
+        },
+        "files": {
+          "type": "object"
+        }
+      }
+    },
+    "errorCode": {
+      "description": "An error code. `error-reply.schema.json` holds the codes of the HTTP replies. traces: FR-140",
+      "type": "string",
+      "pattern": "^[A-Z][A-Za-z0-9]*$"
+    },
+    "item": {
+      "description": "An Item, the short form of an Element which is not deleted. traces: FR-036, FR-108, FR-119, FR-624",
+      "type": "object",
+      "required": [
+        "id",
+        "type",
+        "x",
+        "y",
+        "width",
+        "height",
+        "text",
+        "containerId",
+        "updatedMs",
+        "isAnswer",
+        "byClaude",
+        "angle",
+        "strokeColor",
+        "backgroundColor",
+        "figure"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/elementId"
+        },
+        "type": {
+          "type": "string"
+        },
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
+        },
+        "width": {
+          "type": "number"
+        },
+        "height": {
+          "type": "number"
+        },
+        "text": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "containerId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "updatedMs": {
+          "type": "number"
+        },
+        "isAnswer": {
+          "type": "boolean"
+        },
+        "byClaude": {
+          "type": "boolean"
+        },
+        "angle": {
+          "type": "number"
+        },
+        "strokeColor": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "backgroundColor": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "figure": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/figureId"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "verticalAlign": {
+          "enum": [
+            "top",
+            "middle",
+            "bottom"
+          ]
+        },
+        "startId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "endId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "points": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "minItems": 2,
+            "maxItems": 2
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "debugEvent": {
+      "description": "One event of the Page for the debug log. The Server drops an event or a field which is not in the list. traces: FR-289",
+      "type": "object",
+      "required": [
+        "event"
+      ],
+      "properties": {
+        "event": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string"
+        },
+        "code": {
+          "type": "string"
+        },
+        "durationMs": {
+          "type": "number"
+        },
+        "count": {
+          "type": "number"
+        },
+        "held": {
+          "type": [
+            "boolean",
+            "number"
+          ]
+        },
+        "moved": {
+          "type": [
+            "boolean",
+            "number"
+          ]
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}
