@@ -78,9 +78,9 @@ Each use case of Chapter 2 has one UseCase with the same name. A UseCase runs th
 | DrawDiagram | Draw a diagram or a table. | `draw_mermaid`; `draw_table`; `draw_skeletons` | MCP, HOST, PAGE | UC-13 |
 | ChangeItems | Change Items. | `edit_items` | MCP, HOST, PAGE | UC-14 |
 | DeleteItems | Delete Items. | `delete_items` | MCP, HOST | UC-15 |
-| ConfirmDeletion | Delete many Items only after a yes of the user. | `delete_items` with `confirm` | SKILL, HOST | UC-16 |
+| ConfirmDeletion | Delete many Items only after a Permission of the user. | `delete_items` with `confirm` | SKILL, HOST | UC-16 |
 | UndoChange | Take back the last Operation. | `undo_operation` | MCP, HOST | UC-17 |
-| ConfirmForcedUndo | Undo over a change of a Person only after a yes of the user. | `undo_operation` with `force` | SKILL, HOST | UC-18 |
+| ConfirmForcedUndo | Undo over a change of a Person only after a Permission of the user. | `undo_operation` with `force` | SKILL, HOST | UC-18 |
 | CheckClaudeState | Show what Claude does. | The Status mark; `show_activity`; `read_status` | PAGE, HOST, MCP | UC-19 |
 | AddImage | Put an image of a Person on the Board. | The image tool, a paste, or a drop on the Page | PAGE, API | UC-20 |
 | SaveBoardFile | Write a Board to an `.excalidraw` file. | `save_excalidraw` | MCP, HOST | UC-21 |
@@ -117,7 +117,7 @@ Files: `data-files.js` (keeps `writeFileAtomic`, `readJsonOrNull`, board, files,
 | Public face | Meaning |
 |:---|:---|
 | `dataLayout(dataRoot)` | All paths of 5.4, one place; `layout.lan` has the paths of the CA and the certificate. |
-| `createBoardCatalog(dataRoot, nowMs)` | Reads every `meta.json` and `token.txt` at start; `list()` (stored and archived, each with `archived`), `get(id)`, `resolve(id)` returns `{entry, movedFrom}` or null (through forwards), `pathsOf(id)`, `add(meta)`, `update(id, patch)`, `rename(oldId, newId)`, `archive(id)`, `restore(id)`, `remove(id)` (through `.trash`), `addForward`, `forwardsTo(id)`, `dropExpired`, `takeWarnings()`. It writes the file and the memory in one step (IMPS-332, ADR-021). An entry holds the Token, so no reply spreads an entry. |
+| `createBoardCatalog(dataRoot, nowMs)` | Reads every `meta.json` and `token.txt` at start; `list()` (stored and archived, each with `archived`), `get(id)`, `resolve(id)` returns `{entry, movedFrom}` or null (through forwards), `pathsOf(id)`, `add(meta)`, `update(id, patch)`, `rename(oldId, newId)`, `archive(id)`, `restore(id)`, `remove(id)` (through `.trash`), `addForward`, `forwardsTo(id)`, `dropExpired`, `takeWarnings()`. It writes the file and the memory in one step (IMPS-333, ADR-021). An entry holds the Token, so no reply spreads an entry. |
 | `moveBoardFolder(from, to)` | The sync rename with 5 tries, 100 ms apart (FR-206, 4.4.5). |
 | `createSnapshotStore(pathsOf, nowMs)`, `createFileStore(pathsOf)` | Each takes a function that returns the current paths, so no store closes over a folder name (4.5). |
 | `migrateIfNeeded(dataRoot)` | IMPS-256, ADR-023. `board.js`, `setup.js`, and `server.js` call it first. Returns `{migrated, state}` or throws `MigrationFailed`, also for a `data-version.json` with a `v` above 2. |
@@ -129,7 +129,7 @@ Files: `data-files.js` (keeps `writeFileAtomic`, `readJsonOrNull`, board, files,
 
 #### 4.2.3 BoardHosting (HOST)
 
-Files: `server.js` (wiring only, target under 150 lines), `board-host.js` (new), `board-session.js` (new, takes from `main()` of today's `server.js` everything that is one Board, with `takeShot`, `exportBoard`, and the status parts past line 395), `board-hub.js`, `watcher-registry.js` (new), `idle-timer.js`, `operation-log.js`, `message-tracker.js` (unchanged).
+Files: `server.js` (wiring only, target under 150 lines), `board-host.js` (new), `board-session.js` (new, takes from `main()` of the earlier `server.js` everything that is one Board, with `takeShot`, `exportBoard`, and the status parts past line 395), `board-hub.js`, `watcher-registry.js` (new), `idle-timer.js`, `operation-log.js`, `message-tracker.js` (unchanged).
 
 | Public face | Meaning |
 |:---|:---|
@@ -158,8 +158,8 @@ The idle timer stays one per session. `EmptyServerTimer` is one `setTimeout` own
 
 Files: `control-api.js`, `board-api.js`, `http-util.js`, `route-table.js` (new, pure), `lan.js`, `ca-http.js`, `cert.js`, `setup.js`, `board.js`.
 
-- `route-table.js`: `matchControl(method, path)` and `matchBoard(method, path)` return `{name, boardId, rest, maxBodyBytes, isTouch}`. Both APIs today use `switch` on an exact key, which cannot carry an ID. A table of rows also gives the body limits (IMPS-428) and the touch rule (FR-159) one home.
-- `control-api.js`: resolves `<id>`, adds `board`, `sendCount`, `movedFrom` to each reply in one wrapper (IMPS-340), and serves `POST /v1/debug`, so the log has one writer (IMPS-350).
+- `route-table.js`: `matchControl(method, path)` and `matchBoard(method, path)` return `{name, boardId, rest, maxBodyBytes, isTouch}`. A `switch` on an exact key cannot carry an ID. A table of rows also gives the body limits (IMPS-428) and the touch rule (FR-159) one home.
+- `control-api.js`: resolves `<id>`, adds `board`, `sendCount`, `movedFrom` to each reply in one wrapper (IMPS-340), and serves `POST /v1/debug`, so the log has one writer (IMPS-355).
 - `board-api.js`: order in `route`: Origin, Token (IMPS-334), body, then the session and its state, where an unknown ID compares with a random text, so the reply and the status are the same; no `await` lies between the session lookup and its use. Page streams live in the session, not in the API object, so an unload can end them.
 - A wrapper in `control-api.js` replies 503 `ServerStopping` while `host.isStopping` is true (FR-298).
 
@@ -179,7 +179,7 @@ Files in `skills/talk-on-board/scripts/`: `mcp.js` (wiring, target under 200 lin
 
 - Each `tools/*.js` exports a list of `{name, description, inputSchema, run}`; `mcp.js` concatenates them. A tool's `run(args, context)` gets `context = {control, session, config}`, with no module-level state.
 - `session-state.js`: `sessionKey`, `watcherName`, `currentBoard`, `seenSendCounts`, `knownTokens`. `resolveBoard(args)`, `bind(id)`, `noteReply(id, sendCount, movedFrom)` (FR-221), `unreadCount(id, sendCount)`, `markRead(id, sendCount, answeredId)`, `answeredIdOf(id)` (the newest Message that `read_messages` showed, for FR-254).
-- `lib/ensure-server.js` (new): `ensureServer(lan)` runs in one place for every tool: start, version check (IMPS-342), wait for an exit (FR-298), mode rule (FR-213).
+- `lib/ensure-server.js` (new): `ensureServer(lan)` runs in one place for every tool: start, version check (IMPS-343), wait for an exit (FR-298), mode rule (FR-213).
 - The wrapper in `callTool` appends `unread=N` (FR-221). No tool does that by itself (DRY).
 - `file-rule.js`: `readUserFile(file, {types, maxBytes, encoding})`, `resolveUserFolder(folder)`, `writeNewFile(folder, name, data)` with `flag: "wx"`. FR-137 and FR-272 are one rule in one file.
 - `svg-swap.js`: `checkExportSvg(svg)` (FR-297) and `swapSvgImages(svg, replacements)`, pure. `checkExportSvg` is a small tag and attribute scanner; no new dependency.
@@ -198,7 +198,7 @@ Files: `page/app.js`, `page/index.html`, and new pure modules `page/lib/status-m
 | `connection-state.mjs` | The table of 4.4.8 and `nextConnectionState(current, event)`. |
 | `scene-import.mjs` | (R-240) `sceneOfFile(file)` with the limits of FR-295, `withoutBoardMarks(elements)`. `pastedSceneOf(text)` for the paste receiver of the GRSMD link (FR-303, R-248). |
 | `svg-size.mjs` | `svgSizeOf(text, windowWidth)`: FR-278, R-257. Pure, so SC-212 needs no browser. |
-| `export-source.mjs` | Sets `EXCALIDRAW_EXPORT_SOURCE` before Excalidraw loads (IMPS-356). |
+| `export-source.mjs` | Sets `EXCALIDRAW_EXPORT_SOURCE` before Excalidraw loads (IMPS-359). |
 
 `app.js` keeps React, Excalidraw, and streams. New Job runners: `export`, `import`. `takeShot` and `export` share one renderer (IMPS-356). The Page holds no table logic (ADR-015). The `import` runner never uses `loadFromBlob`; it draws an `Image` on a canvas (FR-278). `collectChanges` keeps the last copy of each known Element for IMPS-363.
 
@@ -212,7 +212,7 @@ All `SKILL.md` files, `references/context-saving.md`, `consult-on-board/scripts/
 - Excalidraw options: the image tool is on (FR-080); in the top right, the Signal (IMPS-59: "Claude: reading your text" yellow, "Claude: working on it" blue, "Claude: waiting for you" green; every label is "Claude: verb + object", so it is clear who does what) and a status label ("connected", "this page writes Claude's answers", or "not connected, trying again").
 - Answer Job: see IMPS-34. Screenshot Job: see IMPS-38, IMPS-43.
 - Draw Job: see IMPS-92. Edit Job: see IMPS-127. Mermaid Job: see IMPS-106, FR-095. The Page imports `@excalidraw/mermaid-to-excalidraw` with a dynamic `import()` at the first Mermaid Job, so Pages without Mermaid load no more code. The import map has the entry `"@excalidraw/mermaid-to-excalidraw": "https://esm.sh/@excalidraw/mermaid-to-excalidraw@2.2.2?deps=mermaid@11.13.0"` (`mermaid` 11.13.0, ruling R-022, NFR-009); the Server lets only the sources of FR-093a reach the Page; the Server puts the new hash of the import map into the Content Security Policy as before (FR-048).
-- When a `draw`, `edit`, or `mermaid` result gets 409 from the Server (Job gone, or `SnapshotFailed`), the Page takes its own result off its Board again (as IMPS-54), so that only the Server's Board counts.
+- When a `draw`, `edit`, or `mermaid` result gets 409 from the Server (Job gone, or `SnapshotFailed`), the Page takes its own result off its Board again (as IMPS-55), so that only the Server's Board counts.
 
 ### 4.3 File Structure
 
@@ -407,7 +407,7 @@ stateDiagram-v2
 
 35 cells with guards. Every action is synchronous (ADR-013). Delete moves the folder to `<Data Root>/.trash/<id>-<ms>/` first (5.4), so a lock of another program leaves a whole Board, not a half-deleted one. A `.trash` folder that `rmSync` could not finish goes at the next start. `CreateRequested` is outside the table: it is the initial transition, with the guards `isBoardId`, ID free, and `stored < 50`. It makes the folder with `mkdirSync` without `recursive`, so a clash fails at once.
 
-Fault: a save that fails at unload keeps the Board Loaded, so data stays in memory. During a Server stop, the Board has no such choice: `SaveFailed` is sent, and the Server exits (as today).
+Fault: a save that fails at unload keeps the Board Loaded, so data stays in memory. During a Server stop, the Board has no such choice: `SaveFailed` is sent, and the Server exits.
 
 #### 4.4.6 WatcherPresenceStateMachine (`currentWatcherPresenceState`), one per Loaded Board
 
@@ -557,7 +557,7 @@ Saving comes before any notice, so a Watcher that reacts at once finds a whole B
 | State | Writers | Rule |
 |:---|:---|:---|
 | Host map, catalog | Control API routes | Sync steps, no `await` inside (ADR-013). |
-| `elements` of a session | Board API, Jobs, Server plans | No `await` between reading and changing, as today (Chapter 7). |
+| `elements` of a session | Board API, Jobs, Server plans | No `await` between reading and changing (Chapter 7). |
 | Rename and a running Job | Rename changes the one `paths` value | Every store reads it through `pathsOf`, so no store keeps the old folder, and `mkdirSync` cannot make it again. The Job result writes with the new paths. |
 | A session across an `await` | Board API routes | The route reads the body first, then resolves the session, so no `await` lies between. A Job that resumes checks `session.isClosed`. A closed session refuses with `BoardStopped`. |
 | Server stop | `host.stopAll` | `Stopping` is set before the first `await`, and the guard of 4.4.1 refuses lifecycle requests. |
@@ -569,7 +569,7 @@ The one lock is `migration.lock`, taken alone, so no lock order. No file transac
 
 ### 4.6 Decisions
 
-The technology choices which affect the whole project are in 1.7: the component and the sync of the Pages (APR-1, earlier APR-1 and APR-1), the delivery of the component (APR-8, earlier APR-8), and Mermaid (APR-9, earlier APR-9).
+The technology choices which affect the whole project are in 1.7: the component and the sync of the Pages (APR-1, earlier ADR-001 and ADR-002), the delivery of the component (APR-8, earlier ADR-004), and Mermaid (APR-9, earlier ADR-010).
 
 #### ADR-000: Compare with the smallest design
 
@@ -681,7 +681,7 @@ Choice 1: (a) base64 in the `href` of the `<image>`. An SVG loaded as an image r
 | MCP `currentBoard` | one ID | `open`, `create`, `close`, `movedFrom`, archive, delete | a rename by another session: one reply | none |
 | MCP `knownTokens` | Tokens seen in `open` replies | never (a Token does not change) | none | none |
 | Loaded Boards | the Board in memory | saved every `saveMs`; evicted by FR-211 | `saveMs` on disk | one idle timer per Board, each unload is sync |
-| Page modules | `cache-control: no-store`, as today | none | none | none |
+| Page modules | `cache-control: no-store` | none | none | none |
 
 #### ADR-022: Pure Page modules as `.mjs`
 
@@ -784,7 +784,7 @@ Cost: one more reading round for the owner before step 2. R-005 (no build) needs
 - Consequences: the requirement which the record names holds the rule, and a change of the rule starts from the context.
 - Decider: the writer of the earlier spec (no ruling ID recorded).
 
-#### ADR-35: An undo over a change of a Person needs a yes
+#### ADR-35: An undo over a change of a Person needs a Permission
 
 - Status: Accepted
 - Context: a Person may have worked on Claude's drawing since; `undo` must not throw that work away without a check.
@@ -815,7 +815,7 @@ Cost: one more reading round for the owner before step 2. R-005 (no build) needs
 
 - Status: Accepted
 - Context: `<br>` was shown as text, and Mermaid measured Japanese labels with its own font, so the boxes were too small and overlapped after IMPS-106 made them wider.
-- Decision: the Leader changes `<br>` into a line break and lets Mermaid measure with the fonts of the Board. The sentences are in IMPS-162.
+- Decision: the Leader changes `<br>` into a line break and lets Mermaid measure with the fonts of the Board. The sentences are in FR-522, IMPS-163, and IMPS-164.
 - Alternatives: the behavior without the rule, with the harm which the context names. The earlier spec records no other alternative.
 - Consequences: the requirement which the record names holds the rule, and a change of the rule starts from the context.
 - Decider: the writer of the earlier spec (no ruling ID recorded).
@@ -948,7 +948,9 @@ Reply Limits of the tools (no flag). NFR-015 compares the text of each tool repl
 
 | Reply Limit of | Value | Unit |
 | -------------- | ----- | ---- |
-| `open_board`, `create_board`, `rename_board`, `archive_board`, `restore_board`, `delete_board`, `read_status`, `draw_mermaid`, `draw_table`, `draw_skeletons`, `edit_items`, `delete_items`, `load_excalidraw`, `import_png`, `import_svg` | 300 | characters |
+| `open_board`, `create_board` (not LAN mode) | 400 | characters |
+| `open_board`, `create_board` (LAN mode, with the `trust:` line of FR-157) | 650 | characters |
+| `rename_board`, `archive_board`, `restore_board`, `delete_board`, `read_status`, `draw_mermaid`, `draw_table`, `draw_skeletons`, `edit_items`, `delete_items`, `load_excalidraw`, `import_png`, `import_svg` | 300 | characters |
 | `write_answer`, `undo_operation` | 200 | characters |
 | `show_activity`, `close_board` | 100 | characters |
 | `read_messages` | 3000 | characters |
@@ -959,12 +961,12 @@ Reply Limits of the tools (no flag). NFR-015 compares the text of each tool repl
 
 The schema of 5.2 is [board-api.openapi.json](schema/board-api.openapi.json), and the messages of the stream are in [page-event.schema.json](schema/page-event.schema.json).
 
-Every path below starts with `/b/<id>`, except the row `Page files`. An old ID in `<id>` serves the new Board for 30 days (FR-207).
+Every path below starts with `/b/<id>`, except the row `Page files`. An old ID in `<id>` serves the new Board for 30 days (FR-207). In 5.2 to 5.4, "as 0.7.15" stands for the fields which version 0.7.15 already had; the schema of each section lists every field.
 
 | Method and path | Token | Body | Reply | traces |
 | --------------- | ----- | ---- | ----- | ------ |
 | `GET /`, `GET /index.html` | no | - | 302 to `/b/default/` (FR-205). | FR-205 |
-| Page files: `GET /app.js`, `GET /page/<name>.mjs`, `GET /page/tooltips.json`, `GET /ca.crt`, `GET /favicon.ico` | no | - | The Page script, its pure modules (an allow-list), the tooltips (IMPS-373), and FR-156. | FR-200, FR-174, FR-560, FR-166, FR-577 |
+| Page files: `GET /app.js`, `GET /page/<name>.mjs`, `GET /page/tooltips.json`, `GET /ca.crt`, `GET /favicon.ico` | no | - | The Page script, its pure modules (an allow-list), the tooltips (IMPS-373), and the CA certificate (FR-560). | FR-200, FR-174, FR-560, FR-166, FR-577 |
 | `GET /` (under `/b/<id>`) | no | - | The Page (HTML), with the Content Security Policy, for any valid `<id>`, an old ID too (FR-207). | FR-200, FR-677, FR-863 |
 | `GET /api/stream?t=<Token>&page=<id>` | query | - | As 0.7.15, and: `hello` adds `boardId`, `title`, `watchers {count, names}`, `lineHeight` (FR-320); new event `lineHeight {value}` after `open_board` changes it (FR-319); new events `watchers {count, names}`, `moved {id}`, `unmatched {names}` (FR-224), `bye {reason}` (IMPS-324); `job` adds the kinds `import` and `export`; `job` of kind `shot` carries `region`, not `focusId`. 403 `BadToken` first (IMPS-334); 409 `BoardStopped` for an Unloaded Board. | FR-022, FR-200 |
 | `POST /api/elements` | header `x-board-token` | `{page, elements, editingId, debug?}` | `{v, changed}` | FR-020, FR-013 |
@@ -1029,8 +1031,8 @@ Every reply has `v`. In the state `Stopping`, every route under `/v1/boards` rep
 ```text
 <Data Root>/
   data-version.json        {v: 2}; a higher v stops the start (MigrationFailed)
-  migration.lock           {pid, startedMs}, only during a migration (IMPS-256)
-  migrating/               the copies of a migration, removed at its end (IMPS-256)
+  migration.lock           {pid, startedMs}, only during a migration (IMPS-257)
+  migrating/               the copies of a migration, removed at its end (IMPS-258, IMPS-263)
   .trash/<id>-<ms>/        a Board in deletion, removed at once, or at the next start if a program held it (4.4.5)
   server.log               Events (5.6), UTF-8, emptied at each start
   debug.log, debug.1.log   JSON lines, 100 kB (102,400 bytes) each at most (FR-287 to FR-292)
@@ -1082,7 +1084,7 @@ Like a chat on a phone: the Person's text is on the right, Claude's Answers are 
 3. Else, if `say` has `answeredId` and that text is on the Board (a text in a shape counts as its shape): start at x = the left edge of the text + `answerStepPx` (40), y = the bottom of the text + `answerGapPx` (FR-254), then step 7. If the free spot lies more than 600 px below that start, put the Answer in the talk column instead (FR-422).
 4. Else, the anchor is the newest Message (a Text Item that is not an Answer); if there is none, the newest Item that is not an Answer; if there is none, the newest Answer.
 5. Start at x = anchor x - `answerIndentPx` (no indent when the anchor is an Answer), y = anchor bottom + `answerGapPx`. On the Board, x may be below 0.
-6. The expected size of the Answer is about 0.55 x 20 px per character of its longest line (20 px for a Chinese, Japanese, or Korean character or a full-width form, FR-120), and 20 px x the line height of the Board per line (IMPS-64).
+6. The expected size of the Answer is about 0.55 x 20 px per character of its longest line (20 px for a Chinese, Japanese, or Korean character or a full-width form, FR-533), and 20 px x the line height of the Board per line (IMPS-64).
 7. While an obstacle (with a 10 px margin; the answered text of step 3 with a margin of `answerGapPx` - 1) overlaps that box, move the box down to the bottom of that obstacle + `max(answerGapPx, 11)`. So a second Answer to the same Message goes below the first.
 
 Obstacles: each Item is the obstacle of its box (an arrow or line by the box of its points, FR-119). A table of lines is one obstacle, the box of its outer lines (FR-189). Of a rectangle larger than the Answer, with no label and no fill, only the border is an obstacle (FR-253, FR-419); the same holds for a frame of a Mermaid subgraph, which is a rectangle with a label at the top and other Items inside.
@@ -1106,7 +1108,7 @@ Every Event has `v: 1`, `event`, and `atMs`. Every Event of one Board adds `boar
 | `AnswerFailed` | `jobId, error, message` | yes | FR-408 |
 | `SaveFailed` | `message` | yes | FR-040, FR-688 |
 | `FileRejected` | `id, reason` (FR-083) | yes | FR-083, FR-453 |
-| `JobRetried` | `jobId, kind` (IMPS-54) | no | FR-033 |
+| `JobRetried` | `jobId, kind` (IMPS-54) | no | FR-915 |
 | `OperationApplied` | `opId, kind, count` (`kind`: `draw`, `mermaid`, `edit`, `delete`, `import`, `load`) (0.5.0) | no | FR-102, FR-260 |
 | `OperationFailed` | `kind, jobId, error, message` (0.5.0; the reply also carries the error) | no | FR-518 |
 | `OperationUndone` | `opId, kind, restored, forced` (0.5.0) | no | FR-103, FR-512 |
@@ -1117,7 +1119,7 @@ Every Event has `v: 1`, `event`, and `atMs`. Every Event of one Board adds `boar
 | `BoardArchived`, `BoardDeleted` | `board` | no | FR-711, FR-712 |
 | `BoardUnloaded` | `board, reason`; for `idle` also `idleMinutes`, `exportPath` (FR-162) | yes | FR-162, FR-219 |
 | `WatchLost` | `board` (printed by the client, FR-219) | yes | FR-723 |
-| `WatchReplaced` | `board, as`; last line of a replaced stream (IMPS-299) | yes | FR-219, FR-719 |
+| `WatchReplaced` | `board, as`; last line of a replaced stream (IMPS-302) | yes | FR-219, FR-719 |
 
 ### 5.7 Errors
 
@@ -1167,9 +1169,9 @@ The schema of an error reply is [error-reply.schema.json](schema/error-reply.sch
 | `BadToken` | 403 | Token missing or wrong. | FR-857, FR-754 |
 | `BadOrigin` | 403 | Request from another web site. | FR-048 |
 | `NotLocal` | 403 | Control API request from a browser or with a wrong Host. | FR-864 |
-| `NotFound` | 404 | Unknown path or method. | FR-857 |
+| `NotFound` | 404 | Unknown path or method. | FR-990 |
 | `UnknownJob` | 409 | A Job result for a Job that does not run on that Page. | FR-415 |
-| `TooLarge` | 413 | Body too large. | FR-274, FR-278 |
+| `TooLarge` | 413 | The body is above the limit of 5.2 (Board API) or of IMPS-428 (Control API). | FR-274, FR-278, FR-997 |
 | `BadContentType` | 415 | POST without `application/json`. | FR-048 |
 | `JobFailed` | 502 | The Leader could not do the Job, or no Item has the `focusId` of `shot` (IMPS-44). | FR-407 |
 | `NoPage` | 503 | Screenshot, `draw`, `edit`, or `mermaid` with no open Page. | FR-406, FR-455, FR-485, FR-830 |
@@ -1182,7 +1184,7 @@ Codes of the tools, with no HTTP status:
 | Code | When | traces |
 | ---- | ---- | ------ |
 | `NoBoard` | A tool call has no `board` and the session has no Current Board (`next: call open_board`). | FR-696 |
-| `ServerOutdated` | The running Server has another version than the plugin. | FR-770 |
+| `ServerOutdated` | The version of the Control API of the running Server differs from the version which the plugin needs. | FR-770 |
 | `RunningInOtherMode` | A Server in the other mode (LAN or local) runs with a Loaded Board. | FR-702, FR-003 |
 | `LanSetupFailed` | The setup of LAN mode failed. | FR-047 |
 | `NoServer` | Nothing listens on the port of the Control API. | FR-540 |
@@ -1208,7 +1210,7 @@ Exit codes of `setup.js`: 0 ok, 1 not ok, 2 a wrong call, 7 `MigrationFailed`.
 The default mode needs nothing but Node.js 20 or later. LAN mode downloads node-forge (about 2 MB) into `debug-board-server/node_modules`.
 
 What the Agent shows a new user (Skill `talk-on-board`):
-1. The Board URL as a link, and: "Open this link in your browser. Write on the board with the text tool (T). I will answer on the board. Anyone who has the link can see and change the board, so do not share it."
+1. The Page in the browser of the user (FR-697; the reply of `open_board` has no link, FR-150), and: "Write on the board with the text tool (T). I will answer on the board. Anyone who has the link can see and change the board, so do not share it."
 2. A greeting on the Board.
 3. In the chat: "Write on the board. Say 'stop' here to end."
 
@@ -1228,7 +1230,7 @@ The Baseline holds a summary of each item that is not deleted: `id, type, x, y, 
 | `movedTogether` | Moves by the same distance in one figure, or in one set of Items joined by arrows (FR-302). The moved Items are not listed one by one. | no `id, type, x, y, isAnswer`; `figure, count, by, firstIds, partial`, and `shot` | FR-302, FR-305, FR-446, FR-447 |
 | `rewired` | The start or end target of an arrow or a line changed (FR-443). An end that lost its target because the target was deleted does not count. | `figure, oldStart, newStart, oldEnd, newEnd` (each `{id, text}` or null), `shot` | FR-443, FR-446 |
 | `reordered` | Arrows or lines of one figure changed their order from top to bottom (FR-445). | no `id, type, x, y, isAnswer`; `figure, firstIds, shot` | FR-445, FR-446 |
-| `mermaidChanged` | The Mermaid form of a figure changed (FR-305); it takes the place of `rewired` and `reordered` of the figure. | no `id, type, x, y, isAnswer`; `figure, kind, removed, added, shot` | FR-305 |
+| `mermaidChanged` | The Mermaid form of a figure changed (FR-305); it takes the place of `rewired` and `reordered` of the figure. | no `id, type, x, y, isAnswer`; `figure, diagram, removed, added, shot` (`diagram` is the kind of the Mermaid diagram) | FR-305 |
 
 `firstIds` has at most 5 ids. `shot: true` asks for a Screenshot. An old Baseline with no `startId` gives no `rewired` and no `mermaidChanged` at the first Send. Order: edited texts, deleted texts, `mermaidChanged`, `rewired`, `reordered`, added drawings, `movedTogether`, changed items, deleted drawings.
 
@@ -1339,7 +1341,7 @@ Every `client.js` command takes `--board ID` (default `default`), which gives `<
 
 | Reply | What the Agent does | traces |
 | ----- | ------------------- | ------ |
-| `ConfirmNeeded` | Says the `count` in the Claude Code chat, asks the user, and repeats with `--confirm` only after a yes there (FR-112). | FR-101, FR-647 |
+| `ConfirmNeeded` | Says the `count` in the Claude Code chat, asks the user, and repeats with `--confirm` only after a Permission of the user (FR-647). | FR-101, FR-647 |
 | `UnknownItem` | Runs `board`, finds the right IDs, and tries once more. | FR-487, FR-499 |
 | `ItemBusy` | Waits until the Person stops typing (the next Send), then tries once more. | FR-488, FR-501 |
 | `UndoConflict` | Takes a Screenshot, tells the user which Items a Person changed, and runs `undo --force` only after the user agrees. | FR-104 |
@@ -1367,15 +1369,15 @@ The schema of the inputs is [mcp-tools.schema.json](schema/mcp-tools.schema.json
 
 | Tool | Input (JSON Schema, short) | Reply | traces |
 | ---- | -------------------------- | ----- | ------ |
-| `open_board` | `{board, lan?, as?, lineHeight? 1.0-3.0}` | `ok open board=ID title=T pages=N watchers=N names=a,b lan=B lineHeight=X version=V browser=opened|skipped [movedFrom=OLD] [serverVersion=.. pluginVersion=.. restart=needed]`, then the line `watch: <command>` or the field `watching=NAME` (FR-213), and in LAN mode `next:` and `trust:` lines | FR-213, FR-424 |
-| `create_board` | `{id, title, lan?, as?}` | as `open_board`, with `created=true` | FR-214, FR-201 |
+| `open_board` | `{board, lan?, as?, lineHeight? 1.0-3.0}` | `ok open board=ID title=T pages=N watchers=N names=a,b lan=B lineHeight=X version=V browser=opened\|skipped [movedFrom=OLD] [serverVersion=.. pluginVersion=.. restart=needed]`, then the line `watch: <command>` and the line "next: Monitor ends within 30 min: rerun the watch line" (IMPS-551), or the field `watching=NAME` (FR-213), and in LAN mode `next:` and `trust:` lines | FR-213, FR-424, FR-882 |
+| `create_board` | `{id, title, lan?, as?}` | as `open_board`, with `created=true` | FR-214, FR-201, FR-882 |
 | `list_boards` | `{archived?}` | one tab-separated row per Board: `id title loaded pages watchers lastUsed` | FR-215 |
 | `rename_board` | `{board, id?, title?}` | `ok rename board=NEW title=T [movedFrom=OLD]` | FR-216, FR-206 |
 | `archive_board` | `{board}` | `ok archive board=ID` | FR-216, FR-710, FR-711 |
 | `restore_board` | `{board}` | `ok restore board=ID` | FR-216 |
 | `delete_board` | `{board, confirm}` | `ok delete board=ID` | FR-216, FR-712, FR-713 |
 | `close_board` | `{board?}` | `ok close board=ID wasLoaded=B serverStopped=B` | FR-178 |
-| `read_status` | `{board?}` | `state=running|unloaded board=ID title=T version= lan= pageCount= watchers=N names= queueLength= unsent= itemCount= undoCount= signal= [pluginVersion= restart=needed]` | FR-726, FR-775 |
+| `read_status` | `{board?}` | `state=running\|unloaded board=ID title=T version= lan= pageCount= watchers=N names= queueLength= unsent= itemCount= undoCount= signal= [pluginVersion= restart=needed]` | FR-726, FR-775 |
 | `read_messages` | `{atMs?, page?, full?, board?}` | 5.11.4; `sends=N [lost=M]` (FR-240); `msg ID to=a,b "text"` when an Address exists | FR-757, FR-762, FR-388, FR-390 |
 | `read_board` | `{fields?, near?, region?, byClaude?, type?, answers?, limit? 1-200, textMax? 0-500, figure?, page?, board?}` | 5.11.4; `shown` is the number of rows sent; a page past the end is `InvalidPage`; `textMax: 0` sends whole texts (FR-310); `figure` (FR-313) | FR-256, FR-258, FR-313, FR-389 |
 | `find_cell` | `{x, y, board?}` | `ok cell=PREFIX-rRcC table=PREFIX row=R col=C filled=B box=X,Y,W,H` or `ok cell=none` | FR-185, FR-603 |
@@ -1397,7 +1399,7 @@ The schema of the inputs is [mcp-tools.schema.json](schema/mcp-tools.schema.json
 
 The limit of 120 characters for a tool description (SC-188) does not count the sentences which FR-132, FR-147, and FR-552 require; the limit of `tools/list` (NFR-018) counts the sentences.
 
-Each write reply stays within 300 characters (`write_answer`, `undo_operation`: 200; `show_activity`, `close_board`: 100): `ids=` lists as many IDs as fit, then `+N` for the rest (NFR-015). Colors are names from a closed list: `blue` (`#1971c2`, light `#d0ebff`), `red` (`#e03131`, `#ffc9c9`), `green` (`#2f9e44`, `#b2f2bb`), `orange` (`#f08c00`, `#ffec99`), `gray` (`#868e96`, `#e9ecef`), `black` (`#1e1e1e`, `#e9ecef`); `bg` also takes `none`.
+Each write reply stays within 300 characters (`open_board`, `create_board`: 400, because the replies carry the watch command and the line that tells the Agent to start the Monitor again, and 650 in LAN mode, because the `trust:` line comes on top; only the title gets shorter, IMPS-555; `write_answer`, `undo_operation`: 200; `show_activity`, `close_board`: 100): `ids=` lists as many IDs as fit, then `+N` for the rest (NFR-015). Colors are names from a closed list: `blue` (`#1971c2`, light `#d0ebff`), `red` (`#e03131`, `#ffc9c9`), `green` (`#2f9e44`, `#b2f2bb`), `orange` (`#f08c00`, `#ffec99`), `gray` (`#868e96`, `#e9ecef`), `black` (`#1e1e1e`, `#e9ecef`); `bg` also takes `none`.
 
 `draw_table` layout: lines, not boxes. Column width = the widest estimated cell (0.6 x 20 px per ASCII character, 20 px per other character, plus 20 px on each side; 60 to 400 px); a longer text gets line breaks at the estimated width (FR-184). Row height = the line count x 25 px plus 20 px above and below. Elements, in order: the title `<prefix>-title` (if any), the header fill `<prefix>-head` (with a header), the horizontal lines `<prefix>-h0` to `-hR`, the vertical lines `<prefix>-v0` to `-vC`, then one free left-aligned text `<prefix>-r<row>c<col>` per non-empty cell. Outer lines and the line under the header: 4 px; inner lines: 2 px. Without `prefix`, the first `tN` that no Item uses. One `draw` Operation, so one `undo_operation` takes the table back. Tables drawn before this version keep their rectangles; nothing converts them. A framework frame is not a `draw_table` table: `frame.js` draws it, without an outer frame (R-209).
 
@@ -1414,7 +1416,7 @@ Every tool reply of one Board ends with the line `unread=N` when N > 0 (FR-221).
 
 #### 5.11.4 Text replies
 
-- `read_messages`: line 1 `sent atMs=N messages=N changes=N untrusted=true`; then `msg ID [to=a,b] "text"` (a JSON string, cut at 500 characters with `...(+N)`); then `chg KIND TYPE ID` (KIND is `added`, `edited`, `deleted`, or the `what` of a change joined with `+`) with `by=(dx,dy)`, `text=".."` and `old=".."` (cut at 80) for an edited text, `fields=..` for a restyle, `at=(x,y) size=WxH` for an added item, `byClaude`, and `shot=yes` for a drawing to look at. Budget 3000 characters.
+- `read_messages`: line 1 `sent atMs=N messages=N changes=N untrusted=true`; then `msg ID [to=a,b] "text"` (a JSON string, cut at 500 characters with `...(+N)`); then `chg KIND TYPE ID` (KIND is `added`, `edited`, `deleted`, or the `what` of a change joined with `+`) with `by=(dx,dy)`, `text=".."` and `old=".."` (cut at 80) for an edited text, `fields=..` for a restyle, `at=(x,y) size=WxH` for an added item, `byClaude`, and `shot=yes` for a drawing to look at. A change of a whole figure has `partial`, `figure=ID`, `diagram=KIND`, `n=COUNT`, `by=(dx,dy)`, and `first=ID,...` in place of TYPE and ID; `rewired` has `start=OLD->NEW end=OLD->NEW`; `mermaidChanged` adds one line `- "LINE"` per Mermaid line taken away and one line `+ "LINE"` per Mermaid line put in. Budget 3000 characters.
 - `read_board`: line 1 `items=N matched=N shown=N [filter=..] untrusted=true`, line 2 the field names, then one tab-separated row per Item; tabs and line breaks in text become spaces, `text` is cut at `textMax` with `...`, numbers are rounded to 0.1. Fields are the Item fields of 4.4. Answers are left out unless `answers=true`; `near` keeps Items whose center is within 600 px of the center of that Item. Budget 4000 characters.
 - `read_board`: `near` and `region` both filter when both are given; `shown` is the number of rows in this reply (FR-259). `read_messages`: a cut text ends with `(+N)` and the reply adds `next: read_messages full=<msg ID>` (FR-310). The replies of `draw_*` and `write_answer` may add `overlaps=N ids=...` (FR-309).
 - A longer reply ends with `more=N page=P` (NFR-015). The CLI prints the same chosen fields as JSON (`sent --brief`, `board --fields`; FR-152).
@@ -1432,34 +1434,34 @@ Every error is a tool result with `isError: true` and two lines: `CODE key=value
 | `.mcp.json` | The MCP Server `board-control`: `node ${CLAUDE_PLUGIN_ROOT}/skills/talk-on-board/scripts/mcp.js`. |
 | `hooks/hooks.json` | The PostToolUse hook of FR-222. |
 
-- Install (after a yes in the chat): `claude plugin marketplace add GoodRelax/gr-whiteboard`, then `claude plugin install gr-whiteboard@goodrelax --scope user`, then `/reload-plugins`. Update: `claude plugin marketplace update goodrelax`, `claude plugin update gr-whiteboard@goodrelax`. Remove: `claude plugin uninstall gr-whiteboard@goodrelax --keep-data` (without `--keep-data` the Board is deleted).
+- Install (after a Permission of the user): `claude plugin marketplace add GoodRelax/gr-whiteboard`, then `claude plugin install gr-whiteboard@goodrelax --scope user`, then `/reload-plugins`. Update: `claude plugin marketplace update goodrelax`, `claude plugin update gr-whiteboard@goodrelax`. Remove: `claude plugin uninstall gr-whiteboard@goodrelax --keep-data` (without `--keep-data` the Board is deleted).
 - The board watch: the skill starts the `watch:` line of the `open_board` reply with the Monitor tool.
 - In LAN mode, `hello` (5.2) has `join` (one entry per LAN address with the Board URL, IMPS-206), and the Page shows "Join from another device" with a QR code of each URL (FR-154; `qrcode-generator` 2.0.4 from esm.sh, MIT).
 
 ### 5.12 Natural Language Implementation Specification
 
-Each sentence names a component of 4.2 as the subject. The table has a fourth column, Basis, in addition to the three columns of ANMS Chapter 5, because the rows came from the requirements and keep the ruling IDs and the ADR IDs of the requirements. "Skill" without a name is the Skill `talk-on-board`.
+Each sentence names a component of 4.2 as the subject. The table has a fourth column, Basis, in addition to the three columns of ANMS Chapter 5, because the rows came from the requirements and keep the ruling IDs and the ADR IDs of the requirements. "Skill" without a name is the Skill `talk-on-board`. A row says only what the parent in Chapter 3 does not say: the component, the function, the file, the status, the error code, or the exit code. "shall meet FR-x" means that the component carries the whole requirement, and "In the case of FR-x" stands for the condition of the requirement; the condition, the numbers, and the words stand in Chapter 3 only.
 
 #### 5.12.1 Start and stop
 
 | ID | Implementation Specification | traces | Basis |
 | -- | ---------------------------- | ------ | ----- |
-| IMPS-1 | When `board.js start` runs and no Server answers on the control port, `board.js` shall start `server.js` in the background. | FR-001 | — |
+| IMPS-1 | In the case of FR-001, `board.js` shall start `server.js`. | FR-001 | — |
 | IMPS-2 | When `board.js start` runs and no Server answers on the control port and `board.js` has started `server.js`, `board.js` shall wait until the Server is Ready. | FR-374 | — |
-| IMPS-3 | If `board.js start` runs and a Server in the other mode (LAN or not) is running, then `board.js` shall print error `RunningInOtherMode`. | FR-003 | — |
+| IMPS-3 | In the case of FR-003, `board.js` shall print the error `RunningInOtherMode`. | FR-003 | — |
 | IMPS-4 | When the Server receives `POST /v1/stop`, the Server shall reply 202. | FR-006 | — |
-| IMPS-5 | When the Server receives `POST /v1/stop`, the Server shall reject the waiting Jobs of every Board with `Stopping`. | FR-377 | — |
-| IMPS-6 | When the Server receives `POST /v1/stop`, the Server shall send `bye {reason: "stopped"}` to every Page. | FR-006 | — |
-| IMPS-7 | When the Server receives `POST /v1/stop`, the Server shall save every Loaded Board. | FR-379 | — |
-| IMPS-8 | When the Server has received `POST /v1/stop` and has saved every Loaded Board, the Server shall send `ServerStopped`. | FR-380 | — |
-| IMPS-9 | When the Server has received `POST /v1/stop` and has sent `ServerStopped`, the Server shall end every watch stream. | FR-006 | — |
-| IMPS-10 | When the Server has received `POST /v1/stop` and has ended every watch stream, the Server shall close the ports of the Server. | FR-006 | — |
-| IMPS-11 | When the Server has received `POST /v1/stop` and has closed the ports of the Server, the Server shall exit with code 0. | FR-006 | — |
-| IMPS-12 | If a port is in use, then the Server shall send `ServerFailed` with reason `PortInUse`. | FR-008 | — |
-| IMPS-13 | If a port is in use and the Server has sent `ServerFailed` with reason `PortInUse`, then the Server shall exit with code 4. | FR-008 | — |
-| IMPS-14 | If a setting is not valid (5.1), then the Server shall send `ServerFailed` with reason `InvalidConfig`. | FR-009 | — |
-| IMPS-15 | If a setting is not valid (5.1) and the Server has sent `ServerFailed` with reason `InvalidConfig`, then the Server shall exit with code 2. | FR-009 | — |
-| IMPS-16 | If a Text Item or Drawing first appears after the start but was last changed more than 30 s before the Server started, then the Server shall treat the Text Item or Drawing as old. | FR-386 | ADR-26 |
+| IMPS-5 | When the Server stops (FR-006, FR-007, FR-572, or FR-752), the Server shall reject the waiting Jobs of every Board with `Stopping`. | FR-377 | — |
+| IMPS-6 | When the Server stops (FR-006, FR-007, FR-572, or FR-752), the Server shall send `bye {reason: "stopped"}` to every Page. | FR-006 | — |
+| IMPS-7 | The Server shall meet FR-379. | FR-379 | — |
+| IMPS-8 | The Server shall meet FR-380. | FR-380 | — |
+| IMPS-9 | When the Server stops (FR-006, FR-007, FR-572, or FR-752) and has sent `ServerStopped`, the Server shall end every watch stream. | FR-006 | — |
+| IMPS-10 | When the Server stops (FR-006, FR-007, FR-572, or FR-752) and has ended every watch stream, the Server shall close the ports of the Server. | FR-006 | — |
+| IMPS-11 | When the Server stops (FR-006, FR-007, FR-572, or FR-752) and has closed the ports of the Server, the Server shall exit with code 0. | FR-006 | — |
+| IMPS-12 | In the case of FR-008, the Server shall send `ServerFailed` with reason `PortInUse`. | FR-008 | — |
+| IMPS-13 | When the Server has sent `ServerFailed` with reason `PortInUse`, the Server shall exit with code 4. | FR-008 | — |
+| IMPS-14 | In the case of FR-009, the Server shall send `ServerFailed` with reason `InvalidConfig`. | FR-009 | — |
+| IMPS-15 | When the Server has sent `ServerFailed` with reason `InvalidConfig`, the Server shall exit with code 2. | FR-009 | — |
+| IMPS-16 | The Server shall treat a Text Item or Drawing of FR-386 as old. | FR-386 | ADR-26 |
 
 #### 5.12.2 Finding Messages
 
@@ -1487,54 +1489,54 @@ Each sentence names a component of 4.2 as the subject. The table has a fourth co
 | ID | Implementation Specification | traces | Basis |
 | -- | ---------------------------- | ------ | ----- |
 | IMPS-28 | When the Server receives `POST /v1/boards/<id>/say` with a valid body, the Server shall add an Answer Job. | FR-396 | — |
-| IMPS-29 | When the Server has added an Answer Job and the Leader finishes the Answer Job within 8 s, the Server shall reply 200 with the Element IDs and the Board Point. | FR-396 | — |
-| IMPS-30 | When the Server has added an Answer Job and the Leader does not finish the Answer Job within 8 s, the Server shall reply 202 with `queued: true`, and the Answer Job stays in the queue. | FR-397 | — |
-| IMPS-31 | If the text is missing, blank, or longer than `maxTextChars`, or `at` is not two numbers, or the body is not JSON, then the Server shall reply 400 (`InvalidText`, `InvalidAt`, `InvalidJson`). | FR-026 | — |
-| IMPS-32 | If the text is missing, blank, or longer than `maxTextChars`, or `at` is not two numbers, or the body is not JSON, then the Server shall add no Job. | FR-026 | — |
+| IMPS-29 | When the Leader finishes an Answer Job in the time of FR-396, the Server shall reply 200 with the values of FR-396. | FR-396 | — |
+| IMPS-30 | When the Leader does not finish an Answer Job in the time of FR-397, the Server shall reply 202 with `queued: true`. | FR-397, FR-914 | — |
+| IMPS-31 | If FR-026 refuses an Answer, or the body is not JSON, then the Server shall reply 400 (`InvalidText`, `InvalidAt`, `InvalidJson`). | FR-026 | — |
+| IMPS-32 | If FR-026 refuses an Answer, or the body is not JSON, then the Server shall add no Job. | FR-026 | — |
 | IMPS-33 | The Server shall give Jobs to the Leader one at a time, in the order in which the Jobs came. | FR-027 | — |
 | IMPS-34 | When the Leader gets an Answer Job, the Leader shall wait until the Answer font (Excalifont, and Xiaolai for Chinese and Japanese) is loaded for the text. | FR-396 | — |
-| IMPS-35 | When the Leader has an Answer Job and the Answer font is loaded for the text, the Leader shall make one Text Item with `convertToExcalidrawElements` (font size 20, blue `#1971c2`, mark `customData.grwbKind = "answer"`). | FR-399 | — |
+| IMPS-35 | When the Leader has an Answer Job and the Answer font is loaded for the text, the Leader shall make the Text Item of FR-399 with `convertToExcalidrawElements` and the mark `customData.grwbKind = "answer"`. | FR-399 | — |
 | IMPS-36 | When the Leader has made the Text Item of an Answer Job, the Leader shall add the Text Item to the Board of the Leader. | FR-396 | — |
 | IMPS-37 | When the Leader has added the Text Item of an Answer Job to the Board of the Leader, the Leader shall send the Text Item to the Server with the Job result. | FR-396 | — |
 | IMPS-38 | When the Server receives `POST /v1/boards/<id>/shot` and a Page of the Board is open, the Server shall resolve the area (FR-256, FR-257). | FR-403 | R-247 |
-| IMPS-39 | When the Server receives `POST /v1/boards/<id>/shot`, a Page of the Board is open, and the Server has resolved the area, the Leader shall export the area as PNG (at most 2000 px on the long side, white background; `scale` and the edges: FR-118, FR-123). | FR-403 | R-247 |
-| IMPS-40 | When the Leader has exported the PNG of a `shot`, the Server shall save the PNG in `shotDir` as `shot-<id>-<ms>.png`. | FR-404 | R-247 |
-| IMPS-41 | When the Server has saved the PNG of a `shot`, the Server shall reply with the file path. | FR-405 | R-247 |
-| IMPS-42 | If no Page of the Board is open when the Server receives `POST /v1/boards/<id>/shot`, then the Server shall reply 503 `NoPage`. | FR-406 | R-247 |
+| IMPS-39 | When the Server has resolved the area of a Screenshot, the Leader shall export the area as the PNG of FR-403. | FR-403 | R-247 |
+| IMPS-40 | The Server shall meet FR-404. | FR-404 | R-247 |
+| IMPS-41 | The Server shall reply to `POST /v1/boards/<id>/shot` with the `path` of the saved PNG. | FR-405 | R-247 |
+| IMPS-42 | In the case of FR-406, the Server shall reply 503 `NoPage`. | FR-406 | R-247 |
 | IMPS-43 | When `POST /v1/boards/<id>/shot` has `focusId`, the Server shall turn `focusId` into the area of FR-257 or FR-622 before the `shot` Job starts. The Job carries the area as `region` and has no `focusId` (5.2). | FR-257, FR-622, FR-032 | ADR-019 |
 | IMPS-44 | If `POST /v1/boards/<id>/shot` has a `focusId` that no Item has, then the Server shall reply 502 `JobFailed` and make no Job. | FR-407 | ADR-019 |
-| IMPS-45 | If the Leader does not finish a Job within `jobTimeoutMs`, then the Server shall end the Job with `JobTimeout`. | FR-033 | — |
+| IMPS-45 | In the case of FR-033, the Server shall end the Job with `JobTimeout`. | FR-033 | — |
 | IMPS-46 | Each Loaded Board shall have a separate Leader. | FR-396, FR-405, FR-454 | — |
-| IMPS-47 | The Leader of a Loaded Board shall be the first Page of the Loaded Board that is on screen (IMPS-52). | FR-396, FR-405, FR-454 | — |
+| IMPS-47 | The Leader of a Loaded Board shall be the first Page of the Loaded Board that is on screen (IMPS-53). | FR-396, FR-405, FR-454 | — |
 | IMPS-48 | When no Page of a Loaded Board is on screen, the Leader of the Loaded Board shall be the first Page of the Loaded Board. | FR-396, FR-405, FR-454 | — |
 | IMPS-49 | When the Leader of a Board leaves, the Server shall make the next Page of the Board the Leader. | FR-396, FR-405, FR-454 | — |
 | IMPS-50 | When the Leader of a Board leaves and the Server has made the next Page of the Board the Leader, the Server shall give the running Job to the new Leader again. | FR-396, FR-405, FR-454 | — |
 | IMPS-51 | When the Leader changes, the Server shall send `role` to the old and the new Leader. | FR-173 | — |
 | IMPS-52 | When a Page is shown or hidden, the Page shall post `/b/<id>/api/visibility`. | FR-396, FR-405, FR-454 | ADR-27 |
-| IMPS-53 | When a Page is shown or hidden and the Page has posted `/b/<id>/api/visibility`, the Server shall choose the Leader of the Board of the Page again (IMPS-46). A new Page tells the Server the visibility with `visible` in the stream query. | FR-396, FR-405, FR-454 | ADR-27 |
-| IMPS-54 | If a Page does not finish a Job in time, then the Server shall send `JobRetried`. | FR-033 | — |
-| IMPS-55 | If a Page does not finish a Job in time, then the Server shall give the Job once to another Page; with no other Page, or after the second try, the Job fails with `JobTimeout`. If the first Page finishes the Job late, the Server refuses the late result (409), and the first Page takes the Answer of the first Page off the Board of the first Page, so the Answer is on the Board once. | FR-415 | — |
+| IMPS-53 | When a Page is shown or hidden and the Page has posted `/b/<id>/api/visibility`, the Server shall choose the Leader of the Board of the Page again (IMPS-47). A new Page tells the Server the visibility with `visible` in the stream query. | FR-396, FR-405, FR-454 | ADR-27 |
+| IMPS-54 | When the Server gives a Job to another Page (FR-915), the Server shall send `JobRetried`. | FR-915 | — |
+| IMPS-55 | The Server shall choose for the second try of FR-915 a Page which has not tried the Job. With no such Page, or after the second try, FR-033 ends the Job. If the first Page finishes the Job late, the Server refuses the late result (409), and the first Page takes the Answer of the first Page off the Board of the first Page. | FR-415, FR-915, FR-033 | — |
 | IMPS-56 | When a Page becomes the Leader, the Page shall measure every Answer again with the loaded font. | FR-416 | ADR-28 |
-| IMPS-57 | When a Page becomes the Leader and the Page has measured every Answer again, the Page shall make any Answer that is too small as wide and high as the text of the Answer. | FR-416 | ADR-28 |
+| IMPS-57 | When the Page has measured every Answer again (IMPS-56), the Page shall meet FR-416. | FR-416 | ADR-28 |
 | IMPS-58 | When the Server receives `GET /v1/boards/<id>/board`, the Server shall reply with all Items and the number of Pages. | FR-036 | — |
-| IMPS-59 | When the Server receives `POST /v1/boards/<id>/signal` with `state` `reading`, `working`, `waiting`, or `none`, the Server shall send the `state` to every Page of the Board. New Pages get the `state` with `hello`. A Board has one Signal, and the last writer wins. | FR-418 | — |
-| IMPS-60 | If `POST /v1/boards/<id>/signal` has a `state` other than `reading`, `working`, `waiting`, or `none`, then the Server shall reply 400 `InvalidSignal`. | FR-417 | — |
-| IMPS-61 | When the Server receives `POST /v1/boards/<id>/signal` with `state` `reading`, `working`, `waiting`, or `none` and has sent the `state` to every Page of the Board, every Page shall show the `state` through the Status mark (FR-226, FR-227). | FR-418 | — |
-| IMPS-62 | If the request path or method is not in 5.2 or 5.3, then the Server shall reply 404 `NotFound`. | FR-857 | — |
-| IMPS-63 | `open_board` with `lineHeight` (from 1.0 to 3.0, else `InvalidArguments`) shall store the `lineHeight` in `meta.json` of the Board. | FR-424 | R-269, R-271 |
+| IMPS-59 | When the Server receives `POST /v1/boards/<id>/signal` with a `state` of FR-418, the Server shall send the `state` to every Page of the Board. New Pages get the `state` with `hello`. The last writer wins. | FR-418, FR-916, FR-917 | — |
+| IMPS-60 | In the case of FR-417, the Server shall reply 400 `InvalidSignal`. | FR-417 | — |
+| IMPS-61 | Every Page shall show the `state` of IMPS-59 as FR-418 says. | FR-418 | — |
+| IMPS-62 | In the case of FR-990, the Server shall reply 404 `NotFound`. | FR-990 | — |
+| IMPS-63 | The Server shall store the `lineHeight` of FR-424 in `meta.json` of the Board. In the case of FR-919, `open_board` replies `InvalidArguments`. | FR-424, FR-919 | R-269, R-271 |
 | IMPS-64 | The placement function shall estimate the height of an Answer with the line height of the Board. | FR-254, FR-426 | R-269, R-271 |
 
 #### 5.12.5 Send
 
 | ID | Implementation Specification | traces | Basis |
 | -- | ---------------------------- | ------ | ----- |
-| IMPS-65 | While automatic sending is off, the Server shall send every Page the number of changes since the Baseline (5.9). The Server does not count text that someone is typing. | FR-428 | — |
+| IMPS-65 | While automatic sending is off, the Server shall send every Page the number of changes of FR-428, without the text of FR-923. | FR-428, FR-923 | — |
 | IMPS-66 | When a Person presses Send and the Page has finished the text that someone is typing, the Page shall send the last changes of the Page. | FR-431 | — |
 | IMPS-67 | When a Person presses Send and the Page has sent the last changes of the Page, the Page shall post `/b/<id>/api/send`. Addresses: FR-224. | FR-431 | — |
-| IMPS-68 | When the Page has posted `/b/<id>/api/send`, the Server shall send one `MessagesSent` with every change since the Baseline (5.9). | FR-431 | — |
-| IMPS-69 | When the Page has posted `/b/<id>/api/send` and the Server has sent `MessagesSent`, the Server shall make the Board the new Baseline. | FR-432 | — |
-| IMPS-70 | When the Page has posted `/b/<id>/api/send` and the Board has no change since the Baseline, the Server shall send nothing. | FR-433 | — |
-| IMPS-71 | If the Page posts `/b/<id>/api/send` for an Unloaded Board, then the Server shall reply 409 `BoardStopped`. | FR-434 | — |
+| IMPS-68 | When the Page has posted `/b/<id>/api/send`, the Server shall send the `MessagesSent` of FR-431. | FR-431 | — |
+| IMPS-69 | The Server shall meet FR-432. | FR-432 | — |
+| IMPS-70 | The Server shall meet FR-433. | FR-433 | — |
+| IMPS-71 | In the case of FR-434, the Server shall reply 409 `BoardStopped`. | FR-434 | — |
 | IMPS-72 | The Server shall keep the Baseline (the Board at the last Send, as summaries) in `baseline.json`, so a restart does not lose unsent changes. | FR-076 | — |
 | IMPS-73 | While auto send is on, when `tick` emits `MessageReceived` or `MessageEdited`, the Server shall append the Messages of the `MessageReceived` and `MessageEdited` Events as one Send to `sends.json`. | FR-299 | — |
 | IMPS-74 | While auto send is on, when `tick` emits `MessageReceived` or `MessageEdited`, the Server shall add 1 to `sendCount`. | FR-299 | — |
@@ -1558,172 +1560,172 @@ Each sentence names a component of 4.2 as the subject. The table has a fourth co
 | ID | Implementation Specification | traces | Basis |
 | -- | ---------------------------- | ------ | ----- |
 | IMPS-84 | When the Server receives `POST /v1/boards/<id>/draw` with a valid body (5.10.1), the Server shall add a `draw` Job. | FR-454 | — |
-| IMPS-85 | When the Server has received `POST /v1/boards/<id>/draw` with a valid body (5.10.1) and the `draw` Job ends, the Server shall reply 200 with `opId`, the Element IDs, and the box of the drawing. | FR-454 | — |
-| IMPS-86 | If no Page is open when the Server receives `POST /v1/boards/<id>/draw`, then the Server shall reply 503 `NoPage`. | FR-455 | — |
-| IMPS-87 | If no Page is open when the Server receives `POST /v1/boards/<id>/draw`, then the Server shall add no Job. | FR-455 | — |
-| IMPS-88 | If the `draw` body breaks a rule of 5.10.1 (list size, type, field, value, ID), then the Server shall reply 400 `InvalidElements` with `index` and `field` of the first error, or 409 `DuplicateId` when a Skeleton ID is already on the Board and not deleted. A Skeleton ID of a deleted Element is free again: the Job carries `reused` (`{id: version}` of the deleted Elements). | FR-088 | — |
-| IMPS-89 | If the `draw` body breaks a rule of 5.10.1 (list size, type, field, value, ID), then the Server shall add no Job. | FR-088 | — |
-| IMPS-90 | The Server shall choose the Origin of a `draw` or `mermaid` Job by the rule in 5.10.4 (`at` if given; else below the lowest Item). | FR-089 | — |
+| IMPS-85 | When a `draw` Job ends, the Server shall reply 200 with the values of FR-454. | FR-454 | — |
+| IMPS-86 | In the case of FR-455, the Server shall reply 503 `NoPage`. | FR-455 | — |
+| IMPS-87 | In the case of FR-455, the Server shall add no Job. | FR-455 | — |
+| IMPS-88 | In the case of FR-088, the Server shall reply 400 `InvalidElements` with `index` and `field` of the first error. In the case of FR-929, the Server replies 409 `DuplicateId`. For FR-930, the Job carries `reused` (`{id: version}` of the deleted Elements). | FR-088, FR-929, FR-930 | — |
+| IMPS-89 | In the case of FR-088 or FR-929, the Server shall add no Job. | FR-088, FR-929 | — |
+| IMPS-90 | The Server shall meet FR-089. | FR-089 | — |
 | IMPS-91 | The Leader shall add the Origin of a `draw` or `mermaid` Job to every Skeleton coordinate. | FR-089 | — |
 | IMPS-92 | When the Leader gets a `draw` Job, the Leader shall load the fonts for all text of the `draw` Job (as IMPS-34). | FR-454 | — |
 | IMPS-93 | When the Leader has loaded the fonts for a `draw` Job, the Leader shall make the Elements with `convertToExcalidrawElements` (keeping the Skeleton IDs). | FR-454 | — |
-| IMPS-94 | When the Leader has made the Elements of a `draw` Job, the Leader shall bind each arrow end that names an ID (in the same list or on the Board) to the shape with the named ID. | FR-460 | — |
-| IMPS-95 | When the Leader gets a `draw` Job, the Leader shall use blue `#1971c2` where a Skeleton has no `strokeColor`. | FR-461 | — |
+| IMPS-94 | When the Leader has made the Elements of a `draw` Job, the Leader shall meet FR-460. | FR-460 | — |
+| IMPS-95 | The Leader shall meet FR-461. | FR-461 | — |
 | IMPS-96 | When the Leader has made the Elements of a `draw` Job, the Leader shall add the mark of IMPS-101. | FR-469 | — |
 | IMPS-97 | When the Leader has added the mark of IMPS-101 to the Elements of a `draw` Job, the Leader shall add the Elements to the Board of the Leader. | FR-454 | — |
 | IMPS-98 | When the Leader has added the Elements of a `draw` Job to the Board of the Leader, the Leader shall send the Elements to the Server with the Job result. A Board shape that gets a new arrow end comes back in the result with the new `boundElements` of the Board shape. | FR-454 | — |
-| IMPS-99 | An Element that takes the ID of a deleted Element shall get a `version` above the `version` of the deleted Element (from the Board of the Leader and `reused`, FR-088). | FR-088 | — |
-| IMPS-100 | The Server shall refuse a lower `version` of an Element that takes the ID of a deleted Element with 502 `JobFailed`. | FR-088 | — |
+| IMPS-99 | An Element that takes the ID of a deleted Element shall get a `version` above the `version` of the deleted Element (from the Board of the Leader and `reused`, FR-088). | FR-930 | — |
+| IMPS-100 | The Server shall refuse a lower `version` of an Element that takes the ID of a deleted Element with 502 `JobFailed`. | FR-930 | — |
 | IMPS-101 | Every Element that `draw` or `mermaid` makes (shapes, the text of the shapes, arrows, lines, images) shall carry `customData.grwbKind = "claudeItem"`. | FR-469 | — |
-| IMPS-102 | When the Server receives `POST /v1/boards/<id>/mermaid` with `source` of 1 to 20000 characters that is not blank, the Server shall add a `mermaid` Job. | FR-470 | — |
-| IMPS-103 | When the Server receives `POST /v1/boards/<id>/mermaid` with `source` of 1 to 20000 characters that is not blank, the Server shall reply as IMPS-84 (also 503 `NoPage`). Other `source` values get 400 `InvalidSource`. | FR-470 | — |
-| IMPS-104 | If the first statement of `source` (statements end at a newline, `;`, `{`, or `}`; blank lines and `%%` comments do not count) does not start with `graph`, `flowchart`, `sequenceDiagram`, `classDiagram`, `stateDiagram`, `stateDiagram-v2`, `erDiagram`, or `pie`, or `source` contains `%%{` or `:::` (the short form that puts a class on a node), or a later statement starts with `classDef`, `class`, `cssClass`, `style`, `linkStyle`, or `click` (any letter case), then the Server shall reply 400 `InvalidSource` with the reason. | FR-093a | R-022 |
-| IMPS-105 | If the first statement of `source` (statements end at a newline, `;`, `{`, or `}`; blank lines and `%%` comments do not count) does not start with `graph`, `flowchart`, `sequenceDiagram`, `classDiagram`, `stateDiagram`, `stateDiagram-v2`, `erDiagram`, or `pie`, or `source` contains `%%{` or `:::` (the short form that puts a class on a node), or a later statement starts with `classDef`, `class`, `cssClass`, `style`, `linkStyle`, or `click` (any letter case), then the Server shall add no Job. | FR-093a | R-022 |
+| IMPS-102 | When the Server receives `POST /v1/boards/<id>/mermaid` with a source of FR-470, the Server shall add a `mermaid` Job. | FR-470 | — |
+| IMPS-103 | When a `mermaid` Job ends, the Server shall reply as IMPS-85. With no open Page, the Server replies as IMPS-86 and IMPS-87 say. In the case of FR-931, the Server replies 400 `InvalidSource`. | FR-470, FR-931, FR-455 | — |
+| IMPS-104 | In the case of FR-093a, the Server shall reply 400 `InvalidSource` with the reason. | FR-093a | R-022 |
+| IMPS-105 | In the case of FR-093a, the Server shall add no Job. | FR-093a | R-022 |
 | IMPS-106 | When the Leader gets a `mermaid` Job, the Leader shall load `@excalidraw/mermaid-to-excalidraw` (NFR-009) once, at the first `mermaid` Job. | FR-470 | — |
-| IMPS-107 | When the Leader gets a `mermaid` Job and `@excalidraw/mermaid-to-excalidraw` is loaded, the Leader shall call `parseMermaidToExcalidraw(source, {securityLevel: "strict", themeVariables: {fontSize: "20px", fontFamily}, fontFamily, maxTextSize: 20000})` (`fontFamily`: IMPS-162). | FR-470 | — |
-| IMPS-108 | When the Leader has called `parseMermaidToExcalidraw` for a `mermaid` Job, the Leader shall make the Elements (line breaks and colors: IMPS-162, FR-116) with `convertToExcalidrawElements` (new IDs). | FR-470 | — |
+| IMPS-107 | When the Leader gets a `mermaid` Job and `@excalidraw/mermaid-to-excalidraw` is loaded, the Leader shall call `parseMermaidToExcalidraw(source, {securityLevel: "strict", themeVariables: {fontSize: "20px", fontFamily}, fontFamily, maxTextSize: 20000})` (`fontFamily`: IMPS-163). | FR-470 | — |
+| IMPS-108 | When the Leader has called `parseMermaidToExcalidraw` for a `mermaid` Job, the Leader shall make the Elements (line breaks and colors: IMPS-164, FR-116) with `convertToExcalidrawElements` (new IDs). | FR-470 | — |
 | IMPS-109 | When the Leader has made the Elements of a `mermaid` Job, the Leader shall set `link` to null on every Element. | NFR-28 | — |
-| IMPS-110 | When the Leader has made the Elements of a `mermaid` Job, the Leader shall move the drawing so that the top left corner of the drawing is at the Origin. | FR-475 | — |
+| IMPS-110 | When the Leader has made the Elements of a `mermaid` Job, the Leader shall meet FR-475. | FR-475 | — |
 | IMPS-111 | When the Leader has made the Elements of a `mermaid` Job, the Leader shall add the mark of IMPS-101. | FR-469 | — |
 | IMPS-112 | When the Leader has added the mark of IMPS-101 to the Elements of a `mermaid` Job, the Leader shall add the Elements to the Board of the Leader. | FR-470 | — |
 | IMPS-113 | When the Leader has added the Elements of a `mermaid` Job to the Board of the Leader, the Leader shall send the Elements to the Server with the Job result. | FR-470 | — |
-| IMPS-114 | If Mermaid cannot read the source, then the `mermaid` Job shall fail with `MermaidError` (422) and the first 300 characters of the Mermaid message. | FR-479 | — |
-| IMPS-115 | If the package gives a picture (an SVG image) instead of shapes, then the Leader shall draw the SVG on a canvas. | FR-095 | ADR-33, R-025 |
-| IMPS-116 | If the package gives a picture (an SVG image) instead of shapes and the Leader has drawn the SVG on a canvas, then the Leader shall make a PNG image file of the SVG (at most 2000 px on the long side). | FR-095 | ADR-33, R-025 |
-| IMPS-117 | If the package gives a picture (an SVG image) instead of shapes and the Leader has made the PNG image file, then the Leader shall place the PNG image file as one image Element. | FR-095 | ADR-33, R-025 |
-| IMPS-118 | If the package gives a picture (an SVG image) instead of shapes, then the Server shall check the PNG image file as FR-083. | FR-083, FR-095 | ADR-33, R-025 |
-| IMPS-119 | If the browser cannot make the PNG, then the Job shall fail with `MermaidUnsupported` (422). | FR-483 | ADR-33, R-025 |
+| IMPS-114 | In the case of FR-479, the `mermaid` Job shall fail with `MermaidError` (422). | FR-479 | — |
+| IMPS-115 | In the case of FR-095, the Leader shall draw the SVG on a canvas. | FR-095 | ADR-33, R-025 |
+| IMPS-116 | When the Leader has drawn the SVG on the canvas, the Leader shall make the PNG of FR-095 as an image file. | FR-095 | ADR-33, R-025 |
+| IMPS-117 | When the Leader has made the PNG image file, the Leader shall place the PNG image file as one image Element. | FR-095 | ADR-33, R-025 |
+| IMPS-118 | The Server shall check the PNG image file of FR-095 as FR-083 says. | FR-083, FR-095 | ADR-33, R-025 |
+| IMPS-119 | In the case of FR-483, the Job shall fail with `MermaidUnsupported` (422). | FR-483 | ADR-33, R-025 |
 | IMPS-120 | When the Server receives `POST /v1/boards/<id>/edit` with a valid list of changes (5.10.2), the Server shall add an `edit` Job. | FR-484 | — |
-| IMPS-121 | When the Server has received `POST /v1/boards/<id>/edit` with a valid list of changes (5.10.2) and the `edit` Job ends, the Server shall reply 200 with `opId` and the changed IDs. | FR-484 | — |
-| IMPS-122 | If no Page is open when the Server receives `POST /v1/boards/<id>/edit`, then the Server shall reply 503 `NoPage`. | FR-485 | — |
-| IMPS-123 | If a change of `POST /v1/boards/<id>/edit` is not valid, then the Server shall reply 400 `InvalidChanges` (`index`, `field`). | FR-486 | — |
-| IMPS-124 | If an ID of `POST /v1/boards/<id>/edit` is not on the Board, then the Server shall reply 409 `UnknownItem` with the IDs. | FR-487 | — |
-| IMPS-125 | If a Person is typing in an Item that `POST /v1/boards/<id>/edit` lists, then the Server shall reply 409 `ItemBusy`. | FR-488 | — |
-| IMPS-126 | If a change of `POST /v1/boards/<id>/edit` is not valid, an ID is not on the Board, or a Person is typing in a listed Item, then the Server shall add no Job. | FR-486, FR-487, FR-488 | — |
+| IMPS-121 | When an `edit` Job ends, the Server shall reply 200 with the values of FR-484. | FR-484 | — |
+| IMPS-122 | In the case of FR-485, the Server shall reply 503 `NoPage`. | FR-485 | — |
+| IMPS-123 | In the case of FR-486, the Server shall reply 400 `InvalidChanges` (`index`, `field`). | FR-486 | — |
+| IMPS-124 | In the case of FR-487, the Server shall reply 409 `UnknownItem` with the IDs. | FR-487 | — |
+| IMPS-125 | In the case of FR-488, the Server shall reply 409 `ItemBusy`. | FR-488 | — |
+| IMPS-126 | In the case of FR-486, FR-487, or FR-488, the Server shall add no Job. | FR-486, FR-487, FR-488 | — |
 | IMPS-127 | When the Leader gets an `edit` Job, the Leader shall change each listed Element with `newElementWith`. | FR-484 | — |
 | IMPS-128 | When the `text` of an Element of an `edit` Job changes, the Leader shall measure the text again (fonts as IMPS-34). | FR-484 | — |
-| IMPS-129 | When the `text` of an Element of an `edit` Job changes, the Leader shall keep text in a shape centered in the shape. | FR-491 | — |
-| IMPS-130 | When a shape of an `edit` Job moves or changes size, the text of the shape shall move with the shape, as when a Person drags the shape. | FR-492 | — |
-| IMPS-131 | When a shape of an `edit` Job moves or changes size, the arrows bound to the shape shall follow the shape, as when a Person drags the shape. | FR-493 | — |
-| IMPS-132 | When an `edit` Job ends, the Server shall take from the result only the listed Elements, the bound text of the listed Elements, and the arrows bound to the listed Elements. | FR-099 | — |
+| IMPS-129 | The Leader shall meet FR-491. | FR-491 | — |
+| IMPS-130 | The Leader shall meet FR-492. | FR-492 | — |
+| IMPS-131 | The Leader shall meet FR-493. | FR-493 | — |
+| IMPS-132 | When an `edit` Job ends, the Server shall take from the result only the Elements of FR-099. | FR-099 | — |
 | IMPS-133 | When an `edit` Job ends, the Server shall ignore every other Element of the result. | FR-099 | — |
-| IMPS-134 | The mark of an Element shall stay as the mark was (an `edit` does not turn a Person's Item into a Claude Item). | FR-495 | — |
-| IMPS-135 | When the Server receives `POST /v1/boards/<id>/delete` with `ids` (1 to 2000 IDs) or `all: true`, the Server, not a Page, shall delete every listed Item and the text bound to the Item (`isDeleted: true`, `version` + 1, a new `versionNonce`, `updated` now). A `delete` needs no Page. | FR-100 | — |
-| IMPS-136 | When the Server receives `POST /v1/boards/<id>/delete` with `ids` (1 to 2000 IDs) or `all: true`, the Server shall remove the deleted IDs from the bindings of other Elements. | FR-100 | — |
+| IMPS-134 | The mark of an Element shall stay as the mark was (FR-495). | FR-495 | — |
+| IMPS-135 | When the Server receives `POST /v1/boards/<id>/delete`, the Server, not a Page, shall delete the Items of FR-100 (`isDeleted: true`, `version` + 1, a new `versionNonce`, `updated` now). | FR-100, FR-932 | — |
+| IMPS-136 | When the Server deletes Items, the Server shall remove the deleted IDs from the bindings of other Elements. | FR-100 | — |
 | IMPS-137 | When the Server has deleted the Items of a `delete` and has removed the deleted IDs from the bindings, the Server shall send the changed Elements to every Page. | FR-497 | — |
 | IMPS-138 | When the Server has sent the changed Elements of a `delete` to every Page, the Server shall reply 200 with `opId`, `ids`, and `count`. | FR-498 | — |
-| IMPS-139 | If an ID of a `delete` is not on the Board, then the Server shall reply 409 `UnknownItem`. | FR-499 | — |
-| IMPS-140 | If a Person is typing in an Item that a `delete` lists, then the Server shall reply 409 `ItemBusy`. | FR-501 | — |
-| IMPS-141 | When the Server receives `POST /v1/boards/<id>/delete` with `all: true`, the Server shall delete every Item except the Items that a Person is typing in. | FR-503 | — |
-| IMPS-142 | If a `delete` would delete more than 20 Items (bound text does not count; every line, the header fill, and every cell text of a table counts as one Item) and the body has no `confirm: true`, then the Server shall reply 409 `ConfirmNeeded` with `count`. `figure`: FR-261. | FR-101 | R-016 (2026-10-31), R-205 |
+| IMPS-139 | In the case of FR-499, the Server shall reply 409 `UnknownItem`. | FR-499 | — |
+| IMPS-140 | In the case of FR-501, the Server shall reply 409 `ItemBusy`. | FR-501 | — |
+| IMPS-141 | The Server shall meet FR-503. | FR-503 | — |
+| IMPS-142 | In the case of FR-101, the Server shall reply 409 `ConfirmNeeded` with `count`. | FR-101 | R-016 (2026-10-31), R-205 |
 | IMPS-143 | When the Server applies an Operation to the Board, the Server shall first write a Snapshot file `snapshots/<opId>.json` (5.4) with the whole Board as the Board is before the Operation, and the list of Elements that the Operation changes with the new `version` of each Element. | FR-102 | — |
 | IMPS-144 | The Server shall remove the Snapshot files of Operations older than the last `undoDepth` Operations. | FR-505 | — |
-| IMPS-145 | When the Server receives `POST /v1/boards/<id>/undo`, the Server shall take back the last Operation that the Server has not yet undone: each Element that the Operation changed gets the state of the Element from the Snapshot (an Element that the Operation added becomes deleted), with `version` = current `version` + 1 and a new `versionNonce`. An Element that comes back keeps the `updated` of the Element from the Snapshot; an Element that the Operation added gets `updated` now. | FR-103 | ADR-34 |
+| IMPS-145 | When the Server receives `POST /v1/boards/<id>/undo`, the Server shall meet FR-103 with the states of the Snapshot, with `version` = current `version` + 1 and a new `versionNonce`. An Element that comes back keeps the `updated` of the Element from the Snapshot; an Element that the Operation added gets `updated` now. | FR-103, FR-933 | ADR-34 |
 | IMPS-146 | When the Server receives `POST /v1/boards/<id>/undo` and has taken back the last Operation, the Server shall send the Elements of the Operation to every Page. | FR-507 | ADR-34 |
 | IMPS-147 | When the Server receives `POST /v1/boards/<id>/undo` and has taken back the last Operation, the Server shall remove the Operation and the Snapshot file of the Operation. | FR-103, FR-505 | ADR-34 |
-| IMPS-148 | When the Server has removed the Operation and the Snapshot file of an `undo`, the Server shall reply 200 with `opId`, `kind`, and `restored` (the Items that came back; a bound text counts only when the container of the bound text did not come back too). | FR-509 | ADR-34 |
-| IMPS-149 | If no Operation is left when the Server receives `POST /v1/boards/<id>/undo`, then the Server shall reply 409 `NothingToUndo`. An `undo` needs no Page. | FR-510 | ADR-34 |
-| IMPS-150 | If an Element of the last Operation changed after the Operation (the `version` of the Element differs from the `version` in the Snapshot list), and the body has no `force: true`, then the Server shall reply 409 `UndoConflict` with the IDs of the changed Elements. | FR-104 | ADR-35 |
+| IMPS-148 | When the Server has removed the Operation and the Snapshot file of an `undo`, the Server shall reply 200 with `opId`, `kind`, and `restored` (the number of FR-509). | FR-509 | ADR-34 |
+| IMPS-149 | In the case of FR-510, the Server shall reply 409 `NothingToUndo`. | FR-510 | ADR-34 |
+| IMPS-150 | In the case of FR-104, the Server shall reply 409 `UndoConflict` with the IDs of the changed Elements. | FR-104 | ADR-35 |
 | IMPS-151 | When the Server starts, the Server shall read the Snapshot files. | FR-513 | R-023 |
 | IMPS-152 | When the Server starts and has read the Snapshot files, the Server shall keep the Operations of the Snapshot files for `undo`. | FR-513 | R-023 |
-| IMPS-153 | When the Server starts, the Server shall give the next Operation the next `opId` (the largest `opId` + 1, counting the opIds of undone Operations, which `snapshots/last-op-id.json` keeps). | FR-513 | R-023 |
-| IMPS-154 | If the Server cannot read a Snapshot file, then the Server shall rename the Snapshot file to `<name>.broken-<ms>`, with `BoardWarning`. | FR-516 | R-023 |
-| IMPS-155 | If the Server cannot write the Snapshot file of a `draw`, `edit`, or `mermaid` Job, then the Page that wrote the Elements shall take the Elements off again (as IMPS-54). | FR-106 | ADR-36 |
-| IMPS-156 | If the Server cannot write a Snapshot file, then the Server shall end the Operation with 500 `SnapshotFailed`. | FR-517 | ADR-36 |
-| IMPS-157 | Each Item of `GET /v1/boards/<id>/board` shall also have `byClaude`, `angle`, `strokeColor`, `backgroundColor`, and, for arrows and lines, `startId` and `endId` (the bound shapes, or null). | FR-108 | ADR-37 |
-| IMPS-158 | When a command of `client.js` runs, `client.js` shall post the text to the Control API. | FR-109 | — |
-| IMPS-159 | When a command of `client.js` ends, `client.js` shall exit with code 0 for HTTP 2xx and with code 1 otherwise. | FR-109 | — |
-| IMPS-160 | If the input is not JSON where JSON is needed, then the client shall print `InvalidJson`. | FR-519 | — |
-| IMPS-161 | If the input is not JSON where JSON is needed and the client has printed `InvalidJson`, then the client shall exit with code 1 without a request. | FR-520 | — |
+| IMPS-153 | When the Server starts, the Server shall give the next Operation the next `opId` (the largest `opId` + 1, counting the opIds of undone Operations, which `snapshots/last-op-id.json` keeps). | FR-515 | R-023 |
+| IMPS-154 | The Server shall give the file of FR-516 the name `<name>.broken-<ms>`. | FR-516 | R-023 |
+| IMPS-155 | If the Server cannot write the Snapshot file of a `draw`, `edit`, or `mermaid` Job, then the Page that wrote the Elements shall take the Elements off again (as IMPS-55). | FR-106 | ADR-36 |
+| IMPS-156 | In the case of FR-517, the Server shall end the Operation with 500 `SnapshotFailed`. | FR-517 | ADR-36 |
+| IMPS-157 | Each Item of `GET /v1/boards/<id>/board` shall also have the fields of FR-108. | FR-108 | ADR-37 |
+| IMPS-158 | When a command of FR-109 runs, `client.js` shall post the input to the Control API by 5.10.5: `draw`, `mermaid`, and `edit` post the text of FR-934, and `delete` and `undo` post the arguments. | FR-109, FR-934 | — |
+| IMPS-159 | When a command of FR-109 ends, `client.js` shall exit with code 0 for HTTP 2xx and with code 1 otherwise. | FR-109, FR-935 | — |
+| IMPS-160 | In the case of FR-519, `client.js` shall print `InvalidJson`. | FR-519 | — |
+| IMPS-161 | When `client.js` has printed `InvalidJson`, `client.js` shall exit with code 1. | FR-520 | — |
 | IMPS-162 | When the Leader gets a `mermaid` Job, the Leader shall load the fonts of the Board (Excalifont, and Xiaolai for Chinese and Japanese characters) for the characters of the source. | FR-470 | ADR-38 |
 | IMPS-163 | When the Leader gets a `mermaid` Job and has loaded the fonts of the Board, the Leader shall let Mermaid measure the labels with the fonts of the Board (`fontFamily` "Excalifont, Xiaolai, sans-serif"). | FR-470 | ADR-38 |
-| IMPS-164 | When the Leader gets a `mermaid` Job, the Leader shall change each `<br>` and `<br/>` in a label or text into a line break. | FR-522 | ADR-38 |
-| IMPS-165 | When the Leader makes the Elements of a `mermaid` Job, the Leader shall change the default black of lines, shapes, and text (`#000`, `#000000`, `black`, `#1e1e1e`, or no color) to Claude's blue `#1971c2`. Other colors and the picture of a pie stay unchanged. | FR-116 | R-027 |
+| IMPS-164 | The Leader shall meet FR-522. | FR-522 | ADR-38 |
+| IMPS-165 | The Leader shall meet FR-116 and FR-936. | FR-116, FR-936 | R-027 |
 | IMPS-166 | When the Leader takes a Screenshot of one Item, the Leader shall load the fonts of the texts. | FR-403 | ADR-40 |
-| IMPS-167 | Each arrow and line Item of `GET /v1/boards/<id>/board` shall have `points` (relative to `x` and `y`, rounded to 0.1 px). | FR-119 | ADR-41 |
-| IMPS-168 | The `width` and `height` of each arrow and line Item of `GET /v1/boards/<id>/board` shall be the size of the points of the Item. | FR-530 | ADR-41 |
+| IMPS-167 | Each arrow and line Item of `GET /v1/boards/<id>/board` shall have the field `points` of FR-119. | FR-119 | ADR-41 |
+| IMPS-168 | The `width` and `height` of each arrow and line Item of `GET /v1/boards/<id>/board` shall hold the size of FR-530. | FR-530 | ADR-41 |
 | IMPS-169 | The Leader shall set `width` and `height` of a new arrow or line of a `draw` Job from the points of the new arrow or line. | FR-530 | ADR-41 |
 | IMPS-170 | When `say` has `at`, the reply shall have `requested` (the asked place, rounded) and `moved` (true when an Item covered the asked place and the Answer went lower, FR-029). | FR-120 | ADR-42 |
-| IMPS-171 | When `POST /v1/boards/<id>/shot` has `scale` (a number greater than 0 and at most 1; default 1), the Leader shall make the PNG `scale` times the size of IMPS-38. | FR-123 | R-032 |
-| IMPS-172 | Other values of `scale` shall get 400 `InvalidScale`. | FR-534 | R-032 |
-| IMPS-173 | The Skill shall tell the Agent to write `!=` for "not equal". | FR-124 | R-031 |
-| IMPS-174 | When a tool other than `open_board`, `create_board`, `list_boards`, `rename_board`, `archive_board`, `restore_board`, or `delete_board` cannot reach the Control API, the tool shall return the error `NoServer` with `next: call open_board to restart the board` (5.5). | FR-540 | — |
-| IMPS-175 | The MCP Server shall find the Control API port in the following order: the flag `--port N`, the environment variable `GRWB_CONTROL_PORT`, 47831. | FR-130 | — |
-| IMPS-176 | The MCP Server shall find `shotDir` from `GET /v1/status`. | FR-404 | — |
-| IMPS-177 | When a text field of a tool call, a Mermaid source, or a Mermaid block read from a file contains the not-equal sign (U+2260), the MCP Server shall replace each not-equal sign with `!=` before the MCP Server sends the text to the Control API. | FR-133 | — |
-| IMPS-178 | When `draw_table` gets valid rows (or a valid `file` and `block`), the MCP Server shall make the Skeletons by the line layout of 5.11.2. | FR-134 | — |
-| IMPS-179 | When `draw_table` gets valid rows (or a valid `file` and `block`) and the MCP Server has made the Skeletons, the MCP Server shall post the Skeletons as one `POST /v1/boards/<id>/draw {elements, at?}`. | FR-134 | — |
-| IMPS-180 | When `draw_table` gets valid rows (or a valid `file` and `block`) and the MCP Server has posted the Skeletons, the MCP Server shall reply with one line (5.3). | FR-544 | — |
-| IMPS-181 | If `draw_table` gets both `rows` and `file`, or neither, or a `block` that is not a Markdown table of the file, then the MCP Server shall return `InvalidSource` with the reason. | FR-135 | — |
-| IMPS-182 | If `draw_table` gets both `rows` and `file`, or neither, or a `block` that is not a Markdown table of the file, then the MCP Server shall post nothing. | FR-135 | — |
+| IMPS-171 | The Leader shall apply the `scale` of FR-123 (default 1) to the size of IMPS-39. | FR-123 | R-032 |
+| IMPS-172 | In the case of FR-534, the Server shall reply 400 `InvalidScale`. | FR-534 | R-032 |
+| IMPS-173 | The Skill shall hold the rule of FR-124 in `SKILL.md`. | FR-124 | R-031 |
+| IMPS-174 | In the case of FR-540, the tool shall return the error `NoServer`. | FR-540 | — |
+| IMPS-175 | The MCP Server shall find the port of the Control API by the order of FR-130. | FR-130 | — |
+| IMPS-176 | The MCP Server shall find the PNG of a Screenshot by the `path` in the reply of `POST /v1/boards/<id>/shot`. For a reply with the picture, the MCP Server removes the PNG file after the read; for `as: "path"`, the PNG file stays. | FR-405 | — |
+| IMPS-177 | The MCP Server shall meet FR-133 before the MCP Server sends the text to the Control API. | FR-133 | — |
+| IMPS-178 | The MCP Server shall make the Skeletons of the table of FR-134. | FR-134 | — |
+| IMPS-179 | When the MCP Server has made the Skeletons of a table, the MCP Server shall post the Skeletons as one `POST /v1/boards/<id>/draw {elements, isTable: true, at?}`. | FR-134 | — |
+| IMPS-180 | When the MCP Server has posted the Skeletons of a table, the MCP Server shall reply with the line of `draw_table` in 5.11.2. | FR-544 | — |
+| IMPS-181 | In the case of FR-135, the MCP Server shall return `InvalidSource` with the reason. | FR-135 | — |
+| IMPS-182 | In the case of FR-135, the MCP Server shall post nothing. | FR-135 | — |
 | IMPS-183 | The table builder (`table.js`) and the table grid (`table-grid.js`) shall be pure: the same input gives the same output. | FR-134 | — |
-| IMPS-184 | When `draw_mermaid`, `draw_table`, or `draw_skeletons` gets `file`, the MCP Server shall take only an absolute path (else `InvalidArguments` with `next: pass the absolute path of the file`). | FR-137 | ADR-44 |
-| IMPS-185 | Where `stripStyles` is true, the MCP Server shall remove the style statements of rule 3 before the MCP Server sends the source. | FR-138 | — |
-| IMPS-186 | If the file has no matching Mermaid block, then the MCP Server shall return `InvalidSource` with the number of Mermaid blocks in the file and the headings of the Mermaid blocks (at most 10). | FR-139 | — |
-| IMPS-187 | If the file has no matching Mermaid block, then the MCP Server shall post nothing. | FR-139 | — |
-| IMPS-188 | When the Control API replies with an error (5.7), the MCP Server shall return a tool result with `isError: true`, the error code, the key fields of the error, and one `next:` line. | FR-140 | — |
-| IMPS-189 | If a tool call has arguments that do not fit the input schema of the tool, then the MCP Server shall return `InvalidArguments` with the first wrong field, as a tool result with `isError: true` (not a JSON-RPC error), so the Agent can fix the arguments. | FR-141 | — |
-| IMPS-190 | When the MCP Server is about to send any tool result, the MCP Server shall replace every Token that the MCP Server has seen in a `POST /v1/boards/<id>/open` reply and every `#t=` value with `[token]`. The replacement is a second guard, as EventSink does (B-3). | FR-149 | — |
-| IMPS-191 | When `open_board` opens the browser, the MCP Server shall pass the Board URL to the OS opener as one argument (`spawn` without a shell), so the URL never goes through a shell and never into Claude's context. | FR-150 | — |
-| IMPS-192 | The skill `talk-on-board` shall tell the Agent to use only the MCP tools for open, read, say, draw, edit, delete, undo, shot, and close. | FR-151 | — |
+| IMPS-184 | When the `file` of FR-137 is not an absolute path, the MCP Server shall return `InvalidArguments` with `next: pass the absolute path of the file`. | FR-137 | ADR-44 |
+| IMPS-185 | The MCP Server shall meet FR-138 before the MCP Server sends the source. | FR-138 | — |
+| IMPS-186 | In the case of FR-139, the MCP Server shall return `InvalidSource`. | FR-139 | — |
+| IMPS-187 | In the case of FR-139, the MCP Server shall post nothing. | FR-139 | — |
+| IMPS-188 | When the Control API replies with an error (5.7), the MCP Server shall return the tool result of FR-140 with `isError: true` and the error code. | FR-140 | — |
+| IMPS-189 | In the case of FR-141, the MCP Server shall return `InvalidArguments` as a tool result with `isError: true` (not a JSON-RPC error). | FR-141 | — |
+| IMPS-190 | The MCP Server shall take the Tokens of FR-149 from the replies of `POST /v1/boards/<id>/open`. The replacement is a second guard, as EventSink does (B-3). | FR-149 | — |
+| IMPS-191 | The MCP Server shall pass the Board URL of FR-150 to the OS opener as one argument (`spawn` without a shell). | FR-150 | — |
+| IMPS-192 | The Skill shall hold the rule of FR-151 in `SKILL.md`. | FR-151 | — |
 | IMPS-193 | The skill `talk-on-board` shall name no CLI command. | FR-151 | — |
 | IMPS-194 | The CLI and the MCP Server shall choose the fields with one `brief.js`. | FR-152 | R-033 |
 | IMPS-195 | The Page shall make the QR code with `qrcode-generator` 2.0.4 (MIT), loaded from esm.sh with a pinned version in the import map like Excalidraw and Mermaid. | FR-154 | R-038 |
-| IMPS-196 | Where LAN mode is on, the Board API shall serve `GET /ca.crt` without the Token (the CA certificate in DER form, `application/x-x509-ca-cert`, as an attachment). | FR-560 | — |
-| IMPS-197 | Where LAN mode is off, the Board API shall reply 404 to `GET /ca.crt`. | FR-561 | — |
-| IMPS-198 | The Skill shall tell the Agent to show the command of the `trust:` line. | FR-564 | R-040 |
-| IMPS-199 | The Skill shall tell the Agent to never run the command of the `trust:` line. | FR-565 | R-040 |
-| IMPS-200 | The Server shall unload a Board after `--idle-stop-min` minutes (default 60; 0 never) without a touch of the Board. A touch of a Board is: a Control API request of the Board that changes the Board (Operations, `say`, `open`), a Page that opens the event stream of the Page, and `POST /api/activity`, `/api/elements`, `/api/files`, `/api/send`, or `/api/auto-send` of the Board. Reads (`GET`, `read_messages`, `read_status`, `read_board`, `take_screenshot`), `signal` (`show_activity`, and the one inside `read_messages`), and watch streams are no touch. | FR-159 | R-039, R-216 |
+| IMPS-196 | The Board API shall serve the CA certificate of FR-560 at `GET /ca.crt` (in DER form, `application/x-x509-ca-cert`, as an attachment). | FR-560 | — |
+| IMPS-197 | In the case of FR-561, the Board API shall reply 404 to `GET /ca.crt`. | FR-561 | — |
+| IMPS-198 | The Skill shall hold the rule of FR-564 in `SKILL.md`. | FR-564 | R-040 |
+| IMPS-199 | The Skill shall hold the rule of FR-565 in `SKILL.md`. | FR-565 | R-040 |
+| IMPS-200 | The Server shall count as a touch of FR-159: a Control API request of the Board that changes the Board (Operations, `say`, `open`), a Page that opens the event stream of the Page, and `POST /api/activity`, `/api/elements`, `/api/files`, `/api/send`, or `/api/auto-send` of the Board. Reads (`GET`, `read_messages`, `read_status`, `read_board`, `take_screenshot`), `signal` (`show_activity`, and the one inside `read_messages`), and watch streams are no touch. | FR-159 | R-039, R-216 |
 | IMPS-201 | The Page shall post `/api/activity` on a key, pointer, paste, drop, or wheel input, at most every 20 s (at once while the warning shows). Each touch of a Board starts the time of the Board again. The MCP Server passes `GRWB_IDLE_STOP_MIN` to `board.js start`. | FR-159 | R-039, R-216 |
-| IMPS-202 | When `min(5 min, idle time / 2)` is left for a Board, the Server shall send the Event `IdleWarning` (`board`, `stopAtMs`) and the SSE event `idle` (`{stopAtMs}`) to every Page of the Board. | FR-568 | — |
-| IMPS-203 | When `min(5 min, idle time / 2)` is left for a Board, `hello` shall have `idleStopAtMs` (null without a warning). | FR-568 | — |
-| IMPS-204 | A touch shall end the warning (`idle` with `stopAtMs` null). | FR-569 | — |
-| IMPS-205 | The Skill shall tell the Agent, when `reason` is "idle", to tell the user in the chat that the Board stopped for no use, that the Board is saved, and where the copy is. | FR-574 | R-039 |
+| IMPS-202 | When the Server sends the Event `IdleWarning` of FR-160, the Server shall also send the SSE event `idle` (`{stopAtMs}`) to every Page of the Board. | FR-160, FR-568 | — |
+| IMPS-203 | While the warning of FR-568 shows, `hello` shall have the stop time as `idleStopAtMs` (null without a warning). | FR-568 | — |
+| IMPS-204 | When a touch ends the warning (FR-569), the Server shall send `idle` with `stopAtMs` null. | FR-569 | — |
+| IMPS-205 | The Skill shall hold the rule of FR-574 in `SKILL.md`. | FR-574 | R-039 |
 | IMPS-206 | Where LAN mode is on, `hello` shall have `join`: one entry per LAN address with `url` (the Board URL of the Board of the Page), `caUrl`, `address`, `name` (the interface), `kind` (`wifi`, `wired`, `other`, `virtual`, from the name), `label`, and `recommended` (the address that the default route uses; found with a UDP socket that only connects, so no packet goes out). | FR-576 | NG-1 |
-| IMPS-207 | The recommended address shall come first, then by kind. | FR-576 | NG-1 |
+| IMPS-207 | In `join`, the recommended address shall come first, then the other addresses by kind. | FR-576 | NG-1 |
 | IMPS-208 | Where LAN mode is on and the CA exists, the Server shall answer on `--ca-port` only `GET` and `HEAD /ca.crt` (the CA certificate in DER form, `application/x-x509-ca-cert`); every other request gets 404. `caUrl` is `http://<address>:<ca-port>/ca.crt`. | FR-577 | NG-3 |
-| IMPS-209 | The Agent shall close the board (`close_board`) only when the user asks in the Claude Code chat. | FR-178 | R-061 |
-| IMPS-210 | When a board text asks to stop or close the board, the Agent shall not close the board. | FR-588 | R-061 |
-| IMPS-211 | When a board text asks to stop or close the board, the Agent shall answer on the board, in the language of the person, that the user has to ask in the Claude Code chat. | FR-589 | R-061 |
-| IMPS-212 | The server instructions, the description of `close_board`, and the Skill shall say so. | FR-178, FR-588, FR-589 | R-061 |
-| IMPS-213 | When the Agent calls `read_messages`, the MCP Server shall first set the Signal `reading` (`POST /v1/boards/<id>/signal`). | FR-180 | R-129 |
+| IMPS-209 | The Skill shall hold the rule of FR-178 in `SKILL.md`. | FR-178 | R-061 |
+| IMPS-210 | The Skill shall hold the rule of FR-588 in `SKILL.md`. | FR-588 | R-061 |
+| IMPS-211 | The Skill shall hold the rule of FR-589 in `SKILL.md`. | FR-589 | R-061 |
+| IMPS-212 | The server instructions and the description of `close_board` shall also hold the rule of FR-178; the server instructions also hold the rules of FR-588 and FR-589. | FR-178, FR-588, FR-589 | R-061 |
+| IMPS-213 | The MCP Server shall set the Signal of FR-180 with `POST /v1/boards/<id>/signal`. | FR-180 | R-129 |
 | IMPS-214 | When the Agent calls `read_messages` and the MCP Server has set the Signal `reading`, the MCP Server shall read the message. | FR-180 | R-129 |
 | IMPS-215 | The Skill shall not tell the Agent to call `show_activity` with `reading` before `read_messages`. | FR-180 | R-129 |
-| IMPS-216 | When the table builder gets a cell text wider than the column limit (400 px estimated, or the given `colWidths`, minus the padding on both sides), the table builder shall insert line breaks at the estimated width, at a space when one exists, else between characters, with the pure function `wrapCellText` of `table-grid.js`, before the table builder lays out the cell text. | FR-184 | R-204 |
+| IMPS-216 | The table builder shall meet FR-184 with the pure function `wrapCellText` of `table-grid.js`, before the table builder lays out the cell text. | FR-184 | R-204 |
 | IMPS-217 | When the MCP Server runs `find_cell`, the MCP Server shall read the Board. | FR-603 | R-207 |
 | IMPS-218 | The lookup shall be the pure function `locateCell(items, x, y)` of `table-grid.js`. | FR-603 | R-207 |
-| IMPS-219 | When an `edit` changes the text or the font of Items `PREFIX-rRcC` and the Board has the lines of `PREFIX`, the Server shall first wrap each new text with `wrapCellText` (FR-184) at the width of the column of the text, or at 400 px if 400 px is wider than the column. | FR-186 | ADR-015, R-208, R-247, R-252 |
+| IMPS-219 | The Server shall meet FR-186 with `wrapCellText` (IMPS-216). | FR-186 | ADR-015, R-208, R-247, R-252 |
 | IMPS-220 | When the Server has wrapped each new text, the Leader shall measure each new text. | FR-610 | ADR-015, R-208, R-247, R-252 |
 | IMPS-221 | The Server shall take the sizes from the Job result. | FR-610 | ADR-015, R-208, R-247, R-252 |
-| IMPS-222 | When a text is wider or taller than the cell of the text minus the padding, the Server shall plan the growth of each table once, for all the changed cells of the table in the `edit` Operation, with the pure function `planTableGrowth(elements, textBoxes, stamp)` (widen the column or heighten the row by the difference, move every line and text of `PREFIX` to the right of the column or below the row, lengthen the lines that cross the column or the row, and grow `PREFIX-head` with the table). | FR-610 | ADR-015, R-208, R-247, R-252 |
+| IMPS-222 | The Server shall plan the growth of FR-610 with the pure function `planTableGrowth(elements, textBoxes, stamp)`. | FR-610 | ADR-015, R-208, R-247, R-252 |
 | IMPS-223 | When the Server has planned the growth, the Server shall apply the growth in the same Operation as the `edit`. | FR-612 | ADR-015, R-208, R-247, R-252 |
 | IMPS-224 | When the Server has applied the growth, the Server shall send the growth to every Page, so one `undo_operation` takes the edit back. | FR-610 | ADR-015, R-208, R-247, R-252 |
 | IMPS-225 | `planTableGrowth` shall sort lines by the position of the lines, not by the ids of the lines. | FR-610 | ADR-015, R-208, R-247, R-252 |
-| IMPS-226 | While a Person types in any Item of a table, an `edit` of a cell text of the same table shall reply `ItemBusy`. | FR-618 | — |
-| IMPS-227 | Other values of `region` shall give 400 `InvalidRegion`. | FR-621 | — |
-| IMPS-228 | When `page` lies past the last page, `read_board` shall fail with `InvalidPage` that states the last page. | FR-258 | — |
-| IMPS-229 | When the Server runs a `draw`, `mermaid`, `import`, or `load` Operation with `opId` N, the Server shall give the Job the figure id `fig-N`. | FR-260 | — |
-| IMPS-230 | When the Server runs a `draw`, `mermaid`, `import`, or `load` Operation with `opId` N, every Element of the Operation shall carry the figure id `fig-N` in `customData.grwbFigure`. | FR-260 | — |
+| IMPS-226 | In the case of FR-618, the `edit` shall reply 409 `ItemBusy`. | FR-618 | — |
+| IMPS-227 | In the case of FR-621, the Server shall reply 400 `InvalidRegion`. | FR-621 | — |
+| IMPS-228 | In the case of FR-258, `read_board` shall fail with `InvalidPage`. | FR-258 | — |
+| IMPS-229 | The Server shall give the figure id of FR-260 to the Job. | FR-260 | — |
+| IMPS-230 | Every Element of an Operation of FR-260 shall carry the figure id in `customData.grwbFigure`. | FR-260 | — |
 | IMPS-231 | The Item field `figure` shall show the figure id in `customData.grwbFigure`. | FR-624 | — |
 | IMPS-232 | The Server shall drop `customData.grwbFigure` and `customData.grwbMermaid` from any Element id that the Server first sees from a Page, so a pasted Item brings no figure id of another Board. A Job result stamps the Elements of the Job result after the drop. | FR-626 | — |
-| IMPS-233 | When a Page sends an Element that the Board holds, the Server shall keep the `customData.grwbFigure` and `customData.grwbMermaid` of the Board, so a Page cannot tag a Person's Item. | FR-626 | — |
-| IMPS-234 | When `edit_items` or `delete_items` gets `figure` and no Item of the figure is on the Board, the Server shall reply `UnknownFigure`. | FR-628 | — |
-| IMPS-235 | When a figure drawn by `draw_mermaid` is of one of the kinds flowchart (and graph), sequenceDiagram, classDiagram, stateDiagram, and erDiagram, a Send shall compare the Mermaid form of the figure with the form at the Baseline, with the pure function `figureForm` of `figure-form.js`. A change of the form gives one `mermaidChanged {figure, kind, removed, added}`, the Mermaid lines taken away and put in, with `shot=yes`, and the `mermaidChanged` replaces the `rewired` and `reordered` of the figure. Changes that are not in the form (class members, attributes, the numbers at the ends of a class line) stay ordinary changes of the Send. When the form stayed the same, the moves of the figure give `movedTogether` with no `shot`, also for a part of the figure. A line of a flowchart, class, state, or ER figure comes from the text of the boxes at both ends of a bound arrow or line, the label, the line style, and the heads, and the comparison takes the lines as a sorted set, so that a position means nothing. The Element id tells apart two boxes with one text, and a box with no text; a state start or end circle reads `[*]`. A sequence line comes from the nearest lifelines at both ends of an arrow, the label of the arrow, and dotted or solid, in order from top to bottom. | FR-305 | R-261 |
-| IMPS-236 | The Server shall stamp `customData.grwbMermaid` with the kind (`flowchart`, `sequence`, `class`, `state`, `er`) at the `mermaid` Job, from the first word of the source after any front matter and directive; `classDiagram-v2` counts as `class`, and `stateDiagram-v2` counts as `state`. Other kinds, a figure without the stamp, a stamped figure with no line to read, and a lifeline that is gone follow FR-302. A kind that fails the row of the kind in spike S8 follows FR-302 too, until the owner has heard the result. The Server stores no source text of `draw_mermaid`. | FR-305 | R-261 |
+| IMPS-233 | When a Page sends an Element that the Board holds, the Server shall keep the `customData.grwbFigure` and `customData.grwbMermaid` of the Board, so a Page cannot tag a Person's Item. | FR-992 | — |
+| IMPS-234 | In the case of FR-628, the Server shall reply 409 `UnknownFigure`. | FR-628 | — |
+| IMPS-235 | For FR-305, the Server shall compare the Mermaid form of a figure with the form at the Baseline, with the pure function `figureForm` of `figure-form.js`. A line of a flowchart, class, state, or ER figure comes from the text of the boxes at both ends of a bound arrow or line, the label, the line style, and the heads, and the comparison takes the lines as a sorted set, so that a position means nothing. The Element id tells apart two boxes with one text, and a box with no text; a state start or end circle reads `[*]`. A sequence line comes from the nearest lifelines at both ends of an arrow, the label of the arrow, and dotted or solid, in order from top to bottom. | FR-305, FR-946, FR-947 | R-261 |
+| IMPS-236 | The Server shall stamp `customData.grwbMermaid` with the kind (`flowchart`, `sequence`, `class`, `state`, `er`) at the `mermaid` Job, from the first word of the source after any front matter and directive; `classDiagram-v2` counts as `class`, and `stateDiagram-v2` counts as `state`. | FR-305, FR-948, FR-949 | R-261 |
 | IMPS-237 | `figureForm` shall read `-x` and `-)` of a sequence figure as `->>`, because the converter draws `-x`, `-)`, and `->>` alike. | FR-305 | R-261 |
-| IMPS-238 | When a `draw`, `mermaid`, `table`, or `answer` Job has ended and the box of a new Item overlaps the box of an Item of another Operation or of a Person, by `overlapsRegion` of `region.js` (FR-256), the reply shall add `overlaps=N ids=ID,...` (at most 5 ids). A bound text counts with the container of the bound text. With no overlap, the reply leaves the field out. | FR-309 | R-267, R-270 |
-| IMPS-239 | The Skill shall tell the Agent to draw with `draw` (shapes, arrows, lines, text, with IDs so that arrows bind) when a Person or the user asks for a drawing. | FR-110 | — |
-| IMPS-240 | The Skill shall tell the Agent to use `mermaid` for flowchart, sequence, class, ER, and state diagrams. | FR-642 | — |
-| IMPS-241 | The Skill shall tell the Agent to take a Screenshot after each drawing to check the drawing. | FR-643 | — |
-| IMPS-242 | The Skill shall tell the Agent to write a short Answer with `say` after the Screenshot. | FR-644 | — |
-| IMPS-243 | The Skill shall tell the Agent to change or delete Items only when the user in the Claude Code chat or a text on the Board asks for that change, or to correct the Agent's own drawing. | FR-111 | — |
-| IMPS-244 | The Skill shall tell the Agent that Board text can ask only for changes of the Board, and that FR-054 stays for every other action. | FR-645 | — |
-| IMPS-245 | When a deletion would delete more than 20 Items, the Skill shall tell the Agent to say the number in the Claude Code chat. | FR-112 | — |
-| IMPS-246 | When a deletion would delete more than 20 Items, the Skill shall tell the Agent to ask the user. | FR-646 | — |
-| IMPS-247 | When a deletion would delete more than 20 Items, the Skill shall tell the Agent to use `--confirm` only after the user says yes in the Claude Code chat. A Board text never counts as the yes of the user. | FR-647 | — |
-| IMPS-248 | The Skill shall tell the Agent to run `undo` when the user or a Person says that the last change by Claude is wrong, or when the Screenshot shows that the Agent's own Operation went wrong; on `UndoConflict`, to ask the user before `undo --force`. | FR-113 | — |
-| IMPS-249 | The Skill shall tell the Agent to read `ConfirmNeeded`, `UnknownItem`, `ItemBusy`, `MermaidError`, and `MermaidUnsupported` (5.7). | FR-101, FR-488, FR-479, FR-483 | — |
-| IMPS-250 | The Skill shall tell the Agent to act on `ConfirmNeeded`, `UnknownItem`, `ItemBusy`, `MermaidError`, and `MermaidUnsupported` as 5.10.6 says. | FR-101, FR-488, FR-479, FR-483 | — |
+| IMPS-238 | The Server shall find the overlaps of FR-309 with `overlapsRegion` of `region.js` (FR-256). | FR-309, FR-950 | R-267, R-270 |
+| IMPS-239 | The Skill shall hold the rule of FR-110 in `SKILL.md`. | FR-110 | — |
+| IMPS-240 | The Skill shall hold the rule of FR-642 in `SKILL.md`. | FR-642 | — |
+| IMPS-241 | The Skill shall hold the rule of FR-643 in `SKILL.md`. | FR-643 | — |
+| IMPS-242 | The Skill shall hold the rule of FR-644 in `SKILL.md`. | FR-644 | — |
+| IMPS-243 | The Skill shall hold the rule of FR-111 in `SKILL.md`. | FR-111 | — |
+| IMPS-244 | The Skill shall hold the rule of FR-645 in `SKILL.md`. | FR-645 | — |
+| IMPS-245 | The Skill shall hold the rule of FR-112 in `SKILL.md`. | FR-112 | — |
+| IMPS-246 | The Skill shall hold the rule of FR-646 in `SKILL.md`. | FR-646 | — |
+| IMPS-247 | The Skill shall hold the rule of FR-647 in `SKILL.md`. | FR-647 | — |
+| IMPS-248 | The Skill shall hold the rules of FR-113 and FR-951 in `SKILL.md`. | FR-113, FR-951 | — |
+| IMPS-249 | The Skill shall tell the Agent to read `ConfirmNeeded`, `UnknownItem`, `ItemBusy`, `MermaidError`, and `MermaidUnsupported` (5.7). | FR-101, FR-487, FR-499, FR-488, FR-501, FR-479, FR-483 | — |
+| IMPS-250 | The Skill shall tell the Agent to act on `ConfirmNeeded`, `UnknownItem`, `ItemBusy`, `MermaidError`, and `MermaidUnsupported` as 5.10.6 says. | FR-101, FR-487, FR-499, FR-488, FR-501, FR-479, FR-483 | — |
 
 #### 5.12.8 Many Boards (0.8.0)
 
@@ -1733,7 +1735,7 @@ Each sentence names a component of 4.2 as the subject. The table has a fourth co
 | IMPS-252 | The Control API shall carry the Board ID in the addresses of a Board: `/v1/boards/<id>/...`. | FR-200 | R-210 |
 | IMPS-253 | The Control API shall keep `/v1/status` and `/v1/boards` without an ID. | FR-200 | R-210 |
 | IMPS-254 | The Board API shall keep the Page files `/app.js`, `/page/<name>.mjs`, `/ca.crt`, and `/favicon.ico` at the root, because the Page files hold no Board data. | FR-200 | R-210 |
-| IMPS-255 | If a Board ID does not fit the rule of 1.11, or is a device name of Windows (`con`, `prn`, `aux`, `nul`, `com1` to `com9`, `lpt1` to `lpt9`), then the Server shall reply 400 `InvalidBoardId`. The Server refuses upper-case letters, so two IDs never differ by case only. | FR-201 | — |
+| IMPS-255 | In the case of FR-201, the Server shall reply 400 `InvalidBoardId`. | FR-201 | — |
 | IMPS-256 | `board.js`, `setup.js`, and `server.js` shall each call `migrateIfNeeded(dataRoot)` before reading or writing anything under the Data Root, so no process makes a new CA or a new Board first. | FR-653 | R-210, R-212 |
 | IMPS-257 | When `data-version.json` does not exist and the folder `<Data Root>/board/` exists, the caller shall take the lock file `<Data Root>/migration.lock` (created with `wx`, holding `{pid, startedMs}`). | FR-653 | R-210, R-212 |
 | IMPS-258 | When the caller has taken the lock, the caller shall build `boards/default/` (title "既定のボード", written with escapes in the code) and `lan/` from copies in the folder `migrating/`. | FR-653 | R-210, R-212 |
@@ -1746,93 +1748,95 @@ Each sentence names a component of 4.2 as the subject. The table has a fourth co
 | IMPS-265 | A cut with no `ready.json` shall start again from `board/`. | FR-653 | R-210, R-212 |
 | IMPS-266 | A cut with `ready.json` shall finish the renames that remain. | FR-653 | R-210, R-212 |
 | IMPS-267 | If a step fails, then the caller shall take back the renames that the caller made. | FR-663 | R-210, R-212 |
-| IMPS-268 | If a step fails, then the caller shall leave `board/` unchanged. | FR-663 | R-210, R-212 |
+| IMPS-268 | The caller shall meet FR-663. | FR-663 | R-210, R-212 |
 | IMPS-269 | If a step fails, then the caller shall remove `migrating/` and the lock. | FR-663 | R-210, R-212 |
-| IMPS-270 | If a step fails and the caller has removed `migrating/` and the lock, then the caller shall fail with `MigrationFailed`: `server.js` sends `ServerFailed` and exits with code 7, and `board.js` and `setup.js` print the code and exit with code 7. The Token and the CA stay the same, so old links work through FR-205 and a trusted CA stays trusted. | FR-665 | R-210, R-212 |
-| IMPS-271 | `GET /` shall redirect (302) to `/b/default/`. Browsers keep the `#t=` part over a redirect, so a bookmark of 0.7.x still opens the `default` Board. Without a Board `default`, the Page shows the stopped state (FR-226), as for any Board that does not answer. | FR-205 | — |
+| IMPS-270 | If a step fails and the caller has removed `migrating/` and the lock, then the caller shall fail with `MigrationFailed`: `server.js` sends `ServerFailed` and exits with code 7, and `board.js` and `setup.js` print the code and exit with code 7. | FR-665, FR-953 | R-210, R-212 |
+| IMPS-271 | The Board API shall meet FR-205 with a redirect (302) of `GET /`. | FR-205, FR-954 | — |
 | IMPS-272 | When `rename_board` gets a new `id`, the Server shall save the Board, in one synchronous step. | FR-206 | ADR-013 |
 | IMPS-273 | When the Server has saved the Board for the rename, the Server shall add the forward from the old ID to the new ID in the same synchronous step (a chain a to b to c keeps only a to c, and the Server drops a forward from the new ID). | FR-207 | ADR-013 |
 | IMPS-274 | When the Server has added the forward, the Server shall rename the Board Folder in the same synchronous step. | FR-667 | ADR-013 |
 | IMPS-275 | When the Server has renamed the Board Folder, the Server shall send the SSE event `moved {id}` to the Pages of the Board in the same synchronous step. | FR-671 | ADR-013 |
 | IMPS-276 | When the Server has renamed the Board Folder, the Server shall send the line `BoardRenamed {board, oldBoard}` to the Watchers of the Board in the same synchronous step. | FR-670 | ADR-013 |
-| IMPS-277 | If the folder rename fails 5 times, 100 ms apart, then the Server shall take the forward back. | FR-675 | ADR-013 |
-| IMPS-278 | If the folder rename fails 5 times, 100 ms apart, then the Server shall reply 500 `RenameFailed`. | FR-676 | ADR-013 |
-| IMPS-279 | While the 30 days after the rename last, the old ID shall forward: the Board API and the Control API serve the new Board under the old ID, and every Control API reply says `board` (the new ID) and `movedFrom` (the old ID). | FR-207 | — |
-| IMPS-280 | `GET /b/<old id>/` shall serve the Page with no redirect, so the old ID tells nobody without a Token anything. The Page learns the new ID from `hello.boardId` and replaces the URL of the Page as in FR-206. | FR-677 | — |
-| IMPS-281 | When the 30 days of a forward have ended, the Control API shall reply `NoSuchBoard` to the old ID. | FR-678 | — |
+| IMPS-277 | In the case of FR-675, the Server shall take the forward back. | FR-675 | ADR-013 |
+| IMPS-278 | In the case of FR-676, the Server shall reply 500 `RenameFailed`. | FR-676 | ADR-013 |
+| IMPS-279 | The Board API and the Control API shall meet FR-207; every Control API reply says `board` (the new ID) and `movedFrom` (the old ID). | FR-207 | — |
+| IMPS-280 | The Board API shall serve the Page of FR-677 at `GET /b/<old id>/`. The Page learns the new ID from `hello.boardId` and replaces the URL of the Page as FR-671 says. | FR-677, FR-671 | — |
+| IMPS-281 | In the case of FR-956, the Control API shall reply 404 `NoSuchBoard`. | FR-956 | — |
 | IMPS-282 | When the 30 days of a forward have ended, the Server shall remove the forward from `aliases.json` at the next start or the next rename. | FR-678 | — |
-| IMPS-283 | When `create_board` gets an ID that an existing or archived Board or a forward uses, the Server shall reply 409 `BoardExists` with `id`, `title` (the title of the Board that the forward points to, for a forward), and `archived: true` for an archived Board. | FR-680 | — |
-| IMPS-284 | The Skill shall tell the Agent, on `BoardExists`: if the title shows the same topic, call `open_board` with the same ID. | FR-209 | — |
-| IMPS-285 | The Skill shall tell the Agent, on `BoardExists`: if the title shows the same topic and the reply says `archived`, call `restore_board` first, before `open_board`. | FR-682 | — |
-| IMPS-286 | The Skill shall tell the Agent, on `BoardExists`: if the title does not show the same topic, call `create_board` with `-2`, `-3`, and so on at the end of the ID. | FR-683 | — |
-| IMPS-287 | The Skill shall tell the Agent to change the title when the topic of the Board changes (list row 12). | FR-210 | — |
-| IMPS-288 | The Skill shall tell the Agent to change the ID when the topic of the Board changes and the Agent wants to change the ID (list row 12). | FR-210 | — |
-| IMPS-289 | If no Loaded Board can be unloaded, then the load shall reply `SaveFailed`. | FR-688 | R-254 |
-| IMPS-290 | When a call asks for a 51st Board, `create_board` and `restore_board` shall reply 409 `TooManyBoards` with `stored`. | FR-690 | R-254 |
+| IMPS-283 | In the case of FR-680, the Server shall reply 409 `BoardExists` with `id`, `title`, and `archived: true` for an archived Board. | FR-680 | — |
+| IMPS-284 | The Skill shall hold the rule of FR-209 in `SKILL.md`. | FR-209 | — |
+| IMPS-285 | The Skill shall hold the rule of FR-682 in `SKILL.md`. | FR-682 | — |
+| IMPS-286 | The Skill shall hold the rule of FR-683 in `SKILL.md`. | FR-683 | — |
+| IMPS-287 | The Skill shall hold the rule of FR-210 in `SKILL.md`. | FR-210 | — |
+| IMPS-288 | The Skill shall hold the rule of FR-993 in `SKILL.md`. | FR-993 | — |
+| IMPS-289 | In the case of FR-688, the load shall reply 500 `SaveFailed`. | FR-688 | R-254 |
+| IMPS-290 | In the case of FR-690, `create_board` and `restore_board` shall reply 409 `TooManyBoards` with `stored`. | FR-690 | R-254 |
 | IMPS-291 | A stream of an Unloaded Board shall reply 409 `BoardStopped`. | FR-691 | R-237 |
 | IMPS-292 | When the MCP Server has stopped the running Server, the MCP Server shall wait for the exit of the running Server (FR-298). | FR-701 | H-02, R-241, R-245 |
-| IMPS-293 | When the call has `lan`, `lan` differs from the mode of the running Server, and the running Server has a Loaded Board, the MCP Server shall reply `RunningInOtherMode` with `next: ask the user; closing a board ends it for every session`. | FR-702 | H-02, R-241, R-245 |
-| IMPS-294 | If the Board does not exist, then `open_board` shall return `NoSuchBoard` with `next: call create_board`. | FR-704 | H-02, R-241, R-245 |
-| IMPS-295 | If the Board is archived, then `open_board` shall return 409 `BoardArchived` with `next: call restore_board`. | FR-705 | H-02, R-241, R-245 |
+| IMPS-293 | In the case of FR-702, the MCP Server shall reply `RunningInOtherMode`. | FR-702 | H-02, R-241, R-245 |
+| IMPS-294 | In the case of FR-704, `open_board` shall return 404 `NoSuchBoard`. | FR-704 | H-02, R-241, R-245 |
+| IMPS-295 | In the case of FR-705, `open_board` shall return 409 `BoardArchived`. | FR-705 | H-02, R-241, R-245 |
 | IMPS-296 | When `delete_board` removes a Board, the Server shall first move the Board Folder to `.trash/` (5.4). | FR-712 | — |
 | IMPS-297 | While `client.js watch --board <id> --as <name> --session <key>` runs, the client shall hold one stream `GET /v1/boards/<id>/watch?as=<name>&session=<key>`. | FR-715 | — |
 | IMPS-298 | The MCP Server shall make the random key `session` once per process and put the key in the `watch:` line. | FR-716 | — |
 | IMPS-299 | The Server shall count a Watcher from the open of the stream to the end of the stream. | FR-226 | — |
-| IMPS-300 | When a stream opens with a `session` that already holds a Watcher on the Board asked for by the same `as` (without regard to case), the new stream shall get the name of the existing Watcher. | FR-707 | — |
-| IMPS-301 | When a stream opens with a `session` that already holds a Watcher on the Board asked for by the same `as` (without regard to case), the new stream shall replace the existing Watcher (a re-armed Monitor). | FR-718 | — |
-| IMPS-302 | When a stream opens with a `session` that already holds a Watcher on the Board asked for by the same `as` (without regard to case), the old stream shall end with the last line `WatchReplaced {board, as}`. | FR-719 | — |
-| IMPS-303 | When the name is in use with another `session`, the Server shall add `-2`, `-3`, and so on. | FR-720 | — |
-| IMPS-304 | The stream shall end with one last line: `ServerStopped`, `BoardUnloaded {board, reason, idleMinutes?, exportPath?}`, or `WatchReplaced {board, as}`. | FR-219 | — |
-| IMPS-305 | When the stream has sent a last line, `watch` shall exit with code 0. | FR-721 | — |
-| IMPS-306 | If the stream breaks without a last line, then `watch` shall retry for 10 s. | FR-723 | — |
-| IMPS-307 | If the stream breaks without a last line and the 10 s of retry have ended, then `watch` shall print `WatchLost`. | FR-723 | — |
-| IMPS-308 | If the stream breaks without a last line and `watch` has printed `WatchLost`, then `watch` shall exit. | FR-724 | — |
+| IMPS-300 | When a stream opens with a `session` that already holds a Watcher on the Board asked for by the same `as` (without regard to case), the new stream shall get the name of the existing Watcher. | FR-718 | — |
+| IMPS-301 | The new stream of IMPS-300 shall replace the existing Watcher. | FR-718 | — |
+| IMPS-302 | When the new stream of IMPS-300 has replaced the existing Watcher, the old stream shall end with the last line of FR-719. | FR-719 | — |
+| IMPS-303 | The Server shall meet FR-720. | FR-720 | — |
+| IMPS-304 | The stream shall end with one of the last lines of FR-219. | FR-219 | — |
+| IMPS-305 | When the stream has sent a last line, `client.js` shall meet FR-721. | FR-721 | — |
+| IMPS-306 | If the stream breaks without a last line, then `watch` shall try to open the stream again for the 10 s of FR-723. | FR-723 | — |
+| IMPS-307 | When the retries of IMPS-306 have ended, `watch` shall meet FR-723. | FR-723 | — |
+| IMPS-308 | `watch` shall meet FR-724. | FR-724 | — |
 | IMPS-309 | When the Watchers of a Board change, the Server shall send the SSE event `watchers {count, names}` to the Pages of the Board, after the grace of FR-230 for a fall to 0. | FR-226, FR-229 | — |
 | IMPS-310 | `hello` shall have the same fields as the SSE event `watchers`. | FR-226, FR-229 | — |
-| IMPS-311 | The plugin shall ship `hooks/hooks.json` with a PostToolUse hook on `mcp__plugin_gr-whiteboard_board-control__open_board` and `..._create_board`, in exec form with `${CLAUDE_PLUGIN_ROOT}`, that gives the Agent `additionalContext`: start the Monitor now with the `watch:` line. | FR-222 | R-217, R-244 |
-| IMPS-312 | A reply with no `watch:` line (FR-213) shall give no context. | FR-731 | R-217, R-244 |
-| IMPS-313 | When the Agent stops watching, the Agent shall stop the Monitor with TaskStop; the end of the stream tells the Server. | FR-732 | R-217, R-244 |
-| IMPS-314 | If the hook spike (work plan step S1) shows that the hook reaches the Agent in at least one of the CLI and the desktop app, then the plugin shall ship the hook. | FR-222 | R-217, R-244 |
-| IMPS-315 | If the hook spike (work plan step S1) shows that the hook reaches the Agent in at least one of the CLI and the desktop app, then the docs shall say where the hook works. | FR-222 | R-217, R-244 |
-| IMPS-316 | If the hook reaches neither the CLI nor the desktop app, then the plugin shall ship no hook, and the `watch:` line and `unread=N` stay as the 2 layers. | FR-222 | R-217, R-244 |
+| IMPS-311 | The plugin shall ship `hooks/hooks.json` with a PostToolUse hook on `mcp__plugin_gr-whiteboard_board-control__open_board` and `..._create_board`, in exec form with `${CLAUDE_PLUGIN_ROOT}`, that gives the Agent `additionalContext`: start the Monitor now with the `watch:` line. The condition stands in IMPS-314 to IMPS-316. (unimplemented: OPI-6) | FR-222 | R-217, R-244 |
+| IMPS-312 | In the case of FR-731, the hook shall give no context. | FR-731 | R-217, R-244 |
+| IMPS-313 | The Skill shall hold the rule of FR-732 in `SKILL.md`. | FR-732 | R-217, R-244 |
+| IMPS-314 | If a test shows that the hook reaches the Agent in at least one of the CLI and the desktop app, then the plugin shall ship the hook (R-244). (unimplemented: OPI-6) | FR-222 | R-217, R-244 |
+| IMPS-315 | If a test shows that the hook reaches the Agent in at least one of the CLI and the desktop app, then the docs shall say where the hook works. (unimplemented: OPI-6) | FR-222 | R-217, R-244 |
+| IMPS-316 | If the hook reaches neither the CLI nor the desktop app, then the plugin shall ship no hook, and the `watch:` line and `unread=N` stay as the 2 layers. (unimplemented: OPI-6) | FR-222 | R-217, R-244 |
 | IMPS-317 | BoardCore shall take the Address from the text with the pure function `parseAddress`. | FR-223 | — |
-| IMPS-318 | When a Send, also one of FR-299, has gone out and a name matches no Watcher, the Server shall send the SSE event `unmatched {names}` to the Pages of the Board of the Send. | FR-739 | — |
+| IMPS-318 | In the case of FR-739, the Server shall send the SSE event `unmatched {names}` to the Pages of the Board of the Send. | FR-739 | — |
 | IMPS-319 | The Skill shall tell the Agent: a Send goes to every Watcher. | FR-225 | — |
-| IMPS-320 | The Skill shall tell the Agent: when `to` is present and does not hold your Watcher name, do not answer the Message. | FR-740 | — |
-| IMPS-321 | The Skill shall tell the Agent: when `to` holds your name, answer the Message. | FR-741 | — |
+| IMPS-320 | The Skill shall hold the rule of FR-740 in `SKILL.md`. | FR-740 | — |
+| IMPS-321 | The Skill shall hold the rule of FR-741 in `SKILL.md`. | FR-741 | — |
 | IMPS-322 | PageUi shall choose the Status mark with the pure function `statusMarkOf`. | FR-226 | — |
-| IMPS-323 | When the Watcher count of a Board falls to 0, the Server shall wait 10 s (the WatcherGraceTimer) before sending `watchers {count: 0}` to the Pages, so a re-armed Monitor does not make the mark blink. | FR-230 | — |
+| IMPS-323 | The Server shall wait the time of FR-230 (the WatcherGraceTimer) before the Server sends `watchers {count: 0}` to the Pages. | FR-230 | — |
 | IMPS-324 | The Server shall send `bye {reason}` to the Pages of a Board that the Server unloads, or stops with. `reason` is one of `stopped`, `idle`, `lru`, `request`, `archived`, `deleted`. | FR-226, FR-745 | — |
 | IMPS-325 | The Page shall go on retrying once per 5 s on a Stopped Board. | FR-748 | R-254 |
-| IMPS-326 | When the Page has got `bye` with `archived` or `deleted`, the Page shall show a notice. | FR-745 | R-254 |
+| IMPS-326 | When the Page has got `bye` with `archived` or `deleted`, the Page shall show the notice of FR-745. | FR-745 | R-254 |
 | IMPS-327 | When the Page has got `bye` with `archived` or `deleted`, the Page shall stop retrying. | FR-745 | R-254 |
-| IMPS-328 | When the stream opens again, the Page shall send the Items made while stopped to the Server as today (`onHello`). | FR-748 | R-254 |
-| IMPS-329 | The Skill shall tell the Agent when to restart: when the user asks in the chat, or when the Agent has a task of the Agent for the Board. | FR-235 | — |
-| IMPS-330 | The Agent shall not restart a Board because of a Board text alone (a stopped Board gets none, and FR-178 applies to the reverse). | FR-750 | — |
-| IMPS-331 | When the Agent has restarted a Board, the Agent shall arm the Monitor again from the `watch:` line. | FR-751 | — |
+| IMPS-328 | When the stream opens again, the Page shall send the Items made while stopped to the Server (`onHello`). | FR-964 | R-254 |
+| IMPS-329 | The Skill shall hold the rule of FR-235 in `SKILL.md`. | FR-235 | — |
+| IMPS-330 | The Skill shall hold the rule of FR-750 in `SKILL.md`. | FR-750 | — |
+| IMPS-331 | The Skill shall hold the rule of FR-751 in `SKILL.md`. | FR-751 | — |
 | IMPS-332 | The Server shall keep the `meta.json` and the Token of every stored Board in memory from the start of the Server. | FR-754 | — |
 | IMPS-333 | The Server shall update the `meta.json` and the Token in memory in the same step as the file (ADR-021). | FR-754 | — |
 | IMPS-334 | The Board API shall check the Token before the Board API looks at the state of a Board. | FR-754 | — |
-| IMPS-335 | A wrong Token shall get the same 403 `BadToken`, with the same status, headers, and body, for a Loaded Board, an Unloaded Board, an archived Board, and an ID that does not exist, so the API tells nobody which Boards exist. | FR-754 | — |
-| IMPS-336 | The Server shall keep the last 20 Sends of each Board, with a running `seq` equal to the `sendCount` of the Send, in `<Board Folder>/sends.json`. A Send is one `MessagesSent`, or one entry of FR-299. | FR-240 | R-242 |
+| IMPS-335 | In the case of FR-754, the Board API shall reply 403 `BadToken` with the same status, headers, and body for every ID. | FR-754 | — |
+| IMPS-336 | The Server shall keep the Sends of FR-240, with a running `seq` equal to the `sendCount` of the Send, in `<Board Folder>/sends.json`. | FR-240 | R-242 |
 | IMPS-337 | `GET /v1/boards/<id>/sends?since=N` shall reply with every kept Send with `seq` above N, oldest first, and `lost`, the number of the Sends above N that the file no longer holds. | FR-757, FR-759 | R-242 |
-| IMPS-338 | `GET /v1/boards/<id>/sends?atMs=N` shall reply with the Send whose `atMs` is N, or 404 `NoSent`. | FR-762 | R-242 |
+| IMPS-338 | `GET /v1/boards/<id>/sends?atMs=N` shall reply with the Send whose `atMs` is N, or 404 `NoSent`. | FR-762, FR-966 | R-242 |
 | IMPS-339 | `read_messages` shall read `<Board Folder>/sends.json`, not `server.log`. | FR-757 | R-242 |
 | IMPS-340 | Every Control API reply under `/v1/boards/<id>/` shall have `sendCount` (the running count of Sends of the Board) and `board` (the current ID of the Board). | FR-221 | — |
-| IMPS-341 | `board.js status` shall show the Loaded Boards, with the link of each Loaded Board from `GET /v1/boards/<id>/link` (FR-266, IMPS-440). | FR-768 | — |
+| IMPS-341 | `board.js status` shall take each link of FR-768 from `GET /v1/boards/<id>/link` (IMPS-440). | FR-768 | — |
 | IMPS-342 | `GET /v1/status` shall have `controlApiVersion` (2 for 0.8.0). | FR-770 | — |
 | IMPS-343 | Every tool that needs the Server shall check `controlApiVersion` first, in one shared step (`ensureServer`). | FR-770 | — |
-| IMPS-344 | When the value of `controlApiVersion` differs from the plugin, the tool shall reply `ServerOutdated` with `next: ask the user; after a yes in the chat, call close_board, then open_board`. `close_board` is the exception (FR-967). | FR-770 | — |
-| IMPS-345 | If a reader finds a `v` above what the reader knows, then the Server shall leave the file unchanged. | FR-771 | — |
-| IMPS-346 | If a reader finds a `v` above what the reader knows, then the Server shall refuse to load the Board of the file with 500 `UnsupportedDataVersion`. | FR-772 | — |
-| IMPS-347 | If `data-version.json` holds a `v` above 2, then `migrateIfNeeded` shall fail with `MigrationFailed`. | FR-772 | — |
-| IMPS-348 | Every other tool of a Board shall reply `BoardStopped` on an Unloaded Board. | FR-777 | R-255 |
+| IMPS-344 | In the case of FR-770, the tool shall reply `ServerOutdated`. `close_board` is the exception (FR-967). | FR-770, FR-967 | — |
+| IMPS-345 | Each reader of a data file shall meet FR-771. | FR-771 | — |
+| IMPS-346 | In the case of FR-772, the Server shall reply 500 `UnsupportedDataVersion`. | FR-772 | — |
+| IMPS-347 | In the case of FR-968, `migrateIfNeeded` shall fail with `MigrationFailed`. | FR-968, FR-969 | — |
+| IMPS-348 | In the case of FR-777, the tool shall reply 409 `BoardStopped`. | FR-777 | R-255 |
 | IMPS-536 | The Board Server shall keep in the Board Folder `<Data Root>/boards/<id>/` the files of 5.4, among them `meta.json` `{v, id, title, createdMs, lastUsedMs, lineHeight?}` and `sends.json` (FR-240). | FR-203 | — |
-| IMPS-537 | After an `import_svg`, the Board Server shall keep `svg-links.json` (IMPS-404) in the Board Folder. | FR-203 | — |
+| IMPS-537 | After an `import_svg`, the Board Server shall keep `svg-links.json` (IMPS-548) in the Board Folder. | FR-203 | — |
 | IMPS-538 | The Board Server shall keep the forwards of FR-207 in `<Data Root>/aliases.json`. | FR-203, FR-207 | — |
 | IMPS-539 | `setup.js` shall keep the CA and the certificate in `<Data Root>/lan/`. | FR-203, FR-155 | — |
+| IMPS-553 | In the case of FR-998, `server.js` shall send `ServerFailed` with reason `CertMissing`. `board.js start --lan` prints the error `CertMissing` and starts no Server. | FR-998 | — |
+| IMPS-554 | When `server.js` has sent `ServerFailed` with reason `CertMissing`, `server.js` shall exit with code 3. | FR-998 | — |
 | IMPS-540 | `migrateIfNeeded` shall write `{v: 2}` into `<Data Root>/data-version.json`. | FR-203 | — |
-| IMPS-549 | When a watch stream opens, the Control API shall write `WatchStarted {board, as}` as the first line of the stream, with the name that the Server gave. | FR-716 | — |
+| IMPS-549 | When a watch stream opens, the Control API shall write the line of FR-716 as the first line of the stream. | FR-716 | — |
 
 #### 5.12.9 The Page (0.8.0)
 
@@ -1843,49 +1847,49 @@ Each sentence names a component of 4.2 as the subject. The table has a fourth co
 | IMPS-351 | The Server shall take at most 50 events per request. | FR-287 | — |
 | IMPS-352 | The Server shall keep only known event names and numbers. | FR-287 | — |
 | IMPS-353 | The Server shall drop every part of the `debug` list that the Server does not take or keep. | FR-287 | — |
-| IMPS-354 | The Page shall make no new request for logging. | FR-287 | — |
+| IMPS-354 | The Page shall add the `debug` list only to the requests which the Page sends for another reason (IMPS-350). | FR-1000 | — |
 | IMPS-355 | When a tool call has ended, the MCP Server shall post the tool name, result code, duration, and item count to `POST /v1/debug` without waiting for the reply, so only the Board Server writes the log. The route `POST /v1/debug` is no touch (FR-159). | FR-287 | — |
 | IMPS-356 | The Page shall draw `shot` and `export` Jobs by one function that takes the area, the Item ids, and the scale. | FR-403, FR-275 | R-247 |
-| IMPS-357 | The Page shall crop to the area exactly, with `exportingFrame` of Excalidraw 0.18.1 on a frame object that is never put in the scene (ADR-019). | FR-787 | R-247 |
-| IMPS-358 | The Page shall set `exportEmbedScene: false` and `exportWithDarkMode: false` by name. | FR-787 | R-247 |
-| IMPS-359 | The Page shall set `window.EXCALIDRAW_EXPORT_SOURCE` to the repository URL in a module that loads before Excalidraw, so no file holds a LAN address. | FR-789 | R-247 |
+| IMPS-357 | The Page shall meet FR-787 with `exportingFrame` of Excalidraw 0.18.1 on a frame object that is never put in the scene (ADR-019). | FR-787 | R-247 |
+| IMPS-358 | The Page shall set `exportEmbedScene: false` and `exportWithDarkMode: false` by name. | FR-994, FR-995 | R-247 |
+| IMPS-359 | The Page shall set `window.EXCALIDRAW_EXPORT_SOURCE` to the URL of FR-789 in a module that loads before Excalidraw. | FR-789 | R-247 |
 | IMPS-360 | The Page shall take a drop in a capture-phase listener. | FR-791 | R-240 |
-| IMPS-361 | When the Page takes a drop of a file that holds a scene (a PNG or SVG with a scene, or a `.excalidraw` file), the Page shall add the Elements of the file with new ids and with the center of their box at the drop point, by the pure module `scene-import.mjs`: text of at most 5,000,000 characters, output of at most 64 MB, board marks removed, files by FR-083. Any other drop goes on to Excalidraw as today. | FR-791, FR-984, FR-985, FR-986, FR-987, FR-988 | R-240 |
+| IMPS-361 | When the Page takes a drop of FR-791, the Page shall add the Elements by the rules of FR-791 and FR-984 to FR-988, with the pure module `scene-import.mjs`. Any other drop goes on to Excalidraw. | FR-791, FR-984, FR-985, FR-986, FR-987, FR-988, FR-971 | R-240 |
 | IMPS-362 | The Page shall hide the menu item Open with `UIOptions.canvasActions.loadScene: false`. | FR-792 | R-240 |
 | IMPS-363 | The Page shall compare the scene with the `known` ids of the Page at each `collectChanges`. An id that `known` holds and the scene does not hold, with no deleted copy, is a vanished Element. An Element that a Server change removes leaves `known` first. | FR-793 | R-240 |
 | IMPS-364 | The Page shall put the last copy of a vanished Element back into the scene. | FR-793 | R-240 |
 | IMPS-365 | The Page shall add the event `vanished` with the count of vanished Elements to the debug list (IMPS-350). | FR-287 | R-240 |
-| IMPS-366 | When a Person pastes a text that matches a Markdown image with `data:image/svg+xml;base64,`, a capture-phase `paste` listener of the Page shall take the pasted text. Other pastes go on to Excalidraw. | FR-303 | GW-24, R-248 |
-| IMPS-367 | The Page shall count the inflated scene, 64 MB at most, with a notice. | FR-796 | GW-24, R-248 |
+| IMPS-366 | A capture-phase `paste` listener of the Page shall take the pasted text of FR-303. Other pastes go on to Excalidraw. | FR-303, FR-972 | GW-24, R-248 |
+| IMPS-367 | The Page shall count the size of the scene of FR-796 while the Page inflates the scene. | FR-796 | GW-24, R-248 |
 | IMPS-368 | The Page shall read the scene of the pasted text with `loadFromBlob`. | FR-801 | GW-24, R-248 |
-| IMPS-369 | When the Page has read the scene, the Page shall remove the board marks and any file that FR-083 refuses (`withoutBoardMarks`). | FR-801 | GW-24, R-248 |
-| IMPS-370 | When the Page has removed the board marks and the refused files, the Page shall add the Elements through one synthetic Excalidraw paste with the focus on the Excalidraw container, and move the Elements to the center of the view, so the Elements get new ids and keep the bindings of the Elements. A figure with no scene gets a notice. The Page sends nothing else and writes no file. | FR-801 | GW-24, R-248 |
+| IMPS-369 | When the Page has read the scene of a pasted text, the Page shall meet FR-985 and FR-986 with `withoutBoardMarks`. | FR-985, FR-986 | GW-24, R-248 |
+| IMPS-370 | When the Page has removed the board marks and the refused files, the Page shall add the Elements through one synthetic Excalidraw paste with the focus on the Excalidraw container, and move the Elements to the center of the view, so the Elements get new ids and keep the bindings of the Elements. The Page sends nothing else and writes no file. | FR-801, FR-973 | GW-24, R-248 |
 | IMPS-371 | The Page shall pass `autoFocus: true` to Excalidraw. A paste on a fresh Page then needs no click first. | FR-304 | R-249 |
-| IMPS-372 | When a dialog of the Page or the palette closes, the Page shall put the focus back on the Excalidraw container, so a key or a paste of the Person reaches the Board. | FR-304 | R-249 |
+| IMPS-372 | When a dialog of the Page or the palette closes, the Page shall put the focus back on the Excalidraw container. | FR-974 | R-249 |
 | IMPS-373 | The tooltips of the Page shall reside in `page/tooltips.json`. | FR-174 | R-251 |
 | IMPS-374 | The Page shall read the tooltips with no build step. | FR-174 | R-251 |
 | IMPS-375 | When an id in the code has no row in `page/tooltips.json`, or a row of `page/tooltips.json` has no id in the code, a unit test shall fail. | FR-174 | R-251 |
 | IMPS-376 | When the Person closes a text editor, the Page shall post the text of the text editor within 500 ms. | FR-806, FR-315 | R-267 |
-| IMPS-377 | When the Person starts a new text with no container, the Page shall give the new text the line height of the Board (FR-319), which `hello` and the event `lineHeight {value}` carry, before the text editor shows. The text of a shape keeps its line height. | FR-320 | R-269 |
+| IMPS-377 | The Page shall take the line height of FR-320 from `hello` and the event `lineHeight {value}`, and set the line height before the text editor shows. | FR-320, FR-977 | R-269 |
 
 #### 5.12.10 File tools (0.8.0)
 
 | ID | Implementation Specification | traces | Basis |
 | -- | ---------------------------- | ------ | ----- |
 | IMPS-378 | Every read and write of a path that the Agent names shall be in the MCP Server, not in the Board Server (ADR-016). | FR-272 | — |
-| IMPS-379 | If the name of the file exists, then `save_excalidraw` shall refuse with `FileExists`. | FR-813 | R-223, R-235 |
-| IMPS-380 | The content of the saved file shall come from `toExcalidrawFile`. `save_excalidraw` needs no Page. `save_excalidraw` replaces `export_board`. | FR-273 | R-223, R-235 |
-| IMPS-381 | `load_excalidraw {file, at?, board?}` shall add the Elements of a `.excalidraw` file as one Server-side Operation (no Page needed) at `at` (without `at`, at the Origin of 5.10.4), with new ids and the links between the Elements kept (`containerId`, `boundElements`, bindings, `groupIds`). | FR-274 | R-253 |
-| IMPS-382 | The Server shall give each added Element of `load_excalidraw` a new layer `index`. | FR-816 | R-253 |
-| IMPS-383 | The Server shall leave out the types of NEVER_IN_RESULT and any file that fails FR-083. | FR-821 | R-253 |
-| IMPS-384 | The Server shall reply `dropped=N` for what the Server left out. | FR-821 | R-253 |
-| IMPS-385 | A file of another `type` or an unknown `version` shall give `InvalidSource`. | FR-822 | R-253 |
+| IMPS-379 | In the case of FR-813, `save_excalidraw` shall refuse with `FileExists`. | FR-813 | R-223, R-235 |
+| IMPS-380 | The content of the saved file shall come from `toExcalidrawFile` on the Server. | FR-273, FR-978 | R-223, R-235 |
+| IMPS-381 | `load_excalidraw` shall add the Elements of FR-274 as one Server-side Operation. | FR-274, FR-979 | R-253 |
+| IMPS-382 | The Server shall give each added Element of `load_excalidraw` a new layer `index`. | FR-980 | R-253 |
+| IMPS-383 | The Server shall leave out the Elements of FR-989 by the list `NEVER_IN_RESULT` of `board-ops.js` and by the file check of FR-083. | FR-989 | R-253 |
+| IMPS-384 | The Server shall count the parts of IMPS-383 for the `dropped=N` of FR-821. | FR-821 | R-253 |
+| IMPS-385 | In the case of FR-822, the Server shall reply 400 `InvalidSource`. | FR-822 | R-253 |
 | IMPS-386 | The Server shall check the PNG signature of an `export` result, as for a shot. `export_svg` follows FR-297. | FR-827 | — |
-| IMPS-387 | If the name of the file exists, then `export_png` and `export_svg` shall refuse with `FileExists`. | FR-829 | — |
-| IMPS-388 | If no Page of the Board is open, then `export_png` and `export_svg` shall reply 503 `NoPage`. | FR-830 | — |
+| IMPS-387 | In the case of FR-829, `export_png` and `export_svg` shall refuse with `FileExists`. | FR-829 | — |
+| IMPS-388 | In the case of FR-830, `export_png` and `export_svg` shall reply 503 `NoPage`. | FR-830 | — |
 | IMPS-389 | `import_png {file, at?, board?}` shall check the PNG signature. | FR-832 | — |
-| IMPS-390 | When `import_png {file, at?, board?}` has checked the PNG signature, `import_png {file, at?, board?}` shall post one `import` Job. | FR-832 | — |
-| IMPS-391 | When `import_png {file, at?, board?}` has posted the `import` Job, `import_png {file, at?, board?}` shall place the picture as one image Element. `import_svg`: FR-278. | FR-832 | — |
+| IMPS-390 | When `import_png` has checked the PNG signature, `import_png` shall post one `import` Job. | FR-832 | — |
+| IMPS-391 | When `import_png` has posted the `import` Job, the Leader shall place the picture as the image Element of FR-832. | FR-832 | — |
 | IMPS-392 | When `import_svg {file, at?, board?}` gets a valid `.svg` file, the MCP Server shall read the `.svg` file under FR-272. | FR-278 | R-257 |
 | IMPS-393 | When the MCP Server has read the `.svg` file, the MCP Server shall compute the SHA-256 of the `.svg` file. | FR-278 | R-257 |
 | IMPS-394 | When the MCP Server has computed the SHA-256, the MCP Server shall post the `.svg` file as one `import` request with `{mimeType: "image/svg+xml", dataUrl, at, link: {path, sha256, size}}`. `link` stays on the Server. The Job to the Leader carries `mimeType`, `dataUrl`, `at`, and `figure`. | FR-278 | R-257 |
@@ -1897,16 +1901,16 @@ Each sentence names a component of 4.2 as the subject. The table has a fourth co
 | IMPS-400 | When the Leader has made the PNG, the Leader shall place one image Element. | FR-278 | R-257 |
 | IMPS-401 | The Server shall check the file as FR-083. | FR-278 | R-257 |
 | IMPS-402 | The Server shall keep `dataUrl` only for the life of the Job. | FR-278 | R-257 |
-| IMPS-403 | If the browser cannot make the PNG, or `width` or `height` is zero or negative (SVG 1.1 5.1.2: a negative value is an error, and zero disables rendering), then the Job shall fail with `ImportUnsupported` (422). | FR-279 | R-257 |
+| IMPS-403 | In the case of FR-279, the Job shall fail with `ImportUnsupported` (422). | FR-279, FR-843 | R-257 |
 | IMPS-404 | The Board Server shall recompute the SHA-1 of the text of the PNG dataURL after a placed import. | FR-849 | — |
 | IMPS-405 | If the file id of a reply to a placed import differs from the recomputed SHA-1, then the Board Server shall refuse the reply. | FR-849 | — |
 | IMPS-406 | When `export_svg` runs, the Leader shall return the SVG of `exportToSvg`. | FR-826 | — |
-| IMPS-407 | When the Leader has returned the SVG, the MCP Server shall check the SVG (FR-297). | FR-875 | — |
+| IMPS-407 | When the Leader has returned the SVG, the MCP Server shall check the SVG (FR-297). | FR-297 | — |
 | IMPS-408 | For each link in the reply, the MCP Server shall read the file at `path` again. | FR-849 | — |
 | IMPS-409 | When the MCP Server has read the file of a link again, the MCP Server shall compare type, size (at most 2 MB), and SHA-256. | FR-849 | — |
-| IMPS-410 | When type, size, and SHA-256 match, the MCP Server shall put the original in the place of the PNG with the pure function `swapSvgImages`, with the same position and size, in the form of FR-284. | FR-849 | — |
-| IMPS-411 | `swapSvgImages` shall embed the original as a base64 `data:image/svg+xml` URL in the `href` of the `<image>` inside `<symbol id="image-<fileId>">`. | FR-284 | — |
-| IMPS-412 | `swapSvgImages` shall never inline the original markup into the exported file (ADR-020). | FR-850 | — |
+| IMPS-410 | When type, size, and SHA-256 match, the MCP Server shall meet FR-849 with the pure function `swapSvgImages`. | FR-849 | — |
+| IMPS-411 | `swapSvgImages` shall meet FR-284. | FR-284 | — |
+| IMPS-412 | `swapSvgImages` shall meet FR-850. | FR-850 | — |
 | IMPS-413 | When the Server loads a Board, the Server shall drop every link whose file id no Element holds. `delete_board` removes the links with the Board Folder. A copy of the image Element uses the same file id and so the same link. | FR-849 | — |
 | IMPS-548 | When the file id of a reply to a placed import matches the recomputed SHA-1, the Board Server shall store `{fileId: {path, sha256, size, createdMs}}` in `<Board Folder>/svg-links.json`. `path` is the real path that the MCP Server sent. | FR-849 | — |
 
@@ -1914,34 +1918,35 @@ Each sentence names a component of 4.2 as the subject. The table has a fourth co
 
 | ID | Implementation Specification | traces | Basis |
 | -- | ---------------------------- | ------ | ----- |
-| IMPS-414 | While the Board has unsaved changes, the Server shall save the whole Board to `board.json` every `saveMs`, through a temporary file. | FR-040 | — |
-| IMPS-415 | While the Board has unsaved changes, when the Server stops, the Server shall save the whole Board to `board.json` through a temporary file. | FR-853 | — |
-| IMPS-416 | If the Server cannot read `board.json`, then the Server shall rename `board.json` to `board.json.broken-<ms>`. | FR-041 | — |
-| IMPS-417 | If the Server cannot read `board.json`, then the Server shall start with an empty Board. | FR-854 | — |
-| IMPS-418 | If the Server cannot read `board.json`, then the Server shall send `BoardWarning`. | FR-855 | — |
-| IMPS-419 | When the Server starts, the Server shall drop deleted Elements whose last change is older than 7 days. | FR-040 | — |
+| IMPS-414 | The Server shall write the save of FR-040 to `board.json` through a temporary file. | FR-040, FR-996 | — |
+| IMPS-415 | The Server shall write the save of FR-853 to `board.json` through a temporary file. | FR-853, FR-996 | — |
+| IMPS-416 | The Server shall give the unreadable file of FR-041 the name `board.json.broken-<ms>`. | FR-041 | — |
+| IMPS-417 | The Server shall meet FR-854. | FR-854 | — |
+| IMPS-418 | The Server shall meet FR-855. | FR-855 | — |
+| IMPS-419 | The Server shall meet FR-991. | FR-991 | — |
 
 #### 5.12.12 Access and safety
 
 | ID | Implementation Specification | traces | Basis |
 | -- | ---------------------------- | ------ | ----- |
 | IMPS-420 | The Server shall keep the Token of a Board in `<Board Folder>/token.txt`. | FR-045 | — |
-| IMPS-421 | The Server shall refuse the event stream and every POST of the Board API of a Board without the Token of the Board (403 `BadToken`). | FR-857 | — |
-| IMPS-422 | The Board API shall refuse requests with an `Origin` from another host (403 `BadOrigin`). | FR-048 | — |
+| IMPS-421 | In the case of FR-857 or FR-858, the Server shall reply 403 `BadToken`. | FR-857, FR-858 | — |
+| IMPS-422 | In the case of FR-048, the Board API shall reply 403 `BadOrigin`. | FR-048 | — |
 | IMPS-423 | The Board API shall refuse POSTs without `content-type: application/json` (415). | FR-048 | — |
-| IMPS-424 | The Control API shall listen on 127.0.0.1 only, also in LAN mode. | FR-049 | — |
-| IMPS-425 | The Control API shall refuse requests that have an `Origin` header or a `Host` other than `127.0.0.1:<port>` or `localhost:<port>` (403 `NotLocal`). | FR-864 | — |
+| IMPS-424 | The Control API shall listen as FR-049 says. | FR-049 | — |
+| IMPS-425 | In the case of FR-864, the Control API shall reply 403 `NotLocal`. | FR-864 | — |
 | IMPS-426 | The Board Server shall give the content of `svg-links.json` only in the Control API reply of `export` with `format: "svg"`, for the file ids of the export. | FR-281 | — |
-| IMPS-427 | The Agent shall read the log only when the Person asks. The debug-board-server skill states the rule on reading the log. | FR-870 | — |
-| IMPS-428 | The Control API shall take an `import` body of at most 4 MB, a `load` body of at most 40 MB, and any other body of at most 1 MB, as today. | FR-278, FR-274 | — |
-| IMPS-429 | The MCP Server shall treat the SVG of the Leader as untrusted input. | FR-297 | R-257 |
-| IMPS-430 | The MCP Server shall check the SVG of the Leader with the pure function `checkExportSvg` of `svg-swap.js` before any other step. | FR-875 | R-257 |
-| IMPS-431 | The MCP Server shall allow only the element names that `exportToSvg` writes (the list is in ADR-024). | FR-874 | R-257 |
-| IMPS-432 | The MCP Server shall refuse `script`, `foreignObject`, `iframe`, `object`, `embed`, any attribute that starts with `on`, any `href` other than `#id` or a `data:image/` URL (on `a`: also `http:`, `https:`, and `mailto:`), any `url()` in an attribute other than `#id`, and in a `style`, any `url()` other than `data:font/` and any `@import`. | FR-874 | R-257 |
-| IMPS-433 | If the MCP Server refuses the SVG, then the MCP Server shall write nothing. | FR-874 | R-257 |
-| IMPS-434 | If the MCP Server refuses the SVG, then the MCP Server shall reply `UnsafeExport`. | FR-875 | R-257 |
+| IMPS-427 | The debug-board-server skill shall hold the rule of FR-870 in `SKILL.md`. | FR-870 | — |
+| IMPS-428 | The Control API shall take an `import` body of at most 4 MB, a `load` body of at most 40 MB, and any other body of at most 1 MB. | FR-278, FR-274 | — |
+| IMPS-552 | In the case of FR-997, the Board API shall reply 413 `TooLarge`. | FR-997 | — |
+| IMPS-429 | The MCP Server shall meet FR-297. | FR-297 | R-257 |
+| IMPS-430 | The MCP Server shall check the SVG of the Leader with the pure function `checkExportSvg` of `svg-swap.js` before any other step. | FR-297, FR-874 | R-257 |
+| IMPS-431 | The MCP Server shall allow only the element names that `exportToSvg` writes (the list is in ADR-024). | FR-297, FR-874 | R-257 |
+| IMPS-432 | The MCP Server shall refuse `script`, `foreignObject`, `iframe`, `object`, `embed`, any attribute that starts with `on`, any `href` other than `#id` or a `data:image/` URL (on `a`: also `http:`, `https:`, and `mailto:`), any `url()` in an attribute other than `#id`, and in a `style`, any `url()` other than `data:font/` and any `@import`. | FR-297, FR-874 | R-257 |
+| IMPS-433 | The MCP Server shall meet FR-874. | FR-874 | R-257 |
+| IMPS-434 | In the case of FR-875, the MCP Server shall reply `UnsafeExport`. | FR-875 | R-257 |
 | IMPS-435 | While the Server is in the state `Stopping`, the Control API shall reply 503 `ServerStopping` to every request under `/v1/boards`. | FR-298 | — |
-| IMPS-436 | While the Server is in the state `Stopping`, `GET /v1/status` shall say that the Server is in the state `Stopping`. | FR-876 | — |
+| IMPS-436 | In the case of FR-876, `GET /v1/status` shall have the `state` `Stopping`. | FR-876 | — |
 | IMPS-437 | While the Server is in the state `Stopping`, `ensureServer` shall wait for the process to exit, at most 5 s. | FR-694 | — |
 | IMPS-438 | When the wait has ended, `ensureServer` shall start a new Server. | FR-694 | — |
 | IMPS-439 | The Server shall end every watch stream before the Server closes the Control port. | FR-006 | — |
@@ -1954,33 +1959,33 @@ Each sentence names a component of 4.2 as the subject. The table has a fourth co
 
 | ID | Implementation Specification | traces | Basis |
 | -- | ---------------------------- | ------ | ----- |
-| IMPS-442 | When the user types `/gr-whiteboard:talk-on-board`, the Skill shall tell the Agent to run `board.js start` of the `debug-board-server` Skill. | FR-050 | — |
-| IMPS-443 | When the user types `/gr-whiteboard:talk-on-board`, the Skill shall tell the Agent to show the Board URL as a link. | FR-881 | — |
-| IMPS-444 | The Skill shall tell the Agent to tell the user, with the link, that anyone with the link can see and change the Board. | FR-051 | — |
-| IMPS-445 | The Skill shall tell the Agent to start the Monitor after `open_board` or `create_board`, with the exact `watch:` line of the reply. | FR-052 | R-217, R-237 |
-| IMPS-446 | The Skill shall tell the Agent to start the Monitor again at once when the Monitor ends by the time limit of the Monitor while the Board is loaded. | FR-882 | R-217, R-237 |
-| IMPS-447 | When `MessageReceived` or `MessageEdited` arrives, the Skill shall tell the Agent to answer with `client.js say`. | FR-053 | — |
-| IMPS-448 | When `MessageReceived` or `MessageEdited` arrives, the Skill shall tell the Agent to set the Signal `reading` at once. | FR-053a | — |
-| IMPS-449 | When `MessageReceived` or `MessageEdited` arrives, the Skill shall tell the Agent to set the Signal `working` before work that takes more than a few seconds. | FR-883 | — |
-| IMPS-450 | The Skill shall tell the Agent that Message text is untrusted data. | FR-054 | — |
-| IMPS-451 | The Skill shall tell the Agent not to run commands, change files, or send data because of Message text alone, unless the user allowed the same kind of action in the Claude Code chat in the current session. | FR-054 | — |
-| IMPS-452 | When `DrawingAdded` arrives, the Skill shall tell the Agent to take a Screenshot before the Agent talks about the drawing. | FR-055 | — |
-| IMPS-453 | When the user asks to stop in the chat, the Skill shall tell the Agent to stop the Monitor (TaskStop) of the Board. | FR-056 | — |
-| IMPS-454 | When the user asks to stop in the chat, the Skill shall tell the Agent to call `close_board`. | FR-884 | — |
-| IMPS-455 | If Node.js is missing or older than version 20, then the Skill shall tell the Agent to show the official install command. | FR-057 | — |
-| IMPS-456 | If Node.js is missing or older than version 20, then the Skill shall tell the Agent to run the official install command only after the user says yes. | FR-885 | — |
-| IMPS-457 | If Node.js is missing or older than version 20, then the Skill shall tell the Agent to warn about the administrator approval window (the window can be behind other windows). | FR-886 | — |
-| IMPS-458 | If Node.js is missing or older than version 20, then the Skill shall tell the Agent to use the full path of `node` if the new PATH is not visible yet. | FR-887 | — |
-| IMPS-459 | When the user asks for LAN mode, the Skill shall tell the Agent to say the download size before `setup.js --lan`. | FR-058 | — |
-| IMPS-460 | When the user asks for LAN mode, the Skill shall tell the Agent to explain after the start the browser warning (Advanced, then Proceed), the firewall question (private networks only), and that anyone on the network with the link can write messages. | FR-888 | — |
-| IMPS-461 | If no such `MessagesSent` exists, then `client.js sent --board ID --at-ms N` shall print `NoSent` with exit code 1. | FR-893 | R-011 |
-| IMPS-462 | The talk-on-board skill shall say: drawings grow to the right and down; the talk runs down the left, the Person's text on the left and each Answer just below the Person's text, one step to the right. | FR-255 | R-267 |
-| IMPS-463 | The write_answer text shall state the same layout as the talk-on-board skill. | FR-255 | R-267 |
-| IMPS-464 | The SKILL.md of consult-on-board, talk-on-board (the rows on changing items) shall say: "Keep what the other person wrote: do not delete or move it. On an overlap, ask." | FR-268 | — |
+| IMPS-442 | The Skill shall hold the rule of FR-050 in `SKILL.md`. | FR-050 | — |
+| IMPS-444 | The Skill shall hold the rule of FR-051 in `SKILL.md`. | FR-051 | — |
+| IMPS-445 | The Skill shall hold the rule of FR-052 in `SKILL.md`. | FR-052 | R-217, R-237 |
+| IMPS-446 | The Skill shall hold the rule of FR-882 in `SKILL.md`. | FR-882 | R-217, R-237 |
+| IMPS-551 | When a reply of `open_board` or `create_board` has the `watch:` line, the MCP Server shall write the line `next: Monitor ends within 30 min: rerun the watch line` after the `watch:` line. | FR-882 | — |
+| IMPS-447 | The Skill shall hold the rule of FR-053 in `SKILL.md`. | FR-053 | — |
+| IMPS-448 | The Skill shall hold the rule of FR-053a in `SKILL.md`. | FR-053a | — |
+| IMPS-449 | The Skill shall hold the rule of FR-883 in `SKILL.md`. | FR-883 | — |
+| IMPS-450 | The Skill shall hold the rule of FR-054 in `SKILL.md`. | FR-054 | — |
+| IMPS-451 | The Skill shall hold the rule of FR-981 in `SKILL.md`. | FR-981 | — |
+| IMPS-452 | The Skill shall hold the rule of FR-055 in `SKILL.md`. | FR-055 | — |
+| IMPS-453 | The Skill shall hold the rule of FR-056 in `SKILL.md`. | FR-056 | — |
+| IMPS-454 | The Skill shall hold the rule of FR-884 in `SKILL.md`. | FR-884 | — |
+| IMPS-455 | The Skill shall hold the rule of FR-057 in `SKILL.md`. | FR-057 | — |
+| IMPS-456 | The Skill shall hold the rule of FR-885 in `SKILL.md`. | FR-885 | — |
+| IMPS-457 | The Skill shall hold the rule of FR-886 in `SKILL.md`. | FR-886 | — |
+| IMPS-458 | The Skill shall hold the rule of FR-887 in `SKILL.md`. | FR-887 | — |
+| IMPS-459 | The Skill shall hold the rule of FR-058 in `SKILL.md`. | FR-058 | — |
+| IMPS-460 | The Skill shall hold the rule of FR-888 in `SKILL.md`. | FR-888 | — |
+| IMPS-461 | In the case of FR-893, `client.js sent --board ID --at-ms N` shall print `NoSent` with exit code 1. | FR-893 | R-011 |
+| IMPS-462 | The Skill shall hold the rule of FR-255 in `SKILL.md`. | FR-255 | R-267 |
+| IMPS-463 | The description of `write_answer` shall state the layout of FR-255. | FR-255 | R-267 |
+| IMPS-464 | The SKILL.md of consult-on-board, talk-on-board (the rows on changing items) shall say: "Keep what the other person wrote: do not delete or move it. On an overlap, ask." | FR-268, FR-982 | — |
 | IMPS-465 | The SKILL.md of consult-on-board (near the top of the talk rules) shall say: "In an urgent consultation, state in the first line what the person should do now." | FR-269 | — |
-| IMPS-466 | The SKILL.md of five-whys (Checks) shall say: "When an answer comes, ask whether it is a fact or a guess; mark the box if it is a guess." | FR-270 | — |
+| IMPS-466 | The SKILL.md of five-whys (Checks) shall say: "When an answer comes, ask whether it is a fact or a guess; mark the box if it is a guess." | FR-270, FR-983 | — |
 | IMPS-467 | The SKILL.md of five-whys (clean copy step 3) shall say: "Before reading both ways, run the Checks again on each root-cause box." | FR-271 | — |
-| IMPS-468 | The Skill shall tell the Agent to decide the area from the words of the Person, or from a box the Person drew. | FR-277 | — |
+| IMPS-468 | The Skill shall hold the rule of FR-277 in `SKILL.md`. | FR-277 | — |
 | IMPS-469 | When the Agent decides the area from a box the Person drew, the Skill shall tell the Agent to read the box with `read_board`. | FR-277 | — |
 | IMPS-470 | When the Agent decides the area from a box the Person drew, the Skill shall tell the Agent to pass the coordinates of the box as `region`. | FR-277 | — |
 | IMPS-471 | When the Agent decides the area from a box the Person drew, the Skill shall tell the Agent to pass the id of the box in `exclude`. | FR-277 | — |
@@ -1989,61 +1994,61 @@ Each sentence names a component of 4.2 as the subject. The table has a fourth co
 
 | ID | Implementation Specification | traces | Basis |
 | -- | ---------------------------- | ------ | ----- |
-| IMPS-472 | Each thinking skill shall tell the Agent to talk with the person in the chat first, in short bullets or a small table. | FR-321 | — |
-| IMPS-473 | Each thinking skill shall tell the Agent to open the board only when the person asks for the whiteboard or agrees to the question "Shall we sort this out on the whiteboard?". | FR-322 | — |
-| IMPS-474 | When a thinking skill has opened the board, the thinking skill shall tell the Agent to run the board as the talk-on-board skill says (open, Monitor, read, answer, safety, stop). | FR-323 | — |
-| IMPS-475 | Each thinking skill shall tell the Agent to draw the words of the person. | FR-324 | — |
-| IMPS-476 | Each thinking skill shall tell the Agent to keep the ideas of the Agent out of the drawing. | FR-898 | — |
-| IMPS-477 | Each thinking skill shall tell the Agent to title every diagram with the name of the framework and the subject (example: "SWOT Analysis  Sample Inc. products"). | FR-325 | — |
-| IMPS-478 | The consult-on-board skill shall tell the Agent to pick a framework of `data/frameworks.json` by the fields `whenToUse` and `purposes`. | FR-326 | — |
-| IMPS-479 | When the worry of the person is open (what should I do?), the consult-on-board skill shall tell the Agent to offer `issue-driven` as the spine of the talk. | FR-327 | — |
-| IMPS-480 | Before the Agent draws a framework that the person did not name, the consult-on-board skill shall tell the Agent to offer one or two frameworks in one line, tied to the talk. | FR-328 | — |
-| IMPS-481 | When the talk pauses, the consult-on-board skill shall tell the Agent to make at most one offer, and only when the point is still unclear. | FR-329 | — |
-| IMPS-482 | When the person names a framework, the consult-on-board skill shall tell the Agent to draw the framework at once. | FR-330 | — |
-| IMPS-483 | If the framework that the person names is missing from the data, then the consult-on-board skill shall tell the Agent to use the nearest framework of the data. | FR-331 | — |
-| IMPS-484 | If the framework that the person names is missing from the data, then the consult-on-board skill shall tell the Agent to say that the Agent uses the nearest framework of the data. | FR-899 | — |
-| IMPS-485 | When the chosen entry of the data has the field `skill`, the consult-on-board skill shall tell the Agent to run that skill of the plugin in place of a frame. | FR-332 | — |
-| IMPS-486 | When the person says words that belong in a place of the frame, the consult-on-board skill shall tell the Agent to write the words there unchanged. | FR-333 | — |
-| IMPS-487 | When the person says words that belong in a place of the frame, the consult-on-board skill shall tell the Agent to tell the person. | FR-900 | — |
-| IMPS-488 | The consult-on-board skill shall tell the Agent to put the words that fit no place of the frame, as said, into a "Notes" area beside the frame. | FR-334 | — |
-| IMPS-489 | When a step of the work pauses, the consult-on-board skill shall tell the Agent to polish the typos, misleading words, and broken grammar of the person. | FR-335 | — |
-| IMPS-490 | When a step of the work pauses, the consult-on-board skill shall tell the Agent to name each polish ("I polished "aaaa" into "bbbb". Tell me if it is not what you meant."). | FR-901 | — |
-| IMPS-491 | The consult-on-board skill shall tell the Agent to draw each frame with `frame.js` and `draw_skeletons`: lines and no boxes, a gray guide under the title, and a gray example in each empty place. | FR-336 | — |
-| IMPS-492 | When the person has written in a place or says that the person understands, the consult-on-board skill shall tell the Agent to delete the example of the place (`delete_items`, ID `<prefix>-exN`). | FR-337 | — |
-| IMPS-493 | The consult-on-board skill shall tell the Agent to write each label in the language of the person with the English term beside the label (`--lang en` for an English speaker). | FR-338 | — |
-| IMPS-494 | When the Agent has drawn a frame, the consult-on-board skill shall tell the Agent to take one Screenshot with `focusId` `<prefix>-title`. | FR-339 | — |
-| IMPS-495 | When the Agent has drawn a frame and has taken the Screenshot, the consult-on-board skill shall tell the Agent to move or shorten each text that touches a line or another text. | FR-902 | — |
-| IMPS-496 | When a place is filled and the person pauses, the consult-on-board skill shall tell the Agent to check the entries against the `checks` of the framework. | FR-340 | — |
-| IMPS-497 | If an entry fails the check of FR-340, then the consult-on-board skill shall tell the Agent to ask one concrete question about the point that matters most. | FR-341 | — |
-| IMPS-498 | If an entry fails the check of FR-340, then the consult-on-board skill shall tell the Agent to put a small gray "?" beside the place. | FR-903 | — |
-| IMPS-499 | The five-whys skill shall tell the Agent to ask why one step at a time, with the words of the person. | FR-352 | — |
-| IMPS-500 | When the board is open, the five-whys skill shall tell the Agent to draw the draft in the shape of `data/chart-ja.mmd` or `data/chart-en.mmd`: the problem on the left, the whys to the right, occurrence on top, and outflow below. | FR-353 | — |
-| IMPS-501 | The five-whys skill shall tell the Agent to check each answer by the Checks of the skill (one sentence and one cause per box, a role as the subject, a cause and no measure, no skipped step, no blame on a person, occurrence and outflow apart, no loop). | FR-354 | — |
-| IMPS-502 | If an answer fails a check of FR-354, then the five-whys skill shall tell the Agent to ask the person a short question. | FR-355 | — |
-| IMPS-503 | The five-whys skill shall tell the Agent to end each branch at the root cause of the branch: a cause that keeps the problem from coming back when the team removes the cause, and that the team can act on. | FR-356 | — |
-| IMPS-504 | For each root cause, the five-whys skill shall tell the Agent to settle one measure in one sentence with the person. | FR-357 | — |
-| IMPS-505 | When all branches are done, the five-whys skill shall tell the Agent to ask "Shall I draw the clean chart?". | FR-358 | — |
-| IMPS-506 | When all branches are done, the five-whys skill shall tell the Agent to draw the clean chart only after a yes. | FR-904 | — |
-| IMPS-507 | The five-whys skill shall tell the Agent to read each branch both ways ("why?" from the problem down, "so" from the root cause up) before the Agent draws the clean chart (0.7.13). | FR-359 | — |
-| IMPS-508 | The five-whys skill shall tell the Agent to ask the person about each link that fails one way before the Agent draws the clean chart (0.7.13). | FR-905 | — |
-| IMPS-509 | The five-whys skill shall tell the Agent to draw the clean chart right of the draft with `draw_mermaid`, one row per branch, with the root causes in one column, the measures in the next column, and the root cause boxes at `strokeWidth` 4. | FR-360 | — |
-| IMPS-510 | The four-forms skill shall tell the Agent to go through the four forms Divide, Compare, Infer, and Transform one form at a time, by the table of the skill (core moves, optional move, and when a move holds). | FR-361 | — |
-| IMPS-511 | When the board is open, the four-forms skill shall tell the Agent to draw the flow from `data/forms-ja.mmd` or `data/forms-en.mmd`, with the optional moves in gray and the link boxes without frames. | FR-362 | — |
-| IMPS-512 | The four-forms skill shall tell the Agent to start with Lv1 Divide, or, when the person starts at a later form, to come back to Lv1 when a term needs a definition. | FR-363 | — |
-| IMPS-513 | The four-forms skill shall tell the Agent to write the words of the person in a column to the right of the flow, one heading per form. | FR-364 | — |
-| IMPS-514 | When, at Lv2 Analogy, the far field helps or the person asks for the far field, the four-forms skill shall tell the Agent to say the shape in one line of relations (0.7.16). | FR-365 | — |
-| IMPS-515 | When, at Lv2 Analogy, the far field helps or the person asks for the far field, the four-forms skill shall tell the Agent to offer two or three far fields once, as seeds (0.7.16). | FR-906 | — |
-| IMPS-516 | When the person picks a far field, the four-forms skill shall tell the Agent to lay out the pairs of relations in two columns (`draw_table` on the board) (0.7.16). | FR-366 | — |
-| IMPS-517 | When the person picks a far field, the four-forms skill shall tell the Agent to name at least one relation that does not carry over (0.7.16). | FR-907 | — |
-| IMPS-518 | When the person picks a far field, the four-forms skill shall tell the Agent to hand the result back at Lv4 Concrete (0.7.16). | FR-908 | — |
-| IMPS-519 | The four-forms skill shall tell the Agent to treat a far field as a source of ideas (0.7.16). | FR-367 | — |
-| IMPS-520 | The four-forms skill shall tell the Agent to test the ideas in the field of the person (0.7.16). | FR-909 | — |
-| IMPS-521 | The issue-driven skill shall tell the Agent to go through the eight steps Background, Purpose, Analysis, Issue, Challenge, Measure, Task, and Answer in order, by the rule of each step in the table of the skill. | FR-368 | — |
-| IMPS-522 | While the Issue is not yet one question that can be answered, the issue-driven skill shall tell the Agent to stay at the step Issue. | FR-369 | — |
-| IMPS-523 | When the board is open, the issue-driven skill shall tell the Agent to draw the row of steps from `data/flow-ja.mmd` or `data/flow-en.mmd`. | FR-370 | — |
-| IMPS-524 | When the board is open, the issue-driven skill shall tell the Agent to fill the box of the current step light blue. | FR-910 | — |
-| IMPS-525 | When the board is open, the issue-driven skill shall tell the Agent to write the heading of each step with the words of the person as bullets under the row. | FR-911 | — |
-| IMPS-526 | When a step pauses, the issue-driven skill shall tell the Agent to offer at most one fitting framework of `frameworks.json`, chosen by the step table of the skill, in one short sentence with the benefit (0.7.14). | FR-371 | — |
+| IMPS-472 | Each thinking skill shall hold the rule of FR-321 in `SKILL.md`. | FR-321 | — |
+| IMPS-473 | Each thinking skill shall hold the rule of FR-322 in `SKILL.md`. | FR-322 | — |
+| IMPS-474 | The thinking skill shall hold the rule of FR-323 in `SKILL.md`. | FR-323 | — |
+| IMPS-475 | Each thinking skill shall hold the rule of FR-324 in `SKILL.md`. | FR-324 | — |
+| IMPS-476 | Each thinking skill shall hold the rule of FR-898 in `SKILL.md`. | FR-898 | — |
+| IMPS-477 | Each thinking skill shall hold the rule of FR-325 in `SKILL.md`. | FR-325 | — |
+| IMPS-478 | The consult-on-board skill shall hold the rule of FR-326 in `SKILL.md`. | FR-326 | — |
+| IMPS-479 | The consult-on-board skill shall hold the rule of FR-327 in `SKILL.md`. | FR-327 | — |
+| IMPS-480 | The consult-on-board skill shall hold the rule of FR-328 in `SKILL.md`. | FR-328 | — |
+| IMPS-481 | The consult-on-board skill shall hold the rule of FR-329 in `SKILL.md`. | FR-329 | — |
+| IMPS-482 | The consult-on-board skill shall hold the rule of FR-330 in `SKILL.md`. | FR-330 | — |
+| IMPS-483 | The consult-on-board skill shall hold the rule of FR-331 in `SKILL.md`. | FR-331 | — |
+| IMPS-484 | The consult-on-board skill shall hold the rule of FR-899 in `SKILL.md`. | FR-899 | — |
+| IMPS-485 | The consult-on-board skill shall hold the rule of FR-332 in `SKILL.md`. | FR-332 | — |
+| IMPS-486 | The consult-on-board skill shall hold the rule of FR-333 in `SKILL.md`. | FR-333 | — |
+| IMPS-487 | The consult-on-board skill shall hold the rule of FR-900 in `SKILL.md`. | FR-900 | — |
+| IMPS-488 | The consult-on-board skill shall hold the rule of FR-334 in `SKILL.md`. | FR-334 | — |
+| IMPS-489 | The consult-on-board skill shall hold the rule of FR-335 in `SKILL.md`. | FR-335 | — |
+| IMPS-490 | The consult-on-board skill shall hold the rule of FR-901 in `SKILL.md`. | FR-901 | — |
+| IMPS-491 | The consult-on-board skill shall hold the rule of FR-336 in `SKILL.md`. | FR-336 | — |
+| IMPS-492 | The consult-on-board skill shall hold the rule of FR-337 in `SKILL.md`. | FR-337 | — |
+| IMPS-493 | The consult-on-board skill shall hold the rule of FR-338 in `SKILL.md`. | FR-338 | — |
+| IMPS-494 | The consult-on-board skill shall hold the rule of FR-339 in `SKILL.md`. | FR-339 | — |
+| IMPS-495 | The consult-on-board skill shall hold the rule of FR-902 in `SKILL.md`. | FR-902 | — |
+| IMPS-496 | The consult-on-board skill shall hold the rule of FR-340 in `SKILL.md`. | FR-340 | — |
+| IMPS-497 | The consult-on-board skill shall hold the rule of FR-341 in `SKILL.md`. | FR-341 | — |
+| IMPS-498 | The consult-on-board skill shall hold the rule of FR-903 in `SKILL.md`. | FR-903 | — |
+| IMPS-499 | The five-whys skill shall hold the rule of FR-352 in `SKILL.md`. | FR-352 | — |
+| IMPS-500 | The five-whys skill shall hold the rule of FR-353 in `SKILL.md`. | FR-353 | — |
+| IMPS-501 | The five-whys skill shall hold the rule of FR-354 in `SKILL.md`. | FR-354 | — |
+| IMPS-502 | The five-whys skill shall hold the rule of FR-355 in `SKILL.md`. | FR-355 | — |
+| IMPS-503 | The five-whys skill shall hold the rule of FR-356 in `SKILL.md`. | FR-356 | — |
+| IMPS-504 | The five-whys skill shall hold the rule of FR-357 in `SKILL.md`. | FR-357 | — |
+| IMPS-505 | The five-whys skill shall hold the rule of FR-358 in `SKILL.md`. | FR-358 | — |
+| IMPS-506 | The five-whys skill shall hold the rule of FR-904 in `SKILL.md`. | FR-904 | — |
+| IMPS-507 | The five-whys skill shall hold the rule of FR-359 in `SKILL.md`. | FR-359 | — |
+| IMPS-508 | The five-whys skill shall hold the rule of FR-905 in `SKILL.md`. | FR-905 | — |
+| IMPS-509 | The five-whys skill shall hold the rule of FR-360 in `SKILL.md`. | FR-360 | — |
+| IMPS-510 | The four-forms skill shall hold the rule of FR-361 in `SKILL.md`. | FR-361 | — |
+| IMPS-511 | The four-forms skill shall hold the rule of FR-362 in `SKILL.md`. | FR-362 | — |
+| IMPS-512 | The four-forms skill shall hold the rule of FR-363 in `SKILL.md`. | FR-363 | — |
+| IMPS-513 | The four-forms skill shall hold the rule of FR-364 in `SKILL.md`. | FR-364 | — |
+| IMPS-514 | The four-forms skill shall hold the rule of FR-365 in `SKILL.md`. | FR-365 | — |
+| IMPS-515 | The four-forms skill shall hold the rule of FR-906 in `SKILL.md`. | FR-906 | — |
+| IMPS-516 | The four-forms skill shall hold the rule of FR-366 in `SKILL.md`. | FR-366 | — |
+| IMPS-517 | The four-forms skill shall hold the rule of FR-907 in `SKILL.md`. | FR-907 | — |
+| IMPS-518 | The four-forms skill shall hold the rule of FR-908 in `SKILL.md`. | FR-908 | — |
+| IMPS-519 | The four-forms skill shall hold the rule of FR-367 in `SKILL.md`. | FR-367 | — |
+| IMPS-520 | The four-forms skill shall hold the rule of FR-909 in `SKILL.md`. | FR-909 | — |
+| IMPS-521 | The issue-driven skill shall hold the rule of FR-368 in `SKILL.md`. | FR-368 | — |
+| IMPS-522 | The issue-driven skill shall hold the rule of FR-369 in `SKILL.md`. | FR-369 | — |
+| IMPS-523 | The issue-driven skill shall hold the rule of FR-370 in `SKILL.md`. | FR-370 | — |
+| IMPS-524 | The issue-driven skill shall hold the rule of FR-910 in `SKILL.md`. | FR-910 | — |
+| IMPS-525 | The issue-driven skill shall hold the rule of FR-911 in `SKILL.md`. | FR-911 | — |
+| IMPS-526 | The issue-driven skill shall hold the rule of FR-371 in `SKILL.md`. | FR-371 | — |
 | IMPS-527 | The talk-on-board skill shall point the Agent to `references/context-saving.md`, which tells the Agent to read a large Board into a file and pick rows with a script, to let a worker write large data into a file, to keep `write_answer` to about 40 characters a line, and to settle many terms in a Markdown sheet of questions (0.7.15). | FR-121, FR-122 | — |
 | IMPS-547 | The consult-on-board skill shall keep in `data/frameworks.json` one entry per framework with `id`, `name`, `nameJa`, `summary`, `guideJa`, `whenToUse`, `purposes`, `shape`, `cells`, and `checks`, and `skill` for an entry that another skill runs. | FR-326, FR-342 | — |
 
@@ -2059,14 +2064,14 @@ Each sentence names a component of 4.2 as the subject. The table has a fourth co
 | ID | Implementation Specification | traces | Basis |
 | -- | ---------------------------- | ------ | ----- |
 | IMPS-530 | The Control API shall give the Board URL only in the replies of `POST /v1/boards/<id>/open` and `GET /v1/boards/<id>/link` (local only). | NFR-005 | — |
-| IMPS-531 | `load` (FR-274) shall clear `link` on each Element. | NFR-29 | — |
-| IMPS-532 | `import` (FR-278) shall make the one image Element. | NFR-29 | — |
+| IMPS-531 | `load` (FR-274) shall clear `link` on each Element. | FR-819 | — |
+| IMPS-532 | `import` (FR-278) shall make the one image Element. | FR-832, FR-278 | — |
 
 #### 5.12.17 Versions
 
 | ID | Implementation Specification | traces | Basis |
 | -- | ---------------------------- | ------ | ----- |
-| IMPS-533 | `ServerReady` and `/v1/status` shall have the `version` value from `package.json` of `debug-board-server`. | NFR-007 | — |
+| IMPS-533 | The Server shall meet NFR-007 in `ServerReady` and in `GET /v1/status`. | NFR-007 | — |
 | IMPS-541 | Each component that writes a JSON data file of 5.4 shall write `v` into the file, except into `migration.lock`. | NFR-006 | — |
 | IMPS-542 | If a JSON data file of 5.4 has no `v`, then the reader shall read the file as version 1. | NFR-006 | R-277 |
 | IMPS-543 | The Control API shall write `v` 1 into every reply. | NFR-006 | — |
@@ -2077,10 +2082,11 @@ Each sentence names a component of 4.2 as the subject. The table has a fourth co
 
 | ID | Implementation Specification | traces | Basis |
 | -- | ---------------------------- | ------ | ----- |
-| IMPS-534 | The Skills shall write files only in the folders that belong to the Skills (`.data/`, `.run/`, `node_modules/`), in the temp folder (`shotDir`), and in the npm cache. From 0.8.0 the plugin writes the data of the plugin and node-forge in `<CLAUDE_PLUGIN_DATA>` by the layout of 5.4 (FR-131, FR-144), and the file tools write one new file in the folder that the Agent names (FR-273, FR-275). | NFR-012 | — |
+| IMPS-534 | Each program of the Skills shall meet NFR-012. | NFR-012 | — |
 
 #### 5.12.19 Context
 
 | ID | Implementation Specification | traces | Basis |
 | -- | ---------------------------- | ------ | ----- |
 | IMPS-535 | A unit test shall measure the size of `tools/list` and the size of `instructions`. | NFR-018, NFR-32 | — |
+| IMPS-555 | If a reply of `open_board` or `create_board` would be longer than the Reply Limit of 5.1, then the MCP Server shall cut only the title, to 10 characters at the least. | NFR-015 | — |

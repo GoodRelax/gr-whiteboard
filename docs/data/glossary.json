@@ -12,6 +12,39 @@
       "provisional": "OPI-2"
     },
     {
+      "key": "system",
+      "label": {
+        "en": "System",
+        "ja": "システム"
+      },
+      "definition": {
+        "en": "The product gr-whiteboard, without the Agent and without the people who use the product. The parts of the system are the Server, the Page, the MCP Server, the Skills, the command-line tools (`board.js`, `client.js`, `setup.js`, and `frame.js`), and the README."
+      },
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "permission",
+      "label": {
+        "en": "Permission",
+        "ja": "許可"
+      },
+      "definition": {
+        "en": "A clear agreement of the user in the Claude Code chat to one action. Examples: \"yes\", \"OK\". A Board text never counts as a Permission. The user permits an action by a Permission."
+      },
+      "checkedBasis": "R-290"
+    },
+    {
+      "key": "thinkingFramework",
+      "label": {
+        "en": "Thinking Framework",
+        "ja": "思考の型"
+      },
+      "definition": {
+        "en": "A form which guides the thinking of a person. Examples: a business framework, the Five Whys, the Four Forms of Thinking, the Issue-Driven Framework."
+      },
+      "checkedBasis": "R-289"
+    },
+    {
       "key": "skill",
       "label": {
         "en": "Skill",
@@ -318,7 +351,7 @@
         "ja": "描画アイテム"
       },
       "definition": {
-        "en": "An Item which is not text: a pen line (`freedraw`), a shape, an arrow, or a line."
+        "en": "An Item which is not text: a pen line (`freedraw`), a shape, an arrow, a line, or an image."
       },
       "provisional": "OPI-2"
     },
@@ -348,7 +381,7 @@
         "ja": "ジョブ実行ページ"
       },
       "definition": {
-        "en": "The Page of one Board which runs the Jobs of the Board: writes Answers, lays out drawings, and takes Screenshots. The Leader is the first Page on screen (IMPS-46)."
+        "en": "The Page of one Board which runs the Jobs of the Board: writes Answers, lays out drawings, and takes Screenshots. The Leader is the first Page on screen (IMPS-47)."
       },
       "provisional": "OPI-2"
     },
@@ -398,7 +431,7 @@
         "ja": "Claude の描いたアイテム"
       },
       "definition": {
-        "en": "An Item which the Agent drew with `draw` or `mermaid`. A Claude Item has `customData.grwbKind = \"claudeItem\"`. Answers and Claude Items together are \"by Claude\" (`byClaude: true`)."
+        "en": "An Item which an Operation `draw`, `mermaid`, `import`, or `load` of the Agent put on the Board. A Claude Item has `customData.grwbKind = \"claudeItem\"`. Answers and Claude Items together are \"by Claude\" (`byClaude: true`)."
       },
       "provisional": "OPI-2"
     },
@@ -409,7 +442,7 @@
         "ja": "操作"
       },
       "definition": {
-        "en": "One change of the Board which the Agent asks for: `draw`, `mermaid`, `edit`, or `delete`. Each Operation has an `opId` and one Snapshot. `undo` takes back the last Operation."
+        "en": "One change of the Board which the Agent asks for: `draw`, `mermaid`, `edit`, `delete`, `import`, or `load`. Each Operation has an `opId` and one Snapshot. `undo` takes back the last Operation."
       },
       "provisional": "OPI-2"
     },
@@ -967,7 +1000,7 @@
         "en": "--session, session"
       },
       "definition": {
-        "en": "The ID of the Claude Code session which opens a Board or a watch stream."
+        "en": "The random key which one MCP Server process makes for one Claude Code session (IMPS-298). The key tells which session opens a Board or a watch stream."
       },
       "xForms": [
         "--session",
@@ -986,7 +1019,7 @@
         "en": "--confirm, confirm"
       },
       "definition": {
-        "en": "The mark that the user said yes in the Claude Code chat, so that the deletion may run."
+        "en": "The mark that the user gave a Permission, so that the deletion may run."
       },
       "xForms": [
         "--confirm",
@@ -2788,7 +2821,7 @@
         "en": "focusId"
       },
       "definition": {
-        "en": "The ID of the Item at the center of a Screenshot."
+        "en": "The ID of the Item which a Screenshot shows: with the whole figure of the Item (FR-257), or with the area around the Item (FR-622)."
       },
       "xForms": [
         "focusId"
@@ -4447,7 +4480,7 @@
         "en": "delete_board"
       },
       "definition": {
-        "en": "The MCP tool which deletes a Board after a yes of the user."
+        "en": "The MCP tool which deletes a Board after a Permission of the user."
       },
       "xForms": [
         "delete_board"
@@ -5202,7 +5235,7 @@
         "en": "WatchReplaced"
       },
       "definition": {
-        "en": "The last line of a watch stream which a new stream of the same Watcher replaced (IMPS-299)."
+        "en": "The last line of a watch stream which a new stream of the same Watcher replaced (IMPS-302)."
       },
       "xForms": [
         "WatchReplaced"
@@ -5234,7 +5267,7 @@
         "en": "migration.lock"
       },
       "definition": {
-        "en": "The lock file of a running migration (IMPS-256)."
+        "en": "The lock file of a running migration (IMPS-257)."
       },
       "xForms": [
         "migration.lock"
@@ -5682,7 +5715,7 @@
         "en": "ConfirmNeeded"
       },
       "definition": {
-        "en": "The error code when a deletion asks for a yes of the user (more than 20 Items, or a whole Board)."
+        "en": "The error code when a deletion asks for a Permission of the user (more than 20 Items, or a whole Board)."
       },
       "xForms": [
         "ConfirmNeeded"
@@ -6258,7 +6291,7 @@
         "en": "ServerOutdated"
       },
       "definition": {
-        "en": "The error code when the running Server has another version than the plugin (IMPS-342)."
+        "en": "The error code when the version of the Control API of the running Server differs from the version which the plugin needs (IMPS-344)."
       },
       "xForms": [
         "ServerOutdated"
@@ -6370,7 +6403,7 @@
         "en": "CertMissing"
       },
       "definition": {
-        "en": "The error code when lAN mode finds no certificate (exit code 3)."
+        "en": "The error code when LAN mode finds no certificate (exit code 3)."
       },
       "xForms": [
         "CertMissing"

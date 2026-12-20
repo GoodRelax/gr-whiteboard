@@ -576,7 +576,7 @@
       "unevaluatedProperties": false
     },
     "NotFound": {
-      "description": "HTTP 404. The path or the method is unknown. traces: FR-857",
+      "description": "HTTP 404. The path or the method is unknown. traces: FR-990",
       "allOf": [
         {
           "$ref": "#/$defs/errorBase"
@@ -901,7 +901,7 @@
       "unevaluatedProperties": false
     },
     "TooLarge": {
-      "description": "HTTP 413. The body is too large. traces: FR-278, FR-274",
+      "description": "HTTP 413. The body is too large. traces: FR-278, FR-274, FR-997",
       "allOf": [
         {
           "$ref": "#/$defs/errorBase"

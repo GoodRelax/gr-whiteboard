@@ -499,7 +499,7 @@
       ]
     },
     "open_board": {
-      "description": "Opens an existing Board. traces: FR-213, FR-424",
+      "description": "Opens an existing Board. The reply has the watch line and the line `next: Monitor ends within 30 min: rerun the watch line`. traces: FR-213, FR-424, FR-882",
       "type": "object",
       "required": [
         "board"
@@ -521,7 +521,7 @@
       "additionalProperties": false
     },
     "create_board": {
-      "description": "Makes a Board and opens the Board. traces: FR-214, FR-201",
+      "description": "Makes a Board and opens the Board, with the reply lines of `open_board`. traces: FR-214, FR-201, FR-882",
       "type": "object",
       "required": [
         "id",

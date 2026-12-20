@@ -1,6 +1,6 @@
 # gr-whiteboard - Specification (Chapters 1 and 2)
 
-**Version:** 20261220T095609Z
+**Version:** 20261220T103009Z
 **Template:** ANMS v0.36
 **Changelog:** spec-changelog.md
 
@@ -11,20 +11,20 @@
 | ID | Fact |
 | --- | ---- |
 | BG-9 | Claude Code is an AI coding tool. People talk to Claude Code in the chat window of Claude Code. |
-| BG-1 | A person must look at the chat to learn what Claude Code is doing. Moving between the board and the chat is slow. (provisional: OPI-1) |
+| BG-1 | A person must look at the chat to learn what Claude Code is doing. Moving between the board and the chat is slow. |
 | BG-10 | Excalidraw is a whiteboard. The drawing part of Excalidraw is a free React component on npm (`@excalidraw/excalidraw`, MIT license). |
 | BG-11 | An earlier project (excalidraw-room-chat) let Claude Code join a room on excalidraw.com through a browser without a window, and the earlier project worked. |
-| BG-2 | The excalidraw.com terms of use allow no bots and no scripts on the site, and no making or sharing of such tools (R-001). (provisional: OPI-1) |
+| BG-2 | The excalidraw.com terms of use allow no bots and no scripts on the site, and no making or sharing of such tools (R-001). |
 | C-1 | Claude Code cannot see a whiteboard. Claude Code cannot write on a whiteboard. |
-| C-2 | Excalidraw draws text on a canvas. A program cannot read the text from the page. |
+| C-2 | Excalidraw keeps a drawing as JSON data, and the Page draws the text and the figures on a canvas. A program cannot read the text from the screen of the Page. |
 | C-3 | Claude Code starts work only when something happens. Something must tell Claude Code that a person wrote text. |
 | C-4 | A new user may have nothing installed. |
-| BG-3 | Anyone with the link can write on the board. A board text once made the Agent close the board (R-061). (provisional: OPI-1) |
-| BG-4 | People in a meeting use other devices, such as an iPad, on the same LAN. (provisional: OPI-1) |
-| BG-5 | Claude Code has a limited context. Long board events filled the context, and a Monitor cut long events (R-011). (provisional: OPI-1) |
-| BG-6 | A user runs several topics and several Claude Code sessions at once. One Board for all topics mixed the topics (R-210). (provisional: OPI-1) |
-| BG-7 | People keep drawings in files: `.excalidraw`, PNG, and SVG (R-235). (provisional: OPI-1) |
-| BG-8 | A person who talks a worry through often has no shape for the thinking. Business frameworks give the shape, but the person must know which framework fits and how to fill the framework. (provisional: OPI-1) |
+| BG-3 | Anyone with the link can write on the board. A board text once made the Agent close the board (R-061). |
+| BG-4 | People in a meeting use other devices, such as an iPad, on the same LAN. |
+| BG-5 | Claude Code has a limited context. Long board events filled the context, and a Monitor cut long events (R-011). |
+| BG-6 | A user runs several topics and several Claude Code sessions at once. One Board for all topics mixed the topics (R-210). |
+| BG-7 | People keep drawings in files: `.excalidraw`, PNG, and SVG (R-235). |
+| BG-8 | A person who talks a worry through may not know a fitting thinking framework or how to use the thinking framework. |
 
 ### 1.2 Purposes
 
@@ -66,6 +66,7 @@
 | CH-10 | ISS-1 | Move drawings between the Board and files: save, load, export, and import. |
 | CH-11 | ISS-2 | Give Claude Code the methods of a consultant: business frameworks, the Five Whys, the Four Forms of Thinking, and the Issue-Driven Framework. |
 | CH-12 | ISS-2 | Draw each framework so that a person can write the person's own words into the framework, and check the logic of the words. |
+| CH-13 | ISS-1 | Make the cause of a fault easy to find without showing the work of the people. |
 
 ### 1.6 Goals
 
@@ -82,6 +83,10 @@
 | GL-5 | CH-10 | A user can save a Board to a file, load the file again, and export a figure as PNG or SVG. | — |
 | GL-6 | CH-11 | A person can sort out a worry with one of the methods of the plugin, in the chat or on the Board. | — |
 | GL-7 | CH-12 | Every framework on the Board shows a guide and examples, holds the words of the person unchanged, and marks each entry whose logic fails. | — |
+| GL-8 | CH-5 | The drawings and the texts of a person stay on the Board until a person asks for a change. | — |
+| GL-9 | CH-5 | A large deletion, or an undo over the change of a person, takes place only when the user permits the deletion or the undo in the Claude Code chat. | — |
+| GL-10 | CH-5 | Only Claude Code and the people who hold the Board URL can read or change a Board. | — |
+| GL-11 | CH-13 | When a fault occurs, a log with no Board text shows the time of the fault and the operation of the fault. | — |
 
 ### 1.7 Approach
 
@@ -126,18 +131,18 @@
 | L-2 | A self-signed certificate. | Browsers warn on the first visit in LAN mode. | The Skill tells the user how to continue (FR-058). |
 | L-3 | When two people change the same item at the same time, the higher version wins (IMPS-20). | One change can be lost. | Same rule as Excalidraw. |
 | L-4 | Answers do not wrap. | Long lines are wide. | The Skill tells the Agent to use short lines. |
-| L-5 | Answers need an open page (the Leader). | With no page open, Answers wait in a queue. | `say` replies 202 `queued` (IMPS-28). |
+| L-5 | Answers need an open page (the Leader). | With no page open, Answers wait in a queue. | `say` replies 202 `queued` (IMPS-30). |
 | L-6 | The Token is in the URL. | The Token stays in the browser history. | The Skill tells the user not to share the link. |
 | L-7 | The Server takes six Mermaid types (FR-093a). Mermaid to Excalidraw makes shapes for flowchart, sequence, class, ER, and state diagrams (package 2.2.2 with `mermaid` 11.13.0). Mermaid sources carry no colors or styles. | A pie becomes one picture; a Person cannot change the parts of the picture one by one. Other types (for example gantt, mindmap) get `InvalidSource`. | FR-093a, FR-095. The Agent writes other diagrams as `draw` JSON and sets colors with `edit`. |
 | L-8 | `undo` takes back only the Operations of Claude, one at a time, the last 20 (`undoDepth`). | `undo` leaves the changes of a Person as the changes are. A Person uses Ctrl+Z on the Page for the changes of the Person. | FR-103, FR-104. |
-| L-9 | Draw, edit, and Mermaid Operations need an open Page (the Leader lays out the drawings). | With no Page, the Operations fail with `NoPage`; the Operations do not wait in the queue. | IMPS-84. Delete and undo run on the Server and need no Page. |
+| L-9 | Draw, edit, and Mermaid Operations need an open Page (the Leader lays out the drawings). | With no Page, the Operations fail with `NoPage`; the Operations do not wait in the queue. | IMPS-86, IMPS-87. Delete and undo run on the Server and need no Page. |
 | L-10 | An Unloaded Board does not load from a Page (FR-212, R-237). | A Person with the link sees the stopped mark until Claude opens the Board. | `open_board` restarts the Board; the Page reconnects without help. |
 | L-11 | A `.excalidraw` file holds the PNG of an imported SVG only. | After save and load, or the idle copy of FR-161, the link is gone, and `export_svg` writes the PNG. | Stated in the `export_svg` reply (`png_kept`). |
 | L-12 | If the original SVG changes or moves after the import, the hash differs. | `export_svg` keeps the PNG for the picture. A swapped file never enters an export. | Reply line, FR-285. |
 | L-13 | `export_png` uses the Board PNG of an imported SVG: at most 2000 px on the long side. | A large `scale` makes the picture soft. | ADR-020; `export_svg` keeps the original. |
 | L-14 | A Page of 0.7.x that stays open after the update keeps asking `/api/stream`. | The Page shows the broken chain until the Person reloads the Page. | The reload goes through `GET /` to `/b/default/` (FR-205). |
 | L-15 | A copy of a Figure on the Page by a Person has no figure id (FR-260). | `figure` leaves the copy out. | Stated in the Skill. |
-| L-16 | (R-246) A running session keeps the old `mcp.js` until the session restarts. The old `mcp.js` can start an old Server, which makes a new empty `board/` with a new Token, also after the migration. | The new `board/` folder is not part of the Data Root of 0.8.0, and no step migrates the folder. | The update note says: restart every session. IMPS-256 does not run again, because `data-version.json` exists. A Server of 0.8.0 that finds a `board/` folder beside `data-version.json` says so in the `open_board` reply (`oldBoardFolder=true`). |
+| L-16 | (R-246) A running session keeps the old `mcp.js` until the session restarts. The old `mcp.js` can start an old Server, which makes a new empty `board/` with a new Token, also after the migration. | The new `board/` folder is not part of the Data Root of 0.8.0, and no step migrates the folder. | The update note says: restart every session. IMPS-257 does not start again, because `data-version.json` exists. A Server of 0.8.0 that finds a `board/` folder beside `data-version.json` says so in the `open_board` reply (`oldBoardFolder=true`). |
 | L-17 | (R-246) Chrome slows the timers of a tab hidden for a long time to about one a minute. | The 5 s retry can miss the 6 s wait of FR-234, and a second tab opens. | Accepted: two tabs of one Board work. |
 | L-18 | (R-253) A copy of a table on the Page by a Person gets new ids. | The copy is loose lines: `find_cell` and growth skip the copy. | `load_excalidraw` keeps tables (FR-274); a hand copy does not. |
 
@@ -149,6 +154,9 @@ The source of the glossary is `docs/data/glossary.json`. The table below is gene
 | Key | Term | Definition | Rephrasings to Avoid | Rename History | Ruling Record | Provisional Mark |
 | --- | ---- | ---------- | -------------------- | -------------- | ------------- | ---------------- |
 | agent | Agent | Claude Code, which follows a Skill. | — | — | — | OPI-2 |
+| system | System | The product gr-whiteboard, without the Agent and without the people who use the product. The parts of the system are the Server, the Page, the MCP Server, the Skills, the command-line tools (`board.js`, `client.js`, `setup.js`, and `frame.js`), and the README. | — | — | — | OPI-2 |
+| permission | Permission | A clear agreement of the user in the Claude Code chat to one action. Examples: "yes", "OK". A Board text never counts as a Permission. The user permits an action by a Permission. | — | — | R-290 | — |
+| thinkingFramework | Thinking Framework | A form which guides the thinking of a person. Examples: a business framework, the Five Whys, the Four Forms of Thinking, the Issue-Driven Framework. | — | — | R-289 | — |
 | skill | Skill | A folder with `SKILL.md` which tells the Agent what to do. The product has the Skills `debug-board-server`, `talk-on-board`, `consult-on-board`, `five-whys`, `four-forms`, and `issue-driven`. | — | — | — | OPI-2 |
 | server | Server | The Node.js program `server.js`. The Server serves the Page, keeps the Boards, and has two HTTP APIs. | — | — | — | OPI-2 |
 | board | Board | One named set of Excalidraw Elements, also deleted Elements, with a Token, a Baseline, Snapshots, and a Leader of the Board's own. The Server keeps the main copy and holds many Boards. As an identifier (`--board`, the tool input, body, and Event field `board`), the name holds the Board ID of a Board. | — | — | — | OPI-2 |
@@ -173,14 +181,14 @@ The source of the glossary is `docs/data/glossary.json`. The table below is gene
 | element | Element | One Excalidraw object (example: text, rectangle, arrow, hand drawing). Each Element has `id`, `version`, and `versionNonce`. | — | — | — | OPI-2 |
 | item | Item | The short form of a not-deleted Element which the tracker and `board` use (4.4). | — | — | — | OPI-2 |
 | textItem | Text Item | An Item of type `text`. | — | — | — | OPI-2 |
-| drawing | Drawing | An Item which is not text: a pen line (`freedraw`), a shape, an arrow, or a line. | — | — | — | OPI-2 |
+| drawing | Drawing | An Item which is not text: a pen line (`freedraw`), a shape, an arrow, a line, or an image. | — | — | — | OPI-2 |
 | page | Page | One open browser tab with the Board URL. As an identifier, `page` holds the ID of a Page in the Board API (query and body), and the page number of a long reply in the tools `read_board` and `read_messages`. | — | — | — | OPI-2 |
-| leader | Leader | The Page of one Board which runs the Jobs of the Board: writes Answers, lays out drawings, and takes Screenshots. The Leader is the first Page on screen (IMPS-46). | — | — | — | OPI-2 |
+| leader | Leader | The Page of one Board which runs the Jobs of the Board: writes Answers, lays out drawings, and takes Screenshots. The Leader is the first Page on screen (IMPS-47). | — | — | — | OPI-2 |
 | person | Person | A human who writes on the Board. | — | — | — | OPI-2 |
 | message | Message | A Text Item written by a Person (not an Answer). As an identifier, `message` is the Event and reply field which holds the text of an error. | — | — | — | OPI-2 |
 | answer | Answer | A Text Item written for the Agent. An Answer has `customData.grwbKind = "answer"`. | — | — | — | OPI-2 |
-| claudeItem | Claude Item | An Item which the Agent drew with `draw` or `mermaid`. A Claude Item has `customData.grwbKind = "claudeItem"`. Answers and Claude Items together are "by Claude" (`byClaude: true`). | — | — | — | OPI-2 |
-| operation | Operation | One change of the Board which the Agent asks for: `draw`, `mermaid`, `edit`, or `delete`. Each Operation has an `opId` and one Snapshot. `undo` takes back the last Operation. | — | — | — | OPI-2 |
+| claudeItem | Claude Item | An Item which an Operation `draw`, `mermaid`, `import`, or `load` of the Agent put on the Board. A Claude Item has `customData.grwbKind = "claudeItem"`. Answers and Claude Items together are "by Claude" (`byClaude: true`). | — | — | — | OPI-2 |
+| operation | Operation | One change of the Board which the Agent asks for: `draw`, `mermaid`, `edit`, `delete`, `import`, or `load`. Each Operation has an `opId` and one Snapshot. `undo` takes back the last Operation. | — | — | — | OPI-2 |
 | skeleton | Skeleton | One element in the JSON list of `draw`: the short form of an Excalidraw element (`ExcalidrawElementSkeleton` of Excalidraw 0.18.1), checked by the rules of 5.10. | — | — | — | OPI-2 |
 | snapshot | Snapshot | A copy of the whole Board which the Server saves before the Server applies an Operation (FR-102). | — | — | — | OPI-2 |
 | origin | Origin | The Board Point where a `draw` or `mermaid` drawing starts. Skeleton coordinates count from the Origin (5.10.4). | — | — | — | OPI-2 |
@@ -218,8 +226,8 @@ The source of the glossary is `docs/data/glossary.json`. The table below is gene
 | emptyStopMs | `--empty-stop-ms` | The time with no Loaded Board before the Server stops, in milliseconds. | — | — | — | OPI-2 |
 | lineHeight | `--line-height`, `lineHeight` | The line height of Answers, free texts of Claude, and new texts of a Person, for the Server or for one Board (flag, tool input, `meta.json`, stream event, and reply). | — | — | — | OPI-2 |
 | as | `--as`, `as` | The Watcher name which a session asks for (`--as`, the tool input and the query `as`); in an Event, the Watcher name of the stream. In `take_screenshot`, `as` picks the form of the reply: `image` or `path`. | — | — | — | OPI-2 |
-| session | `--session`, `session` | The ID of the Claude Code session which opens a Board or a watch stream. | — | — | — | OPI-2 |
-| confirm | `--confirm`, `confirm` | The mark that the user said yes in the Claude Code chat, so that the deletion may run. | — | — | — | OPI-2 |
+| session | `--session`, `session` | The random key which one MCP Server process makes for one Claude Code session (IMPS-298). The key tells which session opens a Board or a watch stream. | — | — | — | OPI-2 |
+| confirm | `--confirm`, `confirm` | The mark that the user gave a Permission, so that the deletion may run. | — | — | — | OPI-2 |
 | force | `--force`, `force` | The request to undo the last Operation also after a Person changed the Elements of the Operation. | — | — | — | OPI-2 |
 | log | `--log` | The log file which `client.js wait` reads. | — | — | — | OPI-2 |
 | all | `--all`, `all` | The request to delete all Items of the Board. | — | — | — | OPI-2 |
@@ -327,7 +335,7 @@ The source of the glossary is `docs/data/glossary.json`. The table below is gene
 | change | `change` | One change of `edit` for every Item of a Figure. | — | — | — | OPI-2 |
 | changes | `changes` | The list of Changes of `edit`; in `MessagesSent`, the changes since the last Send (5.9). | — | — | — | OPI-2 |
 | ids | `ids` | A list of Item IDs. | — | — | — | OPI-2 |
-| focusId | `focusId` | The ID of the Item at the center of a Screenshot. | — | — | — | OPI-2 |
+| focusId | `focusId` | The ID of the Item which a Screenshot shows: with the whole figure of the Item (FR-257), or with the area around the Item (FR-622). | — | — | — | OPI-2 |
 | scale | `scale` | The scale of a Screenshot or a PNG export. | — | — | — | OPI-2 |
 | path | `path` | The path of a written file (a Screenshot, an export, a save), or the path of the original SVG file of a picture. | — | — | — | OPI-2 |
 | format | `format` | The format of an export: `png` or `svg`. | — | — | — | OPI-2 |
@@ -429,7 +437,7 @@ The source of the glossary is `docs/data/glossary.json`. The table below is gene
 | renameBoard | `rename_board` | The MCP tool which changes the Board ID or the Board title. | — | — | — | OPI-2 |
 | archiveBoard | `archive_board` | The MCP tool which archives a Board. | — | — | — | OPI-2 |
 | restoreBoard | `restore_board` | The MCP tool which brings an archived Board back. | — | — | — | OPI-2 |
-| deleteBoard | `delete_board` | The MCP tool which deletes a Board after a yes of the user. | — | — | — | OPI-2 |
+| deleteBoard | `delete_board` | The MCP tool which deletes a Board after a Permission of the user. | — | — | — | OPI-2 |
 | closeBoard | `close_board` | The MCP tool which unloads a Board, and stops the Server after the last Board. | — | — | — | OPI-2 |
 | readStatus | `read_status` | The MCP tool which reads the state of the Server and of a Board. | — | — | — | OPI-2 |
 | readMessages | `read_messages` | The MCP tool which reads the last Send. | — | — | — | OPI-2 |
@@ -476,9 +484,9 @@ The source of the glossary is `docs/data/glossary.json`. The table below is gene
 | boardDeleted | `BoardDeleted` | The Event when a Board was deleted. | — | — | — | OPI-2 |
 | boardUnloaded | `BoardUnloaded` | The Event when the Server unloaded a Board (FR-162). | — | — | — | OPI-2 |
 | watchLost | `WatchLost` | The line which the client prints when a watch stream broke (FR-219). | — | — | — | OPI-2 |
-| watchReplaced | `WatchReplaced` | The last line of a watch stream which a new stream of the same Watcher replaced (IMPS-299). | — | — | — | OPI-2 |
+| watchReplaced | `WatchReplaced` | The last line of a watch stream which a new stream of the same Watcher replaced (IMPS-302). | — | — | — | OPI-2 |
 | dataVersionJson | `data-version.json` | The file which holds the version of the layout of the Data Root. | — | — | — | OPI-2 |
-| migrationLock | `migration.lock` | The lock file of a running migration (IMPS-256). | — | — | — | OPI-2 |
+| migrationLock | `migration.lock` | The lock file of a running migration (IMPS-257). | — | — | — | OPI-2 |
 | serverLog | `server.log` | The log file of the Events, emptied at each start. | — | — | — | OPI-2 |
 | debugLog | `debug.log` | The debug log, as JSON lines (FR-287 to FR-292). | — | — | — | OPI-2 |
 | aliasesJson | `aliases.json` | The file of the Board ID Redirects from old Board IDs. | — | — | — | OPI-2 |
@@ -506,7 +514,7 @@ The source of the glossary is `docs/data/glossary.json`. The table below is gene
 | unknownItem | `UnknownItem` | The error code when an ID of `edit` or `delete` is not an Item on the Board. | — | — | — | OPI-2 |
 | duplicateId | `DuplicateId` | The error code when a Skeleton ID of `draw` is already on the Board. | — | — | — | OPI-2 |
 | itemBusy | `ItemBusy` | The error code when a Person is typing in an Item of `edit` or `delete`. | — | — | — | OPI-2 |
-| confirmNeeded | `ConfirmNeeded` | The error code when a deletion asks for a yes of the user (more than 20 Items, or a whole Board). | — | — | — | OPI-2 |
+| confirmNeeded | `ConfirmNeeded` | The error code when a deletion asks for a Permission of the user (more than 20 Items, or a whole Board). | — | — | — | OPI-2 |
 | nothingToUndo | `NothingToUndo` | The error code when `undo` finds no Operation left. | — | — | — | OPI-2 |
 | undoConflict | `UndoConflict` | The error code when an Element of the last Operation changed after the Operation, and `undo` came without `force`. | — | — | — | OPI-2 |
 | mermaidError | `MermaidError` | The error code when mermaid cannot read the source. | — | — | — | OPI-2 |
@@ -542,14 +550,14 @@ The source of the glossary is `docs/data/glossary.json`. The table below is gene
 | waitTimeout | `WaitTimeout` | The error code when `client.js wait` finds no `ServerReady` or `ServerFailed` within `--timeout-ms` (exit code 1). | — | — | — | OPI-2 |
 | clientError | `ClientError` | The error code when `client.js` gets no reply of `draw`, `edit`, or `mermaid` in time. | — | — | — | OPI-2 |
 | noBoard | `NoBoard` | The error code when a tool call has no `board` and the session has no Current Board. | — | — | — | OPI-2 |
-| serverOutdated | `ServerOutdated` | The error code when the running Server has another version than the plugin (IMPS-342). | — | — | — | OPI-2 |
+| serverOutdated | `ServerOutdated` | The error code when the version of the Control API of the running Server differs from the version which the plugin needs (IMPS-344). | — | — | — | OPI-2 |
 | runningInOtherMode | `RunningInOtherMode` | The error code when a Server in the other mode (LAN or local) runs with a Loaded Board. | — | — | — | OPI-2 |
 | lanSetupFailed | `LanSetupFailed` | The error code when the setup of LAN mode failed. | — | — | — | OPI-2 |
 | unknownTool | `UnknownTool` | The error code when the MCP Server has no tool of the name. | — | — | — | OPI-2 |
 | noServer | `NoServer` | The error code when nothing listens on the port of the Control API. | — | — | — | OPI-2 |
 | invalidArguments | `InvalidArguments` | The error code when a tool input breaks the schema; the reply names the first wrong field (FR-141). | — | — | — | OPI-2 |
 | invalidConfig | `InvalidConfig` | The error code when a flag of `server.js` is out of range (exit code 2). | — | — | — | OPI-2 |
-| certMissing | `CertMissing` | The error code when lAN mode finds no certificate (exit code 3). | — | — | — | OPI-2 |
+| certMissing | `CertMissing` | The error code when LAN mode finds no certificate (exit code 3). | — | — | — | OPI-2 |
 | portInUse | `PortInUse` | The error code when another program uses a port of the Server (exit code 4). | — | — | — | OPI-2 |
 | migrationFailed | `MigrationFailed` | The error code when the migration of the Data Root failed (exit code 7). | — | — | — | OPI-2 |
 | overlaps | `overlaps` | The IDs of the Items which a new Item overlaps. | — | — | — | OPI-2 |
@@ -576,7 +584,7 @@ The source of the glossary is `docs/data/glossary.json`. The table below is gene
 
 ## Chapter 2. Use Cases
 
-The actors are the user (the person who talks with Claude Code in the Claude Code chat), a Person (a human who writes on the Board; the user can be a Person too), and the requester (the user in the chat or a Person on the Board). The system is gr-whiteboard: the Agent with the Skills, the MCP Server, the Server, and the Page.
+The actors are the user (the person who talks with Claude Code in the Claude Code chat), a Person (a human who writes on the Board; the user can be a Person too), and the requester (the user in the chat or a Person on the Board). 1.11 defines the system, and the Agent is outside the system. The Agent is a supporting actor: where a step, a rejection, or a postcondition says that the system tells, asks, answers, draws, or records a decision of the user, the system tells the Agent to do the action, and the Agent does the action.
 
 ### 2.1 Use Cases
 
@@ -593,7 +601,7 @@ The actors are the user (the person who talks with Claude Code in the Claude Cod
 
 1. The user names the Board, or leaves the Board to the default.
 2. The system opens the Page of the Board in the browser of the user.
-3. The system shows the user the Board URL and the warning that anyone with the link can see and change the Board.
+3. The system tells the user that anyone with the link can see and change the Board.
 4. The system writes a greeting on the Board.
 
 **rejection**
@@ -703,13 +711,13 @@ The actors are the user (the person who talks with Claude Code in the Claude Cod
 | intent | The user removes a Board for good. traces: GL-4, GL-1 |
 | trigger | When the user asks Claude Code to delete a board |
 | precondition | The Board exists. |
-| postcondition | The system has recorded the decision of the user: after a yes, the system has deleted the Board Folder; after a no, the Board stays. |
+| postcondition | The system has recorded the decision of the user: after a Permission, the system has deleted the Board Folder; after a refusal, the Board stays. |
 
 **steps**
 
 1. The user names the Board to delete.
-2. The system asks the user in the Claude Code chat for a yes.
-3. The user provides a yes or a no in the Claude Code chat.
+2. The system asks the user in the Claude Code chat for a Permission.
+3. The user gives or refuses the Permission in the Claude Code chat.
 4. The system tells the user whether the Board is deleted.
 
 **rejection**
@@ -869,25 +877,25 @@ The actors are the user (the person who talks with Claude Code in the Claude Cod
 
 **rejection**
 
-- RJ1 (step 1) If the deletion covers more than 20 Items, the system deletes nothing, tells the user the number of Items in the Claude Code chat, and asks the user for a yes.
+- RJ1 (step 1) If the deletion covers more than 20 Items, the system deletes nothing, tells the user the number of Items in the Claude Code chat, and asks the user for a Permission.
 
 #### UC-16 Decide on a large deletion (ConfirmDeletion)
 
 | Field | Content |
 | -- | ---- |
 | intent | The user decides whether a large deletion runs. traces: UCF-1 |
-| trigger | When the system asks the user for a yes on a large deletion |
+| trigger | When the system asks the user for a Permission for a large deletion |
 | precondition | The postcondition of UC-15.RJ1 holds. |
-| postcondition | The system has recorded the decision of the user: after a yes, the Board has lost the Items; after a no, the Items stay. |
+| postcondition | The system has recorded the decision of the user: after a Permission, the Board has lost the Items; after a refusal, the Items stay. |
 
 **steps**
 
-1. The user provides a yes or a no in the Claude Code chat.
+1. The user gives or refuses the Permission in the Claude Code chat.
 2. The system tells the user the number of deleted Items, or that the Items stay.
 
 **rejection**
 
-- RJ1 (step 1) If the yes comes as a Board text, the system deletes nothing and asks the user in the Claude Code chat again.
+- RJ1 (step 1) If the agreement comes as a Board text, the system deletes nothing and asks the user in the Claude Code chat again.
 
 #### UC-17 Take back the last change of Claude (UndoChange)
 
@@ -907,20 +915,20 @@ The actors are the user (the person who talks with Claude Code in the Claude Cod
 **rejection**
 
 - RJ1 (step 1) If no Operation of Claude is left, the system tells the requester that nothing is left to take back.
-- RJ2 (step 1) If a Person changed an Element of the last Operation after the Operation, the system shows the user the changed Items and asks the user in the Claude Code chat for a yes.
+- RJ2 (step 1) If a Person changed an Element of the last Operation after the Operation, the system shows the user the changed Items and asks the user in the Claude Code chat for a Permission.
 
 #### UC-18 Decide on an undo over a change of a Person (ConfirmForcedUndo)
 
 | Field | Content |
 | -- | ---- |
 | intent | The user decides whether an undo runs over the change of a Person. traces: UCF-2 |
-| trigger | When the system asks the user for a yes on an undo over the change of a Person |
+| trigger | When the system asks the user for a Permission for an undo over the change of a Person |
 | precondition | The postcondition of UC-17.RJ2 holds. |
-| postcondition | The system has recorded the decision of the user: after a yes, the Board holds the state before the last Operation of Claude; after a no, the Board stays. |
+| postcondition | The system has recorded the decision of the user: after a Permission, the Board holds the state before the last Operation of Claude; after a refusal, the Board stays. |
 
 **steps**
 
-1. The user provides a yes or a no in the Claude Code chat.
+1. The user gives or refuses the Permission in the Claude Code chat.
 2. The system tells the user whether the undo ran.
 
 **rejection**
@@ -1140,7 +1148,7 @@ The actors are the user (the person who talks with Claude Code in the Claude Cod
 
 #### UCF-1 Delete many items
 
-traces: GL-1
+traces: GL-9
 
 ```mermaid
 sequenceDiagram
@@ -1148,13 +1156,13 @@ sequenceDiagram
     participant S as System
     actor U as User
     R->>S: UC-15 Delete items
-    Note over S,U: Wait for the yes of the user in the Claude Code chat
+    Note over S,U: Wait for the Permission of the user in the Claude Code chat
     U->>S: UC-16 Decide on a large deletion
 ```
 
 #### UCF-2 Undo over a change of a Person
 
-traces: GL-1
+traces: GL-9
 
 ```mermaid
 sequenceDiagram
@@ -1162,7 +1170,7 @@ sequenceDiagram
     participant S as System
     actor U as User
     R->>S: UC-17 Take back the last change of Claude
-    Note over S,U: Wait for the yes of the user in the Claude Code chat
+    Note over S,U: Wait for the Permission of the user in the Claude Code chat
     U->>S: UC-18 Decide on an undo over a change of a Person
 ```
 

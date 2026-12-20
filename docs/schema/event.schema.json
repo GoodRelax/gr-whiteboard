@@ -596,7 +596,7 @@
       "unevaluatedProperties": false
     },
     "JobRetried": {
-      "description": "The Event `JobRetried`. traces: FR-033",
+      "description": "The Event `JobRetried`. traces: FR-915",
       "allOf": [
         {
           "$ref": "#/$defs/boardEventBase"
