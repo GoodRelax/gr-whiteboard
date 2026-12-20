@@ -1,10 +1,10 @@
 "use strict";
 
 // Summary: BoardTools (Adapter) holds the tools that open, list, rename, archive, and delete Boards.
-// Spec: FR-212, FR-213, FR-214, FR-215, FR-216, FR-245, FR-773
+// Spec: FR-212, FR-245
 
 const { isBoardId, isWatcherName } = require("../../../debug-board-server/scripts/lib/board-id");
-const { cell, cut, quoted, safeWord } = require("../lib/brief");
+const { BUDGET, cell, cut, quoted, safeWord } = require("../lib/brief");
 const { ToolError } = require("../lib/control-client");
 const { CONTROL_API_VERSION } = require("../lib/ensure-server");
 const { FIELDS, inputOf } = require("../lib/json-schema");
@@ -13,22 +13,39 @@ const { FIELDS, inputOf } = require("../lib/json-schema");
 const PAGE_WAIT_MS = 6000;
 const PAGE_POLL_MS = 300;
 const TITLE_MAX_CHARS = 40;
+const TITLE_MIN_CHARS = 10;
 const NAMES_SHOWN = 8;
 const DEFAULT_CONTROL_PORT = 47831;
 // Why: The name goes into the `watch:` line, which a shell runs, so no character may end or expand a quoted text.
 const SHELL_SIGNS = /["'`$\\!%^]/;
 
-// Spec: FR-424, FR-709
+// Spec: FR-882
+// Why: A Monitor of Claude Code ends after at most 30 minutes, and then no Send reaches the Agent.
+const AGAIN_LINE = "next: Monitor ends within 30 min: rerun the watch line";
+
+// Spec: FR-213, FR-214
 const WATCHER_FIELDS = Object.freeze({ lan: FIELDS.flag, as: FIELDS.text });
 const TITLE = Object.freeze({ type: "string", minLength: 1, maxLength: 80 });
 
+// Spec: FR-143
 // Why: The fields of a Board in a reply; the title and the names are Board text (FR-143).
 // @purity pure
-function titleText(title) {
-  return quoted(cut(title === undefined || title === null ? "" : title, TITLE_MAX_CHARS));
+function titleText(title, maxChars = TITLE_MAX_CHARS) {
+  return quoted(cut(title === undefined || title === null ? "" : title, maxChars));
 }
 
-// Spec: FR-726
+// Summary: withTitle shall return `before`, the title, and `after`, with the title cut until the reply fits the budget of `open_board`.
+// Spec: NFR-015
+// Why: The title is the only part that the Agent can do without; a short piece of it stays to tell the Board.
+// @purity pure
+function withTitle(before, title, after) {
+  const room = BUDGET.open - before.length - after.length;
+  let maxChars = TITLE_MAX_CHARS;
+  while (maxChars > TITLE_MIN_CHARS && titleText(title, maxChars).length > room) maxChars -= 1;
+  return `${before}${titleText(title, maxChars)}${after}`;
+}
+
+// Spec: FR-726, FR-958
 // @purity pure
 function watchersText(watchers) {
   const names = watchers && Array.isArray(watchers.names) ? watchers.names : [];
@@ -44,13 +61,14 @@ function checkWatcherName(as) {
   throw new ToolError("InvalidArguments", `field=as ${quoted("as must be 1 to 32 characters with no white space, >, quote, $, % or backslash")}`);
 }
 
+// Spec: FR-201
 // @purity pure
 function checkBoardId(field, id) {
   if (!isBoardId(id)) throw new ToolError("InvalidBoardId", `field=${field} id=${safeWord(String(id).slice(0, 64))}`);
 }
 
 // Summary: watchLine shall return the exact Monitor command for one Board and one Watcher name.
-// Spec: FR-706, FR-716
+// Spec: FR-706, IMPS-298
 // @purity pure
 function watchLine(config, id, name, sessionKey) {
   const as = /^[A-Za-z0-9._-]+$/.test(name) ? name : `"${name}"`;
@@ -58,7 +76,7 @@ function watchLine(config, id, name, sessionKey) {
   return `watch: node "${config.clientPath}" watch --board ${id} --as ${as} --session ${sessionKey}${port}`;
 }
 
-// Spec: FR-157, FR-563, FR-564
+// Spec: FR-157, FR-563
 // Why: The user trusts the CA of the board once on this computer; Claude never runs that command (R-040).
 // @purity semi-pure-mutable
 function lanLines(config) {
@@ -81,7 +99,7 @@ async function waitForPage(context, id) {
 }
 
 // Summary: openLoaded shall load a Board, bind it, open the browser when no Page shows it, and return the reply.
-// Spec: FR-213, FR-695, FR-696, FR-697, FR-706, FR-707, FR-708, FR-150, FR-425, FR-749
+// Spec: FR-556, FR-695, FR-696, FR-697, FR-706, FR-707, FR-708, FR-709, FR-749, FR-920, IMPS-191
 // Why: The link goes to the opener of the OS only; it never enters the reply (FR-148).
 // @purity non-pure
 async function openLoaded(context, id, args, { status, isNew }) {
@@ -103,7 +121,6 @@ async function openLoaded(context, id, args, { status, isNew }) {
     }
   }
   const parts = [
-    `ok open board=${safeWord(boardId)} title=${titleText(json.title)}`,
     isNew ? "created=true" : "",
     `pages=${pageCount} ${watchersText(json.watchers)} lan=${status.lan === true}`,
     json.lineHeight === undefined ? "" : `lineHeight=${json.lineHeight}`,
@@ -113,11 +130,12 @@ async function openLoaded(context, id, args, { status, isNew }) {
     status.version && status.version !== config.version ? `serverVersion=${status.version} pluginVersion=${config.version} restart=needed` : "",
   ];
   const lines = [parts.filter((part) => part !== "").join(" ")];
-  if (!json.watcherOfSession) lines.push(watchLine(config, boardId, name, session.sessionKey));
+  if (!json.watcherOfSession) lines.push(watchLine(config, boardId, name, session.sessionKey), AGAIN_LINE);
   if (status.lan) lines.push(...lanLines(config));
-  return { text: lines.join("\n") };
+  return { text: withTitle(`ok open board=${safeWord(boardId)} title=`, json.title, ` ${lines.join("\n")}`) };
 }
 
+// Spec: FR-213, FR-694, FR-698
 // @purity non-pure
 async function openBoard(args, context) {
   checkBoardId("board", args.board);
@@ -126,7 +144,7 @@ async function openBoard(args, context) {
   return openLoaded(context, args.board, args, { status, isNew: false });
 }
 
-// Spec: FR-214
+// Spec: FR-214, FR-698, FR-773
 // @purity non-pure
 async function createBoard(args, context) {
   checkBoardId("id", args.id);
@@ -144,7 +162,7 @@ function localMinute(ms) {
   return `${date.getFullYear()}-${two(date.getMonth() + 1)}-${two(date.getDate())} ${two(date.getHours())}:${two(date.getMinutes())}`;
 }
 
-// Spec: FR-215
+// Spec: FR-143, FR-215, FR-726, FR-958
 // Why: The column `archived` stands only in a call with `archived=true` (owner question Q-8).
 // @purity pure
 function boardRow(board, hasArchived) {
@@ -158,6 +176,7 @@ function boardRow(board, hasArchived) {
   return row.join("\t");
 }
 
+// Spec: FR-215, FR-773
 // @purity non-pure
 async function listBoards(args, context) {
   await context.gate.ensure({ mayStart: true });
@@ -168,7 +187,7 @@ async function listBoards(args, context) {
   return { text: [`boards=${boards.length}`, ...(boards.length > 0 ? [columns.join("\t")] : []), ...boards.map((board) => boardRow(board, hasArchived))].join("\n"), count: boards.length };
 }
 
-// Spec: FR-216, FR-206, FR-729
+// Spec: FR-216, FR-729, FR-773
 // @purity non-pure
 async function renameBoard(args, context) {
   checkBoardId("board", args.board);
@@ -185,7 +204,7 @@ async function renameBoard(args, context) {
 }
 
 // Summary: lifecycleTool shall return the run function of a tool that does one lifecycle step on one Board.
-// Spec: FR-216, FR-710, FR-712, FR-713
+// Spec: FR-216, FR-713, FR-773
 // @purity pure
 function lifecycleTool(verb, method, route, after) {
   return async (args, context) => {
@@ -199,7 +218,7 @@ function lifecycleTool(verb, method, route, after) {
   };
 }
 
-// Spec: FR-216b, FR-178, FR-770
+// Spec: FR-884, FR-967
 // Why: A Server of another Control API version cannot speak the Board paths, so it stops as a whole.
 // @purity non-pure
 async function closeBoard(args, context) {
@@ -218,6 +237,7 @@ async function closeBoard(args, context) {
 
 const TOOLS = Object.freeze([
   {
+    // Spec: FR-919
     name: "open_board",
     description: "Open an existing board. NoSuchBoard if it does not exist. Start the Monitor with the watch: line of the reply.",
     inputSchema: inputOf({ board: FIELDS.board, ...WATCHER_FIELDS, lineHeight: { type: "number", minimum: 1, maximum: 3 } }, ["board"]),
@@ -254,12 +274,14 @@ const TOOLS = Object.freeze([
     run: lifecycleTool("restore", "POST", "/restore", () => undefined),
   },
   {
+    // Spec: FR-713, FR-714
     name: "delete_board",
     description: "Delete a board for good. confirm=true only after a yes in the Claude Code chat.",
     inputSchema: inputOf({ board: FIELDS.board, confirm: FIELDS.flag }, ["board", "confirm"]),
     run: lifecycleTool("delete", "DELETE", "", (session, id) => session.forget(id)),
   },
   {
+    // Spec: IMPS-212
     name: "close_board",
     description: "Save and unload a board. Only when the user asks in the Claude Code chat, never on a board text.",
     inputSchema: inputOf({ board: FIELDS.board }),

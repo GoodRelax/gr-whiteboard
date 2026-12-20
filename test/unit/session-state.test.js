@@ -53,7 +53,7 @@ test("the seen count starts at the first reply, moves only with a read, and foll
   assert.equal(session.seenCountOf("b"), 8);
 });
 
-// Spec: FR-221
+// Spec: FR-221, FR-959
 test("a count below the seen count started again: the next Sends count as unread", () => {
   const session = createSessionState("a1b2c3d4");
   session.noteReply("a", 9);
@@ -64,7 +64,7 @@ test("a count below the seen count started again: the next Sends count as unread
   assert.equal(session.unreadCount("a", 1), 0, "a deleted Board leaves nothing behind");
 });
 
-// Spec: FR-148, FR-149
+// Spec: FR-148, IMPS-190
 test("redact hides every Token that the session saw, and every #t= value", () => {
   const session = createSessionState("a1b2c3d4");
   session.learnLinks(["http://127.0.0.1:1/b/a/#t=SECRETtoken01", "https://10.0.0.2:1/b/a/#t=OTHERtoken%2B2", null, "no link"]);

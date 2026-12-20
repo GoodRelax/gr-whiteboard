@@ -1,13 +1,14 @@
 "use strict";
 
 // Summary: EnsureServer (Use Case) is the one step before every tool call: a running Server of the right version, mode, and state.
-// Spec: FR-213, FR-243, FR-298, FR-699, FR-700, FR-701, FR-702, FR-703, FR-769, FR-770, FR-877, FR-878
+// Spec: IMPS-343
 // Why: The processes and the clock come in as ports (`startServer`, `clock`), so a test needs neither.
 
 const { ToolError } = require("./control-client");
 
+// Spec: IMPS-344
 const CONTROL_API_VERSION = 2;
-// Spec: FR-877
+// Spec: IMPS-437
 const EXIT_WAIT_MS = 5000;
 const EXIT_POLL_MS = 100;
 // Why: Each round ends in an answer or in one change of the Server (a start, or a stop); 4 rounds cover a stop,
@@ -31,6 +32,7 @@ function isStopping(status) {
 function createServerGate({ control, startServer, clock }) {
   let starting = null;
 
+  // Spec: IMPS-343
   // Why: null means that nothing listens on the Control port; any other error goes to the caller.
   // @purity non-pure
   async function readStatus() {
@@ -42,6 +44,7 @@ function createServerGate({ control, startServer, clock }) {
     }
   }
 
+  // Spec: IMPS-292, IMPS-437
   // @purity non-pure
   async function waitForExit() {
     const deadline = clock.now() + EXIT_WAIT_MS;
@@ -52,6 +55,7 @@ function createServerGate({ control, startServer, clock }) {
     }
   }
 
+  // Spec: FR-694, FR-701, FR-773, IMPS-438
   // Why: Tool calls run side by side, so a second call waits for the start of the first.
   // Why: A start that fails while a Server answers lost a race with another session; `ensure` then checks that Server.
   // @purity non-pure
@@ -69,6 +73,7 @@ function createServerGate({ control, startServer, clock }) {
       error === "MigrationFailed" ? undefined : "tell the user; the log is server.log in the data folder");
   }
 
+  // Spec: FR-699, IMPS-292
   // @purity non-pure
   async function stopServer() {
     await control.call("POST", "/v1/stop");
@@ -76,6 +81,7 @@ function createServerGate({ control, startServer, clock }) {
   }
 
   // Summary: ensure shall return the status of a Server that the tool can use, or throw a ToolError.
+  // Spec: FR-298, FR-694, FR-698, FR-699, FR-701, FR-703, FR-773, IMPS-174, IMPS-293, IMPS-343, IMPS-344, IMPS-437, IMPS-438
   // Why: With `mayStart` it starts a Server, and it takes `lan` as the mode asked for (undefined: the running mode).
   // @purity non-pure
   async function ensure({ mayStart = false, lan } = {}) {
@@ -104,7 +110,7 @@ function createServerGate({ control, startServer, clock }) {
 }
 
 // Summary: createBoardClient shall return the calls of one tool call to its Board, and keep the Board and count of the last reply.
-// Spec: FR-221, FR-769, FR-207
+// Spec: FR-221, FR-729, IMPS-343
 // Why: One object per tool call, so two tool calls side by side never mix their `unread`.
 // @purity pure
 function createBoardClient({ control, session, gate }) {

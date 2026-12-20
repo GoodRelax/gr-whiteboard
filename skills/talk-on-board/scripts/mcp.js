@@ -2,7 +2,7 @@
 "use strict";
 
 // Summary: McpServer (Driver) wires the tools of the MCP server board-control and speaks JSON-RPC over stdio.
-// Spec: FR-125, FR-126, FR-129, FR-130, FR-131, FR-148, FR-149, FR-221, FR-555, FR-786
+// Spec: FR-129, FR-148, FR-555
 // Why: Claude Code starts it from .mcp.json: node scripts/mcp.js [--port N] [--board-port N]. It holds no Board data.
 // Why: Environment: CLAUDE_PLUGIN_DATA (the Data Root), GRWB_DATA_DIR (the Data Root outside a plugin),
 // GRWB_CONTROL_PORT, GRWB_BOARD_PORT, GRWB_OPEN_BROWSER=0 (no browser, for tests), GRWB_IDLE_STOP_MIN (the idle
@@ -25,7 +25,7 @@ const { createSessionState } = require("./lib/session-state");
 const SERVER_DIR = path.join(__dirname, "..", "..", "debug-board-server");
 const VERSION = JSON.parse(fs.readFileSync(path.join(SERVER_DIR, "package.json"), "utf8")).version;
 const SETUP_TIMEOUT_MS = 300000;
-// Why: The first start can wait 120 s for the migration of another process (FR-659), then it starts the Server.
+// Why: The first start can wait 120 s for the migration of another process (IMPS-264), then it starts the Server.
 const START_TIMEOUT_MS = 150000;
 const DEBUG_TIMEOUT_MS = 2000;
 
@@ -34,7 +34,7 @@ const TOOLS = Object.freeze([
   ...require("./tools/draw-tools").TOOLS, ...require("./tools/file-tools").TOOLS,
 ]);
 
-// Spec: NFR-32, FR-178, FR-272, FR-221
+// Spec: NFR-32, IMPS-212, FR-052, FR-221, FR-272, FR-713, FR-882
 // Why: The Monitor of Claude Code ends after at most 30 minutes (spike S6), and a Send in the gap wakes nobody, so
 // the Agent looks for it with the cheapest read after each new start.
 const INSTRUCTIONS = [
@@ -56,7 +56,7 @@ function flagValue(argv, name) {
   return i >= 0 ? argv[i + 1] : undefined;
 }
 
-// Spec: FR-130, FR-131
+// Spec: IMPS-175, FR-131
 // @purity pure
 function settings(argv, env) {
   const dataRoot = path.resolve(env.CLAUDE_PLUGIN_DATA || env.GRWB_DATA_DIR || path.join(SERVER_DIR, ".data"));
@@ -78,6 +78,7 @@ function settings(argv, env) {
   });
 }
 
+// Spec: FR-144
 // Why: The scripts of the Server print one JSON line as their last line, also when they fail.
 // @purity non-pure
 function runScript(script, args, timeoutMs) {
@@ -98,7 +99,7 @@ function runScript(script, args, timeoutMs) {
 }
 
 // Summary: serverStarter shall return the port that starts a Board Server with no Board, in LAN mode after its setup.
-// Spec: FR-144, FR-767, FR-773, FR-701
+// Spec: FR-131, FR-144, FR-694, FR-701, FR-767, FR-773, IMPS-201
 // @purity pure
 function serverStarter(config, run) {
   return async (isLan) => {
@@ -118,7 +119,7 @@ function serverStarter(config, run) {
   };
 }
 
-// Spec: FR-150
+// Spec: FR-144, IMPS-191
 // Why: The link is one argument of the opener of the OS; no shell sees it.
 // @purity non-pure
 function openInBrowser(url, log) {
@@ -131,7 +132,7 @@ function openInBrowser(url, log) {
 }
 
 // Summary: createToolCaller shall return callTool(name, args), the one wrapper around every tool.
-// Spec: FR-140, FR-141, FR-149, FR-221, FR-786
+// Spec: FR-148, FR-221, IMPS-188, IMPS-189, IMPS-190, IMPS-355
 // Why: It checks the arguments, hides every Token, adds `unread=N`, and reports the call to the debug log. The
 // ports { config, control, session, gate, clock, openBrowser, log } come in, so a test passes its own.
 // @purity pure
@@ -145,6 +146,7 @@ function createToolCaller(ports) {
     return { content: image ? [image, content] : [content], ...(isError ? { isError: true } : {}) };
   }
 
+  // Spec: FR-292, IMPS-355
   // Why: Nobody waits for this reply, and a failed log write changes nothing (FR-292).
   // @purity non-pure
   function report(tool, code, startedMs, count, board) {
@@ -182,6 +184,7 @@ function createToolCaller(ports) {
   };
 }
 
+// Spec: FR-125, FR-128, FR-129, FR-537, FR-539, IMPS-298
 // @purity non-pure
 function main() {
   const config = settings(process.argv.slice(2), process.env);

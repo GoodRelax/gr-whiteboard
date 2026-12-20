@@ -11,7 +11,7 @@ const { buildTable } = require("../../skills/talk-on-board/scripts/lib/table");
 const LISTED = TOOLS.map(({ name, description, inputSchema }) => ({ name, description, inputSchema }));
 const byName = new Map(TOOLS.map((tool) => [tool.name, tool]));
 
-// Spec: NFR-018, NFR-32, NFR-33, SC-188
+// Spec: NFR-018, NFR-32, IMPS-535, SC-188
 test("tools/list has 27 tools and at most 13000 bytes; the instructions have at most 1200 characters", (t) => {
   const bytes = Buffer.byteLength(JSON.stringify({ tools: LISTED }));
   t.diagnostic(`tools/list: ${bytes} bytes; instructions: ${INSTRUCTIONS.length} characters`);
@@ -24,7 +24,7 @@ test("tools/list has 27 tools and at most 13000 bytes; the instructions have at 
   assert.ok(INSTRUCTIONS.length <= 1200, `${INSTRUCTIONS.length}`);
 });
 
-// Spec: FR-132, FR-147, FR-552, FR-714, FR-178, FR-590
+// Spec: FR-132, FR-147, FR-552, FR-713, FR-714, IMPS-212
 test("the rules that the spec asks for stand word for word in the descriptions", () => {
   const endsWith = "Write != for \"not equal\"; never write the character U+2260.";
   for (const name of ["write_answer", "draw_mermaid", "draw_table", "draw_skeletons", "edit_items"]) assert.ok(byName.get(name).description.endsWith(endsWith), name);
@@ -45,13 +45,13 @@ test("draw_skeletons tells what its coordinates count from, and edit_items how a
   assert.match(byName.get("edit_items").description, /Negative width: give x and width of the left edge/);
 });
 
-// Spec: FR-221, FR-706
+// Spec: FR-882
 // Why: A Monitor of Claude Code ends after at most 30 minutes (spike S6), so the Agent must know to start it again.
 test("the instructions tell the Agent to start the Monitor again and to look for a Send in the gap", () => {
   assert.match(INSTRUCTIONS, /A Monitor ends after at most 30 minutes: start the same command again, then call read_status\. unread=N: call read_messages\./);
 });
 
-// Spec: FR-201, FR-216
+// Spec: FR-213, FR-216
 test("every tool but create_board and list_boards takes a board, and six of them need it", () => {
   const without = TOOLS.filter((tool) => tool.inputSchema.properties.board === undefined).map((tool) => tool.name);
   assert.deepEqual(without.sort(), ["create_board", "list_boards"]);
@@ -59,7 +59,7 @@ test("every tool but create_board and list_boards takes a board, and six of them
   assert.deepEqual(needed.sort(), ["archive_board", "delete_board", "open_board", "rename_board", "restore_board"]);
 });
 
-// Spec: NFR-017, NFR-36
+// Spec: GL-2
 // Why: The K session itself is not in the repository, so these are two cases and no proof of the session limits.
 // Ten single moves that the Server could not fold are a hard case for the lines: 41 % of the JSON, not a third.
 test("ten unfolded moves cost less than half of their JSON, and a table input at most a third of its Skeletons", (t) => {

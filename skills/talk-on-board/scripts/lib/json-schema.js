@@ -1,10 +1,11 @@
 "use strict";
 
 // Summary: JsonSchema (Entity) checks a value against the small part of JSON Schema that the tools use, and holds the fields that several tools share.
-// Spec: FR-141
+// Spec: IMPS-189
 // Why: The part is type, required, properties, additionalProperties false, enum, minimum, maximum, minLength,
 // maxLength, minItems, maxItems, items, and pattern.
 
+// Spec: NFR-018
 // Why: One constant per shared field, so `tools/list` stays small and the tools agree (6 of the architecture).
 const FIELDS = Object.freeze({
   board: Object.freeze({ type: "string" }),
@@ -97,7 +98,7 @@ function check(schema, value, field) {
 }
 
 // Summary: validate shall return null, or { field, message } for the first wrong field.
-// Spec: FR-141
+// Spec: IMPS-189
 // @purity pure
 function validate(schema, value) {
   return check(schema, value, "");

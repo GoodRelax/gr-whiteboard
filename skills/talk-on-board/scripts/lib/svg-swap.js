@@ -1,11 +1,11 @@
 "use strict";
 
 // Summary: SvgSwap (Entity) checks the SVG that a Leader made and puts original SVG files in the place of their PNG pictures.
-// Spec: FR-284, FR-297, FR-850, FR-871, FR-872, FR-873, ADR-020, ADR-024
+// Spec: IMPS-410, IMPS-411, IMPS-412, IMPS-429, IMPS-430, ADR-020, ADR-024
 // Why: Any holder of a link can become Leader, and the file lands in a folder of the user, so the scanner fails
 // closed: a form that it does not know is a refusal.
 
-// Spec: FR-872
+// Spec: IMPS-431
 // Why: The names that `exportToSvg` of Excalidraw 0.18.1 writes (spike S2), plus `a` and `clipPath` (ADR-024).
 const ELEMENT_NAMES = Object.freeze(new Set([
   "svg", "metadata", "defs", "style", "mask", "symbol", "image", "use", "g", "rect", "path", "text", "a", "clipPath",
@@ -45,6 +45,7 @@ function matchAt(pattern, text, index) {
 }
 
 // Summary: scanSvg shall return { tags } in the order of the text, or { error } for a form that it does not know.
+// Spec: IMPS-429
 // Why: A tag is { name, kind, attributes, text }, with `kind` open, close, or self; an attribute is
 // { name, value, start, end }, with the place of the raw value in the text. `text` is the raw text of a `style`.
 // @purity pure
@@ -110,7 +111,7 @@ function scanSvg(svg) {
   return { tags };
 }
 
-// Spec: FR-873
+// Spec: IMPS-432
 // Why: CSS reads an escape as the letter that it stands for, so a backslash could hide a `url(`.
 // @purity pure
 function isSafeCss(text, allowedUrl) {
@@ -118,7 +119,7 @@ function isSafeCss(text, allowedUrl) {
   return !CSS_LOADERS.test(text.replace(allowedUrl, ""));
 }
 
-// Spec: FR-873
+// Spec: IMPS-432
 // Why: A `use` takes only `#id`, as `exportToSvg` writes it, because some viewers load another document for a `use`.
 // @purity pure
 function isSafeHref(elementName, value) {
@@ -128,6 +129,7 @@ function isSafeHref(elementName, value) {
   return elementName === "a" && /^(https?:\/\/|mailto:)/i.test(value);
 }
 
+// Spec: IMPS-432
 // @purity pure
 function attributeFault(tag, attribute, isRoot) {
   const { name, value } = attribute;
@@ -143,7 +145,7 @@ function attributeFault(tag, attribute, isRoot) {
 }
 
 // Summary: checkExportSvg shall return { ok: true }, or { ok: false, reason } for an SVG that a tool must not write.
-// Spec: FR-871, FR-872, FR-873
+// Spec: IMPS-430, IMPS-431, IMPS-432
 // Why: `reason` holds only names of elements and attributes, cut by the caller.
 // @purity pure
 function checkExportSvg(svg) {
@@ -165,6 +167,7 @@ function checkExportSvg(svg) {
   return { ok: true };
 }
 
+// Spec: IMPS-411
 // Why: The `href` of the first `image` inside `<symbol id="image-<fileId>">`, for each such symbol.
 // @purity pure
 function imageHrefs(tags) {
@@ -184,7 +187,7 @@ function imageHrefs(tags) {
 }
 
 // Summary: swapSvgImages shall return { svg, swapped }: the export with each original in the place of its PNG, and the file ids that it found.
-// Spec: FR-849, FR-284, FR-850, FR-285
+// Spec: IMPS-410, IMPS-411, IMPS-412, FR-285
 // Why: `originals` is a list of { fileId, base64 }. Only the `href` changes, so the place and the size stay, and
 // the original never becomes markup of the file (ADR-020). Call it only after `checkExportSvg`.
 // @purity pure

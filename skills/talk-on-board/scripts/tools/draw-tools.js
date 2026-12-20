@@ -1,7 +1,7 @@
 "use strict";
 
 // Summary: DrawTools (Adapter) holds the tools that draw, change, and delete Items, and take that back.
-// Spec: FR-133, FR-134, FR-135, FR-137, FR-138, FR-139, FR-261, FR-262, FR-264, FR-301, FR-308, FR-311
+// Spec: IMPS-177, FR-542, NFR-016
 
 const { freeTablePrefix } = require("../../../debug-board-server/scripts/lib/table-grid");
 const { drawnLine, extras, quoted, safeWord } = require("../lib/brief");
@@ -21,7 +21,7 @@ const MAX_SKELETONS = 500;
 const FIX_ARGUMENT = "fix that argument and call again";
 const PICK_OTHER = "pick another block or heading from the list";
 
-// Spec: FR-133
+// Spec: IMPS-177
 // Why: Replaces the not-equal sign in the text fields of Skeletons and Changes and returns the count. The list is a copy.
 // @purity non-pure
 function replaceInFields(list) {
@@ -43,7 +43,7 @@ function givenCount(...values) {
 }
 
 // Summary: textFromFile shall return the text that `file` with `block` or `heading` names: the whole file, or one fenced block.
-// Spec: FR-137, FR-139, FR-262, FR-548
+// Spec: IMPS-186, FR-262, FR-548
 // Why: `whole` is the type that counts as one whole source (.mmd, or .json); `pick` finds the block in a Markdown text.
 // @purity semi-pure-mutable
 function textFromFile(args, whole, pick) {
@@ -61,6 +61,7 @@ function textFromFile(args, whole, pick) {
   return picked.source;
 }
 
+// Spec: FR-264, IMPS-177, IMPS-185, IMPS-187
 // @purity non-pure
 async function drawMermaid(args, context) {
   if (givenCount(args.source, args.file) !== 1) throw new ToolError("InvalidArguments", "give exactly one of source and file");
@@ -75,7 +76,7 @@ async function drawMermaid(args, context) {
   return { text: drawnLine("mermaid", json, { stripped: clean.stripped, dropped: clean.dropped, replaced: done.replaced }), count: json.count };
 }
 
-// Spec: FR-134, FR-135
+// Spec: IMPS-181, IMPS-182
 // @purity semi-pure-mutable
 function tableRows(args) {
   if (givenCount(args.rows, args.file) !== 1) throw new ToolError("InvalidSource", "give exactly one of rows and file", FIX_ARGUMENT);
@@ -87,6 +88,7 @@ function tableRows(args) {
   return table.rows.slice(0, MAX_ROWS).map((row) => row.slice(0, MAX_COLS));
 }
 
+// Spec: IMPS-177, IMPS-178, IMPS-179, IMPS-180
 // @purity non-pure
 async function drawTable(args, context) {
   const rows = tableRows(args);
@@ -136,6 +138,7 @@ function withFilePath(error, filePath) {
   return new ToolError(error.code, `${errorDetail(error.reply, false)} path=${quoted(filePath)}`, "fix that field of that item in the file", error.reply);
 }
 
+// Spec: FR-262, IMPS-177
 // @purity non-pure
 async function drawSkeletons(args, context) {
   const elements = skeletonsOf(args);
@@ -151,7 +154,7 @@ async function drawSkeletons(args, context) {
 }
 
 // Summary: shortChange shall return the fields of the short form of `edit_items` for one change.
-// Spec: FR-261, FR-311, FR-629
+// Spec: FR-311
 // @purity pure
 function shortChange(args) {
   const change = {};
@@ -179,7 +182,7 @@ function editBody(args) {
   return { figure: args.figure, change: short };
 }
 
-// Spec: FR-614
+// Spec: FR-943
 // @purity pure
 function skippedText(skipped) {
   const reasons = (Array.isArray(skipped) ? skipped : [skipped]).filter(Boolean).map((entry) => String(entry.reason || entry));
@@ -187,6 +190,7 @@ function skippedText(skipped) {
   return ` tableResizeSkipped=${[...new Set(reasons.join(",").split(","))].map(safeWord).join(",")}`;
 }
 
+// Spec: FR-261, FR-943, IMPS-177
 // @purity non-pure
 async function editItems(args, context) {
   const body = editBody(args);
@@ -196,7 +200,7 @@ async function editItems(args, context) {
   return { text: `ok op=${json.opId} kind=edit ids=${count}${skippedText(json.tableResizeSkipped)}${extras({ replaced })}`, count };
 }
 
-// Spec: FR-301, FR-636
+// Spec: FR-261, FR-301, FR-498, FR-636
 // Why: `ids` of the reply holds every deleted Element; `count` leaves out the labels that went with their shapes.
 // @purity non-pure
 async function deleteItems(args, context) {
@@ -210,6 +214,7 @@ async function deleteItems(args, context) {
   return { text: `ok op=${json.opId === null ? "none" : json.opId} kind=delete count=${json.count}${extras(counts)}`, count: json.count };
 }
 
+// Spec: FR-509
 // @purity non-pure
 async function undoOperation(args, context) {
   const { json } = await context.calls.call(args, "POST", "/undo", args.force ? { force: true } : {});

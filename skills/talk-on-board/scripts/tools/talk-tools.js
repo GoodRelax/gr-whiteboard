@@ -1,7 +1,7 @@
 "use strict";
 
 // Summary: TalkTools (Adapter) holds the tools that answer on a Board and show what Claude does.
-// Spec: FR-254, FR-133, FR-309, FR-038
+// Spec: NFR-016
 
 const { BUDGET, extras, listIds, overlapsText } = require("../lib/brief");
 const { FIELDS, NOT_EQUAL_RULE, inputOf } = require("../lib/json-schema");
@@ -9,7 +9,7 @@ const { replaceNotEqual } = require("../lib/mermaid-pick");
 
 const MIN_ID_ROOM = 20;
 
-// Spec: FR-254
+// Spec: FR-120, FR-254, FR-309, FR-396, FR-397, FR-542, IMPS-177, NFR-015
 // Why: Only the session knows which Send it showed, so it sends the id of the answered Message. With `at` the
 // place is fixed, and the id would mean nothing.
 // @purity non-pure
@@ -32,6 +32,7 @@ async function writeAnswer(args, context) {
   return { text: `ok say ids=${listIds(ids, room - overlaps.length)}${rest}${overlaps}${end}`, count: ids.length };
 }
 
+// Spec: FR-418
 // @purity non-pure
 async function showActivity(args, context) {
   await context.calls.call(args, "POST", "/signal", { state: args.state });
@@ -46,6 +47,7 @@ const TOOLS = Object.freeze([
     run: writeAnswer,
   },
   {
+    // Spec: FR-417
     name: "show_activity",
     description: "Show reading, working, waiting, or none on every page. write_answer sets waiting.",
     inputSchema: inputOf({ state: { enum: ["reading", "working", "waiting", "none"] }, board: FIELDS.board }, ["state"]),

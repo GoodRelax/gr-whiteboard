@@ -1,7 +1,7 @@
 "use strict";
 
 // Summary: ReadTools (Adapter) holds the tools that read a Board: its state, its Sends, its Items, one table cell, and a picture.
-// Spec: FR-240, FR-245, FR-256, FR-258, FR-259, FR-310, FR-313, FR-185, FR-602, FR-775
+// Spec: NFR-016
 
 const fs = require("fs");
 const { boardFolderPaths, dataLayout } = require("../../../debug-board-server/scripts/lib/board-folder");
@@ -21,12 +21,13 @@ const DEFAULT_TEXT_MAX = 40;
 const SENDS_FILE_VERSION = 1;
 const STATUS_KEYS = Object.freeze(["queueLength", "unsent", "itemCount", "undoCount", "signal"]);
 
-// Spec: FR-775, FR-776
+// Spec: FR-970
 // @purity pure
 function isUnloaded(status) {
   return status.loaded === false || String(status.state).toLowerCase() === "unloaded";
 }
 
+// Spec: FR-726, FR-970
 // @purity non-pure
 async function readStatus(args, context) {
   const id = context.session.resolveBoard(args);
@@ -42,7 +43,7 @@ async function readStatus(args, context) {
 }
 
 // Summary: storedSends shall read the Sends of a Board from its `sends.json`, for a Board Server that does not run.
-// Spec: FR-596, FR-764
+// Spec: FR-596, IMPS-339
 // Why: It returns null when the file is not there. It only reads, so a broken file stays for the Server to keep aside.
 // @purity semi-pure-mutable
 function storedSends(dataRoot, id) {
@@ -58,6 +59,7 @@ function storedSends(dataRoot, id) {
 }
 
 // Summary: sendsReader shall return { bySeq, byTime } for the Sends of a Board, from the Server or from the file.
+// Spec: FR-596, IMPS-213, IMPS-214
 // Why: `bySeq(since)` gives { sends, lost, sendCount }; `byTime(atMs)` gives one record or throws NoSent.
 // @purity non-pure
 async function sendsReader(id, context) {
@@ -80,7 +82,7 @@ async function sendsReader(id, context) {
       },
     };
   }
-  // Why: Reading what the person sent shows "reading" on every Page by itself (FR-180, FR-595). An Unloaded
+  // Why: Reading what the person sent shows "reading" on every Page by itself (IMPS-213). An Unloaded
   // Board has no Signal, and a refusal does not stop the reading.
   await context.calls.send(id, "POST", "/signal", { state: "reading" }).catch(() => undefined);
   return {
@@ -110,7 +112,7 @@ function shownPage(found, page) {
   return found.text;
 }
 
-// Spec: FR-310
+// Spec: FR-388
 // Why: The newest Send that holds the id wins; an edited text counts too, because its line is cut as well.
 // @purity pure
 function textOfMessage(sends, id) {
@@ -123,7 +125,7 @@ function textOfMessage(sends, id) {
 }
 
 // Summary: unreadSends shall return the Sends that a read without `atMs` shows: { sends, lost, sendCount }.
-// Spec: FR-757, FR-759, FR-761
+// Spec: FR-390, FR-391, FR-757, FR-759, FR-761
 // Why: A page after the first shows the rest of the Sends of page 1, whose seen count has moved already. The
 // reply of the first call can set the seen count to 0 (a count that started again), so the read runs once more.
 // @purity non-pure
@@ -150,6 +152,7 @@ async function unreadSends(id, page, reader, context) {
   return found;
 }
 
+// Spec: FR-388, FR-390, FR-757, FR-760, FR-762, FR-763
 // @purity non-pure
 async function readMessages(args, context) {
   const { session, calls } = context;
@@ -167,6 +170,7 @@ async function readMessages(args, context) {
   return { text, count: found.sends.length };
 }
 
+// Spec: FR-036, FR-256, FR-621, IMPS-228
 // @purity non-pure
 async function readBoard(args, context) {
   if (args.region !== undefined && !isRegion(args.region)) throw new ToolError("InvalidRegion", "field=region");
@@ -178,7 +182,7 @@ async function readBoard(args, context) {
   return { text: shown.text, count: (json.items || []).length };
 }
 
-// Spec: FR-185, FR-604, FR-605
+// Spec: FR-185, FR-603, FR-604, FR-605, IMPS-217
 // @purity non-pure
 async function findCell(args, context) {
   const { json } = await context.calls.call(args, "GET", "/board");
@@ -187,7 +191,7 @@ async function findCell(args, context) {
   return { text: `ok cell=${safeWord(found.cell)} table=${safeWord(found.table)} row=${found.row} col=${found.col} filled=${found.filled} box=${boxText(found.box)}` };
 }
 
-// Spec: FR-256, FR-257, FR-123
+// Spec: FR-123, FR-256, FR-553
 // @purity non-pure
 async function takeScreenshot(args, context) {
   const body = { scale: args.scale === undefined ? DEFAULT_SHOT_SCALE : args.scale };

@@ -1,7 +1,7 @@
 "use strict";
 
 // Summary: ControlClient (Adapter) calls the Control API of the Board Server on 127.0.0.1 and turns its errors into tool errors.
-// Spec: FR-130, FR-140, FR-555
+// Spec: FR-555, IMPS-188
 // Why: The CLI (client.js) and the MCP Server (mcp.js) both use it.
 
 const http = require("http");
@@ -14,7 +14,7 @@ const OPERATION_TIMEOUT_MS = 65000;
 const MESSAGE_MAX_CHARS = 200;
 const IDS_MAX_CHARS = 120;
 
-// Spec: FR-140
+// Spec: IMPS-188, IMPS-174, IMPS-293, IMPS-294, IMPS-295, IMPS-344
 // Why: One `next:` line per error code; the texts of the new codes stand in chapter 10 of the architecture.
 const NEXT = Object.freeze({
   NoServer: "call open_board to restart the board",
@@ -85,7 +85,7 @@ class ToolError extends Error {
 }
 
 // Summary: nextOf shall return the text of the `next:` line of an error.
-// Spec: FR-140
+// Spec: IMPS-188
 // @purity pure
 function nextOf(error) {
   if (error.next) return error.next;
@@ -94,7 +94,7 @@ function nextOf(error) {
 }
 
 // Summary: errorDetail shall return the key fields of a Control API error (5.7) on one line.
-// Spec: FR-140, FR-143, FR-680, FR-690
+// Spec: IMPS-188, FR-143, FR-680, FR-690
 // @purity pure
 function errorDetail(json, hasMessage = true) {
   const parts = [];
@@ -153,7 +153,7 @@ async function requestJson(port, method, urlPath, body, timeoutMs) {
 }
 
 // Summary: openLineStream shall hold one GET stream and call `onLine` for each line; it returns `close`.
-// Spec: FR-217
+// Spec: IMPS-297
 // Why: `onOpen` gets a 200; `onRefused` gets { status, text } of any other reply; `onEnd` runs once when the
 // connection breaks, ends, or never opens. No timeout: a quiet Board sends nothing for hours.
 // @purity non-pure
@@ -214,7 +214,7 @@ function isTimeout(error) {
 }
 
 // Summary: networkError shall return NoServer when nothing answers and JobTimeout when no reply came in time.
-// Spec: FR-540, FR-140
+// Spec: IMPS-174
 // @purity pure
 function networkError(error) {
   if (isNoServer(error)) return new ToolError("NoServer", "the board is not running");
@@ -223,6 +223,7 @@ function networkError(error) {
 }
 
 // Summary: createControl shall return { call } for one control port.
+// Spec: IMPS-188
 // Why: `call` resolves to { status, json }, and throws a ToolError for a network error and for a status of 400 or above.
 // @purity pure
 function createControl(port) {

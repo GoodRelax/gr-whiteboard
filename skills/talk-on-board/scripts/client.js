@@ -2,7 +2,7 @@
 "use strict";
 
 // Summary: BoardClient (Driver) is the command line of the Control API: for debugging, for tests, and for the watch that the Monitor tool runs.
-// Spec: FR-217, FR-219, FR-715, FR-716, FR-145, FR-152
+// Spec: FR-109, FR-152, IMPS-194, IMPS-297, FR-715
 // Why: It works the same in bash, PowerShell, and cmd (no curl, tail, grep, or heredoc). The Agent uses the MCP
 // tools instead (mcp.js); it only starts `watch`, with the `watch:` line of open_board.
 // Why: Commands, each on the Board of --board ID (default: default):
@@ -33,21 +33,22 @@ const DEFAULT_WAIT_MS = 90000;
 const POLL_MS = 300;
 // Why: An older log may still be there when `wait` starts; events older than this do not count.
 const WAIT_LOOKBACK_MS = 5000;
-// Spec: FR-722
+// Spec: IMPS-306
 const RETRY_FOR_MS = 10000;
 const RETRY_GAP_MS = 1000;
 // Why: Some editors on Windows put this mark at the start of UTF-8 files.
 const BYTE_ORDER_MARK = new RegExp("^" + String.fromCharCode(0xfeff));
+// Spec: FR-715
 // Why: The Monitor list of 5.6 of the spec; the stream can carry other Events too.
 const WATCH_EVENTS = Object.freeze(new Set([
   "ServerReady", "MessagesSent", "MessageReceived", "MessageEdited", "DrawingAdded", "PageJoined", "PageLeft",
   "AnswerFailed", "SaveFailed", "BoardWarning", "FileRejected", "ServerStopped", "ServerFailed",
   "WatchStarted", "BoardRenamed", "BoardUnloaded", "WatchLost", "WatchReplaced",
 ]));
-// Spec: FR-219
+// Spec: FR-219, FR-940
 const LAST_LINES = Object.freeze(new Set(["ServerStopped", "BoardUnloaded", "WatchReplaced"]));
 
-// Spec: FR-219, FR-721, FR-722, FR-723, FR-724
+// Spec: FR-219, IMPS-305, IMPS-306, IMPS-307, IMPS-308
 // Why: WatchClientStateMachine as data (7.6 of the architecture): event -> state -> [next state, action].
 // `ignore` and `error` stay in the state; `error` means that the event cannot come there.
 const WATCH_MACHINE = Object.freeze({
@@ -138,6 +139,7 @@ function parseEventLine(line) {
   }
 }
 
+// Spec: FR-934
 // @purity non-pure
 function readStdin() {
   return new Promise((resolve, reject) => {
@@ -178,6 +180,7 @@ function readNew(filePath, offset, knownFirstLine) {
 }
 
 // Summary: waitForReady shall print the ServerReady or ServerFailed of the log that came since the start of the wait.
+// Spec: FR-061, FR-890, FR-891
 // @purity non-pure
 async function waitForReady(args) {
   const sinceMs = Date.now() - WAIT_LOOKBACK_MS;
@@ -217,7 +220,7 @@ function refusalLine(refusal) {
 }
 
 // Summary: createWatchClient shall run one watch by WATCH_MACHINE and return { start, dispatch, state }.
-// Spec: FR-217, FR-715, FR-716, FR-219, FR-721, FR-722, FR-723, FR-724
+// Spec: FR-715, FR-716, FR-219, FR-940, IMPS-305, IMPS-306, IMPS-307, IMPS-308
 // Why: `openStream(handlers)` returns a close function; `print`, `exit`, and `clock` are ports, so a test needs no
 // Server and no time. The Server writes the line WatchStarted, because only it knows the name that it gave; after a
 // retry the same watch goes on, so a second WatchStarted stays out.
@@ -304,6 +307,7 @@ function createWatchClient({ board, openStream, print, exit, warn, clock }) {
   return Object.freeze({ start: connect, dispatch, state: () => state });
 }
 
+// Spec: IMPS-297
 // @purity non-pure
 function watchBoard(args) {
   const query = new URLSearchParams({ as: args.as, session: args.session }).toString();
@@ -319,7 +323,7 @@ function watchBoard(args) {
 }
 
 // Summary: printSent shall print one whole Send: the one with `--at-ms`, or the last one.
-// Spec: FR-078, FR-121, FR-756
+// Spec: FR-892, IMPS-461, FR-121
 // @purity non-pure
 async function printSent(args) {
   const read = async (query) => (await requestJson(args.port, "GET", boardPath(args, `/sends?${query}`))).json || {};
@@ -334,18 +338,21 @@ async function printSent(args) {
   process.exit(0);
 }
 
+// Spec: FR-934
 // @purity non-pure
 async function readInput(args) {
   const raw = args.file ? fs.readFileSync(args.file, "utf8") : await readStdin();
   return raw.replace(BYTE_ORDER_MARK, "");
 }
 
+// Spec: IMPS-160, IMPS-161
 // @purity non-pure
 function failInvalidJson(what) {
   process.stdout.write(JSON.stringify({ v: 1, error: "InvalidJson", message: `the input is not ${what}` }) + "\n");
   process.exit(1);
 }
 
+// Spec: FR-109, FR-122, FR-535, FR-935, IMPS-158, IMPS-159
 // @purity non-pure
 async function sendHttp(args) {
   let reply;

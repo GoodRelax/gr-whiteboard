@@ -1,7 +1,7 @@
 "use strict";
 
 // Summary: FileRule (Adapter) is the one rule for every path that the Agent names: what a tool may read and where it may write.
-// Spec: FR-137, FR-546, FR-547, FR-272, FR-811, FR-631, FR-632, FR-813, FR-829
+// Spec: FR-272, IMPS-378
 // Why: An error names the path and the field, and never quotes the content of the file.
 
 const fs = require("fs");
@@ -13,12 +13,13 @@ const MAX_READ_BYTES = 2 * 1024 * 1024;
 const PATH_MAX_CHARS = 200;
 
 // Summary: fileError shall return the ToolError of a bad path input.
-// Spec: FR-631
+// Spec: FR-631, FR-632
 // @purity pure
 function fileError(code, field, filePath, message, next) {
   return new ToolError(code, `field=${field} ${quoted(message)} path=${quoted(cut(filePath, PATH_MAX_CHARS))}`, next);
 }
 
+// Spec: IMPS-184, FR-272, FR-546
 // @purity semi-pure-mutable
 function realPathOf(field, filePath) {
   if (!path.isAbsolute(filePath)) {
@@ -32,7 +33,7 @@ function realPathOf(field, filePath) {
 }
 
 // Summary: readUserFile shall return { path, ext, data } of a file that the Agent names.
-// Spec: FR-137, FR-272, FR-546, FR-547
+// Spec: FR-272, FR-546, FR-547
 // Why: The type and the size count for the real file, so a link to another file does not pass. `data` is a
 // Buffer, or a text without its byte order mark when `encoding` is given.
 // @purity semi-pure-mutable
@@ -59,7 +60,7 @@ function resolveUserFolder(folder) {
 }
 
 // Summary: writeNewFile shall write one new file and return its path; it never writes over a file.
-// Spec: FR-813, FR-829, FR-554
+// Spec: IMPS-379, IMPS-387, FR-554
 // Why: The flag "wx" makes the check and the creation one step. A write that fails half way takes its part back.
 // @purity non-pure
 function writeNewFile(folder, name, data) {

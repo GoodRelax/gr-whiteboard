@@ -69,7 +69,7 @@ test("two tool calls side by side start one Server", async () => {
   assert.deepEqual(server.starts, [false]);
 });
 
-// Spec: FR-243, FR-769, FR-770
+// Spec: IMPS-343, IMPS-344
 test("another Control API version gives ServerOutdated for every tool, also for a Server without the field", async () => {
   for (const version of [undefined, 1, 3]) {
     const { gate } = makeGate({ ...RUNNING, controlApiVersion: version });
@@ -78,7 +78,7 @@ test("another Control API version gives ServerOutdated for every tool, also for 
   }
 });
 
-// Spec: FR-698, FR-699, FR-700, FR-701, FR-702, FR-703, SC-192
+// Spec: FR-698, FR-699, IMPS-292, FR-701, IMPS-293, FR-703, SC-192
 test("another mode: restart with no Loaded Board, RunningInOtherMode with one, and nothing for an omitted lan", async () => {
   const empty = makeGate({ ...RUNNING, loaded: 0 });
   assert.equal((await empty.gate.ensure({ mayStart: true, lan: true })).lan, true);
@@ -91,7 +91,7 @@ test("another mode: restart with no Loaded Board, RunningInOtherMode with one, a
   assert.equal((await lan.gate.ensure({ mayStart: true, lan: true })).lan, true);
 });
 
-// Spec: FR-298, FR-877, FR-878, SC-197
+// Spec: FR-298, IMPS-437, IMPS-438, SC-197
 test("a Server that stops: an open waits for the exit, at most 5 s, and starts a new one; other tools do not wait", async () => {
   const stopping = { ...RUNNING, state: "Stopping" };
   const ends = makeGate(stopping);

@@ -16,7 +16,7 @@ function doc(inside) {
   return `${ROOT}${inside}</svg>`;
 }
 
-// Spec: FR-872, ADR-024
+// Spec: IMPS-431, ADR-024
 // Why: The names, the attributes, and the form of a symbol come from the notes of spike S2; no real export ran here.
 test("the forms that exportToSvg writes, a link, and a round image pass", () => {
   const parts = [
@@ -34,7 +34,7 @@ test("the forms that exportToSvg writes, a link, and a round image pass", () => 
   assert.deepEqual(checkExportSvg(`<?xml version="1.0" encoding="UTF-8"?>\n${doc("")}`), { ok: true });
 });
 
-// Spec: FR-297, FR-873, SC-196
+// Spec: IMPS-429, IMPS-431, IMPS-432, SC-196
 test("each hostile or unknown form is refused", () => {
   const hostile = [
     "<script>alert(1)</script>", "<foreignObject></foreignObject>", "<iframe></iframe>", "<object></object>", "<embed/>",
@@ -63,7 +63,7 @@ test("each hostile or unknown form is refused", () => {
   for (const text of broken) assert.equal(checkExportSvg(text).ok, false, String(text));
 });
 
-// Spec: FR-849, FR-284, FR-850, FR-285
+// Spec: IMPS-410, IMPS-411, IMPS-412, FR-285
 test("a swap changes only the href inside the symbol of the file, and tells which files it found", () => {
   const svg = doc(`<symbol id="image-one">${IMAGE}</symbol><symbol id="image-two">${IMAGE}</symbol><use href="#image-one"></use>`);
   const base64 = Buffer.from("<svg onload=\"x()\"/>").toString("base64");
@@ -74,7 +74,7 @@ test("a swap changes only the href inside the symbol of the file, and tells whic
   assert.deepEqual(swapSvgImages(svg, []), { svg, swapped: [] });
 });
 
-// Spec: FR-297
+// Spec: IMPS-430
 test("a file with a picture of 4 MB passes the check", () => {
   const big = doc(`<symbol id="image-one"><image href="data:image/png;base64,${"A".repeat(4 * 1024 * 1024)}"></image></symbol>`);
   assert.deepEqual(checkExportSvg(big), { ok: true });

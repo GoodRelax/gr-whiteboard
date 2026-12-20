@@ -14,7 +14,7 @@ const MD = Object.freeze({ types: [".md"], encoding: "utf8" });
 
 test.after(() => fs.rmSync(FOLDER, { recursive: true, force: true }));
 
-// Spec: FR-137, FR-547, FR-631
+// Spec: IMPS-184, FR-272, FR-547, FR-631
 test("readUserFile takes an absolute path of a known type and size, and its errors name the field and the path", () => {
   const good = path.join(FOLDER, "a.md");
   fs.writeFileSync(good, "\uFEFFtext");
@@ -35,15 +35,19 @@ test("readUserFile takes an absolute path of a known type and size, and its erro
   assert.throws(() => readUserFile(path.join(FOLDER, "folder.md"), MD), (error) => error.code === "InvalidSource");
 });
 
-// Spec: FR-272
+// Spec: FR-272, FR-547
 test("readUserFile holds the size limit at its edge", () => {
   const edge = path.join(FOLDER, "edge.md");
   fs.writeFileSync(edge, "x".repeat(10));
   assert.equal(readUserFile(edge, { ...MD, maxBytes: 10 }).data.length, 10);
   assert.throws(() => readUserFile(edge, { ...MD, maxBytes: 9 }), (error) => error.code === "InvalidSource");
+  fs.truncateSync(edge, 2 * 1024 * 1024);
+  assert.equal(readUserFile(edge, MD).data.length, 2 * 1024 * 1024, "without maxBytes, the limit is 2 MB");
+  fs.truncateSync(edge, 2 * 1024 * 1024 + 1);
+  assert.throws(() => readUserFile(edge, MD), (error) => error.code === "InvalidSource");
 });
 
-// Spec: FR-546
+// Spec: FR-272, FR-546
 test("a link counts by its real file", (t) => {
   const secret = path.join(FOLDER, "secret.txt");
   fs.writeFileSync(secret, "s");
@@ -56,7 +60,7 @@ test("a link counts by its real file", (t) => {
   assert.throws(() => readUserFile(path.join(FOLDER, "link.md"), MD), (error) => error.code === "InvalidSource");
 });
 
-// Spec: FR-273, FR-813, FR-829
+// Spec: FR-273, FR-275, IMPS-379, IMPS-387
 test("a write needs an existing absolute folder and never writes over a file", () => {
   const file = path.join(FOLDER, "plain.txt");
   fs.writeFileSync(file, "x");

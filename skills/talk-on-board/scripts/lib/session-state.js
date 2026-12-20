@@ -1,7 +1,7 @@
 "use strict";
 
 // Summary: SessionState (Use Case) keeps what one Claude Code session knows: the Current Board, the seen Sends, and the Tokens to hide.
-// Spec: FR-221, FR-696, FR-709, FR-727, FR-728, FR-729, FR-730, FR-149, ADR-021
+// Spec: FR-221, ADR-021
 // Why: One object per MCP Server process; no module-level state, so a test makes its own.
 
 const { isBoardId } = require("../../../debug-board-server/scripts/lib/board-id");
@@ -36,6 +36,7 @@ function createSessionState(sessionKey) {
     sessionKey,
 
     // Summary: resolveBoard shall return the Board ID of a tool call: `args.board`, else the Current Board.
+    // Spec: FR-201, FR-696
     // Why: The ID goes into a URL path, so it is checked here before anything joins it.
     // @purity semi-pure-mutable
     resolveBoard(args) {
@@ -73,7 +74,7 @@ function createSessionState(sessionKey) {
     },
 
     // Summary: noteReply shall follow a rename and start or correct the seen count of the Board `id`.
-    // Spec: FR-221, FR-727, FR-729
+    // Spec: FR-727, FR-728, FR-729, FR-959
     // Why: A count below the seen count started again (a broken `sends.json`, or a new Board with an old ID), so
     // the seen count becomes 0; else the next Sends would stay unseen.
     // @purity non-pure
@@ -94,6 +95,7 @@ function createSessionState(sessionKey) {
       return Math.max(0, sendCount - seenSendCounts.get(id));
     },
 
+    // Spec: FR-757
     // @purity semi-pure-mutable
     seenCountOf(id) {
       return seenSendCounts.has(id) ? seenSendCounts.get(id) : 0;
@@ -116,19 +118,21 @@ function createSessionState(sessionKey) {
     },
 
     // Summary: setReadRange shall keep which Sends page 1 of a read held, `{since, until}` by `seq`.
+    // Spec: FR-390, FR-391
     // Why: Page 1 moves the seen count, so page 2 needs the range to show the rest of the same Sends.
     // @purity non-pure
     setReadRange(id, range) {
       readRanges.set(id, Object.freeze({ ...range }));
     },
 
+    // Spec: FR-390, FR-391
     // @purity semi-pure-mutable
     readRangeOf(id) {
       return readRanges.get(id) || null;
     },
 
     // Summary: learnLinks shall keep the Token of each Board link, so `redact` can hide it.
-    // Spec: FR-149
+    // Spec: IMPS-190
     // @purity non-pure
     learnLinks(links) {
       for (const link of links) {
@@ -139,7 +143,7 @@ function createSessionState(sessionKey) {
     },
 
     // Summary: redact shall replace every known Token and every `#t=` value of a text.
-    // Spec: FR-148, FR-149
+    // Spec: FR-148, IMPS-190
     // Why: A second guard; no tool puts a link into its reply.
     // @purity semi-pure-mutable
     redact(text) {

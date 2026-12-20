@@ -12,14 +12,14 @@ const METHOD_NOT_FOUND = -32601;
 const INTERNAL_ERROR = -32603;
 
 // Summary: chooseVersion shall return the protocol version for an initialize request.
-// Spec: FR-127
+// Spec: FR-127, FR-538
 // @purity pure
 function chooseVersion(asked) {
   return SUPPORTED_VERSIONS.includes(asked) ? asked : LATEST_VERSION;
 }
 
 // Summary: serveStdio shall serve one client until the input ends, and resolve then.
-// Spec: FR-125, FR-126, FR-128
+// Spec: FR-125, FR-126, FR-127, FR-128, FR-536, FR-538
 // Why: `server` is { name, version, instructions, tools, callTool(name, args) }; `io` is { input, output, log(line) }.
 // @purity non-pure
 function serveStdio(server, io) {

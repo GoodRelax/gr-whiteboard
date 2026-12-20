@@ -1,7 +1,7 @@
 "use strict";
 
 // Summary: Brief (Entity) chooses the few fields that the Agent needs and writes them as JSON (the CLI) or as short text lines (the MCP Server).
-// Spec: FR-121, FR-143, FR-152, NFR-015, NFR-30, NFR-31, NFR-016
+// Spec: FR-152, IMPS-194, NFR-015, NFR-016
 // Why: Each text is cut to the budget of its tool, because every character of a reply stays in the context of the Agent.
 
 const { boundsOf } = require("../../../debug-board-server/scripts/lib/board-store");
@@ -9,20 +9,20 @@ const { overlapsRegion } = require("../../../debug-board-server/scripts/lib/regi
 
 const OLD_TEXT_MAX_CHARS = 80;
 const MESSAGE_MAX_CHARS = 500;
-// Spec: FR-122
+// Spec: FR-108, FR-119, FR-122
 const ITEM_FIELDS = Object.freeze([
   "id", "type", "text", "x", "y", "width", "height", "angle", "containerId", "updatedMs", "isAnswer", "byClaude",
   "strokeColor", "backgroundColor", "startId", "endId", "points", "figure",
 ]);
 const DEFAULT_READ_FIELDS = Object.freeze(["id", "type", "text"]);
 const NEAR_PX = 600;
-// Spec: FR-055
+// Spec: FR-446, FR-447
 const DRAWING_TYPES = Object.freeze(["freedraw", "image", "rectangle", "ellipse", "diamond", "arrow", "line"]);
 // Spec: NFR-015
 // Why: The last line of a reply may be `unread=N`, so the budget of a tool keeps room for it.
 const UNREAD_ROOM = 16;
 const BUDGET = Object.freeze({
-  write: 300 - UNREAD_ROOM, answer: 200 - UNREAD_ROOM, short: 100 - UNREAD_ROOM, messages: 3000 - UNREAD_ROOM, items: 4000 - UNREAD_ROOM,
+  open: 400 - UNREAD_ROOM, write: 300 - UNREAD_ROOM, answer: 200 - UNREAD_ROOM, short: 100 - UNREAD_ROOM, messages: 3000 - UNREAD_ROOM, items: 4000 - UNREAD_ROOM,
 });
 // Why: Room for `more=N page=P` at the end of a page.
 const TAIL_ROOM = 24;
@@ -51,7 +51,7 @@ function quoted(text) {
   return JSON.stringify(String(text));
 }
 
-// Spec: FR-143
+// Spec: FR-937, FR-938
 // Why: An id or a type from the Board in a text line. The Board takes any 1 to 64 characters as an id, so an
 // id with a line break could make a line of its own. A plain id stays as it is; any other becomes a JSON string.
 // @purity pure
@@ -94,7 +94,7 @@ function extras(counts) {
   return Object.entries(counts).filter(([, n]) => n > 0).map(([key, n]) => ` ${key}=${n}`).join("");
 }
 
-// Spec: FR-309
+// Spec: FR-309, FR-950
 // @purity pure
 function overlapsText(overlaps, maxChars = OVERLAP_IDS_MAX_CHARS) {
   if (!Array.isArray(overlaps) || overlaps.length === 0) return "";
@@ -104,7 +104,7 @@ function overlapsText(overlaps, maxChars = OVERLAP_IDS_MAX_CHARS) {
 }
 
 // Summary: drawnLine shall return the reply of a tool that added one figure: one line, and for Mermaid a second line when ids are left out.
-// Spec: FR-544, FR-625, FR-641, FR-309, FR-542, FR-549, FR-550, FR-821, NFR-015
+// Spec: IMPS-180, FR-625, FR-641, FR-309, FR-542, FR-549, FR-550, FR-821, NFR-015
 // Why: `json` is the Control API reply; `more` holds `prefix`, the counts of the source, and
 // `hasIds: false` or `hasCount: false` for a part that the tool leaves out.
 // @purity pure
@@ -131,7 +131,7 @@ function drawnLine(kind, json, more = {}) {
   return `${line}${shown === "" ? "" : ` ids=${shown}`}${end}${restLine(left[1])}`;
 }
 
-// Spec: FR-446, FR-447, FR-055
+// Spec: FR-446, FR-447
 // Why: A picture costs far more than a line. The folded kinds say by themselves whether a look is needed, and a
 // plain move needs none: `by` says all of it.
 // @purity pure
@@ -141,6 +141,7 @@ function needsShot(change) {
   return !(Array.isArray(change.what) && change.what.length === 1 && change.what[0] === "moved");
 }
 
+// Spec: FR-302, FR-305, FR-445
 // Why: A change of a whole figure has no `id`, `type`, `x`, or `y` (4.7 of the architecture).
 // @purity pure
 function briefFigureChange(change) {
@@ -157,7 +158,7 @@ function briefFigureChange(change) {
   return out;
 }
 
-// Spec: FR-121, FR-152
+// Spec: FR-121, FR-152, FR-443
 // Why: One change with only the fields that matter.
 // @purity pure
 function briefChange(change) {
@@ -184,6 +185,7 @@ function briefChange(change) {
   return out;
 }
 
+// Spec: FR-121, FR-737, FR-960
 // @purity pure
 function briefMessage(message) {
   const out = { id: message.id, text: message.text };
@@ -192,7 +194,7 @@ function briefMessage(message) {
 }
 
 // Summary: messagesOf shall return the Messages of a Send, also of one that auto send made.
-// Spec: FR-299, FR-441
+// Spec: FR-299
 // Why: Auto send stores `MessageReceived` or `MessageEdited`, which hold one Message in their own fields.
 // @purity pure
 function messagesOf(event) {
@@ -215,7 +217,7 @@ function endText(end) {
 }
 
 // Summary: changeLines shall return the text lines of one brief change.
-// Spec: FR-302, FR-305, FR-443, FR-445
+// Spec: FR-143, FR-302, FR-305, FR-443, FR-445, FR-446
 // Why: The form of 16.4 of the architecture (owner question Q-7); only this function changes with the answer.
 // @purity pure
 function changeLines(c) {
@@ -239,7 +241,7 @@ function changeLines(c) {
   return [parts.join(" "), ...form("-", c.removed), ...form("+", c.kind === "mermaidChanged" ? c.added : [])];
 }
 
-// Spec: FR-310, FR-737
+// Spec: FR-143, FR-310, FR-737, FR-960
 // Why: The mark of a cut text stands after the JSON string, so nobody reads it as Board text.
 // @purity pure
 function messageLine(message) {
@@ -250,7 +252,7 @@ function messageLine(message) {
 }
 
 // Summary: sentLines shall return { head, lines, cutIds } of one Send, with the ids of the Messages that it cut.
-// Spec: FR-077, FR-152, FR-310
+// Spec: FR-077, FR-152
 // @purity pure
 function sentLines(event) {
   const brief = briefSent(event);
@@ -305,7 +307,7 @@ function moreLine(left, page) {
 }
 
 // Summary: messagesText shall return { text } of `read_messages` for one page of some Sends, or { pages } when the page lies past the end.
-// Spec: FR-142, FR-552, FR-757, FR-758, FR-759, FR-310, NFR-015
+// Spec: FR-142, FR-387, FR-390, FR-391, FR-758, FR-759, NFR-015
 // Why: `sends` is a list of { atMs, sent }, oldest first. `counts` is { lost } for a read of the unread Sends, and
 // null for a read by `atMs`. One Send gets one head line; more Sends get a head line each.
 // @purity pure
@@ -323,7 +325,7 @@ function messagesText(sends, counts, page = 1) {
 }
 
 // Summary: wholeText shall return { text } with one page of a whole Board text as one JSON string, or { pages }.
-// Spec: FR-310, NFR-015
+// Spec: FR-142, FR-143, FR-388, NFR-015, NFR-31
 // Why: The pieces are cut by their escaped length, and never inside a character of two units.
 // @purity pure
 function wholeText(id, text, page = 1) {
@@ -403,7 +405,7 @@ function filterItems(items, options) {
   return { items: list.slice(0, options.limit), matched: list.length, filter };
 }
 
-// Spec: FR-310
+// Spec: FR-143, FR-389
 // Why: `textMax` 0 sends each text whole.
 // @purity pure
 function itemLine(item, fields, textMax) {
@@ -420,7 +422,7 @@ function itemLine(item, fields, textMax) {
 }
 
 // Summary: itemsText shall return { text } of `read_board`: a head line, the column names, then one tab-separated row per Item; or { code, error }.
-// Spec: FR-142, FR-143, FR-258, FR-259, FR-313, NFR-015
+// Spec: FR-142, FR-143, FR-259, IMPS-228, NFR-015
 // Why: `shown` is the number of rows of this page. The column names stand on every page.
 // @purity pure
 function itemsText(reply, options) {

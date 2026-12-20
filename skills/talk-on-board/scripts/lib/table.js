@@ -1,7 +1,7 @@
 "use strict";
 
 // Summary: TableBuilder (Entity) makes the Skeletons of a table of lines from rows of cell texts.
-// Spec: FR-134, FR-136, FR-181, FR-182, FR-183, FR-184, FR-598, FR-599, FR-600, FR-601
+// Spec: IMPS-178, IMPS-183
 // Why: The MCP Server cannot measure a text (only the Leader can, ADR-003), so it estimates a little wide,
 // with the same numbers as the table grid of the Server.
 
@@ -28,6 +28,7 @@ const COLORS = Object.freeze({
 });
 
 // Summary: cellSize shall return the estimated size of a cell text with its padding.
+// Spec: FR-601
 // @purity pure
 function cellSize(text) {
   const lines = String(text).split("\n");
@@ -52,7 +53,7 @@ function edgesOf(sizes) {
 }
 
 // Summary: buildTable shall return { skeletons, ids, prefix, width, height } of a table of lines.
-// Spec: FR-181, FR-182, FR-183, FR-184
+// Spec: IMPS-178, FR-181, FR-182, FR-183, IMPS-216, FR-598, FR-599, FR-600, FR-601
 // Why: `rows` is a list of lists of texts; `options` is { header (default true), title, colWidths, color, prefix }.
 // Why: The order is title, head, horizontal lines, vertical lines, cell texts, so the fill lies behind the rest.
 // @purity pure

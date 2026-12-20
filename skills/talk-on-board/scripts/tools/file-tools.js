@@ -1,7 +1,7 @@
 "use strict";
 
 // Summary: FileTools (Adapter) holds the six tools that read and write files of the user.
-// Spec: FR-272, FR-273, FR-274, FR-275, FR-276, FR-278, FR-283, FR-285, FR-297, FR-811, ADR-016
+// Spec: FR-272, IMPS-378, ADR-016
 // Why: Every path that the Agent names stays in the MCP Server; the Board Server gets only the content.
 
 const crypto = require("crypto");
@@ -25,17 +25,19 @@ function fileNameAt(nowMs, extension) {
   return exportFileName(new Date(nowMs)).replace(/\.excalidraw$/, extension);
 }
 
+// Spec: FR-827, IMPS-389
 // @purity pure
 function isPng(bytes) {
   return bytes.length >= PNG_HEADER_BYTES && bytes.subarray(0, PNG_SIGNATURE.length).equals(PNG_SIGNATURE);
 }
 
+// Spec: IMPS-393, IMPS-409
 // @purity pure
 function sha256Of(bytes) {
   return crypto.createHash("sha256").update(bytes).digest("hex");
 }
 
-// Spec: FR-273, FR-812, FR-814
+// Spec: FR-273, FR-812
 // @purity non-pure
 async function saveExcalidraw(args, context) {
   const folder = resolveUserFolder(args.folder);
@@ -45,7 +47,7 @@ async function saveExcalidraw(args, context) {
   return { text: `ok save path=${quoted(writeNewFile(folder, fileNameAt(context.clock.now(), ".excalidraw"), data))}` };
 }
 
-// Spec: FR-274, FR-821, FR-822
+// Spec: FR-272, FR-274, FR-821
 // Why: The Server checks the type and the version of the file; only the JSON form is checked here.
 // @purity non-pure
 async function loadExcalidraw(args, context) {
@@ -62,6 +64,7 @@ async function loadExcalidraw(args, context) {
   return { text: drawnLine("load", json, { hasIds: false, dropped: json.dropped }), count: json.count };
 }
 
+// Spec: FR-275
 // Why: The Server turns `region`, `figure`, and `exclude` into one area (4.5 of the architecture).
 // @purity pure
 function exportBody(format, args) {
@@ -82,7 +85,7 @@ async function exportPng(args, context) {
 }
 
 // Summary: originalOf shall return { fileId, base64 } of a linked SVG that is still the same file, or { fileId, why }.
-// Spec: FR-847, FR-848, FR-285
+// Spec: IMPS-408, IMPS-409, FR-285
 // Why: The file is checked again by type, size, and SHA-256, so a swapped file never enters.
 // @purity semi-pure-mutable
 function originalOf(link) {
@@ -105,7 +108,7 @@ function keptLine(links, kept) {
   return `kept as PNG: ${shown.join(", ")}${kept.length > KEPT_SHOWN ? ` +${kept.length - KEPT_SHOWN}` : ""}`;
 }
 
-// Spec: FR-275, FR-283, FR-285, FR-297, FR-846, FR-849, FR-851, FR-852, FR-874, FR-875
+// Spec: FR-275, FR-285, FR-823, FR-824, FR-826, FR-851, FR-852, IMPS-407, IMPS-410, IMPS-429, IMPS-430, IMPS-433, IMPS-434
 // @purity non-pure
 async function exportSvg(args, context) {
   const folder = resolveUserFolder(args.folder);
@@ -121,7 +124,7 @@ async function exportSvg(args, context) {
   return { text: kept.length > 0 ? `${line}\n${keptLine(links, kept)}` : line };
 }
 
-// Spec: FR-831, FR-834
+// Spec: IMPS-390, IMPS-394
 // @purity non-pure
 async function importPicture(args, context, body) {
   const sent = args.at ? { ...body, at: args.at } : body;
@@ -129,7 +132,7 @@ async function importPicture(args, context, body) {
   return { text: drawnLine("import", json, { hasIds: false, hasCount: false }), count: 1 };
 }
 
-// Spec: FR-276
+// Spec: IMPS-389, IMPS-390
 // @purity non-pure
 async function importPng(args, context) {
   const { data } = readUserFile(args.file, { types: [".png"] });
@@ -137,7 +140,7 @@ async function importPng(args, context) {
   return importPicture(args, context, { mimeType: "image/png", dataUrl: `data:image/png;base64,${data.toString("base64")}` });
 }
 
-// Spec: FR-278, FR-833, FR-834, FR-845
+// Spec: IMPS-392, IMPS-393, IMPS-394
 // @purity non-pure
 async function importSvg(args, context) {
   const read = readUserFile(args.file, { types: [".svg"] });

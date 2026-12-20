@@ -1,19 +1,19 @@
 "use strict";
 
 // Summary: MermaidPick (Entity) finds the Mermaid blocks, the JSON blocks, and the tables of a Markdown text, and cleans a Mermaid source.
-// Spec: FR-133, FR-138, FR-139, FR-262
+// Spec: IMPS-177, IMPS-185, IMPS-186, FR-262
 
 const NOT_EQUAL = String.fromCharCode(0x2260);
 const FENCE = /^ {0,3}(`{3,}|~{3,})\s*([^\s`]*)/;
 const HEADING = /^ {0,3}(#{1,6})\s+(.*?)\s*#*\s*$/;
-// Spec: FR-093a
+// Spec: FR-093a, IMPS-185
 const STYLE_WORDS = /^(classDef|class|cssClass|style|linkStyle|click)\b/i;
 const DIRECTIVE = /%%\{[\s\S]*?\}%%/g;
 const CLASS_SHORTHAND = /:::[A-Za-z0-9_-]+/g;
 const MAX_LISTED_BLOCKS = 10;
 
 // Summary: replaceNotEqual shall replace each not-equal sign (U+2260) with "!=" and return { text, replaced }.
-// Spec: FR-133
+// Spec: IMPS-177
 // @purity pure
 function replaceNotEqual(text) {
   const parts = String(text).split(NOT_EQUAL);
@@ -62,7 +62,7 @@ function blocksOf(scanned, info) {
 }
 
 // Summary: listBlocks shall return a short list of the blocks for an error message.
-// Spec: FR-139
+// Spec: IMPS-186
 // @purity pure
 function listBlocks(blocks) {
   const shown = blocks.slice(0, MAX_LISTED_BLOCKS).map((b) => `${b.number}:${JSON.stringify(b.heading.slice(0, 40))}`);
@@ -71,7 +71,7 @@ function listBlocks(blocks) {
 }
 
 // Summary: pickBlock shall return one fenced block with the info string `info`, by number or by heading: { source, number, heading } or { error }.
-// Spec: FR-137, FR-139, FR-262
+// Spec: IMPS-186, FR-262
 // @purity pure
 function pickBlock(markdown, info, { block, heading }) {
   const scanned = scanMarkdown(markdown);
@@ -93,13 +93,14 @@ function pickBlock(markdown, info, { block, heading }) {
 }
 
 // Summary: pickMermaid shall return one Mermaid block as `pickBlock` does.
+// Spec: IMPS-186
 // @purity pure
 function pickMermaid(markdown, choice) {
   return pickBlock(markdown, "mermaid", choice);
 }
 
 // Summary: stripStyles shall take out the style statements that the Board Server refuses and return { source, stripped, dropped }.
-// Spec: FR-138, FR-549, FR-550, FR-093a
+// Spec: IMPS-185, FR-549, FR-550, FR-093a
 // Why: These are classDef, class, cssClass, style, linkStyle, and click statements, %%{...}%% directives, and
 // ":::name" after a node. A class diagram block "class Animal { +name }" becomes the member lines
 // "Animal : +name", which the Board Server takes. `stripped` counts the statements taken out or rewritten.
@@ -185,7 +186,7 @@ function splitRow(line) {
 }
 
 // Summary: markdownTables shall return the Markdown tables of a text: [{ number, heading, rows }].
-// Spec: FR-134, FR-135
+// Spec: FR-134, IMPS-181
 // Why: A table is a header row, a separator row ("|---|:--:|"), and the rows after it, outside fenced blocks.
 // @purity pure
 function markdownTables(markdown) {
