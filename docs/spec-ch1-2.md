@@ -1,6 +1,6 @@
 # gr-whiteboard - Specification (Chapters 1 and 2)
 
-**Version:** 20261220T093636Z
+**Version:** 20261220T095609Z
 **Template:** ANMS v0.36
 **Changelog:** spec-changelog.md
 
@@ -267,7 +267,7 @@ The source of the glossary is `docs/data/glossary.json`. The table below is gene
 | v1BoardsLoad | `POST /v1/boards/<id>/load` | The request to load the content of a `.excalidraw` file onto the Board as one Operation. | — | — | — | OPI-2 |
 | hello | `hello` | The first stream event to a Page: the Board and the state of the Board. | — | — | — | OPI-2 |
 | watchers | `watchers` | The Watchers of a Board: `{count, names}` in a reply and in the stream event `watchers`, or the number of Watchers in a text reply. | — | — | — | OPI-2 |
-| moved | `moved` | In the stream, the event which tells a Page that the Board moved to a new Board ID; in the reply of `write_answer`, the mark that the Answer went lower than the asked place. | — | — | — | OPI-2 |
+| moved | `moved` | In the stream, the event which tells a Page that the Board moved to a new Board ID; in the reply of `write_answer` and in `AnswerPosted`, the mark that the Answer went lower than the asked place. | — | — | — | OPI-2 |
 | unmatched | `unmatched` | The stream event which lists the Address names which no Watcher of the Board has (FR-224). | — | — | — | OPI-2 |
 | bye | `bye` | The last stream event to a Page before the Server closes the stream (IMPS-324). | — | — | — | OPI-2 |
 | t | `t` | The query which holds the Token of a Page (`?t=`); the Board URL holds the Token after `#t=`. | — | — | — | OPI-2 |
@@ -469,7 +469,7 @@ The source of the glossary is `docs/data/glossary.json`. The table below is gene
 | operationFailed | `OperationFailed` | The Event when an Operation failed. | — | — | — | OPI-2 |
 | operationUndone | `OperationUndone` | The Event when `undo` took back an Operation. | — | — | — | OPI-2 |
 | boardWarning | `BoardWarning` | The Event of a problem with a Board which the Server worked around (example: `board.json` could not be read, and the Board started empty under a new file name). | — | — | — | OPI-2 |
-| watchStarted | `WatchStarted` | The line which the client prints when a watch stream starts (IMPS-297). | — | — | — | OPI-2 |
+| watchStarted | `WatchStarted` | The first line of a watch stream, which the Server writes with the name that the Server gave to the Watcher (IMPS-549). | — | — | — | OPI-2 |
 | boardLoaded | `BoardLoaded` | The Event when the Server loaded a Board. | — | — | — | OPI-2 |
 | boardRenamed | `BoardRenamed` | The Event when a Board got a new Board ID. | — | — | — | OPI-2 |
 | boardArchived | `BoardArchived` | The Event when a Board was archived; as an error code, the reply when a call needs a Board which is archived (409, `next: call restore_board`). | — | — | — | OPI-2 |
@@ -493,6 +493,11 @@ The source of the glossary is `docs/data/glossary.json`. The table below is gene
 | invalidAt | `InvalidAt` | The error code when `at` is not two numbers. | — | — | — | OPI-2 |
 | invalidSignal | `InvalidSignal` | The error code when the Signal is not `reading`, `working`, `waiting`, or `none`. | — | — | — | OPI-2 |
 | invalidScale | `InvalidScale` | The error code when a `scale` is not a number above 0 and at most the upper limit. | — | — | — | OPI-2 |
+| invalidFormat | `InvalidFormat` | The error code when the `format` of an export is not `png` or `svg`. | — | — | — | OPI-2 |
+| invalidLineHeight | `InvalidLineHeight` | The error code when a `lineHeight` is not a number from 1.0 to 3.0. | — | — | — | OPI-2 |
+| invalidWatcherName | `InvalidWatcherName` | The error code when the wished name of a Watcher breaks the rule of Watcher names. | — | — | — | OPI-2 |
+| invalidTitle | `InvalidTitle` | The error code when a Board title is missing, blank, or longer than 80 characters. | — | — | — | OPI-2 |
+| invalidQuery | `InvalidQuery` | The error code when a number in the query of a request is not a whole number. | — | — | — | OPI-2 |
 | badPageId | `BadPageId` | The error code when the Page ID is missing or wrong. | — | — | — | OPI-2 |
 | invalidElements | `InvalidElements` | The error code when a `draw` list breaks a rule of 5.10.1. | — | — | — | OPI-2 |
 | invalidChanges | `InvalidChanges` | The error code when an `edit` list breaks a rule of 5.10.2. | — | — | — | OPI-2 |
@@ -547,6 +552,13 @@ The source of the glossary is `docs/data/glossary.json`. The table below is gene
 | certMissing | `CertMissing` | The error code when lAN mode finds no certificate (exit code 3). | — | — | — | OPI-2 |
 | portInUse | `PortInUse` | The error code when another program uses a port of the Server (exit code 4). | — | — | — | OPI-2 |
 | migrationFailed | `MigrationFailed` | The error code when the migration of the Data Root failed (exit code 7). | — | — | — | OPI-2 |
+| overlaps | `overlaps` | The IDs of the Items which a new Item overlaps. | — | — | — | OPI-2 |
+| join | `join` | In the message `hello`, the list of the LAN addresses for the dialog Join, with one Board URL per address. | — | — | — | OPI-2 |
+| pageTooltips | `GET /page/tooltips.json` | The request with which a Page reads the tooltips of the Page. | — | — | — | OPI-2 |
+| ca | `ca` | In the output of `setup.js --check`, the mark that the CA of LAN mode exists. | — | — | — | OPI-2 |
+| madeCa | `madeCa` | In the output of `setup.js --lan`, the mark that the run made a new CA. | — | — | — | OPI-2 |
+| caPath | `caPath` | In the output of `setup.js --lan`, the path of the CA certificate. | — | — | — | OPI-2 |
+| namedAddresses | `namedAddresses` | In the output of `setup.js --lan`, the LAN addresses which the new certificate names. | — | — | — | OPI-2 |
 <!-- generated:glossary:end -->
 
 ### 1.12 Notation

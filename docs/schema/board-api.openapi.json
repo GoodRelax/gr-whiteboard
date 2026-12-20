@@ -3,7 +3,7 @@
   "info": {
     "title": "gr-whiteboard Board API",
     "version": "0.8.0",
-    "description": "The API of the Board Server for the Pages. A request for an unknown path gets 404 `NotFound`. A wrong Token gets the same 403 `BadToken` for every Board ID. traces: FR-200, FR-754",
+    "description": "The API of the Board Server for the Pages. A request for an unknown path gets 404 `NotFound`. A wrong Token gets the same 403 `BadToken`, with the same status, headers, and body, for a Loaded Board, an Unloaded Board, an archived Board, and an unknown Board ID. While the Server is stopping, a request with the Token gets 409 `BoardStopped`. traces: FR-200, FR-754",
     "license": {
       "name": "Apache-2.0",
       "identifier": "Apache-2.0"
@@ -58,6 +58,16 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "An error reply with the code `BadOrigin`. traces: FR-205, FR-048",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "error-reply.schema.json#/$defs/BadOrigin"
+                }
+              }
+            }
           }
         }
       }
@@ -75,6 +85,16 @@
                 "description": "The path of the Board `default`. traces: FR-205",
                 "schema": {
                   "const": "/b/default/"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "An error reply with the code `BadOrigin`. traces: FR-205, FR-048",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "error-reply.schema.json#/$defs/BadOrigin"
                 }
               }
             }
@@ -170,6 +190,48 @@
           },
           "500": {
             "description": "An error reply with the code `Internal`. traces: FR-200, FR-048",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "error-reply.schema.json#/$defs/Internal"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/page/tooltips.json": {
+      "get": {
+        "operationId": "readPageTooltips",
+        "description": "The tooltips of the Page. traces: FR-174",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "The tooltips. traces: FR-174",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": [
+                    "object",
+                    "array"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "An error reply with the code `BadOrigin`. traces: FR-174, FR-048",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "error-reply.schema.json#/$defs/BadOrigin"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "An error reply with the code `Internal`. traces: FR-174, FR-048",
             "content": {
               "application/json": {
                 "schema": {
@@ -360,11 +422,18 @@
             }
           },
           "400": {
-            "description": "An error reply with the code `BadPageId`. traces: FR-857",
+            "description": "An error reply with the code `BadPageId` or `InvalidBoardId`. traces: FR-857",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "error-reply.schema.json#/$defs/BadPageId"
+                  "oneOf": [
+                    {
+                      "$ref": "error-reply.schema.json#/$defs/BadPageId"
+                    },
+                    {
+                      "$ref": "error-reply.schema.json#/$defs/InvalidBoardId"
+                    }
+                  ]
                 }
               }
             }
@@ -441,7 +510,7 @@
             }
           },
           "400": {
-            "description": "An error reply with the code `BadPageId` or `InvalidJson`. traces: FR-020, FR-857",
+            "description": "An error reply with the code `BadPageId` or `InvalidJson` or `InvalidBoardId`. traces: FR-020, FR-857",
             "content": {
               "application/json": {
                 "schema": {
@@ -451,6 +520,9 @@
                     },
                     {
                       "$ref": "error-reply.schema.json#/$defs/InvalidJson"
+                    },
+                    {
+                      "$ref": "error-reply.schema.json#/$defs/InvalidBoardId"
                     }
                   ]
                 }
@@ -549,7 +621,7 @@
             }
           },
           "400": {
-            "description": "An error reply with the code `BadPageId` or `InvalidJson`. traces: FR-857",
+            "description": "An error reply with the code `BadPageId` or `InvalidJson` or `InvalidBoardId`. traces: FR-857",
             "content": {
               "application/json": {
                 "schema": {
@@ -559,6 +631,9 @@
                     },
                     {
                       "$ref": "error-reply.schema.json#/$defs/InvalidJson"
+                    },
+                    {
+                      "$ref": "error-reply.schema.json#/$defs/InvalidBoardId"
                     }
                   ]
                 }
@@ -657,7 +732,7 @@
             }
           },
           "400": {
-            "description": "An error reply with the code `BadPageId` or `InvalidJson`. traces: FR-074, FR-857",
+            "description": "An error reply with the code `BadPageId` or `InvalidJson` or `InvalidBoardId`. traces: FR-074, FR-857",
             "content": {
               "application/json": {
                 "schema": {
@@ -667,6 +742,9 @@
                     },
                     {
                       "$ref": "error-reply.schema.json#/$defs/InvalidJson"
+                    },
+                    {
+                      "$ref": "error-reply.schema.json#/$defs/InvalidBoardId"
                     }
                   ]
                 }
@@ -765,7 +843,7 @@
             }
           },
           "400": {
-            "description": "An error reply with the code `BadPageId` or `InvalidJson`. traces: FR-857",
+            "description": "An error reply with the code `BadPageId` or `InvalidJson` or `InvalidBoardId`. traces: FR-857",
             "content": {
               "application/json": {
                 "schema": {
@@ -775,6 +853,9 @@
                     },
                     {
                       "$ref": "error-reply.schema.json#/$defs/InvalidJson"
+                    },
+                    {
+                      "$ref": "error-reply.schema.json#/$defs/InvalidBoardId"
                     }
                   ]
                 }
@@ -873,7 +954,7 @@
             }
           },
           "400": {
-            "description": "An error reply with the code `BadPageId` or `InvalidJson`. traces: FR-857",
+            "description": "An error reply with the code `BadPageId` or `InvalidJson` or `InvalidBoardId`. traces: FR-857",
             "content": {
               "application/json": {
                 "schema": {
@@ -883,6 +964,9 @@
                     },
                     {
                       "$ref": "error-reply.schema.json#/$defs/InvalidJson"
+                    },
+                    {
+                      "$ref": "error-reply.schema.json#/$defs/InvalidBoardId"
                     }
                   ]
                 }
@@ -981,7 +1065,7 @@
             }
           },
           "400": {
-            "description": "An error reply with the code `BadPageId` or `InvalidJson`. traces: FR-857",
+            "description": "An error reply with the code `BadPageId` or `InvalidJson` or `InvalidBoardId`. traces: FR-857",
             "content": {
               "application/json": {
                 "schema": {
@@ -991,6 +1075,9 @@
                     },
                     {
                       "$ref": "error-reply.schema.json#/$defs/InvalidJson"
+                    },
+                    {
+                      "$ref": "error-reply.schema.json#/$defs/InvalidBoardId"
                     }
                   ]
                 }
@@ -1089,7 +1176,7 @@
             }
           },
           "400": {
-            "description": "An error reply with the code `BadPageId` or `InvalidJson`. traces: FR-415, FR-857",
+            "description": "An error reply with the code `BadPageId` or `InvalidJson` or `InvalidBoardId`. traces: FR-415, FR-857",
             "content": {
               "application/json": {
                 "schema": {
@@ -1099,6 +1186,9 @@
                     },
                     {
                       "$ref": "error-reply.schema.json#/$defs/InvalidJson"
+                    },
+                    {
+                      "$ref": "error-reply.schema.json#/$defs/InvalidBoardId"
                     }
                   ]
                 }
@@ -1123,7 +1213,7 @@
             }
           },
           "409": {
-            "description": "An error reply with the code `BoardStopped` or `UnknownJob` or `SnapshotFailed`. traces: FR-415, FR-857",
+            "description": "An error reply with the code `BoardStopped` or `UnknownJob` or `SnapshotFailed` or `JobFailed` or `Internal`. traces: FR-415, FR-857",
             "content": {
               "application/json": {
                 "schema": {
@@ -1136,6 +1226,12 @@
                     },
                     {
                       "$ref": "error-reply.schema.json#/$defs/SnapshotFailed"
+                    },
+                    {
+                      "$ref": "error-reply.schema.json#/$defs/JobFailed"
+                    },
+                    {
+                      "$ref": "error-reply.schema.json#/$defs/Internal"
                     }
                   ]
                 }

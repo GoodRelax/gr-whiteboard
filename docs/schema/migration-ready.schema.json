@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "migrating/ready.json",
-  "description": "The mark that the copies of a migration are complete, in `<Data Root>/migrating/ready.json`. traces: FR-244",
+  "description": "The mark that the copies of a migration are complete, in `<Data Root>/migrating/ready.json`. traces: NFR-006",
   "type": "object",
   "required": [
     "v",

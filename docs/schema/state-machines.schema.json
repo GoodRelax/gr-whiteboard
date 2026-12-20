@@ -85,6 +85,11 @@
               "xEffect": {
                 "type": "string",
                 "minLength": 1
+              },
+              "xGuard": {
+                "description": "The condition under which the pair has no transition. traces: APR-7",
+                "type": "string",
+                "minLength": 1
               }
             },
             "additionalProperties": false

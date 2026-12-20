@@ -1766,12 +1766,13 @@
         "en": "moved"
       },
       "definition": {
-        "en": "In the stream, the event which tells a Page that the Board moved to a new Board ID; in the reply of `write_answer`, the mark that the Answer went lower than the asked place."
+        "en": "In the stream, the event which tells a Page that the Board moved to a new Board ID; in the reply of `write_answer` and in `AnswerPosted`, the mark that the Answer went lower than the asked place."
       },
       "xForms": [
         "moved"
       ],
       "xKinds": [
+        "eventField",
         "streamEvent",
         "toolReplyKey"
       ],
@@ -4275,6 +4276,7 @@
         "requested"
       ],
       "xKinds": [
+        "eventField",
         "toolReplyKey"
       ],
       "provisional": "OPI-2"
@@ -5087,7 +5089,7 @@
         "en": "WatchStarted"
       },
       "definition": {
-        "en": "The line which the client prints when a watch stream starts (IMPS-297)."
+        "en": "The first line of a watch stream, which the Server writes with the name that the Server gave to the Watcher (IMPS-549)."
       },
       "xForms": [
         "WatchStarted"
@@ -5460,6 +5462,86 @@
       },
       "xForms": [
         "InvalidScale"
+      ],
+      "xKinds": [
+        "error"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "invalidFormat",
+      "label": {
+        "en": "InvalidFormat"
+      },
+      "definition": {
+        "en": "The error code when the `format` of an export is not `png` or `svg`."
+      },
+      "xForms": [
+        "InvalidFormat"
+      ],
+      "xKinds": [
+        "error"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "invalidLineHeight",
+      "label": {
+        "en": "InvalidLineHeight"
+      },
+      "definition": {
+        "en": "The error code when a `lineHeight` is not a number from 1.0 to 3.0."
+      },
+      "xForms": [
+        "InvalidLineHeight"
+      ],
+      "xKinds": [
+        "error"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "invalidWatcherName",
+      "label": {
+        "en": "InvalidWatcherName"
+      },
+      "definition": {
+        "en": "The error code when the wished name of a Watcher breaks the rule of Watcher names."
+      },
+      "xForms": [
+        "InvalidWatcherName"
+      ],
+      "xKinds": [
+        "error"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "invalidTitle",
+      "label": {
+        "en": "InvalidTitle"
+      },
+      "definition": {
+        "en": "The error code when a Board title is missing, blank, or longer than 80 characters."
+      },
+      "xForms": [
+        "InvalidTitle"
+      ],
+      "xKinds": [
+        "error"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "invalidQuery",
+      "label": {
+        "en": "InvalidQuery"
+      },
+      "definition": {
+        "en": "The error code when a number in the query of a request is not a whole number."
+      },
+      "xForms": [
+        "InvalidQuery"
       ],
       "xKinds": [
         "error"
@@ -6327,6 +6409,108 @@
       ],
       "xKinds": [
         "error"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "overlaps",
+      "label": {
+        "en": "overlaps"
+      },
+      "definition": {
+        "en": "The IDs of the Items which a new Item overlaps."
+      },
+      "xForms": [
+        "overlaps"
+      ],
+      "xKinds": [
+        "controlApiField",
+        "eventField",
+        "toolReplyKey"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "join",
+      "label": {
+        "en": "join"
+      },
+      "definition": {
+        "en": "In the message `hello`, the list of the LAN addresses for the dialog Join, with one Board URL per address."
+      },
+      "xForms": [
+        "join"
+      ],
+      "xKinds": [
+        "streamEventField"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "pageTooltips",
+      "label": {
+        "en": "GET /page/tooltips.json"
+      },
+      "definition": {
+        "en": "The request with which a Page reads the tooltips of the Page."
+      },
+      "xForms": [
+        "GET /page/tooltips.json"
+      ],
+      "xKinds": [
+        "boardApiPath"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "ca",
+      "label": {
+        "en": "ca"
+      },
+      "definition": {
+        "en": "In the output of `setup.js --check`, the mark that the CA of LAN mode exists."
+      },
+      "xForms": [
+        "ca"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "madeCa",
+      "label": {
+        "en": "madeCa"
+      },
+      "definition": {
+        "en": "In the output of `setup.js --lan`, the mark that the run made a new CA."
+      },
+      "xForms": [
+        "madeCa"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "caPath",
+      "label": {
+        "en": "caPath"
+      },
+      "definition": {
+        "en": "In the output of `setup.js --lan`, the path of the CA certificate."
+      },
+      "xForms": [
+        "caPath"
+      ],
+      "provisional": "OPI-2"
+    },
+    {
+      "key": "namedAddresses",
+      "label": {
+        "en": "namedAddresses"
+      },
+      "definition": {
+        "en": "In the output of `setup.js --lan`, the LAN addresses which the new certificate names."
+      },
+      "xForms": [
+        "namedAddresses"
       ],
       "provisional": "OPI-2"
     }

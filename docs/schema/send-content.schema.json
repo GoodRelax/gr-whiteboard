@@ -308,7 +308,7 @@
       "additionalProperties": false
     },
     "changed": {
-      "description": "An Item with another place, size, angle, style, or shape. `from` holds the old place. traces: FR-075",
+      "description": "An Item with another place, size, angle, style, or shape. `from` holds the old place, and `text` stands only for a text. traces: FR-075",
       "type": "object",
       "required": [
         "kind",
@@ -350,6 +350,9 @@
         },
         "style": {
           "$ref": "#/$defs/styleNames"
+        },
+        "text": {
+          "type": "string"
         }
       },
       "additionalProperties": false

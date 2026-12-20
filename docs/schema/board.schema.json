@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "board.json",
-  "description": "The whole Board, with deleted Elements, in `<Board Folder>/board.json`. traces: FR-040, FR-244",
+  "description": "The whole Board, with deleted Elements, in `<Board Folder>/board.json`. traces: FR-040, NFR-006",
   "type": "object",
   "required": [
     "v",

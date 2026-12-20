@@ -977,7 +977,7 @@
           "source": "Retrying",
           "trigger": "ByeReceived",
           "handling": "ignore",
-          "guard": "other reason"
+          "xGuard": "other reason"
         },
         {
           "source": "Closed",

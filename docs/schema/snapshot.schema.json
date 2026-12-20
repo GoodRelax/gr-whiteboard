@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "snapshots/<opId>.json",
-  "description": "The whole Board before one Operation, in `<Board Folder>/snapshots/<opId>.json`. traces: FR-102, FR-103, FR-104, FR-244",
+  "description": "The whole Board before one Operation, in `<Board Folder>/snapshots/<opId>.json`. traces: FR-102, FR-103, FR-104, NFR-006",
   "type": "object",
   "required": [
     "v",

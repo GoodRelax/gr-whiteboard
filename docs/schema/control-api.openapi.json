@@ -251,7 +251,7 @@
             }
           },
           "400": {
-            "description": "An error reply with the code `InvalidJson` or `InvalidBoardId`. traces: FR-214, FR-140",
+            "description": "An error reply with the code `InvalidJson` or `InvalidBoardId` or `InvalidTitle`. traces: FR-214, FR-140",
             "content": {
               "application/json": {
                 "schema": {
@@ -261,6 +261,9 @@
                     },
                     {
                       "$ref": "error-reply.schema.json#/$defs/InvalidBoardId"
+                    },
+                    {
+                      "$ref": "error-reply.schema.json#/$defs/InvalidTitle"
                     }
                   ]
                 }
@@ -947,7 +950,7 @@
             }
           },
           "400": {
-            "description": "An error reply with the code `InvalidJson` or `InvalidBoardId`. traces: FR-206, FR-140",
+            "description": "An error reply with the code `InvalidJson` or `InvalidBoardId` or `InvalidTitle`. traces: FR-206, FR-140",
             "content": {
               "application/json": {
                 "schema": {
@@ -957,6 +960,9 @@
                     },
                     {
                       "$ref": "error-reply.schema.json#/$defs/InvalidBoardId"
+                    },
+                    {
+                      "$ref": "error-reply.schema.json#/$defs/InvalidTitle"
                     }
                   ]
                 }
@@ -1353,11 +1359,18 @@
             }
           },
           "400": {
-            "description": "An error reply with the code `InvalidBoardId`. traces: FR-240, FR-140",
+            "description": "An error reply with the code `InvalidBoardId` or `InvalidQuery`. traces: FR-240, FR-140",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "error-reply.schema.json#/$defs/InvalidBoardId"
+                  "oneOf": [
+                    {
+                      "$ref": "error-reply.schema.json#/$defs/InvalidBoardId"
+                    },
+                    {
+                      "$ref": "error-reply.schema.json#/$defs/InvalidQuery"
+                    }
+                  ]
                 }
               }
             }
@@ -2693,7 +2706,7 @@
             }
           },
           "400": {
-            "description": "An error reply with the code `InvalidJson` or `InvalidBoardId` or `InvalidRegion` or `InvalidScale`. traces: FR-275, FR-140",
+            "description": "An error reply with the code `InvalidJson` or `InvalidBoardId` or `InvalidRegion` or `InvalidScale` or `InvalidFormat`. traces: FR-275, FR-140",
             "content": {
               "application/json": {
                 "schema": {
@@ -2709,6 +2722,9 @@
                     },
                     {
                       "$ref": "error-reply.schema.json#/$defs/InvalidScale"
+                    },
+                    {
+                      "$ref": "error-reply.schema.json#/$defs/InvalidFormat"
                     }
                   ]
                 }
@@ -3528,6 +3544,7 @@
         "required": [
           "id",
           "title",
+          "loaded",
           "lan",
           "pageCount",
           "watchers",
@@ -3544,6 +3561,10 @@
           },
           "title": {
             "$ref": "common.schema.json#/$defs/boardTitle"
+          },
+          "loaded": {
+            "description": "False while the Board is Unloaded. traces: FR-776",
+            "type": "boolean"
           },
           "lan": {
             "type": "boolean"

@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "baseline.json",
-  "description": "The Board at the last Send, as summaries, in `<Board Folder>/baseline.json`. traces: FR-076, FR-244",
+  "description": "The Board at the last Send, as summaries, in `<Board Folder>/baseline.json`. traces: FR-076, NFR-006",
   "type": "object",
   "required": [
     "v",

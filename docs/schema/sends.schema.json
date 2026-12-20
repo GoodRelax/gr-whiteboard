@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "sends.json",
-  "description": "The last 20 Sends of one Board, in `<Board Folder>/sends.json`. traces: FR-240, FR-244",
+  "description": "The last 20 Sends of one Board, in `<Board Folder>/sends.json`. traces: FR-240, NFR-006",
   "type": "object",
   "required": [
     "v",

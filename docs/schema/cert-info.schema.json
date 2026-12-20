@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "lan/cert-info.json",
-  "description": "What the server certificate of LAN mode holds, in `<Data Root>/lan/cert-info.json`. The files `ca.crt`, `ca-key.pem`, `cert.pem`, and `key.pem` beside `cert-info.json` are PEM files (RFC 7468); the certificates follow RFC 5280. traces: FR-244, FR-155, FR-558, FR-861",
+  "description": "What the server certificate of LAN mode holds, in `<Data Root>/lan/cert-info.json`. The files `ca.crt`, `ca-key.pem`, `cert.pem`, and `key.pem` beside `cert-info.json` are PEM files (RFC 7468); the certificates follow RFC 5280. A file with no `v` reads as version 1; `setup.js` refuses a newer `v` with `UnsupportedDataVersion` and leaves the file unchanged. traces: NFR-006, FR-771, FR-155, FR-558, FR-861",
   "type": "object",
   "required": [
     "v",

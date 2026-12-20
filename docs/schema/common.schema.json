@@ -1,10 +1,10 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Shared definitions",
-  "description": "The definitions which two or more formats of gr-whiteboard share. An own format of the product carries `v`; a reader refuses a `v` above the `v` which the reader knows. traces: FR-244, FR-771, NFR-006",
+  "description": "The definitions which two or more formats of gr-whiteboard share. An own format of the product carries `v`; a reader refuses a `v` above the `v` which the reader knows. traces: NFR-006, FR-771",
   "$defs": {
     "formatVersion1": {
-      "description": "The version of a format in version 1. A data file with no `v` reads as version 1. traces: FR-244, NFR-006, NFR-22",
+      "description": "The version of a format in version 1. A data file with no `v` reads as version 1. traces: NFR-006, NFR-22",
       "const": 1
     },
     "epochMs": {
@@ -44,7 +44,7 @@
       }
     },
     "boardTitle": {
-      "description": "A Board title: 1 to 80 characters. traces: FR-202, FR-203",
+      "description": "A Board title: 1 to 80 characters. traces: FR-202, FR-214",
       "type": "string",
       "minLength": 1,
       "maxLength": 80
@@ -372,7 +372,7 @@
       ]
     },
     "svgLink": {
-      "description": "The link from a placed image to the original SVG file. `path` is a real path, and only the MCP Server opens the file. traces: FR-845, FR-866",
+      "description": "The link from a placed image to the original SVG file. `path` is a real path, and only the MCP Server opens the file. traces: FR-849, FR-866",
       "type": "object",
       "required": [
         "path",

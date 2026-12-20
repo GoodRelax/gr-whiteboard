@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "The result line of setup.js",
-  "description": "The JSON line which `setup.js` prints. traces: FR-047, FR-860, FR-861",
+  "description": "The JSON line which `setup.js` prints. The exit code is 0 for `ok` true, 7 for `MigrationFailed`, and 1 for any other result. traces: FR-047, FR-860, FR-861",
   "anyOf": [
     {
       "$ref": "#/$defs/checkResult"
@@ -11,6 +11,9 @@
     },
     {
       "$ref": "#/$defs/lanFailure"
+    },
+    {
+      "$ref": "#/$defs/thrownFailure"
     }
   ],
   "$defs": {
@@ -24,6 +27,7 @@
         "nodeOk",
         "lanReady",
         "forge",
+        "ca",
         "cert",
         "lanAddresses"
       ],
@@ -46,6 +50,9 @@
         "forge": {
           "type": "boolean"
         },
+        "ca": {
+          "type": "boolean"
+        },
         "cert": {
           "type": "boolean"
         },
@@ -60,13 +67,15 @@
       "additionalProperties": false
     },
     "lanResult": {
-      "description": "The result of `setup.js --lan`. traces: FR-860, FR-861",
+      "description": "The result of `setup.js --lan`. `namedAddresses` stands only with a new certificate. traces: FR-860, FR-861, FR-155, FR-558",
       "type": "object",
       "required": [
         "v",
         "ok",
         "step",
+        "madeCa",
         "madeCert",
+        "caPath",
         "lanAddresses",
         "tail"
       ],
@@ -78,12 +87,25 @@
           "const": true
         },
         "step": {
-          "type": "string"
+          "const": "done"
+        },
+        "madeCa": {
+          "type": "boolean"
         },
         "madeCert": {
           "type": "boolean"
         },
+        "caPath": {
+          "type": "string"
+        },
         "lanAddresses": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "format": "ipv4"
+          }
+        },
+        "namedAddresses": {
           "type": "array",
           "items": {
             "type": "string",
@@ -122,6 +144,46 @@
             "npm",
             "address"
           ]
+        },
+        "tail": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 20
+        }
+      },
+      "additionalProperties": false
+    },
+    "thrownFailure": {
+      "description": "The failure of `setup.js` in the step `migration` or `setup`; `tail` holds the message. traces: FR-047, FR-665, FR-771",
+      "type": "object",
+      "required": [
+        "v",
+        "ok",
+        "error",
+        "step",
+        "message",
+        "tail"
+      ],
+      "properties": {
+        "v": {
+          "$ref": "common.schema.json#/$defs/formatVersion1"
+        },
+        "ok": {
+          "const": false
+        },
+        "error": {
+          "$ref": "common.schema.json#/$defs/errorCode"
+        },
+        "step": {
+          "enum": [
+            "migration",
+            "setup"
+          ]
+        },
+        "message": {
+          "type": "string"
         },
         "tail": {
           "type": "array",

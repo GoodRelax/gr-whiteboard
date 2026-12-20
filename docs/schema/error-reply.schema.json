@@ -31,6 +31,15 @@
       "$ref": "#/$defs/InvalidWatcherName"
     },
     {
+      "$ref": "#/$defs/InvalidTitle"
+    },
+    {
+      "$ref": "#/$defs/InvalidQuery"
+    },
+    {
+      "$ref": "#/$defs/InvalidFormat"
+    },
+    {
       "$ref": "#/$defs/BadPageId"
     },
     {
@@ -252,7 +261,7 @@
       "unevaluatedProperties": false
     },
     "InvalidScale": {
-      "description": "HTTP 400. `scale` is out of range. traces: FR-534",
+      "description": "HTTP 400. `scale` is out of range. traces: FR-534, FR-275",
       "allOf": [
         {
           "$ref": "#/$defs/errorBase"
@@ -324,7 +333,7 @@
       "unevaluatedProperties": false
     },
     "InvalidWatcherName": {
-      "description": "HTTP 400. `as` is not a Watcher name. traces: FR-226",
+      "description": "HTTP 400. `as` is not a Watcher name. traces: FR-223",
       "allOf": [
         {
           "$ref": "#/$defs/errorBase"
@@ -337,6 +346,60 @@
       "properties": {
         "error": {
           "const": "InvalidWatcherName"
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "InvalidTitle": {
+      "description": "HTTP 400. The title is missing, blank, or longer than 80 characters. traces: FR-214, FR-216",
+      "allOf": [
+        {
+          "$ref": "#/$defs/errorBase"
+        }
+      ],
+      "type": "object",
+      "required": [
+        "error"
+      ],
+      "properties": {
+        "error": {
+          "const": "InvalidTitle"
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "InvalidQuery": {
+      "description": "HTTP 400. `since` or `atMs` is not a whole number. traces: FR-757, FR-762",
+      "allOf": [
+        {
+          "$ref": "#/$defs/errorBase"
+        }
+      ],
+      "type": "object",
+      "required": [
+        "error"
+      ],
+      "properties": {
+        "error": {
+          "const": "InvalidQuery"
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "InvalidFormat": {
+      "description": "HTTP 400. `format` is not `png` or `svg`. traces: FR-275",
+      "allOf": [
+        {
+          "$ref": "#/$defs/errorBase"
+        }
+      ],
+      "type": "object",
+      "required": [
+        "error"
+      ],
+      "properties": {
+        "error": {
+          "const": "InvalidFormat"
         }
       },
       "unevaluatedProperties": false
@@ -1055,7 +1118,7 @@
       "unevaluatedProperties": false
     },
     "JobFailed": {
-      "description": "HTTP 502. The Leader could not do the Job. traces: FR-407",
+      "description": "HTTP 502. The Leader could not do the Job, or no Item has the `focusId` of `shot`. traces: FR-407",
       "allOf": [
         {
           "$ref": "#/$defs/errorBase"

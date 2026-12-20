@@ -467,7 +467,7 @@
       "unevaluatedProperties": false
     },
     "AnswerPosted": {
-      "description": "The Event `AnswerPosted`. traces: FR-396",
+      "description": "The Event `AnswerPosted`. `requested` and `moved` stand in the Event of an Answer with an asked place. traces: FR-396, FR-120, FR-309",
       "allOf": [
         {
           "$ref": "#/$defs/boardEventBase"
@@ -499,6 +499,20 @@
         },
         "y": {
           "type": "number"
+        },
+        "requested": {
+          "$ref": "common.schema.json#/$defs/point"
+        },
+        "moved": {
+          "type": "boolean"
+        },
+        "overlaps": {
+          "description": "The IDs of the Items of other Operations or of Persons which a new Item overlaps; left out with no overlap. traces: FR-309",
+          "type": "array",
+          "items": {
+            "$ref": "common.schema.json#/$defs/elementId"
+          },
+          "minItems": 1
         }
       },
       "unevaluatedProperties": false
@@ -928,7 +942,7 @@
       "unevaluatedProperties": false
     },
     "monitorEvent": {
-      "description": "An Event of the Monitor list, which the watch stream carries. The client makes `WatchStarted` and `WatchLost`. traces: FR-715, FR-716, FR-723",
+      "description": "An Event of the Monitor list, which the watch stream carries. The Server writes `WatchStarted` as the first line of the stream, and the client makes `WatchLost`. traces: FR-715, FR-716, FR-723",
       "oneOf": [
         {
           "$ref": "#/$defs/ServerReady"

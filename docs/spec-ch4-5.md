@@ -125,7 +125,7 @@ Files: `data-files.js` (keeps `writeFileAtomic`, `readJsonOrNull`, board, files,
 | `createSvgLinks(pathsOf, nowMs)`, `isPlacedFileId(fileId, dataUrl)` | `add(fileId, link)`, `of(fileIds)`, `pruneTo(fileIdsInUse)`. IMPS-404, IMPS-413. |
 | `createDebugLog(dataRoot, nowMs)` | `write(fields)`: filters to the fixed list, rotates at 100 kB (102,400 bytes), never throws (FR-287 to FR-292). |
 
-`createBoardCatalog` is the one place that knows about `meta.json` and `aliases.json`. Every JSON data file carries `v`, a file with no `v` reads as version 1 (R-277), and every reader checks `v` (FR-244). `token.txt` and the files of `lan/` in PEM form are plain text, and `migration.lock` lives only during a migration, so they carry no `v`.
+`createBoardCatalog` is the one place that knows about `meta.json` and `aliases.json`. Every JSON data file carries `v`, a file with no `v` reads as version 1 (R-277), and every reader checks `v` (IMPS-541, IMPS-542). `token.txt` and the files of `lan/` in PEM form are plain text, and `migration.lock` lives only during a migration, so they carry no `v`.
 
 #### 4.2.3 BoardHosting (HOST)
 
@@ -210,7 +210,7 @@ All `SKILL.md` files, `references/context-saving.md`, `consult-on-board/scripts/
 
 - Plain browser module. No build. `index.html` has an import map: `react`, `react-dom`, and `@excalidraw/excalidraw` from esm.sh, fixed versions (R-005, NFR-009).
 - Excalidraw options: the image tool is on (FR-080); in the top right, the Signal (IMPS-59: "Claude: reading your text" yellow, "Claude: working on it" blue, "Claude: waiting for you" green; every label is "Claude: verb + object", so it is clear who does what) and a status label ("connected", "this page writes Claude's answers", or "not connected, trying again").
-- Answer Job: see IMPS-34. Screenshot Job: see IMPS-38, FR-032.
+- Answer Job: see IMPS-34. Screenshot Job: see IMPS-38, IMPS-43.
 - Draw Job: see IMPS-92. Edit Job: see IMPS-127. Mermaid Job: see IMPS-106, FR-095. The Page imports `@excalidraw/mermaid-to-excalidraw` with a dynamic `import()` at the first Mermaid Job, so Pages without Mermaid load no more code. The import map has the entry `"@excalidraw/mermaid-to-excalidraw": "https://esm.sh/@excalidraw/mermaid-to-excalidraw@2.2.2?deps=mermaid@11.13.0"` (`mermaid` 11.13.0, ruling R-022, NFR-009); the Server lets only the sources of FR-093a reach the Page; the Server puts the new hash of the import map into the Content Security Policy as before (FR-048).
 - When a `draw`, `edit`, or `mermaid` result gets 409 from the Server (Job gone, or `SnapshotFailed`), the Page takes its own result off its Board again (as IMPS-54), so that only the Server's Board counts.
 
@@ -957,57 +957,72 @@ Reply Limits of the tools (no flag). NFR-015 compares the text of each tool repl
 
 ### 5.2 Board API (port `--port`)
 
+The schema of 5.2 is [board-api.openapi.json](schema/board-api.openapi.json), and the messages of the stream are in [page-event.schema.json](schema/page-event.schema.json).
+
 Every path below starts with `/b/<id>`, except the row `Page files`. An old ID in `<id>` serves the new Board for 30 days (FR-207).
 
-| Method and path | Token | Body | Reply |
-| --------------- | ----- | ---- | ----- |
-| `GET /`, `GET /index.html` | no | - | 302 to `/b/default/` (FR-205). |
-| Page files: `GET /app.js`, `GET /page/<name>.mjs`, `GET /ca.crt`, `GET /favicon.ico` | no | - | The Page script, its pure modules (an allow-list), and FR-156. |
-| `GET /` (under `/b/<id>`) | no | - | The Page (HTML), with the Content Security Policy, for any valid `<id>`, an old ID too (FR-207). |
-| `GET /api/stream?t=<Token>&page=<id>` | query | - | As 0.7.15, and: `hello` adds `boardId`, `title`, `watchers {count, names}`, `lineHeight` (FR-320); new event `lineHeight {value}` after `open_board` changes it (FR-319); new events `watchers {count, names}`, `moved {id}`, `unmatched {names}` (FR-224), `bye {reason}` (IMPS-324); `job` adds the kinds `import` and `export`; `job` of kind `shot` carries `region`, not `focusId`. 403 `BadToken` first (IMPS-334); 409 `BoardStopped` for an Unloaded Board. |
-| `POST /api/elements` | header `x-board-token` | `{page, elements, editingId, debug?}` | `{v, changed}` |
-| `POST /api/send` | header | `{page, debug?}` | `{v, sent}` (FR-072), or 409 `BoardStopped` |
-| `POST /api/auto-send` | header | `{page, on}` | `{v, autoSend}` |
-| `POST /api/visibility` | header | `{page, visible}` | `{v}` |
-| `POST /api/activity` | header | `{page, debug?}` | `{v}` |
-| `POST /api/files` | header | `{page, files: [...]}` | `{v, added, rejected}` |
-| `POST /api/job` | header | as 0.7.15, plus `{page, jobId, ok, png}` or `{page, jobId, ok, svg}` for `export`, `{page, jobId, ok, elements, files}` for `import` | `{v}` |
+| Method and path | Token | Body | Reply | traces |
+| --------------- | ----- | ---- | ----- | ------ |
+| `GET /`, `GET /index.html` | no | - | 302 to `/b/default/` (FR-205). | FR-205 |
+| Page files: `GET /app.js`, `GET /page/<name>.mjs`, `GET /page/tooltips.json`, `GET /ca.crt`, `GET /favicon.ico` | no | - | The Page script, its pure modules (an allow-list), the tooltips (IMPS-373), and FR-156. | FR-200, FR-174, FR-560, FR-166, FR-577 |
+| `GET /` (under `/b/<id>`) | no | - | The Page (HTML), with the Content Security Policy, for any valid `<id>`, an old ID too (FR-207). | FR-200, FR-677, FR-863 |
+| `GET /api/stream?t=<Token>&page=<id>` | query | - | As 0.7.15, and: `hello` adds `boardId`, `title`, `watchers {count, names}`, `lineHeight` (FR-320); new event `lineHeight {value}` after `open_board` changes it (FR-319); new events `watchers {count, names}`, `moved {id}`, `unmatched {names}` (FR-224), `bye {reason}` (IMPS-324); `job` adds the kinds `import` and `export`; `job` of kind `shot` carries `region`, not `focusId`. 403 `BadToken` first (IMPS-334); 409 `BoardStopped` for an Unloaded Board. | FR-022, FR-200 |
+| `POST /api/elements` | header `x-board-token` | `{page, elements, editingId, debug?}` | `{v, changed}` | FR-020, FR-013 |
+| `POST /api/send` | header | `{page, debug?}` | `{v, sent}` (FR-072), or 409 `BoardStopped` | FR-431, FR-434, FR-072, FR-433 |
+| `POST /api/auto-send` | header | `{page, on}` | `{v, autoSend}` | FR-074, FR-438 |
+| `POST /api/visibility` | header | `{page, visible}` | `{v}` | FR-396, FR-405, FR-454 |
+| `POST /api/activity` | header | `{page, debug?}` | `{v}` | FR-159 |
+| `POST /api/files` | header | `{page, files: [...]}` | `{v, added, rejected}` | FR-083, FR-449, FR-453 |
+| `POST /api/job` | header | as 0.7.15, plus `{page, jobId, ok, png}` or `{page, jobId, ok, svg}` for `export`, `{page, jobId, ok, elements, files}` for `import` | `{v}` | FR-415, FR-106, FR-403, FR-486 |
+
+Errors (5.7), in the order of the checks:
+
+1. A request from another web site gets 403 `BadOrigin`, also for `/`, `/index.html`, and the Page files.
+2. A path under `/b/<id>` with an `<id>` that breaks the rule of 1.11 gets 400 `InvalidBoardId`, also for the stream and every POST.
+3. The stream or a POST with a wrong Token gets 403 `BadToken`, with the same status, headers, and body for every `<id>` (IMPS-335).
+4. The stream with a missing or wrong `page` gets 400 `BadPageId`.
+5. A POST with a wrong content type, a body that is too large, or a body that is no JSON object gets 415 `BadContentType`, 413 `TooLarge`, or 400 `InvalidJson`.
+6. The stream or a POST of a Board that is not loaded gets 409 `BoardStopped`, also while the Server is in the state `Stopping` (IMPS-550).
+7. A POST with a missing or wrong `page` gets 400 `BadPageId`.
+8. `POST /api/job` gets 409 with the code of the failure (`UnknownJob`, `SnapshotFailed`, `JobFailed`, or `Internal`) when the Server does not take the result, so the Page takes the Elements off again (IMPS-155).
 
 Bodies: at most 8 MB (`elements`), 32 MB (`job`), and 40 MB (`files`).
 
 ### 5.3 Control API (`127.0.0.1:<control-port>`)
 
+The schema of 5.3 is [control-api.openapi.json](schema/control-api.openapi.json).
+
 Every reply has `v`. In the state `Stopping`, every route under `/v1/boards` replies 503 `ServerStopping` (FR-298). Every reply under `/v1/boards/<id>/` also has `board` and `sendCount`, and `movedFrom` after a forward (FR-207, IMPS-340).
 
-| Method and path | Body | Reply |
-| --------------- | ---- | ----- |
-| `GET /v1/status` | - | `{v, state, version, controlApiVersion, lan, port, controlPort, loaded, stored, dataDir, logPath, shotDir}` |
-| `POST /v1/stop` | - | 202 `{v}` |
-| `POST /v1/debug` | `{tool, code, durationMs, count, board?}` | 200 `{v}`; the fields pass the list of FR-289 |
-| `GET /v1/boards?archived=1` | - | `{v, boards: [{id, title, loaded, pageCount, watchers: {count, names}, lastUsedMs, archived}]}`; with `archived=1`, archived Boards too |
-| `POST /v1/boards` | `{id, title}` | 201 `{v, id, title}`, or 409 `BoardExists`, `TooManyBoards`, or 400 `InvalidBoardId` |
-| `POST /v1/boards/<id>/open` | `{session, lineHeight?}` | Loads the Board. `{v, id, title, pageCount, watchers, watcherOfSession, wasLoaded, lineHeight, url, lanUrls}`. `url` and `lanUrls` are for the opener only and never enter a tool result (FR-148). |
-| `GET /v1/boards/<id>/link` | - | `{v, url, lanUrls}`; loads nothing (IMPS-440). |
-| `POST /v1/boards/<id>/close` | - | `{v, wasLoaded, serverStopping}` |
-| `POST /v1/boards/<id>/archive`, `/restore` | - | `{v}` |
-| `POST /v1/boards/<id>/rename` | `{id?, title?}` | `{v, id, title}` |
-| `DELETE /v1/boards/<id>` | `{confirm: true}` | `{v}`, or 409 `ConfirmNeeded` |
-| `GET /v1/boards/<id>/status` | - | `{v, id, title, lan, pageCount, watchers, queueLength, signal, autoSend, unsent, itemCount, undoCount}` |
-| `GET /v1/boards/<id>/watch?as=&session=` | - | A stream, one JSON line per Event (IMPS-297) |
-| `GET /v1/boards/<id>/board` | - | `{v, items, pageCount}` (Item adds `figure`) |
-| `GET /v1/boards/<id>/sends?since=` | - | `{v, sends: [{seq, atMs, sent}], lost}` (FR-240). `sent` is the Event `MessagesSent` without `v` and `atMs` |
-| `GET /v1/boards/<id>/sends?atMs=` | - | `{v, seq, atMs, sent}`, or 404 `NoSent` (FR-240) |
-| `GET /v1/boards/<id>/excalidraw` | - | `{v, file}` (FR-273) |
-| `POST /v1/boards/<id>/draw` | as 0.7.15, plus `isTable?` (true keeps the line height 1.25, FR-426) | as 0.7.15, plus `figure`, and `overlaps: [id, ...]` when there are any (FR-309) |
-| `POST /v1/boards/<id>/mermaid` | as 0.7.15 | as 0.7.15, plus `figure` and `overlaps` |
-| `POST /v1/boards/<id>/edit` | `{changes}`, or `{figure, change}` | as 0.7.15, plus `tableResizeSkipped` when a table did not grow (FR-614) |
-| `POST /v1/boards/<id>/delete` | `{ids}`, `{figure}`, or `{all: true}`, with `confirm?` | as 0.7.15 |
-| `POST /v1/boards/<id>/undo`, `/signal` | as 0.7.15 | as 0.7.15 |
-| `POST /v1/boards/<id>/say` | as 0.7.15, plus `answeredId?`: the Message that the Answer answers (FR-254) | as 0.7.15, plus `overlaps` (FR-309) |
-| `POST /v1/boards/<id>/shot` | `{focusId?, region?, scale?}` | `{v, path}` |
-| `POST /v1/boards/<id>/export` | `{format: "png" or "svg", region?, figure?, exclude?, scale?}` | `{v, png, width, height}` or `{v, svg, links: [{fileId, path, sha256, size}]}` |
-| `POST /v1/boards/<id>/import` | `{mimeType, dataUrl, at?, link?}` | `{v, opId, figure, ids, x, y, width, height}` |
-| `POST /v1/boards/<id>/load` | `{file, at?}` | `{v, opId, figure, count, dropped, x, y, width, height}` |
+| Method and path | Body | Reply | traces |
+| --------------- | ---- | ----- | ------ |
+| `GET /v1/status` | - | `{v, state, version, controlApiVersion, lan, port, controlPort, loaded, stored, dataDir, logPath, shotDir}` | FR-876, NFR-007 |
+| `POST /v1/stop` | - | 202 `{v}` | FR-006, FR-380 |
+| `POST /v1/debug` | `{tool, code, durationMs, count, board?}` | 200 `{v}`; the fields pass the list of IMPS-546 | FR-289 |
+| `GET /v1/boards?archived=1` | - | `{v, boards: [{id, title, loaded, pageCount, watchers: {count, names}, lastUsedMs, archived}]}`; with `archived=1`, archived Boards too | FR-215, FR-245 |
+| `POST /v1/boards` | `{id, title}` | 201 `{v, id, title}`, or 409 `BoardExists`, `TooManyBoards`, or 400 `InvalidBoardId`, `InvalidTitle` | FR-214, FR-208, FR-245 |
+| `POST /v1/boards/<id>/open` | `{session, lineHeight?}` | Loads the Board. `{v, id, title, pageCount, watchers, watcherOfSession, wasLoaded, lineHeight, url, lanUrls}`. `url` and `lanUrls` are for the opener only and never enter a tool result (FR-148). | FR-212, FR-213, FR-695, FR-424, FR-425, FR-148, NFR-005 |
+| `GET /v1/boards/<id>/link` | - | `{v, url, lanUrls}`; loads nothing (IMPS-440). | FR-768, FR-859 |
+| `POST /v1/boards/<id>/close` | - | `{v, wasLoaded, serverStopping}` | FR-162, FR-178, FR-245, FR-573 |
+| `POST /v1/boards/<id>/archive`, `/restore` | - | `{v}` | FR-710, FR-711, FR-221, FR-216, FR-690 |
+| `POST /v1/boards/<id>/rename` | `{id?, title?}` | `{v, id, title}`, or 400 `InvalidBoardId`, `InvalidTitle` | FR-206, FR-216, FR-681, FR-207 |
+| `DELETE /v1/boards/<id>` | `{confirm: true}` | `{v}`, or 409 `ConfirmNeeded` | FR-712, FR-713, FR-221 |
+| `GET /v1/boards/<id>/status` | - | `{v, id, title, loaded, lan, pageCount, watchers, queueLength, signal, autoSend, unsent, itemCount, undoCount}` | FR-726, FR-775, FR-776 |
+| `GET /v1/boards/<id>/watch?as=&session=` | - | A stream, one JSON line per Event (IMPS-297) | FR-219, FR-715, FR-716, FR-723 |
+| `GET /v1/boards/<id>/board` | - | `{v, items, pageCount}` (Item adds `figure`) | FR-036, FR-108, FR-119 |
+| `GET /v1/boards/<id>/sends?since=` | - | `{v, sends: [{seq, atMs, sent}], lost}` (FR-240). `sent` is the Event `MessagesSent` without `v` and `atMs` | FR-240, FR-757, FR-759 |
+| `GET /v1/boards/<id>/sends?atMs=` | - | `{v, seq, atMs, sent}`, or 404 `NoSent`, or 400 `InvalidQuery` (FR-240) | FR-240, FR-762 |
+| `GET /v1/boards/<id>/excalidraw` | - | `{v, file}` (FR-273) | FR-273, FR-775 |
+| `POST /v1/boards/<id>/draw` | as 0.7.15, plus `isTable?` (true keeps the line height 1.25, FR-426) | as 0.7.15, plus `figure`, and `overlaps: [id, ...]` when there are any (FR-309) | FR-088, FR-454, FR-089, FR-426, FR-625 |
+| `POST /v1/boards/<id>/mermaid` | as 0.7.15 | as 0.7.15, plus `figure` and `overlaps` | FR-093a, FR-479, FR-089, FR-095, FR-625 |
+| `POST /v1/boards/<id>/edit` | `{changes}`, or `{figure, change}` | as 0.7.15, plus `tableResizeSkipped` when a table did not grow (FR-614) | FR-261, FR-484, FR-614 |
+| `POST /v1/boards/<id>/delete` | `{ids}`, `{figure}`, or `{all: true}`, with `confirm?` | as 0.7.15 | FR-100, FR-101, FR-261, FR-498 |
+| `POST /v1/boards/<id>/undo`, `/signal` | as 0.7.15 | as 0.7.15 | FR-103, FR-104, FR-512, FR-509, FR-417, FR-418 |
+| `POST /v1/boards/<id>/say` | as 0.7.15, plus `answeredId?`: the Message that the Answer answers (FR-254) | as 0.7.15, plus `overlaps` (FR-309) | FR-026, FR-396, FR-254, FR-120, FR-309, FR-397 |
+| `POST /v1/boards/<id>/shot` | `{focusId?, region?, scale?}` | `{v, path}` | FR-123, FR-256, FR-257, FR-404, FR-405 |
+| `POST /v1/boards/<id>/export` | `{format: "png" or "svg", region?, figure?, exclude?, scale?}` | `{v, png, width, height}` or `{v, svg, links: [{fileId, path, sha256, size}]}` | FR-275, FR-830, FR-825 |
+| `POST /v1/boards/<id>/import` | `{mimeType, dataUrl, at?, link?}` | `{v, opId, figure, ids, x, y, width, height}` | FR-278, FR-832, FR-625 |
+| `POST /v1/boards/<id>/load` | `{file, at?}` | `{v, opId, figure, count, dropped, x, y, width, height}` | FR-274, FR-816, FR-822, FR-821, FR-625 |
 
 ### 5.4 Data files (`--data`)
 
@@ -1037,6 +1052,27 @@ Every reply has `v`. In the state `Stopping`, every route under `/v1/boards` rep
   node_modules/            node-forge (LAN mode only)
 ```
 
+| File | Format | traces |
+| ---- | ------ | ------ |
+| `data-version.json` | [data-version.schema.json](schema/data-version.schema.json) | FR-203 |
+| `migration.lock` | [migration-lock.schema.json](schema/migration-lock.schema.json) | FR-653 |
+| `migrating/ready.json` | [migration-ready.schema.json](schema/migration-ready.schema.json) | NFR-006 |
+| `server.log` | [event.schema.json](schema/event.schema.json) | FR-060 |
+| `debug.log`, `debug.1.log` | [debug-log-line.schema.json](schema/debug-log-line.schema.json) | FR-287, FR-289, FR-869 |
+| `aliases.json` | [aliases.schema.json](schema/aliases.schema.json) | FR-207 |
+| `lan/ca.crt`, `lan/ca-key.pem`, `lan/cert.pem`, `lan/key.pem` | PEM (RFC 7468) | FR-155, FR-860 |
+| `lan/cert-info.json` | [cert-info.schema.json](schema/cert-info.schema.json) | FR-771, FR-155, FR-558, FR-861 |
+| `boards/<id>/meta.json` | [meta.schema.json](schema/meta.schema.json) | FR-203, FR-319 |
+| `boards/<id>/token.txt` | plain text | FR-045 |
+| `boards/<id>/board.json` | [board.schema.json](schema/board.schema.json) | FR-040 |
+| `boards/<id>/baseline.json` | [baseline.schema.json](schema/baseline.schema.json) | FR-076 |
+| `boards/<id>/sends.json` | [sends.schema.json](schema/sends.schema.json) | FR-240 |
+| `boards/<id>/svg-links.json` | [svg-links.schema.json](schema/svg-links.schema.json) | FR-849 |
+| `boards/<id>/files/<id>.json` | [image-file.schema.json](schema/image-file.schema.json) | FR-083 |
+| `boards/<id>/snapshots/<opId>.json` | [snapshot.schema.json](schema/snapshot.schema.json) | FR-102, FR-103, FR-104 |
+| `boards/<id>/snapshots/last-op-id.json` | [last-op-id.schema.json](schema/last-op-id.schema.json) | FR-515 |
+| `boards/<id>/exports/whiteboard-YYYYMMDD-HHMMSS.excalidraw` | [common.schema.json](schema/common.schema.json) (`excalidrawFile`) | FR-161, FR-273, FR-822 |
+
 ### 5.5 Rules: where to put an Answer
 
 Like a chat on a phone: the Person's text is on the right, Claude's Answers are on the left (the owner's request in the live test).
@@ -1055,35 +1091,37 @@ Obstacles: each Item is the obstacle of its box (an arrow or line by the box of 
 
 Every Event has `v: 1`, `event`, and `atMs`. Every Event of one Board adds `board`. `MessagesSent` has the `atMs` of its Send in `sends.json` (IMPS-338).
 
-| Event | Fields | In the Monitor list |
-| ----- | ------ | ------------------- |
-| `ServerReady` | `version, lan, port, controlPort, itemCount, lanAddressCount` | yes |
-| `ServerStopped` | `reason` (`request`, `lastBoard`, or `noBoard`) | yes |
-| `IdleWarning` | `board, stopAtMs` (0.6.1, FR-160) | no |
-| `ServerFailed` | `reason, message` (`reason` may be `MigrationFailed`) | yes |
-| `MessagesSent` | `messages: [{id, text, x, y, inShape, to}]` (FR-223), `changes: [{kind, id, type, x, y, isAnswer, ...}]` (FR-072, 5.9) | yes |
-| `MessageReceived`, `MessageEdited` | `id, text, x, y, inShape, to` (FR-223) (auto sending only) | yes |
-| `DrawingAdded` | `drawingCount, added` (auto sending only) | yes |
-| `PageJoined`, `PageLeft` | `pageCount` | yes |
-| `AnswerQueued` | `jobId, pageCount` | no |
-| `AnswerPosted` | `jobId, ids, x, y` | no |
-| `AnswerFailed` | `jobId, error, message` | yes |
-| `SaveFailed` | `message` | yes |
-| `FileRejected` | `id, reason` (FR-083) | yes |
-| `JobRetried` | `jobId, kind` (IMPS-54) | no |
-| `OperationApplied` | `opId, kind, count` (`kind`: `draw`, `mermaid`, `edit`, `delete`, `import`, `load`) (0.5.0) | no |
-| `OperationFailed` | `kind, jobId, error, message` (0.5.0; the reply also carries the error) | no |
-| `OperationUndone` | `opId, kind, restored, forced` (0.5.0) | no |
-| `BoardWarning` | `message` | yes |
-| `WatchStarted` | `board, as` (printed by the client, IMPS-297) | yes |
-| `BoardLoaded` | `board, title` | no |
-| `BoardRenamed` | `board, oldBoard` | yes |
-| `BoardArchived`, `BoardDeleted` | `board` | no |
-| `BoardUnloaded` | `board, reason`; for `idle` also `idleMinutes`, `exportPath` (FR-162) | yes |
-| `WatchLost` | `board` (printed by the client, FR-219) | yes |
-| `WatchReplaced` | `board, as`; last line of a replaced stream (IMPS-299) | yes |
+| Event | Fields | In the Monitor list | traces |
+| ----- | ------ | ------------------- | ------ |
+| `ServerReady` | `version, lan, port, controlPort, itemCount, lanAddressCount` | yes | FR-005, NFR-007 |
+| `ServerStopped` | `reason` (`request`, `lastBoard`, or `noBoard`) | yes | FR-573 |
+| `IdleWarning` | `board, stopAtMs` (0.6.1, FR-160) | no | FR-160 |
+| `ServerFailed` | `reason, message` (`reason` may be `MigrationFailed`) | yes | FR-665 |
+| `MessagesSent` | `messages: [{id, text, x, y, inShape, to}]` (FR-223), `changes: [{kind, id, type, x, y, isAnswer, ...}]` (FR-072, 5.9) | yes | FR-072, FR-431, FR-737 |
+| `MessageReceived`, `MessageEdited` | `id, text, x, y, inShape, to` (FR-223) (auto sending only) | yes | FR-011, FR-223, FR-737, FR-012 |
+| `DrawingAdded` | `drawingCount, added` (auto sending only) | yes | FR-016, FR-468 |
+| `PageJoined`, `PageLeft` | `pageCount` | yes | FR-022, FR-396, FR-405, FR-454 |
+| `AnswerQueued` | `jobId, pageCount` | no | FR-397 |
+| `AnswerPosted` | `jobId, ids, x, y`; for an Answer with an asked place also `requested, moved` (FR-120); `overlaps` when the Answer overlaps an Item (FR-309) | no | FR-396, FR-120, FR-309 |
+| `AnswerFailed` | `jobId, error, message` | yes | FR-408 |
+| `SaveFailed` | `message` | yes | FR-040, FR-688 |
+| `FileRejected` | `id, reason` (FR-083) | yes | FR-083, FR-453 |
+| `JobRetried` | `jobId, kind` (IMPS-54) | no | FR-033 |
+| `OperationApplied` | `opId, kind, count` (`kind`: `draw`, `mermaid`, `edit`, `delete`, `import`, `load`) (0.5.0) | no | FR-102, FR-260 |
+| `OperationFailed` | `kind, jobId, error, message` (0.5.0; the reply also carries the error) | no | FR-518 |
+| `OperationUndone` | `opId, kind, restored, forced` (0.5.0) | no | FR-103, FR-512 |
+| `BoardWarning` | `message` | yes | FR-855, FR-516, FR-578 |
+| `WatchStarted` | `board, as`; the first line of a watch stream, from the Server (IMPS-549) | yes | FR-716 |
+| `BoardLoaded` | `board, title` | no | FR-695 |
+| `BoardRenamed` | `board, oldBoard` | yes | FR-670 |
+| `BoardArchived`, `BoardDeleted` | `board` | no | FR-711, FR-712 |
+| `BoardUnloaded` | `board, reason`; for `idle` also `idleMinutes`, `exportPath` (FR-162) | yes | FR-162, FR-219 |
+| `WatchLost` | `board` (printed by the client, FR-219) | yes | FR-723 |
+| `WatchReplaced` | `board, as`; last line of a replaced stream (IMPS-299) | yes | FR-219, FR-719 |
 
 ### 5.7 Errors
+
+The schema of an error reply is [error-reply.schema.json](schema/error-reply.schema.json).
 
 | Code | HTTP | When | traces |
 | ---- | ---- | ---- | ------ |
@@ -1091,7 +1129,12 @@ Every Event has `v: 1`, `event`, and `atMs`. Every Event of one Board adds `boar
 | `InvalidText` | 400 | Text missing, blank, or too long. | FR-026 |
 | `InvalidAt` | 400 | `at` is not two numbers. | FR-026 |
 | `InvalidSignal` | 400 | Signal is not `reading`, `working`, `waiting`, or `none`. | FR-417 |
-| `InvalidScale` | 400 | `shot` has a `scale` that is not a number greater than 0 and at most 1 (FR-123). | FR-534 |
+| `InvalidScale` | 400 | `shot` has a `scale` that is not a number greater than 0 and at most 1 (FR-123), or `export` has a `scale` that is not a number from 1 to 4 (FR-275). | FR-534, FR-275 |
+| `InvalidFormat` | 400 | `format` of `export` is not `png` or `svg` (provisional: OPI-2). | FR-275 |
+| `InvalidLineHeight` | 400 | `lineHeight` of `open` is not a number from 1.0 to 3.0 (provisional: OPI-2). | FR-424 |
+| `InvalidWatcherName` | 400 | `as` of `watch` is not a Watcher name (provisional: OPI-2). | FR-223 |
+| `InvalidTitle` | 400 | The title of a new Board or of a rename is missing, blank, or longer than 80 characters (provisional: OPI-2). | FR-214, FR-216 |
+| `InvalidQuery` | 400 | `since` or `atMs` of `sends` is not a whole number (provisional: OPI-2). | FR-757, FR-762 |
 | `BadPageId` | 400 | Page ID missing or wrong. | FR-857 |
 | `InvalidElements` | 400 | A `draw` list breaks a rule of 5.10.1. The reply has `index` and `field`. | FR-088 |
 | `InvalidChanges` | 400 | An `edit` list breaks a rule of 5.10.2. The reply has `index` and `field`; for a move of the label of a shape also `container`, the shape to move. | FR-486 |
@@ -1128,7 +1171,7 @@ Every Event has `v: 1`, `event`, and `atMs`. Every Event of one Board adds `boar
 | `UnknownJob` | 409 | A Job result for a Job that does not run on that Page. | FR-415 |
 | `TooLarge` | 413 | Body too large. | FR-274, FR-278 |
 | `BadContentType` | 415 | POST without `application/json`. | FR-048 |
-| `JobFailed` | 502 | The Leader could not do the Job. | FR-407 |
+| `JobFailed` | 502 | The Leader could not do the Job, or no Item has the `focusId` of `shot` (IMPS-44). | FR-407 |
 | `NoPage` | 503 | Screenshot, `draw`, `edit`, or `mermaid` with no open Page. | FR-406, FR-455, FR-485, FR-830 |
 | `Stopping` | 503 | The Server is stopping. | FR-377 |
 | `JobTimeout` | 504 | The Leader did not finish in time. | FR-033 |
@@ -1153,10 +1196,14 @@ Exit codes of `server.js`: 0 ok, 2 `InvalidConfig`, 3 `CertMissing`, 4 `PortInUs
 
 ### 5.8 Setup
 
+The schema of the result is [setup-result.schema.json](schema/setup-result.schema.json).
+
 | Command | Network | Result | traces |
 | ------- | ------- | ------ | ------ |
-| `setup.js --check` | no | `{v, ok, node, nodeOk, lanReady, forge, cert, lanAddresses}` | FR-064 |
-| `setup.js --lan` | npm (once) | `{v, ok, step, madeCert, lanAddresses, tail}`. On failure, `step` is `node`, `npm`, or `address`, and `tail` has the last 20 lines of output. | FR-047, FR-155 |
+| `setup.js --check` | no | `{v, ok, node, nodeOk, lanReady, forge, ca, cert, lanAddresses}`. A failure in the step `migration` or `setup` has the form of the row of `--lan`. | FR-064 |
+| `setup.js --lan` | npm (once) | `{v, ok, step, madeCa, madeCert, caPath, lanAddresses, namedAddresses?, tail}`, with `step` `done`; `namedAddresses` (the addresses that the certificate names) stands only with a new certificate. On failure, `{v, ok, step, tail, error?, message?}`: `step` is `node`, `npm`, or `address`, and `tail` has the last 20 lines of output; or `step` is `migration` or `setup`, with `error` (a code of 5.7), `message`, and the message in `tail`. | FR-047, FR-155 |
+
+Exit codes of `setup.js`: 0 ok, 1 not ok, 2 a wrong call, 7 `MigrationFailed`.
 
 The default mode needs nothing but Node.js 20 or later. LAN mode downloads node-forge (about 2 MB) into `debug-board-server/node_modules`.
 
@@ -1167,19 +1214,21 @@ What the Agent shows a new user (Skill `talk-on-board`):
 
 ### 5.9 Changes since the last Send
 
+The schema of a Send is [send-content.schema.json](schema/send-content.schema.json).
+
 The Baseline holds a summary of each item that is not deleted: `id, type, x, y, width, height, angle, text, containerId, isAnswer, style, shape, figure, mermaid`, and for an arrow or a line `startId, endId, startArrowhead, endArrowhead` (`style`: strokeColor, backgroundColor, fillStyle, strokeWidth, strokeStyle, roughness, opacity, fontSize, fontFamily, textAlign, fileId; `shape`: the points of a line, arrow, or pen drawing, rounded to whole pixels).
 
-| `kind` | When | Fields besides `id, type, x, y, isAnswer` |
-| ------ | ---- | ----------------------------------------- |
-| (in `messages`) | A new text that is not blank and not an Answer. | `text, inShape` |
-| `edited` | The text of an item changed. | `text, oldText`, and `what`/`from`/`style` if it also changed in other ways |
-| `deleted` | The item was in the Baseline and is gone now. | `text` (for text) |
-| `added` | A new item that is not text. | `width, height` |
-| `changed` | `what`: `moved` (x or y by 3 px or more; `from` has the old place), `resized` (width or height by 3 px or more; not for text, whose size follows its words), `rotated` (0.01 rad or more), `restyled` (`style` lists the fields), `reshaped` (other points). | `what, from, style` |
-| `movedTogether` | Moves by the same distance in one figure, or in one set of Items joined by arrows (FR-302). The moved Items are not listed one by one. | no `id, type, x, y, isAnswer`; `figure, count, by, firstIds, partial`, and `shot` |
-| `rewired` | The start or end target of an arrow or a line changed (FR-443). An end that lost its target because the target was deleted does not count. | `figure, oldStart, newStart, oldEnd, newEnd` (each `{id, text}` or null), `shot` |
-| `reordered` | Arrows or lines of one figure changed their order from top to bottom (FR-445). | no `id, type, x, y, isAnswer`; `figure, firstIds, shot` |
-| `mermaidChanged` | The Mermaid form of a figure changed (FR-305); it takes the place of `rewired` and `reordered` of the figure. | no `id, type, x, y, isAnswer`; `figure, kind, removed, added, shot` |
+| `kind` | When | Fields besides `id, type, x, y, isAnswer` | traces |
+| ------ | ---- | ----------------------------------------- | ------ |
+| (in `messages`) | A new text that is not blank and not an Answer. | `text, inShape` | FR-077, FR-223, FR-737 |
+| `edited` | The text of an item changed. | `text, oldText`, and `what`/`from`/`style` if it also changed in other ways | FR-075 |
+| `deleted` | The item was in the Baseline and is gone now. | `text` (for text) | FR-075 |
+| `added` | A new item that is not text. | `width, height` | FR-075, FR-084 |
+| `changed` | `what`: `moved` (x or y by 3 px or more; `from` has the old place), `resized` (width or height by 3 px or more; not for text, whose size follows its words), `rotated` (0.01 rad or more), `restyled` (`style` lists the fields), `reshaped` (other points). | `what, from, style`, and `text` (for text) | FR-075 |
+| `movedTogether` | Moves by the same distance in one figure, or in one set of Items joined by arrows (FR-302). The moved Items are not listed one by one. | no `id, type, x, y, isAnswer`; `figure, count, by, firstIds, partial`, and `shot` | FR-302, FR-305, FR-446, FR-447 |
+| `rewired` | The start or end target of an arrow or a line changed (FR-443). An end that lost its target because the target was deleted does not count. | `figure, oldStart, newStart, oldEnd, newEnd` (each `{id, text}` or null), `shot` | FR-443, FR-446 |
+| `reordered` | Arrows or lines of one figure changed their order from top to bottom (FR-445). | no `id, type, x, y, isAnswer`; `figure, firstIds, shot` | FR-445, FR-446 |
+| `mermaidChanged` | The Mermaid form of a figure changed (FR-305); it takes the place of `rewired` and `reordered` of the figure. | no `id, type, x, y, isAnswer`; `figure, kind, removed, added, shot` | FR-305 |
 
 `firstIds` has at most 5 ids. `shot: true` asks for a Screenshot. An old Baseline with no `startId` gives no `rewired` and no `mermaidChanged` at the first Send. Order: edited texts, deleted texts, `mermaidChanged`, `rewired`, `reordered`, added drawings, `movedTogether`, changed items, deleted drawings.
 
@@ -1191,31 +1240,33 @@ From 0.5.0, each entry also has `byClaude` (FR-092), and the Baseline summary ha
 
 #### 5.10.1 Skeleton (`draw`)
 
+The schema of 5.10.1 and 5.10.2 is [drawing.schema.json](schema/drawing.schema.json).
+
 The `draw` body is `{elements: [Skeleton, ...], at?: {x, y}}`, with 1 to 500 Skeletons. A Skeleton is a JSON object with these fields; any other field is an error (`InvalidElements`, `field` = its name).
 
-| Field | Types | Rule |
-| ----- | ----- | ---- |
-| `type` | all | Required. One of `rectangle`, `ellipse`, `diamond`, `text`, `arrow`, `line`. |
-| `id` | all | Optional. 1 to 64 of `A-Za-z0-9_-`, unique in the list, not on the Board unless deleted (else 409 `DuplicateId`). Without `id`, the Page makes one. |
-| `x`, `y` | all | Required numbers, -100000 to 100000. They count from the Origin (5.10.4). |
-| `width`, `height` | shapes, arrow, line | Optional numbers, 0 to 20000. Shapes without a size get the size of their label (Excalidraw's rule). |
-| `angle` | shapes, text | Optional number of radians, -6.3 to 6.3. |
-| `strokeColor`, `backgroundColor` | all | Optional: `#rgb`, `#rrggbb`, or `transparent`. `strokeColor` default `#1971c2` (Answer blue); `backgroundColor` default `transparent`. |
-| `fillStyle` | shapes | Optional: `hachure`, `cross-hatch`, `solid`, `zigzag`. |
-| `strokeWidth` | all but text | Optional number, 0.5 to 16. |
-| `strokeStyle` | all but text | Optional: `solid`, `dashed`, `dotted`. |
-| `roundness` | all but text | Optional: null, `{type: 2}`, or `{type: 3}` (FR-263). |
-| `elbowed` | arrow | Optional Boolean: an arrow of level and upright segments (FR-263). |
-| `roughness` | all but text | Optional: 0, 1, or 2. |
-| `opacity` | all | Optional integer, 0 to 100. |
-| `text` | text | Required for `text`: 1 to `maxTextChars` characters, not blank. |
-| `fontSize` | text | Optional number, 8 to 200. Default 20. |
-| `fontFamily` | text | Optional: 1, 2, 3, 5, 6, 7, or 8 (Excalidraw 0.18.1 font numbers). Default 5 (Excalifont). |
-| `textAlign`, `verticalAlign` | text | Optional: `left`, `center`, `right`; `top`, `middle`, `bottom`. |
-| `label` | shapes, arrow | Optional object `{text, fontSize?, strokeColor?, textAlign?, verticalAlign?}` with the same rules as for text. The Page puts the text into the shape (bound text). |
-| `points` | arrow, line | Optional list of 2 to 100 points `[x, y]`, counted from the Skeleton `x, y`, each number -100000 to 100000. |
-| `start`, `end` | arrow | Optional `{id}`: the ID of a shape (`rectangle`, `ellipse`, `diamond`, or a Board Item of these types, also `text` and `image`) in the same list or on the Board. The arrow binds to it. |
-| `startArrowhead`, `endArrowhead` | arrow, line | Optional: null, `arrow`, `bar`, `dot`, `triangle`, `triangle_outline`, `diamond_outline` (FR-263). Default: none at the start, `arrow` at the end of an arrow. |
+| Field | Types | Rule | traces |
+| ----- | ----- | ---- | ------ |
+| `type` | all | Required. One of `rectangle`, `ellipse`, `diamond`, `text`, `arrow`, `line`. | FR-088 |
+| `id` | all | Optional. 1 to 64 of `A-Za-z0-9_-`, unique in the list, not on the Board unless deleted (else 409 `DuplicateId`). Without `id`, the Page makes one. | FR-088 |
+| `x`, `y` | all | Required numbers, -100000 to 100000. They count from the Origin (5.10.4). | FR-088, FR-308 |
+| `width`, `height` | shapes, arrow, line | Optional numbers, 0 to 20000. Shapes without a size get the size of their label (Excalidraw's rule). | FR-088 |
+| `angle` | shapes, text | Optional number of radians, -6.3 to 6.3. | FR-088 |
+| `strokeColor`, `backgroundColor` | all | Optional: `#rgb`, `#rrggbb`, or `transparent`. `strokeColor` default `#1971c2` (Answer blue); `backgroundColor` default `transparent`. | FR-088 |
+| `fillStyle` | shapes | Optional: `hachure`, `cross-hatch`, `solid`, `zigzag`. | FR-088 |
+| `strokeWidth` | all but text | Optional number, 0.5 to 16. | FR-088 |
+| `strokeStyle` | all but text | Optional: `solid`, `dashed`, `dotted`. | FR-088 |
+| `roundness` | all but text | Optional: null, `{type: 2}`, or `{type: 3}` (FR-263). | FR-263 |
+| `elbowed` | arrow | Optional Boolean: an arrow of level and upright segments (FR-263). | FR-088, FR-263 |
+| `roughness` | all but text | Optional: 0, 1, or 2. | FR-088 |
+| `opacity` | all | Optional integer, 0 to 100. | FR-088 |
+| `text` | text | Required for `text`: 1 to `maxTextChars` characters, not blank. | FR-026, FR-088 |
+| `fontSize` | text | Optional number, 8 to 200. Default 20. | FR-088 |
+| `fontFamily` | text | Optional: 1, 2, 3, 5, 6, 7, or 8 (Excalidraw 0.18.1 font numbers). Default 5 (Excalifont). | FR-088, NFR-009 |
+| `textAlign`, `verticalAlign` | text | Optional: `left`, `center`, `right`; `top`, `middle`, `bottom`. | FR-088 |
+| `label` | shapes, arrow | Optional object `{text, fontSize?, strokeColor?, textAlign?, verticalAlign?}` with the same rules as for text. The Page puts the text into the shape (bound text). | FR-088 |
+| `points` | arrow, line | Optional list of 2 to 100 points `[x, y]`, counted from the Skeleton `x, y`, each number -100000 to 100000. | FR-088, FR-265 |
+| `start`, `end` | arrow | Optional `{id}`: the ID of a shape (`rectangle`, `ellipse`, `diamond`, or a Board Item of these types, also `text` and `image`) in the same list or on the Board. The arrow binds to it. | FR-460 |
+| `startArrowhead`, `endArrowhead` | arrow, line | Optional: null, `arrow`, `bar`, `dot`, `triangle`, `triangle_outline`, `diamond_outline` (FR-263). Default: none at the start, `arrow` at the end of an arrow. | FR-088, FR-263 |
 
 Never allowed: the types `image`, `freedraw`, `frame`, `magicframe`, `embeddable`, `iframe`, and the fields `link`, `customData`, `version`, `versionNonce`, `isDeleted`, `boundElements`, `containerId`, `groupIds`, `frameId` (NFR-014). The Server adds the mark (IMPS-101).
 
@@ -1235,15 +1286,15 @@ Example (`.run/draw.json`):
 
 The `edit` body is `{changes: [Change, ...]}`, with 1 to 200 Changes. A Change is a JSON object with `id` (an Item on the Board) and at least one other field. One ID appears at most once. Or the body is `{figure, change}` (FR-261): `change` has at least one of `dx`, `dy`, `strokeColor`, `backgroundColor`, and `fillStyle`, and goes to every Item of the figure that can take it; a label moves with its shape.
 
-| Field | Rule |
-| ----- | ---- |
-| `x`, `y` | New place (Board coordinates), -100000 to 100000. Not with `dx`/`dy`. Not for the text of a shape or an arrow: move the shape (`InvalidChanges` names it in `container`). |
-| `dx`, `dy` | Move by this many px, -100000 to 100000. Not with `x`/`y`. |
-| `width`, `height` | New size, 1 to 20000. Not for `text` (its size follows its words). |
-| `angle` | New angle in radians, -6.3 to 6.3. |
-| `points` | New points of an arrow or a line, by the rule of 5.10.1 (FR-265). |
-| `text` | New text, rules as 5.10.1. Only for a Text Item, or a shape or arrow with bound text (its label changes). A shape or arrow without bound text gets an error (`field` = `text`). |
-| `strokeColor`, `backgroundColor`, `fillStyle`, `strokeWidth`, `strokeStyle`, `roughness`, `opacity`, `fontSize`, `fontFamily`, `textAlign` | As 5.10.1, for the types where 5.10.1 allows them. |
+| Field | Rule | traces |
+| ----- | ---- | ------ |
+| `x`, `y` | New place (Board coordinates), -100000 to 100000. Not with `dx`/`dy`. Not for the text of a shape or an arrow: move the shape (`InvalidChanges` names it in `container`). | FR-486 |
+| `dx`, `dy` | Move by this many px, -100000 to 100000. Not with `x`/`y`. | FR-486 |
+| `width`, `height` | New size, 1 to 20000. Not for `text` (its size follows its words). | FR-486 |
+| `angle` | New angle in radians, -6.3 to 6.3. | FR-486 |
+| `points` | New points of an arrow or a line, by the rule of 5.10.1 (FR-265). | FR-486, FR-265 |
+| `text` | New text, rules as 5.10.1. Only for a Text Item, or a shape or arrow with bound text (its label changes). A shape or arrow without bound text gets an error (`field` = `text`). | FR-486, FR-026 |
+| `strokeColor`, `backgroundColor`, `fillStyle`, `strokeWidth`, `strokeStyle`, `roughness`, `opacity`, `fontSize`, `fontFamily`, `textAlign` | As 5.10.1, for the types where 5.10.1 allows them. | FR-486, NFR-009 |
 
 Other fields (also `id` changes, `type`, `link`, `customData`, bindings) are errors. To change a type, the Agent deletes the Item and draws a new one.
 
@@ -1312,39 +1363,45 @@ From 0.6.0 the Agent uses the MCP tools of this section; the user never types a 
 
 #### 5.11.2 Tools
 
-| Tool | Input (JSON Schema, short) | Reply |
-| ---- | -------------------------- | ----- |
-| `open_board` | `{board, lan?, as?, lineHeight? 1.0-3.0}` | `ok open board=ID title=T pages=N watchers=N names=a,b lan=B lineHeight=X version=V browser=opened|skipped [movedFrom=OLD] [serverVersion=.. pluginVersion=.. restart=needed]`, then the line `watch: <command>` or the field `watching=NAME` (FR-213), and in LAN mode `next:` and `trust:` lines |
-| `create_board` | `{id, title, lan?, as?}` | as `open_board`, with `created=true` |
-| `list_boards` | `{archived?}` | one tab-separated row per Board: `id title loaded pages watchers lastUsed` |
-| `rename_board` | `{board, id?, title?}` | `ok rename board=NEW title=T [movedFrom=OLD]` |
-| `archive_board` | `{board}` | `ok archive board=ID` |
-| `restore_board` | `{board}` | `ok restore board=ID` |
-| `delete_board` | `{board, confirm}` | `ok delete board=ID` |
-| `close_board` | `{board?}` | `ok close board=ID wasLoaded=B serverStopped=B` |
-| `read_status` | `{board?}` | `state=running|unloaded board=ID title=T version= lan= pageCount= watchers=N names= queueLength= unsent= itemCount= undoCount= signal= [pluginVersion= restart=needed]` |
-| `read_messages` | `{atMs?, page?, full?, board?}` | 5.11.4; `sends=N [lost=M]` (FR-240); `msg ID to=a,b "text"` when an Address exists |
-| `read_board` | `{fields?, near?, region?, byClaude?, type?, answers?, limit? 1-200, textMax? 0-500, figure?, page?, board?}` | 5.11.4; `shown` is the number of rows sent; a page past the end is `InvalidPage`; `textMax: 0` sends whole texts (FR-310); `figure` (FR-313) |
-| `find_cell` | `{x, y, board?}` | `ok cell=PREFIX-rRcC table=PREFIX row=R col=C filled=B box=X,Y,W,H` or `ok cell=none` |
-| `write_answer` | `{text 1-2000, at?, board?}` | `ok say ids=ID[,ID] at=X,Y [moved=true requested=X,Y] [replaced=N]` or `queued say pages=0` |
-| `show_activity` | `{state, board?}` | `ok signal=STATE` |
-| `draw_mermaid` | `{source?, or file? with block? or heading?; stripStyles? (default true), style? ("clean"), at?, board?}` | `ok op=N kind=mermaid figure=fig-N n=N box=X,Y,W,H [image=true] ids=... [stripped=N] [dropped=N] [replaced=N]` |
-| `draw_table` | `{rows? (1-40 x 1-10), or file? with block; header?, title?, colWidths?, color?, prefix?, at?, board?}` | `ok op=N kind=table figure=fig-N n=N box=... prefix=P [replaced=N]` |
-| `draw_skeletons` | `{elements 1-500, or file? with block? or heading?; at?, board?}` | `ok op=N kind=draw figure=fig-N n=N box=... ids=...` |
-| `edit_items` | `{changes 1-200}` or `{set: "ID,ID", color?, bg?, text?, dx?, dy?}` or `{figure, color?, bg?, dx?, dy?}`; `board?` | `ok op=N kind=edit ids=N [tableResizeSkipped=REASON]` |
-| `delete_items` | `{ids?, or figure?, or all: true; confirm?, board?}` | `ok op=N kind=delete count=N [asked=N] [withLabels=K]` |
-| `undo_operation` | `{force?, board?}` | `ok undo op=N kind=K restored=N` |
-| `take_screenshot` | `{focusId?, region?, scale? 0.1-1 (default 0.5), as? image or path, board?}` | an image and `ok shot size=WxH`, or `ok shot path=...` |
-| `save_excalidraw` | `{folder, board?}` | `ok save path=...` |
-| `load_excalidraw` | `{file, at?, board?}` | `ok op=N kind=load figure=fig-N n=N box=... [dropped=N]` |
-| `export_png` | `{folder, region?, figure?, exclude?, scale? 1-4, board?}` | `ok export path=... size=WxH` |
-| `export_svg` | `{folder, region?, figure?, exclude?, board?}` | `ok export path=... svg_original=N png_kept=M`, and a line for each picture that stayed PNG |
-| `import_png` | `{file, at?, board?}` | `ok op=N kind=import figure=fig-N box=...` |
-| `import_svg` | `{file, at?, board?}` | `ok op=N kind=import figure=fig-N box=...` |
+The schema of the inputs is [mcp-tools.schema.json](schema/mcp-tools.schema.json).
+
+| Tool | Input (JSON Schema, short) | Reply | traces |
+| ---- | -------------------------- | ----- | ------ |
+| `open_board` | `{board, lan?, as?, lineHeight? 1.0-3.0}` | `ok open board=ID title=T pages=N watchers=N names=a,b lan=B lineHeight=X version=V browser=opened|skipped [movedFrom=OLD] [serverVersion=.. pluginVersion=.. restart=needed]`, then the line `watch: <command>` or the field `watching=NAME` (FR-213), and in LAN mode `next:` and `trust:` lines | FR-213, FR-424 |
+| `create_board` | `{id, title, lan?, as?}` | as `open_board`, with `created=true` | FR-214, FR-201 |
+| `list_boards` | `{archived?}` | one tab-separated row per Board: `id title loaded pages watchers lastUsed` | FR-215 |
+| `rename_board` | `{board, id?, title?}` | `ok rename board=NEW title=T [movedFrom=OLD]` | FR-216, FR-206 |
+| `archive_board` | `{board}` | `ok archive board=ID` | FR-216, FR-710, FR-711 |
+| `restore_board` | `{board}` | `ok restore board=ID` | FR-216 |
+| `delete_board` | `{board, confirm}` | `ok delete board=ID` | FR-216, FR-712, FR-713 |
+| `close_board` | `{board?}` | `ok close board=ID wasLoaded=B serverStopped=B` | FR-178 |
+| `read_status` | `{board?}` | `state=running|unloaded board=ID title=T version= lan= pageCount= watchers=N names= queueLength= unsent= itemCount= undoCount= signal= [pluginVersion= restart=needed]` | FR-726, FR-775 |
+| `read_messages` | `{atMs?, page?, full?, board?}` | 5.11.4; `sends=N [lost=M]` (FR-240); `msg ID to=a,b "text"` when an Address exists | FR-757, FR-762, FR-388, FR-390 |
+| `read_board` | `{fields?, near?, region?, byClaude?, type?, answers?, limit? 1-200, textMax? 0-500, figure?, page?, board?}` | 5.11.4; `shown` is the number of rows sent; a page past the end is `InvalidPage`; `textMax: 0` sends whole texts (FR-310); `figure` (FR-313) | FR-256, FR-258, FR-313, FR-389 |
+| `find_cell` | `{x, y, board?}` | `ok cell=PREFIX-rRcC table=PREFIX row=R col=C filled=B box=X,Y,W,H` or `ok cell=none` | FR-185, FR-603 |
+| `write_answer` | `{text 1-2000, at?, board?}` | `ok say ids=ID[,ID] at=X,Y [moved=true requested=X,Y] [replaced=N]` or `queued say pages=0` | FR-120, FR-133 |
+| `show_activity` | `{state, board?}` | `ok signal=STATE` | FR-418 |
+| `draw_mermaid` | `{source?, or file? with block? or heading?; stripStyles? (default true), style? ("clean"), at?, board?}` | `ok op=N kind=mermaid figure=fig-N n=N box=X,Y,W,H [image=true] ids=... [stripped=N] [dropped=N] [replaced=N]` | FR-137, FR-138, FR-139, FR-264 |
+| `draw_table` | `{rows? (1-40 x 1-10), or file? with block; header?, title?, colWidths?, color?, prefix?, at?, board?}` | `ok op=N kind=table figure=fig-N n=N box=... prefix=P [replaced=N]` | FR-134, FR-135, FR-137 |
+| `draw_skeletons` | `{elements 1-500, or file? with block? or heading?; at?, board?}` | `ok op=N kind=draw figure=fig-N n=N box=... ids=...` | FR-262 |
+| `edit_items` | `{changes 1-200}` or `{set: "ID,ID", color?, bg?, text?, dx?, dy?}` or `{figure, color?, bg?, dx?, dy?}`; `board?` | `ok op=N kind=edit ids=N [tableResizeSkipped=REASON]` | FR-261, FR-311 |
+| `delete_items` | `{ids?, or figure?, or all: true; confirm?, board?}` | `ok op=N kind=delete count=N [asked=N] [withLabels=K]` | FR-100, FR-101, FR-261 |
+| `undo_operation` | `{force?, board?}` | `ok undo op=N kind=K restored=N` | FR-103, FR-104 |
+| `take_screenshot` | `{focusId?, region?, scale? 0.1-1 (default 0.5), as? image or path, board?}` | an image and `ok shot size=WxH`, or `ok shot path=...` | FR-256, FR-257, FR-123 |
+| `save_excalidraw` | `{folder, board?}` | `ok save path=...` | FR-272, FR-273 |
+| `load_excalidraw` | `{file, at?, board?}` | `ok op=N kind=load figure=fig-N n=N box=... [dropped=N]` | FR-272, FR-274 |
+| `export_png` | `{folder, region?, figure?, exclude?, scale? 1-4, board?}` | `ok export path=... size=WxH` | FR-272, FR-275, FR-825 |
+| `export_svg` | `{folder, region?, figure?, exclude?, board?}` | `ok export path=... svg_original=N png_kept=M`, and a line for each picture that stayed PNG | FR-272, FR-275 |
+| `import_png` | `{file, at?, board?}` | `ok op=N kind=import figure=fig-N box=...` | FR-272, FR-832 |
+| `import_svg` | `{file, at?, board?}` | `ok op=N kind=import figure=fig-N box=...` | FR-272, FR-278 |
+
+The limit of 120 characters for a tool description (SC-188) does not count the sentences which FR-132, FR-147, and FR-552 require; the limit of `tools/list` (NFR-018) counts the sentences.
 
 Each write reply stays within 300 characters (`write_answer`, `undo_operation`: 200; `show_activity`, `close_board`: 100): `ids=` lists as many IDs as fit, then `+N` for the rest (NFR-015). Colors are names from a closed list: `blue` (`#1971c2`, light `#d0ebff`), `red` (`#e03131`, `#ffc9c9`), `green` (`#2f9e44`, `#b2f2bb`), `orange` (`#f08c00`, `#ffec99`), `gray` (`#868e96`, `#e9ecef`), `black` (`#1e1e1e`, `#e9ecef`); `bg` also takes `none`.
 
 `draw_table` layout: lines, not boxes. Column width = the widest estimated cell (0.6 x 20 px per ASCII character, 20 px per other character, plus 20 px on each side; 60 to 400 px); a longer text gets line breaks at the estimated width (FR-184). Row height = the line count x 25 px plus 20 px above and below. Elements, in order: the title `<prefix>-title` (if any), the header fill `<prefix>-head` (with a header), the horizontal lines `<prefix>-h0` to `-hR`, the vertical lines `<prefix>-v0` to `-vC`, then one free left-aligned text `<prefix>-r<row>c<col>` per non-empty cell. Outer lines and the line under the header: 4 px; inner lines: 2 px. Without `prefix`, the first `tN` that no Item uses. One `draw` Operation, so one `undo_operation` takes the table back. Tables drawn before this version keep their rectangles; nothing converts them. A framework frame is not a `draw_table` table: `frame.js` draws it, without an outer frame (R-209).
+
+The names in `names=`, `watching=`, and `to=` are Board text (FR-143, FR-958): a plain word of `A-Za-z0-9_.:-` stands as the word, and any other name stands as a JSON string, for example `names=wb-main,"a=b"`.
 
 Every tool reply of one Board ends with the line `unread=N` when N > 0 (FR-221).
 
@@ -1372,12 +1429,12 @@ Every error is a tool result with `isError: true` and two lines: `CODE key=value
 | ---- | ------- |
 | `.claude-plugin/plugin.json` | `name` `gr-whiteboard`, `version` (= `debug-board-server/package.json`), description, author, repository, license, keywords. |
 | `.claude-plugin/marketplace.json` | Marketplace `goodrelax` with the one plugin `gr-whiteboard`, `source` `./`. |
-| `.mcp.json` | The MCP Server `whiteboard`: `node ${CLAUDE_PLUGIN_ROOT}/skills/talk-on-board/scripts/mcp.js`. |
+| `.mcp.json` | The MCP Server `board-control`: `node ${CLAUDE_PLUGIN_ROOT}/skills/talk-on-board/scripts/mcp.js`. |
 | `hooks/hooks.json` | The PostToolUse hook of FR-222. |
 
 - Install (after a yes in the chat): `claude plugin marketplace add GoodRelax/gr-whiteboard`, then `claude plugin install gr-whiteboard@goodrelax --scope user`, then `/reload-plugins`. Update: `claude plugin marketplace update goodrelax`, `claude plugin update gr-whiteboard@goodrelax`. Remove: `claude plugin uninstall gr-whiteboard@goodrelax --keep-data` (without `--keep-data` the Board is deleted).
 - The board watch: the skill starts the `watch:` line of the `open_board` reply with the Monitor tool.
-- In LAN mode, `hello` (5.2) has `joinUrls` (the LAN Board URLs), and the Page shows "Join from another device" with a QR code of each URL (FR-154; `qrcode-generator` 2.0.4 from esm.sh, MIT).
+- In LAN mode, `hello` (5.2) has `join` (one entry per LAN address with the Board URL, IMPS-206), and the Page shows "Join from another device" with a QR code of each URL (FR-154; `qrcode-generator` 2.0.4 from esm.sh, MIT).
 
 ### 5.12 Natural Language Implementation Specification
 
@@ -1444,8 +1501,8 @@ Each sentence names a component of 4.2 as the subject. The table has a fourth co
 | IMPS-40 | When the Leader has exported the PNG of a `shot`, the Server shall save the PNG in `shotDir` as `shot-<id>-<ms>.png`. | FR-404 | R-247 |
 | IMPS-41 | When the Server has saved the PNG of a `shot`, the Server shall reply with the file path. | FR-405 | R-247 |
 | IMPS-42 | If no Page of the Board is open when the Server receives `POST /v1/boards/<id>/shot`, then the Server shall reply 503 `NoPage`. | FR-406 | R-247 |
-| IMPS-43 | Where `shot` has `focusId`, the Leader shall export only Items that overlap a 1600 x 1000 box around the center of the Item with the ID `focusId`. | FR-032 | — |
-| IMPS-44 | Where `shot` has `focusId`, if no Item has the ID `focusId`, then the Job shall fail (`JobFailed`). | FR-407 | — |
+| IMPS-43 | When `POST /v1/boards/<id>/shot` has `focusId`, the Server shall turn `focusId` into the area of FR-257 or FR-622 before the `shot` Job starts. The Job carries the area as `region` and has no `focusId` (5.2). | FR-257, FR-622, FR-032 | ADR-019 |
+| IMPS-44 | If `POST /v1/boards/<id>/shot` has a `focusId` that no Item has, then the Server shall reply 502 `JobFailed` and make no Job. | FR-407 | ADR-019 |
 | IMPS-45 | If the Leader does not finish a Job within `jobTimeoutMs`, then the Server shall end the Job with `JobTimeout`. | FR-033 | — |
 | IMPS-46 | Each Loaded Board shall have a separate Leader. | FR-396, FR-405, FR-454 | — |
 | IMPS-47 | The Leader of a Loaded Board shall be the first Page of the Loaded Board that is on screen (IMPS-52). | FR-396, FR-405, FR-454 | — |
@@ -1756,7 +1813,7 @@ Each sentence names a component of 4.2 as the subject. The table has a fourth co
 | IMPS-332 | The Server shall keep the `meta.json` and the Token of every stored Board in memory from the start of the Server. | FR-754 | — |
 | IMPS-333 | The Server shall update the `meta.json` and the Token in memory in the same step as the file (ADR-021). | FR-754 | — |
 | IMPS-334 | The Board API shall check the Token before the Board API looks at the state of a Board. | FR-754 | — |
-| IMPS-335 | A wrong Token shall get the same 403 `BadToken` for a Loaded Board, an Unloaded Board, and an ID that does not exist, so the API tells nobody which Boards exist. | FR-754 | — |
+| IMPS-335 | A wrong Token shall get the same 403 `BadToken`, with the same status, headers, and body, for a Loaded Board, an Unloaded Board, an archived Board, and an ID that does not exist, so the API tells nobody which Boards exist. | FR-754 | — |
 | IMPS-336 | The Server shall keep the last 20 Sends of each Board, with a running `seq` equal to the `sendCount` of the Send, in `<Board Folder>/sends.json`. A Send is one `MessagesSent`, or one entry of FR-299. | FR-240 | R-242 |
 | IMPS-337 | `GET /v1/boards/<id>/sends?since=N` shall reply with every kept Send with `seq` above N, oldest first, and `lost`, the number of the Sends above N that the file no longer holds. | FR-757, FR-759 | R-242 |
 | IMPS-338 | `GET /v1/boards/<id>/sends?atMs=N` shall reply with the Send whose `atMs` is N, or 404 `NoSent`. | FR-762 | R-242 |
@@ -1770,6 +1827,12 @@ Each sentence names a component of 4.2 as the subject. The table has a fourth co
 | IMPS-346 | If a reader finds a `v` above what the reader knows, then the Server shall refuse to load the Board of the file with 500 `UnsupportedDataVersion`. | FR-772 | — |
 | IMPS-347 | If `data-version.json` holds a `v` above 2, then `migrateIfNeeded` shall fail with `MigrationFailed`. | FR-772 | — |
 | IMPS-348 | Every other tool of a Board shall reply `BoardStopped` on an Unloaded Board. | FR-777 | R-255 |
+| IMPS-536 | The Board Server shall keep in the Board Folder `<Data Root>/boards/<id>/` the files of 5.4, among them `meta.json` `{v, id, title, createdMs, lastUsedMs, lineHeight?}` and `sends.json` (FR-240). | FR-203 | — |
+| IMPS-537 | After an `import_svg`, the Board Server shall keep `svg-links.json` (IMPS-404) in the Board Folder. | FR-203 | — |
+| IMPS-538 | The Board Server shall keep the forwards of FR-207 in `<Data Root>/aliases.json`. | FR-203, FR-207 | — |
+| IMPS-539 | `setup.js` shall keep the CA and the certificate in `<Data Root>/lan/`. | FR-203, FR-155 | — |
+| IMPS-540 | `migrateIfNeeded` shall write `{v: 2}` into `<Data Root>/data-version.json`. | FR-203 | — |
+| IMPS-549 | When a watch stream opens, the Control API shall write `WatchStarted {board, as}` as the first line of the stream, with the name that the Server gave. | FR-716 | — |
 
 #### 5.12.9 The Page (0.8.0)
 
@@ -1787,7 +1850,7 @@ Each sentence names a component of 4.2 as the subject. The table has a fourth co
 | IMPS-358 | The Page shall set `exportEmbedScene: false` and `exportWithDarkMode: false` by name. | FR-787 | R-247 |
 | IMPS-359 | The Page shall set `window.EXCALIDRAW_EXPORT_SOURCE` to the repository URL in a module that loads before Excalidraw, so no file holds a LAN address. | FR-789 | R-247 |
 | IMPS-360 | The Page shall take a drop in a capture-phase listener. | FR-791 | R-240 |
-| IMPS-361 | When the Page takes a drop of a file that holds a scene (a PNG or SVG with a scene, or a `.excalidraw` file), the Page shall add the Elements of the file with new ids and with the center of their box at the drop point, by the pure module `scene-import.mjs`: text of at most 5,000,000 characters, output of at most 64 MB, board marks removed, files by FR-083. Any other drop goes on to Excalidraw as today. | FR-791 | R-240 |
+| IMPS-361 | When the Page takes a drop of a file that holds a scene (a PNG or SVG with a scene, or a `.excalidraw` file), the Page shall add the Elements of the file with new ids and with the center of their box at the drop point, by the pure module `scene-import.mjs`: text of at most 5,000,000 characters, output of at most 64 MB, board marks removed, files by FR-083. Any other drop goes on to Excalidraw as today. | FR-791, FR-984, FR-985, FR-986, FR-987, FR-988 | R-240 |
 | IMPS-362 | The Page shall hide the menu item Open with `UIOptions.canvasActions.loadScene: false`. | FR-792 | R-240 |
 | IMPS-363 | The Page shall compare the scene with the `known` ids of the Page at each `collectChanges`. An id that `known` holds and the scene does not hold, with no deleted copy, is a vanished Element. An Element that a Server change removes leaves `known` first. | FR-793 | R-240 |
 | IMPS-364 | The Page shall put the last copy of a vanished Element back into the scene. | FR-793 | R-240 |
@@ -1845,6 +1908,7 @@ Each sentence names a component of 4.2 as the subject. The table has a fourth co
 | IMPS-411 | `swapSvgImages` shall embed the original as a base64 `data:image/svg+xml` URL in the `href` of the `<image>` inside `<symbol id="image-<fileId>">`. | FR-284 | — |
 | IMPS-412 | `swapSvgImages` shall never inline the original markup into the exported file (ADR-020). | FR-850 | — |
 | IMPS-413 | When the Server loads a Board, the Server shall drop every link whose file id no Element holds. `delete_board` removes the links with the Board Folder. A copy of the image Element uses the same file id and so the same link. | FR-849 | — |
+| IMPS-548 | When the file id of a reply to a placed import matches the recomputed SHA-1, the Board Server shall store `{fileId: {path, sha256, size, createdMs}}` in `<Board Folder>/svg-links.json`. `path` is the real path that the MCP Server sent. | FR-849 | — |
 
 #### 5.12.11 Saving
 
@@ -1883,6 +1947,8 @@ Each sentence names a component of 4.2 as the subject. The table has a fourth co
 | IMPS-439 | The Server shall end every watch stream before the Server closes the Control port. | FR-006 | — |
 | IMPS-440 | `GET /v1/boards/<id>/link` (local only) shall reply with `url` and `lanUrls`. `GET /v1/boards/<id>/link` serves `board.js` only; the reply of `GET /v1/boards/<id>/link` never enters a tool result (FR-148). | FR-768, FR-859 | — |
 | IMPS-441 | `GET /v1/boards/<id>/link` (local only) shall load nothing. | FR-768 | — |
+| IMPS-546 | The Board Server shall write only fields from a fixed list: `v`, `atMs`, `source`, `event`, `board` (the Board ID), `tool`, `kind`, `code`, `durationMs`, `count`, `held`, `moved`. | FR-289 | — |
+| IMPS-550 | While the Server is in the state `Stopping`, the Board API shall reply 409 `BoardStopped` to the stream and to every POST with the Token of the Board, so the Page keeps the changes of the Page. | FR-298 | — |
 
 #### 5.12.13 What the Skills tell the Agent
 
@@ -1979,6 +2045,7 @@ Each sentence names a component of 4.2 as the subject. The table has a fourth co
 | IMPS-525 | When the board is open, the issue-driven skill shall tell the Agent to write the heading of each step with the words of the person as bullets under the row. | FR-911 | — |
 | IMPS-526 | When a step pauses, the issue-driven skill shall tell the Agent to offer at most one fitting framework of `frameworks.json`, chosen by the step table of the skill, in one short sentence with the benefit (0.7.14). | FR-371 | — |
 | IMPS-527 | The talk-on-board skill shall point the Agent to `references/context-saving.md`, which tells the Agent to read a large Board into a file and pick rows with a script, to let a worker write large data into a file, to keep `write_answer` to about 40 characters a line, and to settle many terms in a Markdown sheet of questions (0.7.15). | FR-121, FR-122 | — |
+| IMPS-547 | The consult-on-board skill shall keep in `data/frameworks.json` one entry per framework with `id`, `name`, `nameJa`, `summary`, `guideJa`, `whenToUse`, `purposes`, `shape`, `cells`, and `checks`, and `skill` for an entry that another skill runs. | FR-326, FR-342 | — |
 
 #### 5.12.15 Memory
 
@@ -2000,6 +2067,11 @@ Each sentence names a component of 4.2 as the subject. The table has a fourth co
 | ID | Implementation Specification | traces | Basis |
 | -- | ---------------------------- | ------ | ----- |
 | IMPS-533 | `ServerReady` and `/v1/status` shall have the `version` value from `package.json` of `debug-board-server`. | NFR-007 | — |
+| IMPS-541 | Each component that writes a JSON data file of 5.4 shall write `v` into the file, except into `migration.lock`. | NFR-006 | — |
+| IMPS-542 | If a JSON data file of 5.4 has no `v`, then the reader shall read the file as version 1. | NFR-006 | R-277 |
+| IMPS-543 | The Control API shall write `v` 1 into every reply. | NFR-006 | — |
+| IMPS-544 | If `cert-info.json` holds a `v` above 1, then `setup.js` shall print a failure with `error` `UnsupportedDataVersion` (5.8). | FR-771 | — |
+| IMPS-545 | If `cert-info.json` holds a `v` above 1, then `setup.js` shall leave `cert-info.json` unchanged. | FR-771 | — |
 
 #### 5.12.18 Disk
 

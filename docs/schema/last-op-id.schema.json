@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "snapshots/last-op-id.json",
-  "description": "The last `opId` which the Server gave, in `<Board Folder>/snapshots/last-op-id.json`. traces: FR-515, FR-244",
+  "description": "The last `opId` which the Server gave, in `<Board Folder>/snapshots/last-op-id.json`. traces: FR-515, NFR-006",
   "type": "object",
   "required": [
     "v",

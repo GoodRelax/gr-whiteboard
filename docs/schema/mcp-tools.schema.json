@@ -1240,7 +1240,7 @@
       "additionalProperties": false
     },
     "import_png": {
-      "description": "Places a PNG file as one image. traces: FR-272",
+      "description": "Places a PNG file as one image. traces: FR-272, FR-832",
       "type": "object",
       "required": [
         "file"
