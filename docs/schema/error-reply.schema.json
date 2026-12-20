@@ -225,7 +225,7 @@
       "unevaluatedProperties": false
     },
     "InvalidAt": {
-      "description": "HTTP 400. `at` is not two numbers. traces: FR-026",
+      "description": "HTTP 400. `at` is not two numbers. traces: FR-026, FR-1005",
       "allOf": [
         {
           "$ref": "#/$defs/errorBase"
@@ -1031,7 +1031,7 @@
       "unevaluatedProperties": false
     },
     "FolderMoveFailed": {
-      "description": "HTTP 500. The Server could not move the Board Folder for an archive, a restore, or a delete, and the data is whole. traces: FR-711, FR-712, ADR-013",
+      "description": "HTTP 500. The Server could not move the Board Folder for an archive, a restore, or a delete, and the data is whole. traces: FR-711, FR-712, FR-1003, FR-1004, ADR-013",
       "allOf": [
         {
           "$ref": "#/$defs/errorBase"

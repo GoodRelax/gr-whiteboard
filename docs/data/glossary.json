@@ -2580,7 +2580,7 @@
         "en": "unsent"
       },
       "definition": {
-        "en": "The number of changes which wait for the next Send."
+        "en": "The number of lines, Messages and changes, which the next Send will have (5.9, FR-428)."
       },
       "xForms": [
         "unsent"
@@ -2604,7 +2604,6 @@
       ],
       "xKinds": [
         "controlApiField",
-        "eventField",
         "toolReplyKey"
       ],
       "provisional": "OPI-2"

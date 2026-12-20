@@ -17,7 +17,7 @@ Spec: `docs/spec-ch1-2.md` (the first file of the spec) in the repository.
 node "SKILL_DIR/scripts/setup.js" --check
 ```
 
-If `node` is not found, or the result has `"nodeOk": false`: Node.js 20 or later is needed. Show the user the official install command for their OS (Windows: `winget install OpenJS.NodeJS.LTS`, macOS: `brew install node`, Linux: see https://nodejs.org/). Run it only after the user says yes in this chat.
+If `node` is not found, or the result has `"nodeOk": false`: Node.js 20 or later is needed. Show the user the official install command for their OS (Windows: `winget install OpenJS.NodeJS.LTS`, macOS: `brew install node`, Linux: see https://nodejs.org/). Run it only after a permission: a clear agreement of the user in this chat.
 
 - Before you run it, tell the user: "Windows will ask for administrator approval (a window with a blue and yellow shield). It may open behind other windows. If nothing happens, look for a flashing icon on the taskbar and click Yes." On macOS, `brew` may ask for the user's password in the terminal.
 - After the install, `node` may still not be found, because Windows gives the new PATH only to programs started later. Then ask the user to restart Claude Code.

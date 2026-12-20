@@ -537,7 +537,7 @@ traces: UC-10, FR-022
 
 #### Order of an unload (0.8.0)
 
-traces: UC-5, UC-7, UC-8, FR-570
+traces: UC-5, UC-7, UC-8, FR-570, FR-1002
 
 In one synchronous step, in this order:
 
@@ -909,6 +909,15 @@ Cost: one more reading round for the owner before step 2. R-005 (no build) needs
 - Consequences: the owner checks only the demonstrations of the non-functional requirements.
 - Decider: the BOSS of the project (2026-12-14).
 
+#### ADR-49: The whole Board in the first view
+
+- Status: Accepted
+- Context: a person, Claude Code, or a paste can leave an unintended object far from the other Items, at the edge of the Board. A first view of one part of the Board hides the object.
+- Decision: the first view of a Page shows the whole Board, so that a person notices an unintended object at the edge. The sentence is in FR-022.
+- Alternatives: a first view of the newest Items at a readable zoom. The view hides the edge of the Board, so nobody notices the object.
+- Consequences: on a large Board, the texts are small in the first view, and the Person zooms in to read the texts.
+- Decider: the owner (R-294).
+
 
 ## Chapter 5. Specification
 
@@ -956,6 +965,16 @@ Reply Limits of the tools (no flag). NFR-015 compares the text of each tool repl
 | `read_messages` | 3000 | characters |
 | `read_board` | 4000 | characters |
 | `list_boards`, `find_cell`, `save_excalidraw`, `export_png`, `export_svg` | no limit yet (provisional: OPI-5) | characters |
+
+Limits of a paste and of a drop on the Page (no flag):
+
+| Name | Value | Unit | What the limit counts | traces |
+| ---- | ----- | ---- | --------------------- | ------ |
+| Plain Text Paste Limit | 50000 | characters | One paste of a plain text (R-296) | FR-1008 |
+| Figure Paste Limit | 5000000 | characters | One paste of a Markdown image of FR-303, or the text of one dropped file | FR-795, FR-987 |
+| Inflated Scene Limit | 64 | MB | The scene of FR-303 or of a dropped file after the Page inflated the scene | FR-796, FR-988 |
+
+An Excalidraw JSON is a text which parses as JSON with the `type` `excalidraw/clipboard` or `excalidraw`. A plain text is a pasted text which is neither an Excalidraw JSON nor a Markdown image of FR-303. An Excalidraw JSON has no limit of characters; the limits of 5.2 and of FR-083 hold.
 
 ### 5.2 Board API (port `--port`)
 
@@ -1095,7 +1114,7 @@ Every Event has `v: 1`, `event`, and `atMs`. Every Event of one Board adds `boar
 
 | Event | Fields | In the Monitor list | traces |
 | ----- | ------ | ------------------- | ------ |
-| `ServerReady` | `version, lan, port, controlPort, itemCount, lanAddressCount` | yes | FR-005, NFR-007 |
+| `ServerReady` | `version, lan, port, controlPort, lanAddressCount` | yes | FR-005, NFR-007 |
 | `ServerStopped` | `reason` (`request`, `lastBoard`, or `noBoard`) | yes | FR-573 |
 | `IdleWarning` | `board, stopAtMs` (0.6.1, FR-160) | no | FR-160 |
 | `ServerFailed` | `reason, message` (`reason` may be `MigrationFailed`) | yes | FR-665 |
@@ -1129,7 +1148,7 @@ The schema of an error reply is [error-reply.schema.json](schema/error-reply.sch
 | ---- | ---- | ---- | ------ |
 | `InvalidJson` | 400 | The body is not a JSON object. | FR-026 |
 | `InvalidText` | 400 | Text missing, blank, or too long. | FR-026 |
-| `InvalidAt` | 400 | `at` is not two numbers. | FR-026 |
+| `InvalidAt` | 400 | `at` is not two numbers. | FR-026, FR-1005 |
 | `InvalidSignal` | 400 | Signal is not `reading`, `working`, `waiting`, or `none`. | FR-417 |
 | `InvalidScale` | 400 | `shot` has a `scale` that is not a number greater than 0 and at most 1 (FR-123), or `export` has a `scale` that is not a number from 1 to 4 (FR-275). | FR-534, FR-275 |
 | `InvalidFormat` | 400 | `format` of `export` is not `png` or `svg` (provisional: OPI-2). | FR-275 |
@@ -1153,7 +1172,7 @@ The schema of an error reply is [error-reply.schema.json](schema/error-reply.sch
 | `TooManyBoards` | 409 | 50 Boards are stored (FR-690). The reply has `stored`. | FR-690 |
 | `NoSent` | 404 | No kept Send has this `atMs` (IMPS-338). | FR-762 |
 | `RenameFailed` | 500 | The Board Folder could not be renamed; nothing changed (FR-676). | FR-676 |
-| `FolderMoveFailed` | 500 | The Board Folder could not be moved for an archive, a restore, or a delete; the data is whole (4.4.5). | FR-711, FR-712 |
+| `FolderMoveFailed` | 500 | The Board Folder could not be moved for an archive, a restore, or a delete; the data is whole (4.4.5). | FR-711, FR-712, FR-1003, FR-1004 |
 | `SaveFailed` | 500 | The Board could not be saved, so the step did not happen (FR-688). | FR-688 |
 | `UnsupportedDataVersion` | 500 | A file of the Board has a `v` above what this version knows (FR-772). | FR-772 |
 | `ImportUnsupported` | 422 | The browser cannot draw the SVG, or its size is zero or negative (FR-279). | FR-279 |
@@ -1231,6 +1250,8 @@ The Baseline holds a summary of each item that is not deleted: `id, type, x, y, 
 | `rewired` | The start or end target of an arrow or a line changed (FR-443). An end that lost its target because the target was deleted does not count. | `figure, oldStart, newStart, oldEnd, newEnd` (each `{id, text}` or null), `shot` | FR-443, FR-446 |
 | `reordered` | Arrows or lines of one figure changed their order from top to bottom (FR-445). | no `id, type, x, y, isAnswer`; `figure, firstIds, shot` | FR-445, FR-446 |
 | `mermaidChanged` | The Mermaid form of a figure changed (FR-305); it takes the place of `rewired` and `reordered` of the figure. | no `id, type, x, y, isAnswer`; `figure, diagram, removed, added, shot` (`diagram` is the kind of the Mermaid diagram) | FR-305 |
+
+A line of a Send is one entry of `messages` or one entry of `changes`. A fold of 10 moves into one `movedTogether` is one line. The number on the Send button (FR-428), `unsent` of the status, and `sent` of the reply to `POST /api/send` count the lines.
 
 `firstIds` has at most 5 ids. `shot: true` asks for a Screenshot. An old Baseline with no `startId` gives no `rewired` and no `mermaidChanged` at the first Send. Order: edited texts, deleted texts, `mermaidChanged`, `rewired`, `reordered`, added drawings, `movedTogether`, changed items, deleted drawings.
 
@@ -1313,6 +1334,7 @@ Other fields (also `id` changes, `type`, `link`, `customData`, bindings) are err
 | Control API body | 1 MB (as before) | `TooLarge` | FR-274 |
 | Operations kept for `undo` | `undoDepth` (default 20) | the oldest is removed | FR-505 |
 | Mermaid Job time | 2 x `jobTimeoutMs` | `JobTimeout` | FR-096 |
+| Time of an `import` or `export` Job | 2 x `jobTimeoutMs` (@provisional) | `JobTimeout` | FR-1001 |
 
 #### 5.10.4 Rule: the Origin
 
@@ -1344,7 +1366,7 @@ Every `client.js` command takes `--board ID` (default `default`), which gives `<
 | `ConfirmNeeded` | Says the `count` in the Claude Code chat, asks the user, and repeats with `--confirm` only after a Permission of the user (FR-647). | FR-101, FR-647 |
 | `UnknownItem` | Runs `board`, finds the right IDs, and tries once more. | FR-487, FR-499 |
 | `ItemBusy` | Waits until the Person stops typing (the next Send), then tries once more. | FR-488, FR-501 |
-| `UndoConflict` | Takes a Screenshot, tells the user which Items a Person changed, and runs `undo --force` only after the user agrees. | FR-104 |
+| `UndoConflict` | Takes a Screenshot, tells the user which Items a Person changed, and runs `undo --force` only after a Permission of the user (FR-951). | FR-104 |
 | `MermaidError` | Fixes the Mermaid source from the message and tries once more; then writes the error as an Answer. | FR-479 |
 | `MermaidUnsupported` | Draws the diagram with `draw`, or tells the Person that this Mermaid type works only as a picture (L-7). | FR-483 |
 | `NoPage`, `JobTimeout`, `JobFailed` | As for `shot` (ask the user to open or reload the page). | FR-406, FR-455, FR-485 |
@@ -1478,7 +1500,7 @@ Each sentence names a component of 4.2 as the subject. The table has a fourth co
 | IMPS-20 | When the Server gets an Element that the Server already has, the Server shall keep the one with the higher `version`; for the same `version`, the one with the lower `versionNonce`. Excalidraw uses the same rule. | FR-020 | — |
 | IMPS-21 | When a Page connects, the Server shall send the whole Board to the Page. | FR-022 | — |
 | IMPS-22 | When a Page connects, the Server shall tell the Page whether the Page is the Leader. | FR-173 | — |
-| IMPS-23 | When the Board changes on a Page, the Page shall send the changed Elements to the Server within 150 ms. | FR-020 | — |
+| IMPS-23 | When the Board changes on a Page, the Page shall send the changed Elements to the Server within 150 ms. | FR-020, NFR-38 | — |
 | IMPS-24 | If the Board changes on a Page and sending the changed Elements to the Server failed, then the Page shall send the changed Elements to the Server again after 1 s. | FR-020 | — |
 | IMPS-25 | When the event stream of a Page is closed for good (`readyState` CLOSED), or no message (also `ping`) came for 50 s, the Page shall open a new stream at `/b/<id>/api/stream`, at most once per 5 s, also while the Board of the Page is a Stopped Board (IMPS-325). | FR-022, FR-748 | — |
 | IMPS-26 | The Server shall send a `ping` event every 20 s. | FR-748 | — |
@@ -1530,7 +1552,7 @@ Each sentence names a component of 4.2 as the subject. The table has a fourth co
 
 | ID | Implementation Specification | traces | Basis |
 | -- | ---------------------------- | ------ | ----- |
-| IMPS-65 | While automatic sending is off, the Server shall send every Page the number of changes of FR-428, without the text of FR-923. | FR-428, FR-923 | — |
+| IMPS-65 | While automatic sending is off, the Server shall send every Page the number of lines of FR-428, without the text of FR-923. One function makes the number and the content of a Send. | FR-428, FR-923 | — |
 | IMPS-66 | When a Person presses Send and the Page has finished the text that someone is typing, the Page shall send the last changes of the Page. | FR-431 | — |
 | IMPS-67 | When a Person presses Send and the Page has sent the last changes of the Page, the Page shall post `/b/<id>/api/send`. Addresses: FR-224. | FR-431 | — |
 | IMPS-68 | When the Page has posted `/b/<id>/api/send`, the Server shall send the `MessagesSent` of FR-431. | FR-431 | — |
@@ -1564,7 +1586,8 @@ Each sentence names a component of 4.2 as the subject. The table has a fourth co
 | IMPS-86 | In the case of FR-455, the Server shall reply 503 `NoPage`. | FR-455 | — |
 | IMPS-87 | In the case of FR-455, the Server shall add no Job. | FR-455 | — |
 | IMPS-88 | In the case of FR-088, the Server shall reply 400 `InvalidElements` with `index` and `field` of the first error. In the case of FR-929, the Server replies 409 `DuplicateId`. For FR-930, the Job carries `reused` (`{id: version}` of the deleted Elements). | FR-088, FR-929, FR-930 | — |
-| IMPS-89 | In the case of FR-088 or FR-929, the Server shall add no Job. | FR-088, FR-929 | — |
+| IMPS-89 | In the case of FR-088, FR-929, or FR-1005, the Server shall add no Job. | FR-088, FR-929, FR-1005 | — |
+| IMPS-557 | In the case of FR-1005, the Server shall reply 400 `InvalidAt`. | FR-1005 | — |
 | IMPS-90 | The Server shall meet FR-089. | FR-089 | — |
 | IMPS-91 | The Leader shall add the Origin of a `draw` or `mermaid` Job to every Skeleton coordinate. | FR-089 | — |
 | IMPS-92 | When the Leader gets a `draw` Job, the Leader shall load the fonts for all text of the `draw` Job (as IMPS-34). | FR-454 | — |
@@ -1777,9 +1800,12 @@ Each sentence names a component of 4.2 as the subject. The table has a fourth co
 | IMPS-294 | In the case of FR-704, `open_board` shall return 404 `NoSuchBoard`. | FR-704 | H-02, R-241, R-245 |
 | IMPS-295 | In the case of FR-705, `open_board` shall return 409 `BoardArchived`. | FR-705 | H-02, R-241, R-245 |
 | IMPS-296 | When `delete_board` removes a Board, the Server shall first move the Board Folder to `.trash/` (5.4). | FR-712 | — |
+| IMPS-556 | In the case of FR-1004, the Control API shall reply 500 `FolderMoveFailed`. | FR-1004 | — |
+| IMPS-558 | The Skill shall hold the rule of FR-1006 in `SKILL.md`. | FR-1006 | — |
+| IMPS-559 | The Skill shall hold the rule of FR-1007 in `SKILL.md`. | FR-1007 | — |
 | IMPS-297 | While `client.js watch --board <id> --as <name> --session <key>` runs, the client shall hold one stream `GET /v1/boards/<id>/watch?as=<name>&session=<key>`. | FR-715 | — |
 | IMPS-298 | The MCP Server shall make the random key `session` once per process and put the key in the `watch:` line. | FR-716 | — |
-| IMPS-299 | The Server shall count a Watcher from the open of the stream to the end of the stream. | FR-226 | — |
+| IMPS-299 | The Server shall count a Watcher from the open of the stream to the end of the stream. When the Server matches a name of an Address, the name of a Watcher in the grace of FR-230 still counts (FR-961). | FR-226, FR-961 | — |
 | IMPS-300 | When a stream opens with a `session` that already holds a Watcher on the Board asked for by the same `as` (without regard to case), the new stream shall get the name of the existing Watcher. | FR-718 | — |
 | IMPS-301 | The new stream of IMPS-300 shall replace the existing Watcher. | FR-718 | — |
 | IMPS-302 | When the new stream of IMPS-300 has replaced the existing Watcher, the old stream shall end with the last line of FR-719. | FR-719 | — |
@@ -1859,11 +1885,13 @@ Each sentence names a component of 4.2 as the subject. The table has a fourth co
 | IMPS-363 | The Page shall compare the scene with the `known` ids of the Page at each `collectChanges`. An id that `known` holds and the scene does not hold, with no deleted copy, is a vanished Element. An Element that a Server change removes leaves `known` first. | FR-793 | R-240 |
 | IMPS-364 | The Page shall put the last copy of a vanished Element back into the scene. | FR-793 | R-240 |
 | IMPS-365 | The Page shall add the event `vanished` with the count of vanished Elements to the debug list (IMPS-350). | FR-287 | R-240 |
-| IMPS-366 | A capture-phase `paste` listener of the Page shall take the pasted text of FR-303. Other pastes go on to Excalidraw. | FR-303, FR-972 | GW-24, R-248 |
+| IMPS-366 | A capture-phase `paste` listener of the Page shall take the pasted text of FR-303. The listener also takes an Excalidraw JSON and a plain text above the Plain Text Paste Limit. Other pastes go on to Excalidraw. | FR-303, FR-972, FR-1008, FR-1010 | GW-24, R-248 |
 | IMPS-367 | The Page shall count the size of the scene of FR-796 while the Page inflates the scene. | FR-796 | GW-24, R-248 |
 | IMPS-368 | The Page shall read the scene of the pasted text with `loadFromBlob`. | FR-801 | GW-24, R-248 |
 | IMPS-369 | When the Page has read the scene of a pasted text, the Page shall meet FR-985 and FR-986 with `withoutBoardMarks`. | FR-985, FR-986 | GW-24, R-248 |
 | IMPS-370 | When the Page has removed the board marks and the refused files, the Page shall add the Elements through one synthetic Excalidraw paste with the focus on the Excalidraw container, and move the Elements to the center of the view, so the Elements get new ids and keep the bindings of the Elements. The Page sends nothing else and writes no file. | FR-801, FR-973 | GW-24, R-248 |
+| IMPS-560 | The Page shall count the characters of a pasted text before Excalidraw gets the paste, also while a text editor is open. | FR-1008, FR-1009 | R-296 |
+| IMPS-561 | The Page shall clean an Excalidraw JSON by the rules of FR-985, FR-1011, and FR-1012 with the pure module `scene-import.mjs` before the Elements reach the scene. | FR-985, FR-1010, FR-1011, FR-1012 | R-296 |
 | IMPS-371 | The Page shall pass `autoFocus: true` to Excalidraw. A paste on a fresh Page then needs no click first. | FR-304 | R-249 |
 | IMPS-372 | When a dialog of the Page or the palette closes, the Page shall put the focus back on the Excalidraw container. | FR-974 | R-249 |
 | IMPS-373 | The tooltips of the Page shall reside in `page/tooltips.json`. | FR-174 | R-251 |
@@ -1881,7 +1909,7 @@ Each sentence names a component of 4.2 as the subject. The table has a fourth co
 | IMPS-380 | The content of the saved file shall come from `toExcalidrawFile` on the Server. | FR-273, FR-978 | R-223, R-235 |
 | IMPS-381 | `load_excalidraw` shall add the Elements of FR-274 as one Server-side Operation. | FR-274, FR-979 | R-253 |
 | IMPS-382 | The Server shall give each added Element of `load_excalidraw` a new layer `index`. | FR-980 | R-253 |
-| IMPS-383 | The Server shall leave out the Elements of FR-989 by the list `NEVER_IN_RESULT` of `board-ops.js` and by the file check of FR-083. | FR-989 | R-253 |
+| IMPS-383 | The Server shall leave out the Elements of FR-989 by the list `NEVER_IN_RESULT` of `board-ops.js`, by a list of the known types, and by the file check of FR-083. | FR-989 | R-253 |
 | IMPS-384 | The Server shall count the parts of IMPS-383 for the `dropped=N` of FR-821. | FR-821 | R-253 |
 | IMPS-385 | In the case of FR-822, the Server shall reply 400 `InvalidSource`. | FR-822 | R-253 |
 | IMPS-386 | The Server shall check the PNG signature of an `export` result, as for a shot. `export_svg` follows FR-297. | FR-827 | — |
@@ -1905,6 +1933,7 @@ Each sentence names a component of 4.2 as the subject. The table has a fourth co
 | IMPS-404 | The Board Server shall recompute the SHA-1 of the text of the PNG dataURL after a placed import. | FR-849 | — |
 | IMPS-405 | If the file id of a reply to a placed import differs from the recomputed SHA-1, then the Board Server shall refuse the reply. | FR-849 | — |
 | IMPS-406 | When `export_svg` runs, the Leader shall return the SVG of `exportToSvg`. | FR-826 | — |
+| IMPS-562 | The component which OPI-7 settles shall make the font subset of FR-1015. (unimplemented: OPI-7) | FR-1015 | R-295 |
 | IMPS-407 | When the Leader has returned the SVG, the MCP Server shall check the SVG (FR-297). | FR-297 | — |
 | IMPS-408 | For each link in the reply, the MCP Server shall read the file at `path` again. | FR-849 | — |
 | IMPS-409 | When the MCP Server has read the file of a link again, the MCP Server shall compare type, size (at most 2 MB), and SHA-256. | FR-849 | — |

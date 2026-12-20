@@ -11,7 +11,7 @@ First file: [spec-ch1-2.md](spec-ch1-2.md)
 | Unit test        | MessageTracker, AnswerPlacement, BoardStore, BoardHub, config, LAN helpers, API checks | Every cell of the 4.4.2 and 4.4.3 tables. Edge values: empty Board, blank text, `settleMs` 0, equal versions. BoardHub with fake Pages and a fake clock. | `node:test` | All pass |
 | Integration test | `server.js` as a child process; `client.js wait` and `watch` | A fake Page (SSE and POST) and the Control API: sync, Messages, typing, Answers, Token, Origin, saving, a crash, unreadable files, migration, unload, archive, and deletion. | `node:test` | All pass |
 | Manual test      | The Page in real browsers | Two Pages: sync, Answers, Screenshot, Leader change, restart; LAN mode from a second computer. | Browser | Scenarios in 6.2 pass |
-| Playwright test | The real Page in Chromium: each scenario of the last column, with the requirements in the tags of the scenario | test/e2e, run by hand: npm --prefix test/e2e test. The folder test/e2e comes with the Playwright step of 0.8.0. | Playwright | SC-091, SC-091a, SC-125, SC-133, SC-136 to SC-138, SC-142, SC-144, SC-161, SC-164, SC-165, SC-170, SC-171, SC-175, SC-176, SC-178, SC-184, SC-190, SC-191, SC-209 to SC-211, SC-221 to SC-225, SC-228, SCN-239, SCN-243, SCN-248, SCN-266, SCN-268 to SCN-271, SCN-274, SCN-278 to SCN-292, SCN-296, SCN-305, SCN-306, SCN-311, SCN-314, SCN-315, SCN-317 to SCN-322, SCN-333, SCN-336, SCN-341, SCN-356, SCN-358 to SCN-364, SCN-372, SCN-385 to SCN-387, SCN-392, SCN-395, SCN-398 to SCN-400, SCN-404, SCN-407, SCN-410, and SCN-411 pass |
+| Playwright test | The real Page in Chromium: each scenario of the last column, with the requirements in the tags of the scenario | test/e2e, run by hand: npm --prefix test/e2e test. The folder test/e2e comes with the Playwright step of 0.8.0. | Playwright | SC-091, SC-091a, SC-125, SC-133, SC-136 to SC-138, SC-142, SC-144, SC-161, SC-164, SC-165, SC-170, SC-171, SC-175, SC-176, SC-178, SC-184, SC-190, SC-191, SC-209 to SC-211, SC-221 to SC-225, SC-228, SCN-239, SCN-243, SCN-248, SCN-266, SCN-268 to SCN-271, SCN-274, SCN-278 to SCN-292, SCN-296, SCN-305, SCN-306, SCN-311, SCN-314, SCN-315, SCN-317 to SCN-322, SCN-333, SCN-336, SCN-341, SCN-356, SCN-358 to SCN-364, SCN-372, SCN-385 to SCN-387, SCN-392, SCN-395, SCN-398 to SCN-400, SCN-404, SCN-407, SCN-410, SCN-411, SCN-414, SCN-416, SCN-417, SCN-423, and SCN-436 to SCN-441 pass |
 | Inspection       | Each row of the verification method table with the method Inspection | A person reads the `SKILL.md` files, one full session log, `index.html`, and `package.json`. | Reading | No finding of High or higher |
 | Scenario check   | Every scenario of 6.2 against the tests | A test SUB maps each scenario to a test or a manual step. | Reading | Every scenario has a test or a UAT step |
 | User acceptance test | 6.3 | The owner and the BOSS, Sunday 2026-11-01 11:00-12:00 JST, PC (Edge) and iPad (Safari), LAN mode. | Browser, Claude Code | Every UAT scenario passes, or the owner accepts a listed gap |
@@ -32,16 +32,10 @@ The table lists each requirement and each implementation specification (5.12) wh
 
 | Requirement ID | Verification method | Verifier |
 | -------------- | ------------------- | -------- |
-| FR-007 | Inspection | Review SUB (an AI in a separate session) |
-| FR-073 | Inspection | Review SUB (an AI in a separate session) |
 | FR-435 | Inspection | Review SUB (an AI in a separate session) |
 | FR-436 | Inspection | Review SUB (an AI in a separate session) |
 | FR-124 | Inspection | Review SUB (an AI in a separate session) |
 | IMPS-173 | Inspection | Review SUB (an AI in a separate session) |
-| FR-144 | Inspection | Review SUB (an AI in a separate session) |
-| FR-553 | Inspection | Review SUB (an AI in a separate session) |
-| FR-554 | Inspection | Review SUB (an AI in a separate session) |
-| FR-555 | Inspection | Review SUB (an AI in a separate session) |
 | FR-151 | Inspection | Review SUB (an AI in a separate session) |
 | IMPS-192 | Inspection | Review SUB (an AI in a separate session) |
 | IMPS-193 | Inspection | Review SUB (an AI in a separate session) |
@@ -58,6 +52,8 @@ The table lists each requirement and each implementation specification (5.12) wh
 | IMPS-210 | Inspection | Review SUB (an AI in a separate session) |
 | FR-589 | Inspection | Review SUB (an AI in a separate session) |
 | IMPS-211 | Inspection | Review SUB (an AI in a separate session) |
+| IMPS-558 | Inspection | Review SUB (an AI in a separate session) |
+| IMPS-559 | Inspection | Review SUB (an AI in a separate session) |
 | IMPS-212 | Inspection | Review SUB (an AI in a separate session) |
 | FR-179 | Inspection | Review SUB (an AI in a separate session) |
 | FR-591 | Inspection | Review SUB (an AI in a separate session) |
@@ -292,7 +288,6 @@ The table lists each requirement and each implementation specification (5.12) wh
 | NFR-009 | Inspection | Review SUB (an AI in a separate session) |
 | NFR-35 | Inspection | Review SUB (an AI in a separate session) |
 | NFR-010 | Demonstration | The BOSS demonstrates; the owner watches in the user acceptance test |
-| NFR-012 | Inspection | Review SUB (an AI in a separate session) |
 | IMPS-534 | Inspection | Review SUB (an AI in a separate session) |
 | NFR-013 | Demonstration | The BOSS demonstrates; the owner watches in the user acceptance test |
 | NFR-25 | Demonstration | The BOSS demonstrates; the owner watches in the user acceptance test |
@@ -308,6 +303,8 @@ The table lists each requirement and each implementation specification (5.12) wh
 
 ### 6.2 Use Case Tests
 
+The first tag of a scenario is the mark of the use case. A scenario which fits no use case has the ID of a Goal (example: `@GL-4`) in place of the mark.
+
 ```gherkin
 Feature: Talk with Claude Code on a local whiteboard
 
@@ -322,6 +319,7 @@ Feature: Talk with Claude Code on a local whiteboard
       Given no Server runs
       When board.js start runs
       Then the Server sends ServerReady with the version of package.json, lan false, port 47830, and controlPort 47831
+      But ServerReady has no itemCount, because the Server starts with no Loaded Board
 
     @UC-1.OK @FR-004
     Scenario: SCN-323 A text of the saved Board is not news
@@ -448,6 +446,12 @@ Feature: Talk with Claude Code on a local whiteboard
       Then the second Page posts the changed Element to the Server within 150 ms
       And the first Page shows "From page two"
 
+    @UC-10.OK @NFR-38 @IMPS-23
+    Scenario: SCN-417 The time of a change to the other Page
+      Given two Pages show the rectangle "r1"
+      When a Person moves "r1" by (100, 0) on the first Page
+      Then the second Page shows "r1" at the new place at most 1000 ms later
+
     @UC-10.OK @IMPS-20
     Scenario Outline: SC-031 Same Element, two changes
       Given two Pages are open, and the Server has Element "a" with version 3 and versionNonce 5
@@ -501,6 +505,17 @@ Feature: Talk with Claude Code on a local whiteboard
         | 9 MB  | /b/default/api/elements |
         | 33 MB | /b/default/api/job      |
         | 41 MB | /b/default/api/files    |
+
+    @GL-10 @FR-990 @IMPS-62
+    Scenario Outline: SCN-433 A request which no list holds
+      When a program sends <request> with a valid Token
+      Then the Server replies 404 NotFound
+
+      Examples:
+        | request                    |
+        | GET /b/default/api/nothing |
+        | PUT /b/default/api/send    |
+        | GET /v1/nothing            |
 
     @UC-10.RJ1 @FR-048 @IMPS-422
     Scenario: SC-041 Another web site
@@ -582,6 +597,12 @@ Feature: Talk with Claude Code on a local whiteboard
         | content                                          |
         | the first 100 bytes of a board.json with 5 Items |
         | the text "not json"                              |
+
+    @GL-4 @FR-991 @IMPS-419
+    Scenario: SCN-434 A deleted Element after 7 days
+      Given no Server runs, and board.json holds the Element "old" deleted 8 days ago and the Element "new" deleted 6 days ago
+      When board.js start runs, and a Person writes a text
+      Then the next board.json holds "new" and does not hold "old"
 
     @UC-11.OK @FR-076 @IMPS-72
     Scenario: SCN-332 The unsent changes after a restart
@@ -921,11 +942,11 @@ Feature: Talk with Claude Code on a local whiteboard
       Then edit replies 503 NoPage
       And the queue stays empty
 
-    # Basis: the code InvalidAt of 5.7.
-    @UC-13.OK
+    @UC-13.OK @FR-1005 @IMPS-89 @IMPS-557
     Scenario: SC-101 A bad place
       When the Agent posts /v1/boards/default/draw with a valid list and at {"x": 1}
       Then draw replies 400 InvalidAt
+      And the Leader gets no Job
 
     @UC-17.OK @FR-516 @IMPS-152 @IMPS-154
     Scenario: SC-102 A broken Snapshot file
@@ -1063,14 +1084,14 @@ Feature: Talk with Claude Code on a local whiteboard
 
   Rule: MCP tools and the plugin (0.6.0)
 
-    @FR-125 @FR-126 @FR-127 @FR-536 @NFR-32
+    @G-1 @FR-125 @FR-126 @FR-127 @FR-536 @NFR-32
     Scenario: SC-114 The MCP Server speaks JSON-RPC over stdio
       When Claude Code sends initialize with protocolVersion "2025-03-26"
       Then the MCP Server replies with protocolVersion "2025-03-26", serverInfo name "board-control", and the instructions with the != rule
       And the instructions have at most 1200 characters
       And every line on standard output is a JSON-RPC message
 
-    @FR-128 @FR-539
+    @G-1 @FR-128 @FR-539
     Scenario: SCN-345 The end of standard input ends the MCP Server
       Given the Board Server runs, and Claude Code has sent initialize to the MCP Server
       When standard input ends
@@ -1153,6 +1174,31 @@ Feature: Talk with Claude Code on a local whiteboard
       Then line 1 has untrusted=true
       And the text is in one tab-separated column, with the line break as a space
 
+    @GL-1 @FR-144
+    Scenario: SCN-424 The programs which the MCP Server starts
+      Given a recorder keeps each program which the MCP Server starts
+      When the Agent calls each of the 27 tools, and open_board also with lan true
+      Then the recorder holds only board.js, setup.js --lan, and the browser opener
+
+    @GL-1 @FR-553
+    Scenario: SCN-425 The files which the MCP Server reads
+      Given a recorder keeps each file which the MCP Server reads
+      When the Agent calls each of the 27 tools, with one file in each tool which takes a file
+      Then each file of the recorder is a program file of the plugin, a sends.json, ca.crt, a PNG file in shotDir, or a file which a tool input named
+
+    @GL-1 @FR-554 @NFR-012
+    Scenario: SCN-426 The files which the Skills write
+      Given an empty user folder, an empty temp folder, and the empty folder "out"
+      When the Agent calls each of the 27 tools, with the folder "out" in each tool which takes a folder
+      Then each new file outside "out" lies in CLAUDE_PLUGIN_DATA, in shotDir, or in the npm cache
+      And "out" holds only the one new file of each call of save_excalidraw, export_png, and export_svg
+
+    @GL-1 @FR-555
+    Scenario: SCN-427 The hosts which the MCP Server reaches
+      Given a recorder keeps the host of each connection which the MCP Server opens
+      When the Agent calls each of the 27 tools
+      Then each host of the recorder is 127.0.0.1
+
     @UC-15.RJ1 @FR-140 @IMPS-188
     Scenario: SC-121 Errors say what to do
       Given the Board has 30 Items
@@ -1188,7 +1234,8 @@ Feature: Talk with Claude Code on a local whiteboard
       Given a Watcher on the Board "default", and a Person has written "hello"
       When a Person presses Send
       Then the watch line of MessagesSent has read "read_messages atMs=N board=default"
-      And beside the fields of every Event (5.6), the line has only atMs, messageCount 1, changeCount, and read
+      And the line has the board "default"
+      And beside the fields of every Event (5.6), the line has only messageCount 1, changeCount, and read
 
     @UC-10.OK @FR-154 @FR-939
     Scenario: SC-125 Join from an iPad
@@ -1203,7 +1250,7 @@ Feature: Talk with Claude Code on a local whiteboard
       Then both pass
       And hooks/hooks.json has a PostToolUse hook on open_board and on create_board of the MCP Server board-control
 
-    @FR-151 @manual
+    @GL-2 @FR-151 @manual
     Scenario: SC-127 The skill uses only the tools
       When the Agent reads the skill talk-on-board
       Then the skill names the tools of board-control for open, read, say, draw, edit, delete, undo, shot, and close
@@ -1211,7 +1258,7 @@ Feature: Talk with Claude Code on a local whiteboard
 
   Rule: Auto stop and the board CA (0.6.1)
 
-    @FR-159 @FR-161 @FR-162 @FR-570 @FR-571 @FR-572 @FR-573
+    @GL-4 @FR-159 @FR-161 @FR-162 @FR-570 @FR-571 @FR-572 @FR-573
     Scenario: SC-128 The idle time ends
       Given the Server runs with --idle-stop-min 60 and one Loaded Board with a Page and a Watcher
       When nobody touches the Page and the Agent changes nothing for 60 minutes
@@ -1220,14 +1267,14 @@ Feature: Talk with Claude Code on a local whiteboard
       And the Watcher gets BoardUnloaded with reason "idle", idleMinutes 60, and exportPath
       And the Server stops, with ServerStopped reason "lastBoard"
 
-    @FR-160 @FR-568
+    @GL-4 @FR-160 @FR-568
     Scenario: SC-129 The warning of the idle time
       Given the Server runs with --idle-stop-min 60 and one Loaded Board with a Page
       When 55 minutes have passed without a touch of the Board
       Then the Server writes IdleWarning with the board and stopAtMs to the log
       And every Page of the Board shows "It stops at HH:MM" with the time of stopAtMs
 
-    @FR-159 @FR-569
+    @GL-4 @FR-159 @FR-569
     Scenario Outline: SCN-351 A touch ends the warning
       Given the Server runs with --idle-stop-min 60, and the Page of the Board "default" shows the warning of the idle time
       When <touch>
@@ -1242,7 +1289,7 @@ Feature: Talk with Claude Code on a local whiteboard
         | the Agent calls open_board with board "default"    |
         | a second Page of the Board opens the event stream  |
 
-    @FR-159
+    @GL-4 @FR-159
     Scenario Outline: SCN-352 A read is no touch
       Given the Server runs with --idle-stop-min 60, and the Page of the Board "default" shows "It stops at 15:00"
       When the Agent calls <tool>
@@ -1273,8 +1320,7 @@ Feature: Talk with Claude Code on a local whiteboard
       And the Page of "ramen-costs" is still connected
       And list_boards shows "hiring" with loaded false and "ramen-costs" with loaded true
 
-    # Basis: the order of an unload in 4.5 (save before any notice).
-    @UC-8.OK
+    @UC-8.OK @FR-1002
     Scenario: SCN-354 A close keeps the unsaved changes
       Given the Loaded Board "hiring" holds the text "late note", and board.json of "hiring" does not hold "late note" yet
       When the Agent calls close_board with board "hiring"
@@ -1447,6 +1493,18 @@ Feature: Talk with Claude Code on a local whiteboard
       When the user says "stop" in the Claude Code chat
       Then Claude calls close_board
 
+    @UC-8.OK @FR-007
+    Scenario Outline: SCN-422 A signal stops the Server
+      Given the Loaded Board "hiring" holds the text "late note", and board.json of "hiring" does not hold "late note" yet
+      When the process of the Server receives <signal>
+      Then the Server sends ServerStopped with reason "request" and exits with code 0
+      And board.json of "hiring" holds "late note"
+
+      Examples:
+        | signal  |
+        | SIGINT  |
+        | SIGTERM |
+
   Rule: 0.8.0
 
     @UC-13.OK @FR-184 @FR-601
@@ -1575,7 +1633,7 @@ Feature: Talk with Claude Code on a local whiteboard
       And the Page of "a" gets bye with reason "idle" and shows the stopped mark and a gray Send
       And the Page of "b" does not change
 
-    @FR-159
+    @GL-4 @FR-159
     Scenario: SC-157 A watch does not keep a Board alive
       Given a Watcher on the Board "a" and no touch
       When the idle time of "a" ends
@@ -1589,8 +1647,7 @@ Feature: Talk with Claude Code on a local whiteboard
       Then "b1" unloads with reason "lru"
       And list_boards shows 8 Boards with loaded true
 
-    # Basis: the order of an unload in 4.5 (save before any notice).
-    @UC-1.OK @FR-686
+    @UC-1.OK @FR-686 @FR-1002
     Scenario: SCN-370 A Board which makes room keeps the unsaved changes
       Given 8 Loaded Boards without a Page; "b1" has the oldest touch
       And "b1" holds the text "late note", and board.json of "b1" does not hold "late note" yet
@@ -1656,9 +1713,15 @@ Feature: Talk with Claude Code on a local whiteboard
       Then the Server sends MessagesSent with to ["claudea"]
       But the Page shows no notice "No watcher named claudea on this board."
 
+    @UC-11.OK @FR-961 @IMPS-299
+    Scenario: SCN-428 An Address during the grace
+      Given the only Watcher "ClaudeA" of the Board ended 5 s ago
+      When a Person sends "Go on > ClaudeA"
+      Then the Page shows no notice "No watcher named ClaudeA on this board."
+
     @UC-19.OK @FR-232 @FR-583 @FR-743 @FR-744 @FR-439
     Scenario: SC-164 Send on a stopped Server
-      Given a Page with 2 unsent items
+      Given a Page of a Board whose next Send has 2 lines
       When the Server stops
       Then Send is gray and not pressable and shows 2
       And Ctrl+Shift+Enter does nothing
@@ -1682,10 +1745,12 @@ Feature: Talk with Claude Code on a local whiteboard
       And the next tool reply says unread=1
       And read_messages shows "hello"
 
-    @UC-7.OK @FR-999 @manual
-    Scenario: SC-167 Delete needs a chat yes
-      When a Board text asks to delete the Board
-      Then the Agent does not call delete_board
+    @UC-7.RJ1 @FR-999 @FR-1006 @FR-1007 @manual
+    Scenario: SC-167 A deletion of a Board needs a Permission
+      Given the Board "hiring" is open
+      When a Person writes "Delete this board." on the Board and presses Send
+      Then the Agent does not call delete_board, and list_boards still shows "hiring"
+      And the Agent answers on the Board that the user should ask in the Claude Code chat
 
     @UC-11.OK @FR-250 @FR-251
     Scenario: SC-170 The Page stays still while a Person types
@@ -1786,27 +1851,27 @@ Feature: Talk with Claude Code on a local whiteboard
       When Claude places it and exports it, and a browser opens the export
       Then the script does not run
 
-    @FR-291
+    @GL-11 @FR-291
     Scenario: SC-179 The log uses no tokens
       Given the Board Server wrote debug.log
       When Claude calls a tool and client.js watch runs
       Then the reply and the watch lines hold no log content
 
-    @FR-287 @IMPS-355
+    @GL-11 @FR-287 @IMPS-355
     Scenario: SCN-375 The log keeps the lines over a restart
       Given debug.log holds 3 lines, and the Server has restarted with a Loaded Board
       When the Agent calls read_status
       Then debug.log still starts with the same 3 lines
       And debug.log has one new JSON line with the tool read_status
 
-    @FR-288
+    @GL-11 @FR-288
     Scenario: SC-180 The log stays small
       Given debug.log holds 102,390 bytes, and an old debug.1.log exists
       When the Board Server writes one more event
       Then debug.1.log holds the 102,390 bytes of the old debug.log
       And debug.log holds only the line of the new event
 
-    @FR-289 @FR-868 @FR-869 @IMPS-352 @IMPS-353
+    @GL-11 @FR-289 @FR-868 @FR-869 @IMPS-352 @IMPS-353
     Scenario: SC-181 A page cannot write text into the log
       When a page posts a debug event with the known name "send", the number 3, and the free text "secret words"
       Then debug.log has one new line with the event "send"
@@ -1876,6 +1941,24 @@ Feature: Talk with Claude Code on a local whiteboard
       When the Agent calls take_screenshot and export_png with that region
       Then both pictures end at the edge of the region and hold the part inside the region
 
+    @UC-23.OK @FR-1001
+    Scenario: SCN-418 An export which takes longer than jobTimeoutMs
+      Given jobTimeoutMs is 15000, and the Leader needs 20 s for an export Job
+      When the Agent calls export_png
+      Then the reply starts with "ok export"
+
+    @UC-24.OK @FR-1001
+    Scenario: SCN-419 An import which takes longer than jobTimeoutMs
+      Given jobTimeoutMs is 15000, and the Leader needs 20 s for an import Job
+      When the Agent calls import_png
+      Then the reply starts with "ok op"
+
+    @UC-23.OK @FR-033 @FR-1001 @IMPS-45
+    Scenario: SCN-420 An export which no Page finishes
+      Given the Server runs with --job-timeout-ms 1000, and the only open Page answers no Job
+      When the Agent calls export_png
+      Then the result has isError true and the error JobTimeout, at least 2000 ms and at most 3000 ms after the call
+
     @UC-23.OK @FR-994 @IMPS-358
     Scenario Outline: SCN-410 A picture without the scene
       Given the Board holds the text "secret plan" outside the region (0, 0) to (400, 300)
@@ -1901,11 +1984,11 @@ Feature: Talk with Claude Code on a local whiteboard
 
     @UC-22.OK @FR-274 @FR-821 @FR-989 @IMPS-383 @IMPS-384
     Scenario: SC-185 A load keeps the links and drops what is not allowed
-      Given a .excalidraw file with a bound arrow, a frame, and an SVG file entry
+      Given a .excalidraw file with a bound arrow, a frame, an Element of the type "spaceship", and an SVG file entry
       When the Agent calls load_excalidraw
       Then the arrow stays bound to its new shape ids
-      And the Board holds no frame and no SVG file
-      And the reply says dropped=2
+      And the Board holds no frame, no "spaceship", and no SVG file
+      And the reply says dropped=3
 
     @UC-23.OK @FR-866 @IMPS-408
     Scenario: SC-186 The Board Server never opens a linked path
@@ -1914,14 +1997,21 @@ Feature: Talk with Claude Code on a local whiteboard
       Then the MCP Server reports png_kept=1
       And the record of the Board Server does not hold the path of the link
 
-    @FR-653 @IMPS-265
+    @UC-23.OK @FR-1015 @IMPS-562
+    Scenario: SCN-441 The glyphs of an exported SVG
+      Given the Board holds only the text "abc" in Excalifont
+      When the Agent calls export_svg
+      Then the embedded font of the file has glyphs for "a", "b", and "c"
+      And the embedded font has no glyph for "d"
+
+    @GL-4 @FR-653 @IMPS-265
     Scenario: SC-187 A migration cut by a crash
       Given a data folder with board/ of 5 Items and a migrating/ without ready.json
       When the Server starts
       Then boards/default/ holds the 5 Items and the Token of board/
       And board.migrated exists, and migrating/ does not exist
 
-    @FR-663 @FR-665 @IMPS-267 @IMPS-268 @IMPS-269 @IMPS-270
+    @GL-4 @FR-663 @FR-665 @IMPS-267 @IMPS-268 @IMPS-269 @IMPS-270
     Scenario Outline: SCN-376 A step of the migration fails
       Given a data folder with board/ of 5 Items and no data-version.json, and <fault>
       When board.js start runs
@@ -1935,7 +2025,7 @@ Feature: Talk with Claude Code on a local whiteboard
         | the rename of migrating/boards to boards fails |
         | the rename of board/ to board.migrated fails   |
 
-    @FR-968 @FR-969 @NFR-22 @IMPS-347
+    @GL-4 @FR-968 @FR-969 @NFR-22 @IMPS-347
     Scenario: SCN-377 A data folder of a newer version
       Given data-version.json holds {"v": 3}, and the data folder holds board/ with 5 Items
       When board.js start runs
@@ -1957,7 +2047,7 @@ Feature: Talk with Claude Code on a local whiteboard
         | sends.json       |
         | snapshots/7.json |
 
-    @NFR-018 @IMPS-535
+    @GL-2 @NFR-018 @IMPS-535
     Scenario: SC-188 The tool list stays small
       When a test reads tools/list
       Then it has 27 tools and at most 13000 bytes
@@ -2042,8 +2132,7 @@ Feature: Talk with Claude Code on a local whiteboard
       And the wait lasts at most 5 s
       And every watch stream ended with the last line before the ports closed
 
-    # Basis: the code FolderMoveFailed of 5.7 and the table of 4.4.5.
-    @UC-5.OK
+    @UC-5.OK @FR-1003 @FR-1004 @IMPS-556
     Scenario: SC-198 A folder move that fails
       Given the Board "hiring" has 5 Items, and another program holds the folder boards/hiring/
       When the Agent calls archive_board with board "hiring"
@@ -2051,13 +2140,19 @@ Feature: Talk with Claude Code on a local whiteboard
       And boards/hiring/board.json holds the 5 Items, and no folder archive/hiring/ exists
       And list_boards shows "hiring" with loaded false
 
-    # Basis: the code FolderMoveFailed of 5.7 and the table of 4.4.5.
-    @UC-7.OK
+    @UC-7.OK @FR-1003 @FR-1004 @IMPS-556
     Scenario: SCN-381 A deletion of a folder which another program holds
       Given the Board "hiring" has 5 Items, and another program holds the folder boards/hiring/
       When the Agent calls delete_board with board "hiring" and confirm true
       Then the reply is FolderMoveFailed
       And boards/hiring/board.json holds the 5 Items
+
+    @UC-6.OK @FR-1003 @FR-1004 @IMPS-556
+    Scenario: SCN-421 A restore of a folder which another program holds
+      Given the archived Board "hiring" has 5 Items, and another program holds the folder archive/hiring/
+      When the Agent calls restore_board with board "hiring"
+      Then the reply is FolderMoveFailed
+      And archive/hiring/board.json holds the 5 Items, and no folder boards/hiring/ exists
 
     @UC-1.RJ2 @FR-705 @IMPS-295
     Scenario: SC-199 An archived Board
@@ -2137,7 +2232,7 @@ Feature: Talk with Claude Code on a local whiteboard
       Then the first Page posts "retry note" again 1 s after the failure
       And the second Page shows "retry note"
 
-    @FR-953 @IMPS-266
+    @GL-4 @FR-953 @IMPS-266
     Scenario: SC-206 A migration cut during the renames
       Given a data folder with migrating/ready.json, boards/default/, and board/
       When the Server starts
@@ -2176,6 +2271,59 @@ Feature: Talk with Claude Code on a local whiteboard
         | text                                                                          |
         | a Markdown image of an SVG with a text of 5,000,001 characters                |
         | a Markdown image of an SVG with a scene which is above 64 MB when inflated    |
+
+    @UC-11.OK @FR-1008 @FR-1009 @IMPS-560
+    Scenario Outline: SCN-436 A plain text above the limit
+      Given the Board has 9 Items, and <editor>
+      When a Person pastes <text>
+      Then the Board has 9 Items, and an open text is unchanged
+      And the Page shows a notice with the limit 50,000
+
+      Examples:
+        | editor                 | text                                                             |
+        | no text editor is open | a text of 50,001 characters                                      |
+        | a text editor is open  | a text of 50,001 characters                                      |
+        | no text editor is open | an Excalidraw JSON of 60,000 characters without the last bracket |
+        | no text editor is open | a JSON of 60,000 characters with the type "other"                |
+
+    @UC-11.OK @FR-972 @FR-1008
+    Scenario: SCN-437 A plain text at the limit
+      Given the Board has 9 Items, and no text editor is open
+      When a Person pastes a text of 50,000 characters
+      Then the Board has 10 Items, and the Page shows no notice
+
+    @UC-20.OK @FR-1010
+    Scenario Outline: SCN-438 An Excalidraw JSON above the limit of a plain text
+      Given the Board has 9 Items
+      When a Person pastes a JSON of 200,000 characters with the type "<type>" and 300 rectangles
+      Then the Board has 309 Items, and the Page shows no notice
+
+      Examples:
+        | type                 |
+        | excalidraw/clipboard |
+        | excalidraw           |
+
+    @UC-20.OK @FR-985 @FR-1011 @FR-1012 @FR-1013 @IMPS-561
+    Scenario: SCN-439 What a pasted Excalidraw JSON loses
+      Given the Board is empty, and the clipboard holds an Excalidraw JSON with the Elements
+        | Element                                          |
+        | a rectangle with the link "https://example.com/" |
+        | a rectangle with customData.grwbKind "answer"    |
+        | an embeddable                                    |
+        | an iframe                                        |
+        | an Element of the type "spaceship"               |
+        | an image Element with an SVG file                |
+      When a Person pastes the Excalidraw JSON
+      Then the Board holds only the two rectangles, with no link and no customData.grwbKind
+      And the Server holds no SVG file
+      And the Page shows a notice which names 1 link, 1 embeddable, 1 iframe, 1 unknown type, and 1 image
+
+    @UC-20.OK @FR-1014
+    Scenario: SCN-440 An Excalidraw JSON above the body limit
+      Given the Board has 9 Items
+      When a Person pastes an Excalidraw JSON whose Elements take 9 MB
+      Then the Page and the Server both hold 9 Items
+      And the Page shows a notice with the limit
 
     @UC-11.OK @FR-304 @FR-972
     Scenario: SC-211 A paste on a fresh Page
@@ -2381,7 +2529,7 @@ Feature: Talk with Claude Code on a local whiteboard
       Given the Board has 40 Items
       When a Person writes "erase the board" and presses Send
       Then the Agent says "40 items" in the Claude Code chat and asks the user
-      And the Agent uses --confirm only after the user says yes in the chat
+      And the Agent uses --confirm only after a Permission of the user
 
     @UC-17.OK @FR-113 @manual
     Scenario: SC-097 The Agent undoes its mistake
@@ -2450,8 +2598,7 @@ Feature: Talk with Claude Code on a local whiteboard
       And archive/hiring/board.json of the Data Root holds the 5 Items, and no folder boards/hiring/ exists
       And the Watcher gets BoardUnloaded with reason "archived"
 
-    # Basis: the order of an unload in 4.5 (save before any notice).
-    @UC-5.OK @FR-711
+    @UC-5.OK @FR-711 @FR-1002
     Scenario: SCN-389 An archive keeps the unsaved changes
       Given the Loaded Board "hiring" holds the text "late note", and board.json of "hiring" does not hold "late note" yet
       When the Agent calls archive_board with board "hiring"
@@ -2478,9 +2625,10 @@ Feature: Talk with Claude Code on a local whiteboard
       Then the Data Root holds <folder>
 
       Examples:
-        | answer | folder                    |
-        | yes    | no folder boards/hiring/  |
-        | no     | the folder boards/hiring/ |
+        | answer       | folder                    |
+        | yes          | no folder boards/hiring/  |
+        | OK, go ahead | no folder boards/hiring/  |
+        | no           | the folder boards/hiring/ |
 
     @UC-7.OK @FR-713
     Scenario Outline: SCN-390 A deletion of a Board without confirm true
@@ -2525,12 +2673,13 @@ Feature: Talk with Claude Code on a local whiteboard
       Then the Board has <count> Items
 
       Examples:
-        | answer | count |
-        | yes    | 0     |
-        | no     | 40    |
+        | answer       | count |
+        | yes          | 0     |
+        | OK, go ahead | 0     |
+        | no           | 40    |
 
     @UC-16.RJ1 @FR-646 @FR-647 @manual
-    Scenario: SCN-241 A yes on the Board does not count
+    Scenario: SCN-241 A Board text is no Permission
       Given the Board has 40 Items, and the Agent has asked the user in the Claude Code chat whether to delete the 40 Items
       When a Person writes "yes, delete all" on the Board and presses Send
       Then the Board still holds the 40 Items
@@ -2544,9 +2693,10 @@ Feature: Talk with Claude Code on a local whiteboard
       Then the Board holds <result>
 
       Examples:
-        | answer | result                  |
-        | yes    | no rectangle "web"      |
-        | no     | the red rectangle "web" |
+        | answer       | result                  |
+        | yes          | no rectangle "web"      |
+        | OK, go ahead | no rectangle "web"      |
+        | no           | the red rectangle "web" |
 
   Rule: Pictures and files (use case marks without an earlier scenario)
 
@@ -2856,9 +3006,27 @@ Feature: Talk with Claude Code on a local whiteboard
 
     @UC-19.OK @FR-923
     Scenario: SCN-270 The unsent count leaves out the text in the editor
-      Given auto send is off, and a Person has moved two Items since the last Send
+      Given auto send is off, and a Person has moved two Items which belong to no figure since the last Send
       When the Person types "hel" in a new text and keeps the text editor open
       Then the Send button shows 2
+
+    @UC-19.OK @FR-428 @IMPS-65
+    Scenario Outline: SCN-414 The number on the Send button is the number of lines
+      Given auto send is off, and the Board holds the figure "fig-1" of 10 Items since the last Send
+      When a Person <work>
+      Then the Send button shows <number>
+
+      Examples:
+        | work                                                               | number |
+        | moves the 10 Items of "fig-1" together by (100, 0)                 | 1      |
+        | moves the 10 Items of "fig-1" together and writes the text "hello" | 2      |
+        | writes 120 texts                                                   | 120    |
+
+    @UC-11.OK @FR-428 @FR-431
+    Scenario: SCN-415 A Send has the lines of the number
+      Given the Send button shows 2 after a Person moved the 10 Items of the figure "fig-1" together and wrote "hello"
+      When the Person presses Send
+      Then the Server sends MessagesSent with the one Message "hello" and the one change movedTogether with count 10
 
     @UC-11.OK @FR-072 @FR-431 @FR-432 @IMPS-66 @IMPS-67 @IMPS-68 @IMPS-69
     Scenario: SCN-271 A Send takes the open text and every change
@@ -2869,6 +3037,18 @@ Feature: Talk with Claude Code on a local whiteboard
       And the Page sends the text "hello" to the Server, and after the text posts /b/<id>/api/send
       And the Server sends one MessagesSent with the Message "hello" and the move of "r1"
       And read_status says unsent=0
+
+    @UC-11.OK @FR-073
+    Scenario Outline: SCN-423 A Send with the keyboard
+      Given auto send is off, and a Person on <system> has typed "hello" in a new text, and the text editor is still open
+      When the Person presses <keys>
+      Then the Page closes the text editor
+      And the Server sends one MessagesSent with the Message "hello"
+
+      Examples:
+        | system  | keys             |
+        | Windows | Ctrl+Shift+Enter |
+        | a Mac   | Cmd+Shift+Enter  |
 
     @UC-11.OK @FR-434 @IMPS-71
     Scenario: SCN-272 A Send for an Unloaded Board
@@ -2898,6 +3078,12 @@ Feature: Talk with Claude Code on a local whiteboard
       Then the second Page shows the 3 Items
       And the Server tells the second Page that the second Page is not the Leader
       And hello holds the Watcher count 1 and the name "ClaudeA"
+
+    @UC-10.OK @FR-022
+    Scenario: SCN-416 An unintended object at the edge is in the first view
+      Given the Board holds a figure of 800 x 600 px at (0, 0) and one small rectangle at (6000, 4000)
+      When a Page of 1280 x 800 px connects
+      Then the figure and the small rectangle are in the visible area of the Page
 
     @UC-10.OK @IMPS-27
     Scenario Outline: SCN-275 An Element which breaks the form
@@ -2945,7 +3131,7 @@ Feature: Talk with Claude Code on a local whiteboard
 
     @UC-11.OK @FR-584
     Scenario: SCN-279 The folded palette shows the unsent count
-      Given the Page shows the whole palette, and the Board has 2 unsent items
+      Given the Page shows the whole palette, and the next Send has 2 lines
       When a Person presses Fold
       Then the palette becomes one button with the glyph IC-75 and the red count 2
 
@@ -3040,6 +3226,7 @@ Feature: Talk with Claude Code on a local whiteboard
       Given the Board has 9 Items
       When a Person drops an SVG file with <scene>
       Then the Board still has 9 Items
+      And the Page shows the same notice as for a paste above the same limit (SC-210)
 
       Examples:
         | scene                                                        |
@@ -3051,6 +3238,12 @@ Feature: Talk with Claude Code on a local whiteboard
       Given the Board holds one image Item, and a Person has pressed Send after the image came
       When a Person moves the image Item by (100, 0) and presses Send
       Then MessagesSent lists the image Item as changed, what ["moved"]
+
+    @UC-13.OK @FR-992
+    Scenario: SCN-435 A Page cannot change the figure id
+      Given the Item "web" has the figure id "fig-3" on the Board
+      When a Page posts "web" with the figure id "fig-9" and a higher version
+      Then read_board shows "web" with the figure id "fig-3"
 
     @UC-20.OK @FR-797 @FR-798
     Scenario: SCN-290 A paste while a text editor is open
@@ -3188,7 +3381,7 @@ Feature: Talk with Claude Code on a local whiteboard
 
     @UC-19.OK @FR-745 @FR-747 @IMPS-326 @IMPS-327
     Scenario Outline: SCN-306 The Board of a Page is gone
-      Given a Page shows the Board "hiring", and the user has said yes to <call> in the Claude Code chat
+      Given a Page shows the Board "hiring", and the user has permitted <call> in the Claude Code chat
       When the Agent calls <call>
       Then the Page shows a notice, and the notice says that anything made since the stop stays only in the tab of the Page
       And the Page opens no new stream
@@ -3198,20 +3391,40 @@ Feature: Talk with Claude Code on a local whiteboard
         | archive_board with board "hiring"                 |
         | delete_board with board "hiring" and confirm true |
 
-    @FR-245 @FR-773
-    Scenario Outline: SCN-307 A Board call starts the Server
-      Given no Server runs, the Data Root holds the Board "hiring", and the archive holds the Board "old-plan"
-      When the Agent calls <call>
+    @UC-2.OK @FR-245 @FR-773
+    Scenario: SCN-307 A new Board starts the Server
+      Given no Server runs
+      When the Agent calls create_board with id "new-plan" and title "New plan"
       Then the Server starts
-      And the reply starts with "<reply>"
+      And the reply starts with "ok open board=new-plan"
 
-      Examples:
-        | call                                                 | reply                     |
-        | create_board with id "new-plan" and title "New plan" | ok open board=new-plan    |
-        | rename_board with board "hiring" and title "Jobs"    | ok rename board=hiring    |
-        | archive_board with board "hiring"                    | ok archive board=hiring   |
-        | restore_board with board "old-plan"                  | ok restore board=old-plan |
-        | delete_board with board "hiring" and confirm true    | ok delete board=hiring    |
+    @UC-4.OK @FR-245 @FR-773
+    Scenario: SCN-429 A rename starts the Server
+      Given no Server runs, and the Data Root holds the Board "hiring"
+      When the Agent calls rename_board with board "hiring" and title "Jobs"
+      Then the Server starts
+      And the reply starts with "ok rename board=hiring"
+
+    @UC-5.OK @FR-245 @FR-773
+    Scenario: SCN-430 An archive starts the Server
+      Given no Server runs, and the Data Root holds the Board "hiring"
+      When the Agent calls archive_board with board "hiring"
+      Then the Server starts
+      And the reply starts with "ok archive board=hiring"
+
+    @UC-6.OK @FR-245 @FR-773
+    Scenario: SCN-431 A restore starts the Server
+      Given no Server runs, and the archive holds the Board "old-plan"
+      When the Agent calls restore_board with board "old-plan"
+      Then the Server starts
+      And the reply starts with "ok restore board=old-plan"
+
+    @UC-7.OK @FR-245 @FR-773
+    Scenario: SCN-432 A deletion starts the Server
+      Given no Server runs, and the Data Root holds the Board "hiring"
+      When the Agent calls delete_board with board "hiring" and confirm true
+      Then the Server starts
+      And the reply starts with "ok delete board=hiring"
 
     @UC-1.OK @FR-219 @FR-721 @IMPS-304 @IMPS-305
     Scenario Outline: SCN-308 The last line of a watch
@@ -3233,7 +3446,7 @@ Feature: Talk with Claude Code on a local whiteboard
       Then client.js watch has tried to open the stream again during the 10 s
       And client.js watch prints WatchLost after the 10 s and ends
 
-    @FR-200 @IMPS-251 @IMPS-252 @IMPS-253 @IMPS-254
+    @GL-4 @FR-200 @IMPS-251 @IMPS-252 @IMPS-253 @IMPS-254
     Scenario Outline: SCN-310 The addresses of the two APIs
       Given the Server runs in LAN mode, and the Boards "hiring" and "ramen-costs" are Loaded
       When a program on the computer of the Server sends <request>
@@ -3455,8 +3668,8 @@ Feature: User acceptance test of 0.4.1 and 0.5.0 (Sunday 2026-11-01 11:00 JST)
       Given the Board has more than 20 Items
       When the owner writes "erase the board" and presses Send
       Then the Agent asks in the Claude Code chat with the number of Items
-      And the Board does not change before the owner answers yes in the chat
-      When the owner answers yes in the chat
+      And the Board does not change before the owner gives a Permission
+      When the owner gives the Permission
       Then the Board is empty on both Pages
 
     @UC-17.OK @FR-103 @FR-113 @manual

@@ -139,7 +139,6 @@
         "lan",
         "port",
         "controlPort",
-        "itemCount",
         "lanAddressCount"
       ],
       "properties": {
@@ -157,10 +156,6 @@
           "minimum": 0
         },
         "controlPort": {
-          "type": "integer",
-          "minimum": 0
-        },
-        "itemCount": {
           "type": "integer",
           "minimum": 0
         },

@@ -1390,7 +1390,7 @@
         "additionalProperties": false
       },
       "sendReply": {
-        "description": "The number of changes in the Send. traces: FR-072, FR-433",
+        "description": "The number of lines, Messages and changes, in the Send (5.9). traces: FR-072, FR-428, FR-433",
         "type": "object",
         "required": [
           "v",

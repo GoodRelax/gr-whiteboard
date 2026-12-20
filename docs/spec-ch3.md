@@ -19,7 +19,7 @@ Chapter 3 holds the behavior which a person, the Agent, or another program sees 
 | FR-003 | If `board.js start` runs and a Server in the other mode (LAN or not) is running, then the system shall print an error that names the other mode. | UC-1.RJ3, UC-9.RJ1 | — |
 | FR-376 | If `board.js start` runs and a Server in the other mode (LAN or not) is running, then the system shall start nothing. | UC-1.RJ3, UC-9.RJ1 | — |
 | FR-004 | When the Server starts, the system shall treat every Text Item of the saved Board as already reported. | UC-1.OK | — |
-| FR-005 | When both HTTP servers listen, the system shall send `ServerReady` with the package version, the mode, the ports, and the number of Items. | UC-1.OK | — |
+| FR-005 | When both HTTP servers listen, the system shall send `ServerReady` with the package version, the mode, and the ports. | UC-1.OK | — |
 | FR-006 | When the user asks `board.js` to stop the Server, the system shall stop the Server. | UC-8.OK | — |
 | FR-377 | When the system stops the Server, the system shall end the waiting Jobs of every Board. | UC-8.OK | — |
 | FR-379 | When the system stops the Server, the system shall save every Loaded Board. | UC-8.OK | — |
@@ -53,8 +53,8 @@ Chapter 3 holds the behavior which a person, the Agent, or another program sees 
 
 | ID | Requirement sentence | traces | Basis |
 | -- | -------------------- | ------ | ----- |
-| FR-020 | When a Person changes the Board on a Page, the system shall show the change on every other Page of the Board (the times: IMPS-23 to IMPS-25). | UC-10.OK, G-1 | — |
-| FR-022 | When a Page connects, the system shall show the whole Board on the Page. | UC-10.OK, G-1 | — |
+| FR-020 | When a Person changes the Board on a Page, the system shall show the change on every other Page of the Board (the times: NFR-38 and IMPS-23 to IMPS-25). | UC-10.OK, G-1 | — |
+| FR-022 | When a Page connects, the system shall show the whole Board on the Page. | UC-10.OK, G-1 | ADR-49, R-294 |
 
 #### Answers
 
@@ -75,7 +75,7 @@ Chapter 3 holds the behavior which a person, the Agent, or another program sees 
 | FR-406 | If no Page of the Board is open when the Agent calls `take_screenshot`, then the system shall refuse the Screenshot and report that no Page is open. | UC-12.OK | R-247 |
 | FR-032 | When `take_screenshot` has `focusId`, the system shall export only Items that overlap the area of FR-257 (an Item of a figure) or of FR-622 (any other Item). | UC-12.OK | ADR-019 |
 | FR-407 | If no Item has the ID `focusId` of `take_screenshot`, then the system shall report that the Screenshot failed. | UC-12.OK | — |
-| FR-033 | If a Page does not finish a Job within `jobTimeoutMs` (a `mermaid` Job: the time of FR-096) and the Job has no second try left (FR-915), then the system shall end the Job and report the time-out. | UC-11.OK, UC-12.OK, UC-13.OK | — |
+| FR-033 | If a Page does not finish a Job within `jobTimeoutMs` (a `mermaid` Job: the time of FR-096; an `import` or `export` Job: the time of FR-1001) and the Job has no second try left (FR-915), then the system shall end the Job and report the time-out. | UC-11.OK, UC-12.OK, UC-13.OK | — |
 | FR-408 | If the system ends an Answer Job by FR-033, then the system shall send `AnswerFailed`. | UC-11.OK, UC-12.OK, UC-13.OK | — |
 | FR-415 | If the first Page finishes an Answer Job late, after the system gave the Answer Job to another Page, then the system shall keep the Answer on the Board once. | UC-11.OK, UC-12.OK, UC-13.OK | — |
 | FR-915 | If a Page does not finish the first try of a Job within the time of FR-033 and another Page of the Board is open, then the system shall give the Job once to the other Page. | UC-11.OK, UC-12.OK, UC-13.OK | — |
@@ -109,8 +109,8 @@ Chapter 3 holds the behavior which a person, the Agent, or another program sees 
 | ID | Requirement sentence | traces | Basis |
 | -- | -------------------- | ------ | ----- |
 | FR-070 | While automatic sending is off (the default), the system shall not send `MessageReceived`, `MessageEdited`, or `DrawingAdded`. | UC-11.OK | ADR-29 |
-| FR-428 | While automatic sending is off and the Board has changes since the Baseline (5.9), the system shall show the number of the changes in a red circle on the Send button of the palette (FR-172, FR-173). | UC-19.OK | R-052, R-058 |
-| FR-923 | The system shall leave the text that someone is typing out of the number of changes on the Send button. | UC-19.OK | — |
+| FR-428 | While automatic sending is off and a Send would have at least one line (5.9), the system shall show the number of lines which a Send would have in a red circle on the Send button of the palette (FR-172, FR-173). | UC-19.OK | R-052, R-058, R-293 |
+| FR-923 | The system shall leave the text that someone is typing out of the number on the Send button. | UC-19.OK | — |
 | FR-072 | When a Person presses Send, the system shall finish the text that someone is typing. | UC-11.OK | — |
 | FR-431 | When a Person presses Send, the system shall send one `MessagesSent` with every change since the Baseline (5.9). | UC-11.OK | — |
 | FR-432 | When the system has sent `MessagesSent`, the system shall make the Board the new Baseline. | UC-11.OK | — |
@@ -159,6 +159,7 @@ Chapter 3 holds the behavior which a person, the Agent, or another program sees 
 | FR-455 | If no Page is open when the Agent calls `draw_skeletons`, `draw_mermaid`, or `draw_table`, then the system shall refuse the drawing and report that no Page is open. | UC-13.OK | — |
 | FR-088 | If the list of `draw_skeletons` breaks a rule of 5.10.1 (list size, type, field, value, ID), then the system shall refuse the drawing with the index and the field of the first error. | UC-13.OK | — |
 | FR-929 | If a Skeleton ID is already on the Board and not deleted, then the system shall refuse the drawing with the ID. | UC-13.OK | — |
+| FR-1005 | If `at` of a drawing is not two numbers, then the system shall refuse the drawing. | UC-13.OK | — |
 | FR-930 | The system shall accept the ID of a deleted Element as the ID of a new Skeleton. | UC-13.OK | — |
 | FR-089 | The system shall choose the Origin of a drawing by the rule in 5.10.4 (`at` if given; else below the lowest Item). | UC-13.OK | — |
 | FR-460 | When an arrow end of a drawing names an ID (in the same list or on the Board), the system shall bind the arrow end to the shape with the named ID. | UC-13.OK | — |
@@ -326,11 +327,11 @@ Chapter 3 holds the behavior which a person, the Agent, or another program sees 
 | FR-581 | While Excalidraw shows the phone layout (the class `excalidraw--mobile`), the system shall show the palette under the right column of Excalidraw (top 196 px, right 4 px). | UC-11.OK, UC-19.OK | R-048, R-050, R-052, R-055 |
 | FR-582 | The system shall keep the palette clear of every control of Excalidraw. | UC-11.OK, UC-19.OK | R-048, R-050, R-052, R-055 |
 | FR-172 | The system shall show in the palette, from the top: a grip (IC-53 of gr-scheduler; the grip only marks the palette and does not move the palette), Send, auto send, a separator, the Status mark (always), the connection, Join (only in LAN mode), a separator, the panel button (FR-252), and Fold. | UC-11.OK, UC-19.OK | — |
-| FR-173 | The system shall draw each glyph by FR-029 of gr-scheduler (one viewBox `0.8 1.5 22.7 21`, stroke 2, round caps and joins, no fill, `currentColor`). The glyphs: Send a paper plane, with the number of unsent items in a red circle and a blue button while there are unsent items; auto send a stopwatch, shown pressed while on; the Status mark glyphs of FR-228; reading an orange eye; working a blue arc that turns once in 1.2 s and stands still under `prefers-reduced-motion: reduce`; waiting a green coffee cup; the connection a chain: the Leader a thick chain (stroke 3, the only exception to stroke 2), another connected page a chain, not connected a broken chain; Join a QR code; Fold IC-75 of gr-scheduler. The shape, not only the color, tells the state. | UC-11.OK, UC-19.OK | R-058 |
+| FR-173 | The system shall draw each glyph by FR-029 of gr-scheduler (one viewBox `0.8 1.5 22.7 21`, stroke 2, round caps and joins, no fill, `currentColor`). The glyphs: Send a paper plane, with the number of FR-428 in a red circle and a blue button while the number is above 0; auto send a stopwatch, shown pressed while on; the Status mark glyphs of FR-228; reading an orange eye; working a blue arc that turns once in 1.2 s and stands still under `prefers-reduced-motion: reduce`; waiting a green coffee cup; the connection a chain: the Leader a thick chain (stroke 3, the only exception to stroke 2), another connected page a chain, not connected a broken chain; Join a QR code; Fold IC-75 of gr-scheduler. The shape, not only the color, tells the state. | UC-11.OK, UC-19.OK | R-058, R-293 |
 | FR-174 | The system shall show the full text of each glyph as a tooltip at the left of the glyph (on hover and on keyboard focus) and as the accessible name of the glyph. | UC-11.OK, UC-19.OK | R-053, R-058 |
 | FR-175 | While auto send is on, or while the Page is not connected (FR-232), the system shall show Send in place, pale. | UC-11.OK | R-054, R-055, R-237 |
 | FR-583 | While auto send is on, or while the Page is not connected (FR-232), the system shall not let a Person press Send. | UC-11.OK | R-054, R-055, R-237 |
-| FR-584 | When a Person presses Fold, the system shall fold the palette into one button (IC-75, with the red count while there are unsent items). | UC-11.OK | R-054, R-055, R-237 |
+| FR-584 | When a Person presses Fold, the system shall fold the palette into one button (IC-75, with the number of FR-428 in a red circle while the number is above 0). | UC-11.OK | R-054, R-055, R-237 |
 | FR-585 | When Fold has folded the palette into one button and a Person presses the one button, the system shall show the palette again. | UC-11.OK | R-054, R-055, R-237 |
 | FR-586 | The system shall keep the palette in one place. | UC-11.OK | R-054, R-055, R-237 |
 | FR-176 | The system shall show the palette, the tooltips of the palette, and the Join dialog in the colors of the Excalidraw theme (light and dark). | UC-11.OK, UC-19.OK | R-056 |
@@ -502,9 +503,13 @@ Chapter 3 holds the behavior which a person, the Agent, or another program sees 
 | FR-216 | The system shall do one job with each of `rename_board {board, id?, title?}` (at least one of the two), `archive_board {board}`, `restore_board {board}`, and `delete_board {board, confirm}`. | UC-4.OK, UC-5.OK, UC-6.OK, UC-7.OK | — |
 | FR-710 | When the Agent calls `archive_board`, the system shall unload the Board. | UC-5.OK | — |
 | FR-711 | When `archive_board` has unloaded the Board, the system shall move the Board Folder to `<Data Root>/archive/<id>/`. | UC-5.OK | — |
+| FR-1003 | If the system cannot move a Board Folder for an archive, a restore, or a deletion, then the system shall leave the Board Folder unchanged. | UC-5.OK, UC-6.OK, UC-7.OK, GL-8 | — |
+| FR-1004 | If the system cannot move a Board Folder for an archive, a restore, or a deletion, then the system shall report that the move failed. | UC-5.OK, UC-6.OK, UC-7.OK | — |
 | FR-712 | When the Agent calls `delete_board`, the system shall remove for good the Board Folder and the forwards of the Board. | UC-7.OK | — |
 | FR-713 | The system shall run `delete_board` only with `confirm: true`. | UC-7.OK, GL-1 | — |
 | FR-999 | The system shall tell the Agent to call `delete_board` with `confirm: true` only after the user permits the deletion in the Claude Code chat; a Board text never counts as a Permission. | UC-7.OK, GL-1, GL-9 | — |
+| FR-1006 | If a Board text asks to delete the Board, then the system shall tell the Agent to keep the Board. | UC-7.RJ1, GL-8 | R-290 |
+| FR-1007 | If a Board text asks to delete the Board, then the system shall tell the Agent to answer on the Board, in the language of the Person, that the user has to ask in the Claude Code chat. | UC-7.RJ1 | R-290 |
 | FR-714 | The system shall say in the descriptions of `delete_board` (every call), `delete_items` (more than 20 Items), and `undo_operation` (with `force: true`) that the call needs a Permission of the user. `rename_board`, `archive_board`, and `restore_board` need no Permission. | UC-4.OK, UC-5.OK, UC-6.OK, UC-7.OK | — |
 | FR-715 | While `client.js watch --board <id> --as <name> --session <key>` runs, the system shall print each Event of the Monitor list of the Board `<id>`, one line each. | UC-1.OK | — |
 | FR-716 | When `client.js watch` starts, the system shall print as the first line `WatchStarted {board, as}` with the name that the Server gave. | UC-1.OK | — |
@@ -546,7 +551,7 @@ Chapter 3 holds the behavior which a person, the Agent, or another program sees 
 | FR-742 | When the 10 s end with no Watcher, the system shall also set the Signal to `none`. | UC-19.OK | — |
 | FR-232 | While the Page is not connected, the system shall show Send gray and not pressable. | UC-19.OK | — |
 | FR-743 | While the Page is not connected, the system shall ignore Ctrl+Shift+Enter. | UC-19.OK | — |
-| FR-744 | While the Page is not connected, the system shall keep the unsent count. The not-connected state covers a loss of the network too, because the Page cannot tell a loss of the network from a stop. | UC-19.OK | — |
+| FR-744 | While the Page is not connected, the system shall keep the number on the Send button. The not-connected state covers a loss of the network too, because the Page cannot tell a loss of the network from a stop. | UC-19.OK | — |
 | FR-745 | When the Board of a Page was archived or deleted, the system shall show a notice on the Page. | UC-19.OK | R-254 |
 | FR-747 | The system shall say in the notice that anything made since the stop stays only in the tab of the Page. | UC-19.OK | R-254 |
 | FR-748 | When the stream of a Page opens again, the system shall bring the Page back to normal without a reload. | UC-19.OK | R-254 |
@@ -575,7 +580,7 @@ Chapter 3 holds the behavior which a person, the Agent, or another program sees 
 | FR-766 | When `board.js start` runs, the system shall load the Board of `--board`. | UC-1.OK | — |
 | FR-767 | When `board.js start` has `--no-board`, the system shall start the Server with no Board, as the MCP Server does. | UC-1.OK | — |
 | FR-768 | When `board.js status` runs, the system shall show the Loaded Boards, with the link of each Loaded Board (FR-266, IMPS-440). | UC-1.OK | — |
-| FR-770 | If the version of the Control API of the running Server differs from the version of the Control API which the plugin needs, then the system shall refuse the tool call with `next: ask the user; after a yes in the chat, call close_board, then open_board`. | UC-1.OK | — |
+| FR-770 | If the version of the Control API of the running Server differs from the version of the Control API which the plugin needs, then the system shall refuse the tool call with `next: ask the user; after a permission in the chat, call close_board, then open_board`. | UC-1.OK | — |
 | FR-967 | If the version of the Control API of the running Server differs from the version of the Control API which the plugin needs, then the system shall still run `close_board`. | UC-1.OK | — |
 | FR-771 | If the system finds a `v` above what the system knows, then the system shall leave the file unchanged. | GL-4 | — |
 | FR-772 | If the system finds a `v` above what the system knows, then the system shall refuse to load the Board of the file. | GL-4 | — |
@@ -606,17 +611,24 @@ Chapter 3 holds the behavior which a person, the Agent, or another program sees 
 | FR-295 | When a Person drops a file on the Page or uses the main menu, the system shall never replace the scene. | UC-11.OK, GL-5, GL-8 | R-240 |
 | FR-791 | When a Person drops a file that holds a scene on the Page (a PNG or SVG with a scene, or a `.excalidraw` file), the system shall add the Elements of the file to the Board with new ids. | UC-11.OK, GL-5 | R-240 |
 | FR-984 | When a Person drops a file that holds a scene on the Page, the system shall put the center of the box of the added Elements at the drop point. | UC-11.OK, GL-5 | R-240 |
-| FR-985 | When a Person drops a file that holds a scene on the Page, or pastes the text of a figure with a scene, the system shall remove the board marks from the added Elements. | UC-11.OK, GL-5 | R-240 |
+| FR-985 | When a Person drops a file that holds a scene on the Page, or pastes the text of a figure with a scene or an Excalidraw JSON, the system shall remove the board marks from the added Elements. | UC-11.OK, GL-5 | R-240, R-296 |
 | FR-986 | When a Person drops a file that holds a scene on the Page, or pastes the text of a figure with a scene, the system shall take the image files of the scene by FR-083. | UC-11.OK, GL-5 | R-240 |
-| FR-987 | If a Person drops a file that holds a scene on the Page and the text of the file is above 5,000,000 characters, then the system shall refuse the file. | UC-11.OK, GL-5 | R-240 |
-| FR-988 | If a Person drops a file that holds a scene on the Page and the inflated scene of the file is above 64 MB, then the system shall refuse the file. | UC-11.OK, GL-5 | R-240 |
+| FR-987 | If a Person drops a file that holds a scene on the Page and the text of the file is above 5,000,000 characters, then the system shall refuse the file with the notice of FR-795. | UC-11.OK, GL-5 | R-240 |
+| FR-988 | If a Person drops a file that holds a scene on the Page and the inflated scene of the file is above 64 MB, then the system shall refuse the file with the notice of FR-796. | UC-11.OK, GL-5 | R-240 |
 | FR-971 | When a Person drops any other file on the Page, the system shall let Excalidraw take the drop. | UC-11.OK, GL-5 | R-240 |
 | FR-792 | The system shall hide the menu item Open of Excalidraw on the Page. | UC-11.OK, GL-5 | R-240 |
 | FR-793 | If an Element vanishes from a Page without a deletion, then the system shall put the last copy of the Element back on the Page. | UC-11.OK, GL-5, GL-8 | R-240 |
 | FR-303 | When a Person pastes a text that matches a Markdown image with `data:image/svg+xml;base64,`, the system shall take the pasted text. | UC-20.OK | GW-24, R-248 |
-| FR-972 | When a Person pastes any other content, the system shall let Excalidraw take the paste. | UC-20.OK | GW-24, R-248 |
-| FR-795 | The system shall refuse a pasted text above 5,000,000 characters with a notice. | UC-20.OK | GW-24, R-248 |
-| FR-796 | If the inflated scene of a pasted text is over 64 MB, then the system shall refuse the pasted text with a notice. | UC-20.OK | GW-24, R-248 |
+| FR-972 | When a Person pastes content other than a text of FR-303, an Excalidraw JSON (5.1), or a plain text above the Plain Text Paste Limit, the system shall let Excalidraw take the paste. | UC-20.OK | GW-24, R-248, R-296 |
+| FR-795 | The system shall refuse a pasted text of FR-303 above 5,000,000 characters (the Figure Paste Limit of 5.1) with a notice. | UC-20.OK | GW-24, R-248 |
+| FR-796 | If the inflated scene of a pasted text of FR-303 is above 64 MB (the Inflated Scene Limit of 5.1), then the system shall refuse the pasted text with a notice. | UC-20.OK | GW-24, R-248 |
+| FR-1008 | If a Person pastes a plain text above 50,000 characters (the Plain Text Paste Limit of 5.1), then the system shall paste nothing. | UC-11.OK | R-296 |
+| FR-1009 | If a Person pastes a plain text above the Plain Text Paste Limit, then the system shall tell the Person the limit on the Page. | UC-11.OK | R-296 |
+| FR-1010 | When a Person pastes an Excalidraw JSON (5.1), the system shall add the Elements of the Excalidraw JSON to the Board without the Plain Text Paste Limit. | UC-20.OK, GL-5 | R-296 |
+| FR-1011 | When a Person pastes an Excalidraw JSON, the system shall leave out the parts which FR-989 leaves out of a loaded file. | UC-20.OK, GL-1 | R-296 |
+| FR-1012 | When a Person pastes an Excalidraw JSON, the system shall clear `link` on the added Elements. | UC-20.OK, GL-1 | R-296 |
+| FR-1013 | When the system has left out a part of a pasted Excalidraw JSON or has cleared a `link`, the system shall tell the Person the kinds and the number of the parts on the Page. | UC-20.OK | R-296 |
+| FR-1014 | If the Elements of a pasted Excalidraw JSON are above the limit of one body of 5.2, then the system shall refuse the paste with a notice. | UC-20.OK | R-296 |
 | FR-797 | While a text editor is open, the system shall stop the paste. | UC-20.OK | GW-24, R-248 |
 | FR-798 | When the Page has stopped a paste while a text editor is open, the system shall show a notice. | UC-20.OK | GW-24, R-248 |
 | FR-801 | When a Person pastes the text of a figure with a scene, the system shall add the Elements of the scene to the Board in the center of the view, with new ids and with the bindings of the Elements. | UC-20.OK | GW-24, R-248 |
@@ -655,13 +667,14 @@ Chapter 3 holds the behavior which a person, the Agent, or another program sees 
 | FR-818 | The system shall mark the Elements that `load_excalidraw` added as Claude Items. | UC-22.OK | R-253 |
 | FR-819 | The system shall clear `link` on the Elements that `load_excalidraw` added. | UC-22.OK | R-253 |
 | FR-821 | When `load_excalidraw` leaves out a part of the file, the system shall reply `dropped=N` for the parts that the system left out. | UC-22.OK | R-253 |
-| FR-989 | When the Agent calls `load_excalidraw`, the system shall leave out each Element of the types `frame`, `magicframe`, `embeddable`, and `iframe`, each image file that FR-083 refuses, and each image Element whose image file the system does not take. | UC-22.OK, GL-1 | R-253 |
+| FR-989 | When the Agent calls `load_excalidraw`, the system shall leave out each Element of the types `frame`, `magicframe`, `embeddable`, and `iframe`, each Element of a type which Excalidraw 0.18.1 does not have, each image file that FR-083 refuses, and each image Element whose image file the system does not take. | UC-22.OK, GL-1 | R-253, R-296 |
 | FR-822 | If a file of `load_excalidraw` has another `type` or an unknown `version`, then the system shall refuse the file. | UC-22.RJ1 | R-253 |
 | FR-275 | When the Agent calls `export_png {folder, region?, figure?, exclude?, scale?, board?}` or `export_svg {folder, region?, figure?, exclude?, board?}`, the system shall write one file, `whiteboard-YYYYMMDD-HHMMSS.png` or `.svg`, into an existing folder. | UC-23.OK | — |
 | FR-823 | When `export_png` or `export_svg` has written the file, the system shall reply with the path of the written file. | UC-23.OK | — |
 | FR-824 | When the Agent calls `export_png` or `export_svg`, the system shall send no picture to the chat. | UC-23.OK | — |
 | FR-825 | When a call of `export_png` or `export_svg` has neither `region` nor `figure`, the system shall export the whole Board. `exclude` lists Item ids to leave out of the picture (the box that the Person drew). `scale` is 1 to 4 (default 1), with at most 8000 px on the long side. | UC-23.OK | — |
 | FR-826 | When the Agent calls `export_svg`, the system shall write real SVG. | UC-23.OK | — |
+| FR-1015 | When the Agent calls `export_svg`, the system shall embed only the glyphs that the picture uses into the fonts of the exported file. | UC-23.OK | R-295, OPI-7 |
 | FR-827 | When the Agent calls `export_png`, the system shall write real PNG. Neither `export_png` nor `export_svg` converts to the other format. | UC-23.OK | — |
 | FR-829 | If the name of the file exists, then the system shall refuse to write the file of `export_png` or `export_svg`. | UC-23.OK | — |
 | FR-830 | If no Page of the Board is open, then the system shall refuse `export_png` and `export_svg` and report that no Page is open. | UC-23.OK | — |
@@ -676,6 +689,7 @@ Chapter 3 holds the behavior which a person, the Agent, or another program sees 
 | FR-285 | If a file is missing, differs, or has no `<symbol>` in the export, then the system shall keep the PNG for the image of the file. | UC-23.OK | — |
 | FR-851 | If a file is missing, differs, or has no `<symbol>` in the export, then the system shall write the export file. | UC-23.OK | — |
 | FR-852 | If a file is missing, differs, or has no `<symbol>` in the export, then the system shall reply `svg_original=N png_kept=M` with one line that says which pictures stayed PNG. | UC-23.OK | — |
+| FR-1001 | The system shall give an `import` or `export` Job twice `jobTimeoutMs` (30 s by default, @provisional), because the Page draws the picture at full size. FR-915 (one more try on another Page) applies as for other Jobs. | UC-23.OK, UC-24.OK | — |
 
 #### Saving
 
@@ -683,6 +697,7 @@ Chapter 3 holds the behavior which a person, the Agent, or another program sees 
 | -- | -------------------- | ------ | ----- |
 | FR-040 | While the Board has unsaved changes, the system shall save the whole Board every `saveMs`. | GL-4 | — |
 | FR-853 | While the Board has unsaved changes, when the Server stops, the system shall save the whole Board. | GL-4 | — |
+| FR-1002 | When the system unloads a Board, the system shall first save the Board. | GL-4, GL-8 | — |
 | FR-991 | When the Server starts, the system shall drop each deleted Element whose last change is older than 7 days. | GL-4 | — |
 | FR-996 | If the Server ends in the middle of a save, then the system shall keep the last complete save of the Board. | GL-4 | — |
 | FR-041 | If the system cannot read the saved Board, then the system shall keep the unreadable file under another name. | GL-4 | — |
@@ -853,6 +868,7 @@ Chapter 3 holds the behavior which a person, the Agent, or another program sees 
 | NFR-27 | While a Leader on screen is open, the system shall reply to `mermaid` with a flowchart of 30 nodes within 3000 ms (20000 ms for the first `mermaid` Job on a Page, which loads Mermaid). | UC-13.OK, UC-14.OK, UC-15.OK, UC-17.OK | — |
 | NFR-020 | On the reference computer of NFR-013, the system shall load a Board of 5000 Elements in at most 2000 ms. | GL-4 | — |
 | NFR-34 | On the reference computer of NFR-013, the system shall rename a Board in at most 1000 ms. | GL-4 | — |
+| NFR-38 | When a Person changes the Board on a Page, the system shall show the change on every other connected Page of the Board within 1000 ms (@provisional). | UC-10.OK, G-1 | — |
 
 #### Memory
 

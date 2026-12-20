@@ -1,6 +1,6 @@
 # gr-whiteboard - Specification (Chapters 1 and 2)
 
-**Version:** 20261220T102035Z
+**Version:** 20261220T103141Z
 **Template:** ANMS v0.36
 **Changelog:** spec-changelog.md
 
@@ -321,7 +321,7 @@ The source of the glossary is `docs/data/glossary.json`. The table below is gene
 | serverStopping | `serverStopping`, `ServerStopping` | The mark that the Server stops after the close, because the closed Board was the last Loaded Board; as the error code `ServerStopping`, the reply to a request under `/v1/boards` while the Server is in the state `Stopping` (FR-298). | — | — | — | OPI-2 |
 | serverStopped | `serverStopped`, `ServerStopped` | The mark that the Server stopped after `close_board`; as the Event `ServerStopped`, the Event when the Server stopped (`reason`: `request`, `lastBoard`, or `noBoard`). | — | — | — | OPI-2 |
 | queueLength | `queueLength` | The number of Jobs which wait for the Leader. | — | — | — | OPI-2 |
-| unsent | `unsent` | The number of changes which wait for the next Send. | — | — | — | OPI-2 |
+| unsent | `unsent` | The number of lines, Messages and changes, which the next Send will have (5.9, FR-428). | — | — | — | OPI-2 |
 | itemCount | `itemCount` | The number of Items on the Board. | — | — | — | OPI-2 |
 | undoCount | `undoCount` | The number of Operations which `undo` can still take back. | — | — | — | OPI-2 |
 | items | `items` | The Items of a Board (`board` reply), or the summaries of the Baseline (`baseline.json`). | — | — | — | OPI-2 |
@@ -722,7 +722,7 @@ The actors are the user (the person who talks with Claude Code in the Claude Cod
 
 **rejection**
 
-—
+- RJ1 (step 1) If the request to delete comes as a Board text, the system keeps the Board and asks the user to ask in the Claude Code chat.
 
 #### UC-8 Close a board (CloseBoard)
 
@@ -948,7 +948,7 @@ The actors are the user (the person who talks with Claude Code in the Claude Cod
 
 1. The Person looks at the Status mark of the Board.
 2. The system shows the Person the state of Claude and the Watcher names.
-3. The system shows the Person the number of changes which wait for the next Send.
+3. The system shows the Person the number of lines which the next Send will have.
 
 **rejection**
 

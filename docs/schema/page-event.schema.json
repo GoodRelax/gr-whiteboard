@@ -705,7 +705,7 @@
       "additionalProperties": false
     },
     "inbox": {
-      "description": "The data of the event `inbox`. traces: FR-438",
+      "description": "The data of the event `inbox`. `unsent` is the number of lines which the next Send will have (5.9). traces: FR-428, FR-438",
       "type": "object",
       "required": [
         "unsent",

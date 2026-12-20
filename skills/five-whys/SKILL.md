@@ -36,7 +36,7 @@ Check each answer as you go. When one fails, ask a short question; do not fix it
 ## Clean chart
 
 1. For each root cause, ask the person for a measure and settle it in one sentence. When the person has none, ask the people or files that know the facts, and offer candidates for an OK. When the person leaves it to you, fill it from those sources and mark the box as a proposal. Each measure removes its root cause and agrees with every why on its branch. Each measure comes from a root cause on the chart. For a measure with no root cause, add its branch first.
-2. When all branches are done, ask "Shall I draw the clean chart?". Draw only after a yes.
+2. When all branches are done, ask "Shall I draw the clean chart?". Draw only after the person agrees.
 3. Before drawing, read each branch both ways: from the problem down with "why?", and from the root cause up with "so". Each link holds both ways; where one does not, ask the person.
 4. Draw it right of the draft with `draw_mermaid` in the shape of the template, one row per branch; keep the draft. Head each box with its step ("Why 1", "Why 2", and "Root cause" for the root cause), in the person's language. Write its own title and the gray definition above it.
 5. Line up the root causes in one column and the measures in the next (`edit_items`).
