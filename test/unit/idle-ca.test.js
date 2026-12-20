@@ -68,6 +68,45 @@ test("the idle timer warns 5 minutes before, stops after the idle time, and a to
   assert.equal(warnTimeOf(4000, 300000), 2000, "a short idle time warns at half of it");
 });
 
+// Summary: IDLE_CELLS is the IdleTimerStateMachine of 4.4.7: each event in each state, with the next state and the calls.
+const IDLE_CELLS = [
+  ["Touched", "Counting", "Counting", []],
+  ["Touched", "Warned", "Counting", ["clear"]],
+  ["Touched", "Stopped", "Stopped", []],
+  ["WarnTimerExpired", "Counting", "Warned", ["warn"]],
+  ["WarnTimerExpired", "Warned", "Warned", []],
+  ["WarnTimerExpired", "Stopped", "Stopped", []],
+  ["IdleTimerExpired", "Counting", "Counting", ["error"]],
+  ["IdleTimerExpired", "Warned", "Warned", ["idle"]],
+  ["IdleTimerExpired", "Stopped", "Stopped", []],
+  ["BoardUnloading", "Counting", "Stopped", []],
+  ["BoardUnloading", "Warned", "Stopped", []],
+];
+
+for (const [eventName, stateName, next, calls] of IDLE_CELLS) {
+  test(`idle timer cell ${eventName} in ${stateName}: ${next} (4.4.7)`, () => {
+    const clock = fakeClock();
+    const seen = [];
+    const idle = createIdleTimer({
+      clock, idleMs: 1000, warnMs: 400, onWarn: () => seen.push("warn"), onClear: () => seen.push("clear"),
+      onIdle: () => seen.push("idle"), onStateError: () => seen.push("error"),
+    });
+    idle.touch();
+    if (stateName === "Warned") idle.expireWarn();
+    if (stateName === "Stopped") idle.stop();
+    seen.length = 0;
+    if (eventName === "Touched") idle.touch();
+    if (eventName === "WarnTimerExpired") idle.expireWarn();
+    if (eventName === "IdleTimerExpired") idle.expireIdle();
+    if (eventName === "BoardUnloading") idle.stop();
+    assert.deepEqual([idle.state(), seen], [next, calls]);
+    if (next === "Stopped") {
+      clock.advance(5000);
+      assert.deepEqual(seen, calls, "no timer runs after the end");
+    }
+  });
+}
+
 test("idle time 0 never stops (FR-159)", () => {
   const clock = fakeClock();
   let stopped = false;

@@ -13,7 +13,7 @@
 // With no page open, these fail at once with NoPage (FR-087); they do not wait in the queue.
 
 const { AppError } = require("./app-error");
-const { mergeElements, toItems, isElement, ANSWER_MARK } = require("./board-store");
+const { mergeElements, toItems, isElement, figureStampsDropped, ANSWER_MARK } = require("./board-store");
 const { placeAnswer, clearOfItems, estimateSize } = require("./answer-placement");
 const { addFiles } = require("./board-files");
 const { chooseOrigin } = require("./board-ops");
@@ -22,13 +22,26 @@ const { chooseOrigin } = require("./board-ops");
 const ANSWER_FONT_SIZE_PX = 20;
 
 const SIGNALS = Object.freeze(["none", "reading", "working", "waiting"]);
-// Jobs that change the Board for the Agent (Operations, FR-087 to FR-099).
-const OPERATION_KINDS = Object.freeze(["draw", "edit", "mermaid"]);
-// The page may say why a mermaid Job failed (FR-094, FR-095).
-const MERMAID_CODES = Object.freeze(["MermaidError", "MermaidUnsupported"]);
-const MERMAID_MESSAGE_CHARS = 300;
-// The first mermaid Job on a page loads Mermaid (about 3 MB), so it gets twice the time (FR-096).
-const MERMAID_TIME_FACTOR = 2;
+// Spec: FR-087, FR-093, FR-097, FR-278
+// Why: Jobs that change the Board for the Agent (Operations).
+const OPERATION_KINDS = Object.freeze(["draw", "edit", "mermaid", "import"]);
+// Spec: FR-260, FR-623
+// Why: These Operations make a figure; an edit makes none.
+const FIGURE_KINDS = Object.freeze(["draw", "mermaid", "import"]);
+// Spec: FR-094, FR-095, FR-279
+// Why: The codes by which a page may say why a Job failed, per kind of Job.
+const PAGE_CODES = Object.freeze({
+  mermaid: Object.freeze(["MermaidError", "MermaidUnsupported"]),
+  import: Object.freeze(["ImportUnsupported"]),
+});
+const PAGE_MESSAGE_CHARS = 300;
+// Spec: FR-096
+// Why: The first mermaid Job on a page loads Mermaid (about 3 MB), and a picture job draws at full size, so they get twice the time.
+const SLOW_KINDS = Object.freeze(["mermaid", "import", "export"]);
+const SLOW_TIME_FACTOR = 2;
+// Spec: FR-426
+// Why: The texts of a table keep the line height that its row sizes were made with.
+const TABLE_LINE_HEIGHT = 1.25;
 
 // On an empty Board, (0, 0) is under the menu of a new page. Start a little inside.
 const EMPTY_BOARD_POINT = Object.freeze({ x: 100, y: 100 });
@@ -38,18 +51,20 @@ function isAnswerElement(element) {
   return isElement(element) && element.customData && element.customData.grwbKind === ANSWER_MARK;
 }
 
-// elements: Map of id -> element (the Board). events: EventPort (emit).
-// clock: { setTimeout, clearTimeout }. onBoardChanged(changed): called with the Elements that changed the Board.
-// onAnswerWritten(elements): called with the Answer Elements that the Leader wrote.
-// files: Map of id -> image file (FR-081). onFilesAdded(files): called with the new files, to save them.
-// applyOperation(job, reply): checks the result of a draw, edit, or mermaid Job, writes the Snapshot, and merges it
-// into the Board; returns { changed, result } or throws AppError (server.js, FR-099, FR-102, FR-106).
+// Summary: createBoardHub shall return the hub of one Loaded Board.
+// Why: `elements` is the Board (Map id -> Element), `files` the images (Map id -> file), and `clock` gives setTimeout and clearTimeout.
+// Why: `onBoardChanged(changed)`, `onAnswerWritten(elements)`, and `onFilesAdded(files)` tell the session what came in.
+// Why: `applyOperation(job, reply)` checks the result of an Operation Job, writes the Snapshot, and merges it into the Board;
+// it returns `{changed, result, files?, serverChanged?}` or throws AppError. `serverChanged` are the Elements that the Leader does not have yet.
+// Why: `overlapsOf(ids)` gives the Items that new Items cover. `helloFields()` gives the fields of `hello` that the session owns.
+// Spec: FR-022, FR-099, FR-102, FR-106, FR-309
 // @purity non-pure
 function createBoardHub({
   elements, events, clock, jobTimeoutMs, gapPx, indentPx = 0, onBoardChanged, onAnswerWritten = () => {},
   files = new Map(), onFilesAdded = () => {}, applyOperation = null, joinTargets = () => [], idleStopAtMs = () => null,
+  lineHeightOf = () => undefined, overlapsOf = () => [], helloFields = () => ({}),
 }) {
-  // pageId -> { send(type, data), editingId, visible }. A Map keeps the order in which pages joined.
+  // Why: pageId -> { send(type, data), close(), editingId, visible }. A Map keeps the order in which pages joined.
   const pages = new Map();
   // A Job goes to at most this many pages before it fails.
   const JOB_TRIES = 2;
@@ -108,28 +123,40 @@ function createBoardHub({
   // @purity semi-pure-b
   function answerPoint(job) {
     const items = toItems(elements);
-    const size = estimateSize(job.text, ANSWER_FONT_SIZE_PX);
+    const size = estimateSize(job.text, ANSWER_FONT_SIZE_PX, lineHeightOf());
     if (job.at) return clearOfItems(job.at, items, gapPx, size);
     if (items.length === 0) return EMPTY_BOARD_POINT;
-    return placeAnswer(items, ownIdsOf(items), gapPx, indentPx, size);
+    return placeAnswer(items, ownIdsOf(items), gapPx, indentPx, size, { answeredId: job.answeredId });
   }
 
-  // The SSE `job` data for the Leader (spec 4.3).
-  // @purity semi-pure-b
+  // Summary: jobPayload shall return the SSE `job` data for the Leader.
+  // Spec: FR-426, FR-260, FR-281
+  // Why: The fields are picked one by one, so a link of an import never reaches a Page.
+  // @purity semi-pure-mutable
   function jobPayload(job) {
     const payload = { jobId: job.id, kind: job.kind };
     if (job.kind === "answer") {
       const point = answerPoint(job);
       job.point = { x: Math.round(point.x), y: Math.round(point.y) };
-      return Object.assign(payload, { text: job.text, x: job.point.x, y: job.point.y });
+      return Object.assign(payload, { text: job.text, x: job.point.x, y: job.point.y, lineHeight: lineHeightOf() });
     }
-    if (job.kind === "shot") return Object.assign(payload, { focusId: job.focusId, scale: job.scale });
+    if (job.kind === "shot") return Object.assign(payload, { region: job.region, scale: job.scale });
+    if (job.kind === "export") {
+      return Object.assign(payload, { format: job.format, region: job.region, elementIds: job.elementIds, scale: job.scale });
+    }
     if (job.kind === "edit") return Object.assign(payload, { opId: job.opId, changes: job.changes });
-    // draw and mermaid: the Origin (4.11.4).
     const items = toItems(elements);
     job.origin = chooseOrigin(items, job.at, ownIdsOf(items), indentPx);
-    const body = job.kind === "draw" ? { elements: job.elements, boardIds: job.boardTargets, reused: job.reused || {} } : { source: job.source };
-    return Object.assign(payload, { opId: job.opId, ...body, x: job.origin.x, y: job.origin.y });
+    if (job.kind === "import") {
+      return Object.assign(payload, { figure: job.figure, mimeType: job.mimeType, dataUrl: job.dataUrl, at: { x: job.origin.x, y: job.origin.y } });
+    }
+    const body = job.kind === "draw"
+      ? {
+        elements: job.elements, boardIds: job.boardTargets, reused: job.reused || {},
+        lineHeight: job.isTable ? TABLE_LINE_HEIGHT : lineHeightOf(),
+      }
+      : { source: job.source };
+    return Object.assign(payload, { opId: job.opId, figure: job.figure, ...body, x: job.origin.x, y: job.origin.y });
   }
 
   // @purity non-pure
@@ -141,7 +168,7 @@ function createBoardHub({
     current.pageId = pageId;
     current.tried.add(pageId);
     const payload = jobPayload(current);
-    const timeoutMs = current.kind === "mermaid" ? MERMAID_TIME_FACTOR * jobTimeoutMs : jobTimeoutMs;
+    const timeoutMs = SLOW_KINDS.includes(current.kind) ? SLOW_TIME_FACTOR * jobTimeoutMs : jobTimeoutMs;
     current.timer = clock.setTimeout(() => timeOut(payload.jobId), timeoutMs);
     sendTo(pageId, "job", payload);
   }
@@ -195,17 +222,31 @@ function createBoardHub({
     return { jobId: job.id, done };
   }
 
+  // Summary: addPage shall take the stream of one Page, say hello, and return { remove }.
+  // Spec: FR-022, FR-085, FR-567, FR-725
+  // Why: `visible` tells whether the page is on screen now; a page that does not say counts as shown.
+  // Why: `close()` ends the stream. A new stream with the same Page ID ends the old one, and `remove` of the old one then does nothing.
   // @purity non-pure
-  // visible: whether the page is shown on screen now (a page that does not say counts as shown).
-  // @purity non-pure
-  function addPage(pageId, send, visible = true) {
+  function addPage(pageId, send, visible = true, close = () => {}) {
     const before = leaderId();
-    pages.set(pageId, { send, editingId: null, visible: visible !== false });
+    const old = pages.get(pageId);
+    const page = { send, close, editingId: null, visible: visible !== false };
+    pages.set(pageId, page);
+    if (old) old.close();
     const isLeader = leaderId() === pageId;
-    send("hello", { pageId, leader: isLeader, signal, inbox, elements: [...elements.values()], files: [...files.values()], join: joinTargets(), idleStopAtMs: idleStopAtMs() });
+    send("hello", {
+      pageId, leader: isLeader, signal, inbox, elements: [...elements.values()], files: [...files.values()],
+      join: joinTargets(), idleStopAtMs: idleStopAtMs(), ...helloFields(),
+    });
     events.emit({ event: "PageJoined", pageCount: pages.size });
     announceLeader(before, pageId);
     pump();
+    return Object.freeze({
+      // @purity non-pure
+      remove() {
+        if (pages.get(pageId) === page) removePage(pageId);
+      },
+    });
   }
 
   // @purity non-pure
@@ -235,11 +276,13 @@ function createBoardHub({
     pump();
   }
 
+  // Summary: receiveElements shall merge the Elements of a Page and send the changed ones to the other Pages.
+  // Spec: FR-020, FR-021, FR-626
   // @purity non-pure
   function receiveElements(pageId, list, editingId) {
     const page = pages.get(pageId);
     if (page && editingId !== undefined) page.editingId = typeof editingId === "string" ? editingId : null;
-    const changed = mergeElements(elements, Array.isArray(list) ? list : []);
+    const changed = mergeElements(elements, figureStampsDropped(Array.isArray(list) ? list : [], elements));
     if (changed.length > 0) {
       broadcast("elements", { elements: changed }, pageId);
       onBoardChanged(changed);
@@ -247,7 +290,9 @@ function createBoardHub({
     return changed.length;
   }
 
-  // New image files from a page go to the other pages (FR-081). Returns { added, rejected }.
+  // Summary: receiveFiles shall send new image files to the other Pages and return { added, rejected }.
+  // Spec: FR-081, FR-083
+  // Why: With `pageId` null, the files come from the Server (a load), and every Page gets them.
   // @purity non-pure
   function receiveFiles(pageId, list) {
     const result = addFiles(files, list);
@@ -269,27 +314,45 @@ function createBoardHub({
   }
 
   // @purity non-pure
-  function queueAnswer(text, at) {
-    const queued = addJob({ kind: "answer", text, at });
+  function queueAnswer(text, at, answeredId = null) {
+    const queued = addJob({ kind: "answer", text, at, answeredId });
     if (current === null || current.id !== queued.jobId) {
       events.emit({ event: "AnswerQueued", jobId: queued.jobId, pageCount: pages.size });
     }
     return queued;
   }
 
-  // @purity non-pure
-  function requestShot(focusId, scale = 1) {
+  // Spec: FR-406, FR-470, FR-485
+  // @purity semi-pure-mutable
+  function throwIfNoPage() {
     if (pages.size === 0) throw new AppError("NoPage", 503, "no page is open; open the Board URL in a browser");
-    return addJob({ kind: "shot", focusId: focusId || null, scale });
   }
 
-  // Adds a draw, edit, or mermaid Job (FR-087, FR-093, FR-097). `job`: { kind, ... } checked by the caller.
-  // `reserveOpId()` gives the opId only when the Job is taken, so a refused request uses none.
+  // Summary: requestShot shall ask the Leader for a PNG of `region`, or of the whole Board for null.
+  // Spec: FR-031, FR-123
+  // @purity non-pure
+  function requestShot(region, scale = 1) {
+    throwIfNoPage();
+    return addJob({ kind: "shot", region: region || null, scale });
+  }
+
+  // Summary: requestExport shall ask the Leader for a picture of the Items `elementIds`.
+  // Spec: FR-275, FR-293
+  // @purity non-pure
+  function requestExport({ format, region, elementIds, scale }) {
+    throwIfNoPage();
+    return addJob({ kind: "export", format, region: region || null, elementIds, scale });
+  }
+
+  // Summary: queueOperation shall add a Job that changes the Board; the caller checked `job`.
+  // Spec: FR-087, FR-093, FR-097, FR-260, FR-278
+  // Why: `reserveOpId()` gives the opId only when the Job is taken, so a refused request uses none.
   // @purity non-pure
   function queueOperation(job, reserveOpId) {
     if (!OPERATION_KINDS.includes(job.kind)) throw new AppError("Internal", 500, `unknown operation ${job.kind}`);
-    if (pages.size === 0) throw new AppError("NoPage", 503, "no page is open; open the Board URL in a browser");
-    return addJob({ ...job, opId: reserveOpId() });
+    throwIfNoPage();
+    const opId = reserveOpId();
+    return addJob({ ...job, opId, figure: FIGURE_KINDS.includes(job.kind) ? `fig-${opId}` : null });
   }
 
   // A draw, edit, or mermaid result: the Server checks it and writes the Snapshot first (FR-099, FR-102).
@@ -307,9 +370,11 @@ function createBoardHub({
     }
     if (applied.changed.length > 0) {
       broadcast("elements", { elements: applied.changed }, pageId);
+      const serverChanged = applied.serverChanged || [];
+      if (serverChanged.length > 0) sendTo(pageId, "elements", { elements: serverChanged });
       onBoardChanged(applied.changed);
     }
-    if (job.kind === "mermaid" && Array.isArray(reply.files) && reply.files.length > 0) receiveFiles(pageId, reply.files);
+    if (Array.isArray(applied.files) && applied.files.length > 0) receiveFiles(pageId, applied.files);
     if (applied.result.opId !== null) {
       events.emit({ event: "OperationApplied", opId: applied.result.opId, kind: job.kind, count: applied.changed.length });
     }
@@ -335,8 +400,8 @@ function createBoardHub({
     }
     if (!reply.ok) {
       const message = String(reply.error || "the page could not do the job");
-      if (current.kind === "mermaid" && MERMAID_CODES.includes(reply.code)) {
-        endJob(new AppError(reply.code, 422, message.slice(0, MERMAID_MESSAGE_CHARS)));
+      if ((PAGE_CODES[current.kind] || []).includes(reply.code)) {
+        endJob(new AppError(reply.code, 422, message.slice(0, PAGE_MESSAGE_CHARS)));
       } else {
         endJob(new AppError("JobFailed", 502, message));
       }
@@ -346,11 +411,15 @@ function createBoardHub({
       endJob(null, { png: String(reply.png || "") });
       return;
     }
+    if (current.kind === "export") {
+      endJob(null, current.format === "svg" ? { svg: String(reply.svg || "") } : { png: String(reply.png || "") });
+      return;
+    }
     if (OPERATION_KINDS.includes(current.kind)) {
       finishOperation(pageId, reply);
       return;
     }
-    const written = (Array.isArray(reply.elements) ? reply.elements : []).filter(isAnswerElement);
+    const written = figureStampsDropped((Array.isArray(reply.elements) ? reply.elements : []).filter(isAnswerElement), elements);
     const changed = mergeElements(elements, written);
     if (changed.length > 0) {
       broadcast("elements", { elements: changed }, pageId);
@@ -364,6 +433,8 @@ function createBoardHub({
       Object.assign(result, { requested, moved: requested.x !== result.x || requested.y !== result.y });
     }
     events.emit({ event: "AnswerPosted", ...result });
+    const overlaps = overlapsOf(result.ids);
+    if (overlaps.length > 0) result.overlaps = overlaps;
     // An Answer ends Claude's turn (FR-039).
     setSignal("waiting");
     endJob(null, result);
@@ -390,13 +461,55 @@ function createBoardHub({
     broadcast("signal", { state });
   }
 
+  // Spec: FR-220
   // @purity non-pure
-  function close() {
+  function setWatchers(view) {
+    broadcast("watchers", { count: view.count, names: [...view.names] });
+  }
+
+  // Spec: FR-738
+  // @purity non-pure
+  function sendUnmatched(names) {
+    broadcast("unmatched", { names: [...names] });
+  }
+
+  // Spec: FR-669
+  // @purity non-pure
+  function sendMoved(id) {
+    broadcast("moved", { id });
+  }
+
+  // Spec: FR-425
+  // @purity non-pure
+  function sendLineHeight(value) {
+    broadcast("lineHeight", { value });
+  }
+
+  // Summary: rejectJobs shall end the running Job and every waiting Job with one error, and leave the Pages as they are.
+  // Spec: FR-377
+  // Why: `Stopping` is for a stop of the Server and `BoardStopped` for an unload (4.4.2).
+  // @purity non-pure
+  function rejectJobs(code) {
     if (current !== null) clock.clearTimeout(current.timer);
-    for (const job of current ? [current, ...jobs] : jobs) job.reject(new AppError("Stopping", 503, "the Server is stopping"));
+    const ending = current ? [current, ...jobs] : [...jobs];
     jobs.length = 0;
     current = null;
-    broadcast("bye", {});
+    const error = code === "Stopping"
+      ? new AppError("Stopping", 503, "the Server is stopping")
+      : new AppError("BoardStopped", 409, "the board is not loaded");
+    for (const job of ending) job.reject(error);
+  }
+
+  // Summary: bye shall tell every Page why its Board goes away, and end its stream.
+  // Spec: FR-231, FR-378
+  // @purity non-pure
+  function bye(reason) {
+    const leaving = [...pages.values()];
+    pages.clear();
+    for (const page of leaving) {
+      page.send("bye", { reason });
+      page.close();
+    }
   }
 
   return Object.freeze({
@@ -407,7 +520,9 @@ function createBoardHub({
     receiveFiles,
     editingIds,
     queueAnswer,
+    throwIfNoPage,
     requestShot,
+    requestExport,
     queueOperation,
     applyServerChanges,
     finishJob,
@@ -416,7 +531,12 @@ function createBoardHub({
     signal: () => signal,
     setInbox,
     inbox: () => inbox,
-    close,
+    setWatchers,
+    sendUnmatched,
+    sendMoved,
+    sendLineHeight,
+    rejectJobs,
+    bye,
     pageCount: () => pages.size,
     queueLength: () => jobs.length + (current ? 1 : 0),
   });

@@ -67,7 +67,7 @@ test("a draw Job goes to the Leader with the Origin; the result is applied and o
   hub.addPage("pageBBBB2", other.send);
   const { done } = hub.queueOperation({ kind: "draw", elements: [{ id: "web", type: "rectangle", x: 0, y: 0 }], at: { x: 200, y: 300 }, boardTargets: [] }, () => 7);
   const job = leader.last("job").data;
-  assert.deepEqual([job.kind, job.opId, job.x, job.y, job.boardIds], ["draw", 7, 200, 300, []]);
+  assert.deepEqual([job.kind, job.opId, job.figure, job.x, job.y, job.boardIds], ["draw", 7, "fig-7", 200, 300, []]);
   hub.finishJob("pageAAAA1", { jobId: job.jobId, ok: true, elements: [added] });
   assert.deepEqual(await done, { jobId: job.jobId, opId: 7, ids: ["web"], count: 1 });
   assert.deepEqual(other.last("elements").data.elements, [added]);
@@ -155,3 +155,78 @@ test("Claude Items are by Claude; a Person's later move is listed with byClaude 
   assert.deepEqual(diffBoards(before, after, new Map(), new Set()).changes.map((c) => [c.kind, c.id, c.what, c.byClaude]),
     [["changed", "web", ["moved"], true]]);
 });
+
+test("import and export Jobs get twice jobTimeoutMs, and an import Job carries no link (FR-279, FR-281, SC-212)", async () => {
+  const { hub, clock } = setup(() => ({ changed: [], result: { opId: null } }));
+  const leader = fakePage();
+  hub.addPage("pageAAAA1", leader.send);
+  const link = { path: "/secret/a.svg", sha256: "0".repeat(64), size: 1 };
+  const placed = hub.queueOperation({ kind: "import", mimeType: "image/svg+xml", dataUrl: "data:image/svg+xml;base64,AA", at: { x: 1, y: 2 }, link }, () => 4);
+  assert.deepEqual([...clock.timers.values()].map((t) => t.ms), [2000]);
+  const job = leader.last("job").data;
+  assert.deepEqual(job, {
+    jobId: job.jobId, kind: "import", figure: "fig-4", mimeType: "image/svg+xml", dataUrl: "data:image/svg+xml;base64,AA", at: { x: 1, y: 2 },
+  });
+  hub.finishJob("pageAAAA1", { jobId: job.jobId, ok: false, code: "ImportUnsupported", error: "no size" });
+  await assert.rejects(placed.done, (error) => error.code === "ImportUnsupported" && error.status === 422);
+  const drawn = hub.requestExport({ format: "svg", region: null, elementIds: ["a"], scale: 1 });
+  assert.deepEqual([...clock.timers.values()].map((t) => t.ms), [2000]);
+  const exportJob = leader.last("job").data;
+  assert.deepEqual([exportJob.kind, exportJob.format, exportJob.region, exportJob.elementIds, exportJob.scale], ["export", "svg", null, ["a"], 1]);
+  hub.finishJob("pageAAAA1", { jobId: exportJob.jobId, ok: true, svg: "<svg/>" });
+  assert.deepEqual(await drawn.done, { svg: "<svg/>" });
+});
+
+// Summary: JOB_CELLS is the JobStateMachine of 4.4.2: each event in the states Queued and Running.
+// Spec: FR-027, FR-033, FR-377, FR-411, FR-412
+const JOB_CELLS = [
+  ["LeaderFree", "Queued", "Running"],
+  ["LeaderFree", "Running", "ignore"],
+  ["JobOk", "Queued", "refused"],
+  ["JobOk", "Running", "Done"],
+  ["JobFailed", "Queued", "refused"],
+  ["JobFailed", "Running", "Ended JobFailed"],
+  ["JobTimeout", "Queued", "none"],
+  ["JobTimeout", "Running", "Ended JobTimeout"],
+  ["LeaderLeft", "Queued", "ignore"],
+  ["LeaderLeft", "Running", "Queued"],
+  ["BoardUnloading", "Queued", "Ended BoardStopped"],
+  ["BoardUnloading", "Running", "Ended BoardStopped"],
+];
+
+for (const [eventName, stateName, expected] of JOB_CELLS) {
+  test(`Job cell ${eventName} in ${stateName}: ${expected} (4.4.2)`, async () => {
+    const { hub, clock } = setup(null);
+    const leader = fakePage();
+    let outcome = null;
+    const page = stateName === "Running" || eventName === "LeaderLeft" ? hub.addPage("pageAAAA1", leader.send) : null;
+    if (stateName === "Queued" && eventName === "LeaderLeft") hub.queueAnswer("first", null);
+    const { jobId, done } = hub.queueAnswer("hi", null);
+    done.then(() => { outcome = "Done"; }, (error) => { outcome = `Ended ${error.code}`; });
+    const result = { jobId, ok: true, elements: [] };
+    const isRefused = (reply) => {
+      try {
+        hub.finishJob("pageAAAA1", reply);
+        return false;
+      } catch (error) {
+        return error.code === "UnknownJob";
+      }
+    };
+    if (eventName === "LeaderFree") hub.addPage("pageBBBB2", leader.send);
+    if (eventName === "JobOk" && isRefused(result)) outcome = "refused";
+    if (eventName === "JobFailed" && isRefused({ jobId, ok: false, error: "no" })) outcome = "refused";
+    if (eventName === "JobTimeout") {
+      if (clock.timers.size === 0) outcome = "none";
+      advance(clock, 1000);
+    }
+    if (eventName === "LeaderLeft") page.remove();
+    if (eventName === "BoardUnloading") hub.rejectJobs("BoardStopped");
+    await new Promise((resolve) => setImmediate(resolve));
+    if (outcome === null) {
+      const isGiven = leader.got.filter((m) => m.type === "job" && m.data.jobId === jobId).length === 1;
+      if (eventName === "LeaderFree") outcome = isGiven && stateName === "Queued" ? "Running" : isGiven ? "ignore" : "lost";
+      if (eventName === "LeaderLeft") outcome = stateName === "Queued" && hub.queueLength() === 2 ? "ignore" : hub.queueLength() === 1 ? "Queued" : "lost";
+    }
+    assert.equal(outcome, expected);
+  });
+}

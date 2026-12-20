@@ -4,7 +4,7 @@
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { createTrackerState, trackMessages } = require("../../skills/debug-board-server/scripts/lib/message-tracker");
+const { createTrackerState, hasPendingMessages, trackMessages } = require("../../skills/debug-board-server/scripts/lib/message-tracker");
 
 const SETTLE_MS = 1000;
 
@@ -169,4 +169,13 @@ test("shapes, arrows, and lines are Drawings too; text is not (FR-016)", () => {
   assert.deepEqual(events, [{ event: "DrawingAdded", drawingCount: 5, added: 5 }]);
   const textOnly = run(createTrackerState([]), [[[text("t", "hi")], 0]]);
   assert.equal(textOnly.events.some((e) => e.event === "DrawingAdded"), false);
+});
+
+test("a text waits to settle only while it has new words (FR-010, FR-015)", () => {
+  const start = createTrackerState([]);
+  assert.equal(hasPendingMessages(start), false);
+  const typed = trackMessages(start, snap([text("a", "hello")]), 0, 1500).trackerState;
+  assert.equal(hasPendingMessages(typed), true);
+  assert.equal(hasPendingMessages(trackMessages(typed, snap([text("a", "hello")]), 2000, 1500).trackerState), false, "it was sent");
+  assert.equal(hasPendingMessages(trackMessages(start, snap([text("b", "  ")]), 0, 1500).trackerState), false, "a blank text never goes out");
 });

@@ -41,6 +41,7 @@ function setup(initial = []) {
     clock,
     jobTimeoutMs: 1000,
     gapPx: 40,
+    lineHeightOf: () => 1.6,
     onBoardChanged: () => { changes += 1; },
   });
   return { hub, elements, emitted, clock, changes: () => changes };
@@ -106,7 +107,7 @@ test("an Answer waits for a page, then the Leader writes it below everything (FR
   hub.addPage("page-0001", leader.send);
   hub.addPage("page-0002", other.send);
   const job = leader.last("job").data;
-  assert.deepEqual(job, { jobId: 1, kind: "answer", text: "hi", x: 300, y: 565 });
+  assert.deepEqual(job, { jobId: 1, kind: "answer", text: "hi", x: 300, y: 565, lineHeight: 1.6 });
   hub.finishJob("page-0001", { jobId: 1, ok: true, elements: [answer("ans1"), text("not-an-answer", 1)] });
   const result = await queued.done;
   assert.deepEqual(result, { jobId: 1, ids: ["ans1"], x: 300, y: 565 });
@@ -171,21 +172,59 @@ test("a Screenshot needs an open page; its scale goes to the page (FR-031, FR-12
   assert.throws(() => hub.requestShot(null), { code: "NoPage" });
   const leader = fakePage();
   hub.addPage("page-0001", leader.send);
-  const shot = hub.requestShot("a", 0.5);
-  assert.deepEqual(leader.last("job").data, { jobId: 1, kind: "shot", focusId: "a", scale: 0.5 });
+  const region = { x: 0, y: 0, width: 10, height: 10 };
+  const shot = hub.requestShot(region, 0.5);
+  assert.deepEqual(leader.last("job").data, { jobId: 1, kind: "shot", region, scale: 0.5 });
   hub.finishJob("page-0001", { jobId: 1, ok: true, png: "iVBORw0KGgo" });
   assert.deepEqual(await shot.done, { png: "iVBORw0KGgo" });
 });
 
-test("close rejects waiting jobs and says bye", async () => {
+test("a stop rejects the running and the waiting Jobs; bye ends the streams of the Pages (FR-231, FR-377, FR-378)", async () => {
   const { hub } = setup();
   const page = fakePage();
   const queued = hub.queueAnswer("hi", null);
-  hub.close();
-  await assert.rejects(queued.done, { code: "Stopping" });
-  hub.addPage("page-0001", page.send);
-  hub.close();
-  assert.ok(page.last("bye"));
+  hub.rejectJobs("Stopping");
+  await assert.rejects(queued.done, { code: "Stopping", status: 503 });
+  let isEnded = false;
+  hub.addPage("page-0001", page.send, true, () => { isEnded = true; });
+  const running = hub.queueAnswer("one", null);
+  const waiting = hub.queueAnswer("two", null);
+  hub.rejectJobs("BoardStopped");
+  await assert.rejects(running.done, { code: "BoardStopped", status: 409 });
+  await assert.rejects(waiting.done, { code: "BoardStopped", status: 409 });
+  assert.equal(hub.queueLength(), 0);
+  hub.bye("idle");
+  assert.deepEqual([page.last("bye").data, isEnded, hub.pageCount()], [{ reason: "idle" }, true, 0]);
+});
+
+test("a late close of a replaced stream leaves the new stream of the same Page (FR-023a)", () => {
+  const { hub, emitted } = setup();
+  let endedCount = 0;
+  const first = hub.addPage("page-0001", fakePage().send, true, () => { endedCount += 1; });
+  const second = hub.addPage("page-0001", fakePage().send, true, () => { endedCount += 1; });
+  assert.equal(endedCount, 1, "the new stream ends the old one");
+  first.remove();
+  assert.equal(hub.pageCount(), 1);
+  second.remove();
+  assert.equal(hub.pageCount(), 0);
+  assert.equal(emitted.filter((e) => e.event === "PageLeft").length, 1);
+});
+
+test("a Page cannot put an Item into a figure, and it cannot take it out (FR-626)", () => {
+  const { hub, elements } = setup([text("held", 1, { customData: { grwbFigure: "fig-3" } })]);
+  hub.addPage("page-0001", fakePage().send);
+  hub.receiveElements("page-0001", [text("new", 1, { customData: { grwbFigure: "fig-9" } }), text("held", 2)], null);
+  assert.equal(elements.get("new").customData.grwbFigure, undefined);
+  assert.equal(elements.get("held").customData.grwbFigure, "fig-3");
+});
+
+test("one version of a text that two Pages report changes the Board once (FR-314, FR-392)", () => {
+  const { hub, changes } = setup();
+  hub.addPage("page-0001", fakePage().send);
+  hub.addPage("page-0002", fakePage().send);
+  assert.equal(hub.receiveElements("page-0001", [text("a", 1)], null), 1);
+  assert.equal(hub.receiveElements("page-0002", [text("a", 1)], null), 0);
+  assert.equal(changes(), 1);
 });
 
 test("the Signal goes to every page and to new pages; an Answer sets waiting (FR-038, FR-039)", () => {

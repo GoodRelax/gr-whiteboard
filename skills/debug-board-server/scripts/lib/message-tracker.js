@@ -101,4 +101,15 @@ function trackMessages(state, snapshot, nowMs, settleMs) {
   return { trackerState: Object.freeze({ entries, drawingCount, notBeforeMs: state.notBeforeMs }), messageEvents };
 }
 
-module.exports = { EVENT, createTrackerState, trackMessages };
+// Summary: hasPendingMessages shall be true while a text with words waits to settle.
+// Spec: FR-010, FR-074
+// Why: A tick with no change on the Board still has work only then; a plain dirty flag would lose a text that settles later.
+// @purity pure
+function hasPendingMessages(state) {
+  for (const entry of state.entries.values()) {
+    if (entry.pendingText !== null && !isBlank(entry.pendingText)) return true;
+  }
+  return false;
+}
+
+module.exports = { EVENT, createTrackerState, trackMessages, hasPendingMessages };
