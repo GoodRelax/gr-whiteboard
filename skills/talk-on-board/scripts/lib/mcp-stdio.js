@@ -1,8 +1,8 @@
 "use strict";
 
-// McpStdio (Adapter). JSON-RPC 2.0 over standard input and output, one JSON object per line (spec 4.12.1,
-// FR-125, FR-126). Answers initialize, ping, tools/list, and tools/call; everything else gets "method not found".
-// It writes only JSON-RPC messages to standard output (FR-126).
+// Summary: McpStdio (Adapter) speaks JSON-RPC 2.0 over standard input and output, one JSON object per line.
+// Spec: FR-125, FR-126, FR-536
+// Why: It answers initialize, ping, tools/list, and tools/call; everything else gets "method not found".
 
 const SUPPORTED_VERSIONS = Object.freeze(["2025-06-18", "2025-03-26", "2024-11-05"]);
 const LATEST_VERSION = SUPPORTED_VERSIONS[0];
@@ -11,14 +11,16 @@ const INVALID_REQUEST = -32600;
 const METHOD_NOT_FOUND = -32601;
 const INTERNAL_ERROR = -32603;
 
-// The protocol version for an initialize request (FR-127).
+// Summary: chooseVersion shall return the protocol version for an initialize request.
+// Spec: FR-127
 // @purity pure
 function chooseVersion(asked) {
   return SUPPORTED_VERSIONS.includes(asked) ? asked : LATEST_VERSION;
 }
 
-// server: { name, version, instructions, tools: [{ name, description, inputSchema }], callTool(name, args) -> Promise<result> }.
-// io: { input (readable), output (writable), log(line) }. Returns a Promise that resolves when input ends.
+// Summary: serveStdio shall serve one client until the input ends, and resolve then.
+// Spec: FR-125, FR-126, FR-128
+// Why: `server` is { name, version, instructions, tools, callTool(name, args) }; `io` is { input, output, log(line) }.
 // @purity non-pure
 function serveStdio(server, io) {
   const write = (message) => io.output.write(`${JSON.stringify(message)}\n`);
@@ -65,9 +67,11 @@ function serveStdio(server, io) {
   }
 
   return new Promise((resolve) => {
+    // @purity non-pure
     let buffer = "";
     io.input.setEncoding("utf8");
     io.input.on("data", (chunk) => {
+      // @purity non-pure
       buffer += chunk;
       const lines = buffer.split("\n");
       buffer = lines.pop();
@@ -87,6 +91,7 @@ function serveStdio(server, io) {
       }
     });
     io.input.on("end", async () => {
+      // @purity non-pure
       await Promise.all([...pending]);
       resolve();
     });
