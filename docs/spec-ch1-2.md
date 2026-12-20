@@ -1,6 +1,6 @@
 # gr-whiteboard - Specification (Chapters 1 and 2)
 
-**Version:** 20261220T103009Z
+**Version:** 20261220T102035Z
 **Template:** ANMS v0.36
 **Changelog:** spec-changelog.md
 
