@@ -102,6 +102,30 @@ function loadConfig(file) {
   return normalizeConfig(raw, path.dirname(path.resolve(file)));
 }
 
+// Summary: specsOfFile shall return the Spec units of one implementation or test file by its kind of text.
+// Why: A Markdown file holds `<!-- Spec: -->`; an HTML file holds that and `/* Spec: */` in its style and `// Spec:` in its script;
+// every other file (code, CSS) holds comment lines (README rules TC-5, TC-6).
+// @purity pure
+function specsOfFile(file, text, idPattern) {
+  const extension = path.extname(file);
+  if (extension === ".md") return readPromptSpecs(text, idPattern);
+  if (extension === ".html") return [...readPromptSpecs(text, idPattern), ...readCodeSpecs(text, idPattern)];
+  return readCodeSpecs(text, idPattern);
+}
+
+// Summary: dataFileRefs shall return one implementation reference per entry of `dataFiles`, and throw ConfigError for a missing file
+// or an ID that the prefixes of the levels do not form.
+// @purity semi-pure-mutable
+function dataFileRefs(config) {
+  return config.dataFiles.map(({ file, ids }) => {
+    // @purity semi-pure-mutable
+    if (!fs.existsSync(path.join(config.root, file))) throw new ConfigError(`config: the data file ${file} does not exist`);
+    const found = ids.filter((id) => new RegExp(`^(?:${config.idPattern.source})$`).test(id));
+    if (found.length !== ids.length) throw new ConfigError(`config: the data file ${file} names an ID that no level forms`);
+    return { kind: "implementation", file, line: 1, ids: [...ids] };
+  });
+}
+
 // @purity semi-pure-mutable
 function collectAndCount(config) {
   const options = { idPattern: config.idPattern, limitationsHeading: config.limitationsHeading };
@@ -114,10 +138,10 @@ function collectAndCount(config) {
     for (const file of expandGlobs(config.root, patterns, config.exclude, kind, false)) {
       codeFiles += 1;
       const text = readText(file);
-      const found = path.extname(file) === ".md" ? readPromptSpecs(text, config.idPattern) : readCodeSpecs(text, config.idPattern);
-      for (const spec of found) codeRefs.push({ kind, file: slashPath(config.root, file), line: spec.line, ids: spec.ids });
+      for (const spec of specsOfFile(file, text, config.idPattern)) codeRefs.push({ kind, file: slashPath(config.root, file), line: spec.line, ids: spec.ids });
     }
   }
+  codeRefs.push(...dataFileRefs(config));
   return { ...countGaps(specs, codeRefs, config.levels), specFiles: specFiles.length, codeFiles };
 }
 

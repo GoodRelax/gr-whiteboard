@@ -1,15 +1,61 @@
 {
   "root": "../..",
-  "spec": ["docs/spec-ch1-2.md", "docs/spec-ch3.md", "docs/spec-ch4-5.md", "docs/spec-ch6.md", "docs/spec-ch7.md"],
-  "implementation": ["skills/**/*.js", "skills/**/*.cjs", "skills/**/*.mjs", "skills/**/*.md"],
-  "tests": ["test/**/*.js", "test/**/*.cjs", "test/**/*.mjs"],
-  "exclude": ["**/node_modules/**"],
+  "spec": [
+    "docs/spec-ch1-2.md",
+    "docs/spec-ch3.md",
+    "docs/spec-ch4-5.md",
+    "docs/spec-ch6.md",
+    "docs/spec-ch7.md"
+  ],
+  "implementation": [
+    "skills/**/*.js",
+    "skills/**/*.cjs",
+    "skills/**/*.mjs",
+    "skills/**/*.md",
+    "skills/**/*.html",
+    "skills/**/*.css",
+    "README.md"
+  ],
+  "tests": [
+    "test/**/*.js",
+    "test/**/*.cjs",
+    "test/**/*.mjs"
+  ],
+  "exclude": [
+    "**/node_modules/**"
+  ],
+  "dataFiles": [
+    {
+      "file": "skills/consult-on-board/data/frameworks.json",
+      "ids": [
+        "FR-1155"
+      ]
+    }
+  ],
   "limitationsHeading": "^1\\.10\\b",
   "levels": {
-    "top": ["PUR"],
-    "above": ["ISS", "CH", "GL", "G", "UCF", "UC"],
-    "requirement": ["FR", "NFR"],
-    "otherParent": ["IMPS"],
-    "test": ["SCN", "SC", "UAT"]
+    "top": [
+      "PUR"
+    ],
+    "above": [
+      "ISS",
+      "CH",
+      "GL",
+      "G",
+      "UCF",
+      "UC"
+    ],
+    "requirement": [
+      "FR",
+      "NFR"
+    ],
+    "otherParent": [
+      "IMPS"
+    ],
+    "test": [
+      "SCN",
+      "SC",
+      "UAT"
+    ]
   }
 }

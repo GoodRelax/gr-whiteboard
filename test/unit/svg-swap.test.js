@@ -4,21 +4,22 @@
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { checkExportSvg, swapSvgImages } = require("../../skills/talk-on-board/scripts/lib/svg-swap");
+const { exportSvgSafety, swapSvgImages } = require("../../skills/talk-on-board/scripts/lib/svg-swap");
 
 const ROOT = "<svg version=\"1.1\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 300 220\" width=\"300\" height=\"220\">";
 const PNG = "data:image/png;base64,iVBORw0KGgo=";
 const FONT = "@font-face { font-family: Excalifont; src: url(data:font/woff2;base64,d09GMg//AB+=); }";
 const IMAGE = `<image href="${PNG}" preserveAspectRatio="none" width="100%" height="100%"></image>`;
 
+// Summary: svgDocument shall return an SVG document of the export root with the given inside.
 // @purity pure
-function doc(inside) {
+function svgDocument(inside) {
   return `${ROOT}${inside}</svg>`;
 }
 
-// Spec: IMPS-431, ADR-024
 // Why: The names, the attributes, and the form of a symbol come from the notes of spike S2; no real export ran here.
-test("the forms that exportToSvg writes, a link, and a round image pass", () => {
+// Spec: IMPS-431, ADR-024
+test("given the forms that exportToSvg writes, a web link, and a round image, when exportSvgSafety checks the SVG, then it is safe", () => {
   const parts = [
     `<!-- svg-source:excalidraw --><metadata></metadata><defs><style class="style-fonts">\n${FONT}\n</style></defs>`,
     "<rect x=\"0\" y=\"0\" width=\"300\" height=\"220\" fill=\"#ffffff\"></rect>",
@@ -29,13 +30,13 @@ test("the forms that exportToSvg writes, a link, and a round image pass", () => 
     "<clipPath id=\"clip-1\"><rect width=\"9\" height=\"9\" rx=\"3\"></rect></clipPath>",
     "<a href=\"https://example.com/?a=1&amp;b=2\"><g></g></a><a href=\"mailto:x@example.com\"></a>",
   ];
-  for (const part of parts) assert.deepEqual(checkExportSvg(doc(part)), { ok: true }, part.slice(0, 60));
-  assert.deepEqual(checkExportSvg(doc(parts.join("\n"))), { ok: true });
-  assert.deepEqual(checkExportSvg(`<?xml version="1.0" encoding="UTF-8"?>\n${doc("")}`), { ok: true });
+  for (const part of parts) assert.deepEqual(exportSvgSafety(svgDocument(part)), { isSafe: true }, part.slice(0, 60));
+  assert.deepEqual(exportSvgSafety(svgDocument(parts.join("\n"))), { isSafe: true });
+  assert.deepEqual(exportSvgSafety(`<?xml version="1.0" encoding="UTF-8"?>\n${svgDocument("")}`), { isSafe: true });
 });
 
-// Spec: IMPS-429, IMPS-431, IMPS-432, SC-196
-test("each hostile or unknown form is refused", () => {
+// Spec: IMPS-429, IMPS-431, IMPS-432
+test("given an SVG that holds one hostile or unknown form, when exportSvgSafety checks it, then it is not safe", () => {
   const hostile = [
     "<script>alert(1)</script>", "<foreignObject></foreignObject>", "<iframe></iframe>", "<object></object>", "<embed/>",
     "<animate attributeName=\"href\"/>", "<set/>", "<SCRIPT></SCRIPT>", "<svg:script></svg:script>", "<filter></filter>",
@@ -55,27 +56,46 @@ test("each hostile or unknown form is refused", () => {
     "<g a=b></g>", "<g a></g>", "<g a=\"1\" a=\"2\"></g>", "<g a=\"<\"></g>", "<g a=\"&bad;\"></g>", "<g a=\"1\"b=\"2\"></g>",
     "<![CDATA[x]]>", "<?pi x?>", "<!DOCTYPE svg>", "<!-- a -- b -->", "<!-- open", "<g>", "</g>", "<g></a>", "< g></g>",
   ];
-  for (const part of hostile) assert.equal(checkExportSvg(doc(part)).ok, false, part);
-  const broken = [
-    null, "", "text", "<g></g>", `${doc("")}<svg></svg>`, `x${doc("")}`, `${doc("")}x`, "<!DOCTYPE svg [<!ENTITY a 'b'>]><svg></svg>", ROOT,
-    "<svg xmlns=\"http://www.w3.org/1999/xhtml\"></svg>", "<svg onload=\"x()\"></svg>",
-  ];
-  for (const text of broken) assert.equal(checkExportSvg(text).ok, false, String(text));
+  for (const part of hostile) assert.equal(exportSvgSafety(svgDocument(part)).isSafe, false, part);
 });
 
+// Spec: IMPS-429, IMPS-431
+test("given no text, no SVG, a second root, text around the root, an entity, or a root of another kind, when exportSvgSafety checks it, then it is not safe", () => {
+  const broken = [
+    null, "", "text", "<g></g>", `${svgDocument("")}<svg></svg>`, `x${svgDocument("")}`, `${svgDocument("")}x`, "<!DOCTYPE svg [<!ENTITY a 'b'>]><svg></svg>", ROOT,
+    "<svg xmlns=\"http://www.w3.org/1999/xhtml\"></svg>", "<svg onload=\"x()\"></svg>",
+  ];
+  for (const text of broken) assert.equal(exportSvgSafety(text).isSafe, false, String(text));
+});
+
+const TWO_SYMBOLS = svgDocument(`<symbol id="image-one">${IMAGE}</symbol><symbol id="image-two">${IMAGE}</symbol><use href="#image-one"></use>`);
+const SVG_FILE_BASE64 = Buffer.from("<svg onload=\"x()\"/>").toString("base64");
+
+// Summary: swappedTwoSymbols shall swap the original SVG of the file one, and of a file that the export does not hold, into TWO_SYMBOLS.
+// @purity pure
+function swappedTwoSymbols() {
+  return swapSvgImages(TWO_SYMBOLS, [{ fileId: "one", base64: SVG_FILE_BASE64 }, { fileId: "gone", base64: SVG_FILE_BASE64 }]);
+}
+
 // Spec: IMPS-410, IMPS-411, IMPS-412, FR-285
-test("a swap changes only the href inside the symbol of the file, and tells which files it found", () => {
-  const svg = doc(`<symbol id="image-one">${IMAGE}</symbol><symbol id="image-two">${IMAGE}</symbol><use href="#image-one"></use>`);
-  const base64 = Buffer.from("<svg onload=\"x()\"/>").toString("base64");
-  const out = swapSvgImages(svg, [{ fileId: "one", base64 }, { fileId: "gone", base64 }]);
-  assert.deepEqual(out.swapped, ["one"]);
-  assert.equal(out.svg, svg.replace(PNG, `data:image/svg+xml;base64,${base64}`));
-  assert.deepEqual(checkExportSvg(out.svg), { ok: true }, "the result still passes the check");
-  assert.deepEqual(swapSvgImages(svg, []), { svg, swapped: [] });
+test("given an export with two symbols and the files one and gone, when swapSvgImages runs, then only the href in the symbol of one changes and swapped names one", () => {
+  const swapped = swappedTwoSymbols();
+  assert.deepEqual(swapped.swapped, ["one"]);
+  assert.equal(swapped.svg, TWO_SYMBOLS.replace(PNG, `data:image/svg+xml;base64,${SVG_FILE_BASE64}`));
+});
+
+// Spec: IMPS-411, IMPS-412
+test("given an SVG file that would be hostile on its own, when swapSvgImages puts it in as a data URL, then the result still passes exportSvgSafety", () => {
+  assert.deepEqual(exportSvgSafety(swappedTwoSymbols().svg), { isSafe: true }, "the result still passes the check");
+});
+
+// Spec: IMPS-410
+test("given no files, when swapSvgImages runs, then the SVG stays as it is and nothing is swapped", () => {
+  assert.deepEqual(swapSvgImages(TWO_SYMBOLS, []), { svg: TWO_SYMBOLS, swapped: [] });
 });
 
 // Spec: IMPS-430
-test("a file with a picture of 4 MB passes the check", () => {
-  const big = doc(`<symbol id="image-one"><image href="data:image/png;base64,${"A".repeat(4 * 1024 * 1024)}"></image></symbol>`);
-  assert.deepEqual(checkExportSvg(big), { ok: true });
+test("given an export with a picture of 4 MB, when exportSvgSafety checks it, then it is safe", () => {
+  const big = svgDocument(`<symbol id="image-one"><image href="data:image/png;base64,${"A".repeat(4 * 1024 * 1024)}"></image></symbol>`);
+  assert.deepEqual(exportSvgSafety(big), { isSafe: true });
 });

@@ -35,7 +35,9 @@ column).
   `UC-n.RJk`. A table row defines an item when the first column is `ID`; a heading or a scenario defines an
   item when the text starts with an ID. Code blocks other than Gherkin are skipped.
 - **Implementation** (`implementation`): `// Spec:` in code (the IDs on the `Spec:` line and on the next
-  comment lines without a kind) and `<!-- Spec: ... -->` in Markdown prompt files.
+  comment lines without a kind), `/* Spec: ... */` in CSS, `<!-- Spec: ... -->` in Markdown files (prompt files and
+  the README), both kinds in an HTML file (its markup, its style, and its script), and the IDs that `dataFiles` of
+  the config names for a data file that holds no comment (JSON).
 - **Tests** (`tests`): `// Spec:` in test code.
 
 An ID matches as a whole: `FR-1` matches neither `NFR-1` nor `FR-12`. A mark `UC-n.OK` also counts as a
@@ -53,5 +55,22 @@ the IMPS.
 | `exclude` | Globs left out of every glob |
 | `limitationsHeading` | The regular expression of the heading text of the Limitations section (default `^1\.10\b`) |
 | `levels` | The prefixes of each level of the chain: `top`, `above`, `requirement`, `otherParent`, `test` |
+| `dataFiles` | A list of `{file, ids}`: a data file and the parent IDs which the file implements; the file must exist, and each ID must be an ID of the levels |
 
 The fixture repository in `fixtures/repo/` plans each gap once or more; `expected.json` holds the counts.
+
+## Rules
+
+The tests of `test/trace-count.test.js` name these rules in `// Spec:` (R6: each test names its parent).
+
+| Rule | The counter shall |
+|:---|:---|
+| TC-1 | match an ID as a whole: `FR-1` matches neither `NFR-1` nor `FR-12`, and a mark `UC-n.OK` or `UC-n.RJk` keeps its use case |
+| TC-2 | read the parents of the spec places of "What the counter reads" (Parent ID column, `traces:`, the traces column, the tags of a scenario, the verification method table, the Limitations section, the rejection lines) |
+| TC-3 | count the four gaps of the table "The four gaps" |
+| TC-4 | read a code Spec unit over the comment lines without a kind, and `<!-- Spec: ... -->` in a Markdown file |
+| TC-5 | read in an HTML file both `<!-- Spec: ... -->` and the comment lines of its style and its script |
+| TC-6 | read `/* Spec: ... */` lines in a CSS file |
+| TC-7 | count each entry of `dataFiles` as an implementation of its IDs, and end with exit 2 for a missing file or an ID that no level forms |
+| TC-8 | print one count line per gap in ASCII, the IDs with `--list`, exit 1 on a gap with `--fail-on-gaps`, and exit 2 for a bad argument or config |
+| TC-9 | count the spec of this repository with the config of this repository |

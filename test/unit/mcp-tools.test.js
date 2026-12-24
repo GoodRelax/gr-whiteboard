@@ -1,6 +1,7 @@
 "use strict";
 
-// Summary: Tests of the 27 tools through the one wrapper, over HTTP against a fake Control API.
+// Summary: Tests of the tools through the one wrapper, over HTTP against a fake Control API with a fake clock.
+// Why: The tests of mcp.js as a child process are in test/integration/mcp-process.test.js (T-30).
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
@@ -9,47 +10,78 @@ const fs = require("fs");
 const http = require("http");
 const os = require("os");
 const path = require("path");
-const { spawn } = require("child_process");
-const { trustCommand } = require("../../skills/debug-board-server/scripts/lib/cert");
 const SCRIPTS = path.join(__dirname, "..", "..", "skills", "talk-on-board", "scripts");
-const { TOOLS, createToolCaller, serverStarter } = require(path.join(SCRIPTS, "mcp"));
+const { TOOLS, createToolCaller, lanSetup, serverStarter } = require(path.join(SCRIPTS, "mcp"));
 const { createControl } = require(path.join(SCRIPTS, "lib", "control-client"));
 const { createServerGate } = require(path.join(SCRIPTS, "lib", "ensure-server"));
 const { createSessionState } = require(path.join(SCRIPTS, "lib", "session-state"));
+const { HELP_COLOR, buildFrameworkFrame, frameworkEntryOf } = require(path.join(SCRIPTS, "lib", "frame-builder"));
+const { FRAMEWORKS_FILE } = require(path.join(SCRIPTS, "tools", "framework-tools"));
 
 const FOLDER = fs.mkdtempSync(path.join(os.tmpdir(), "wbm-tools-"));
 const TOKEN = "TESTtoken0123456789";
 const NOT_EQUAL = String.fromCharCode(0x2260);
 const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", "base64");
-const DRAWN = Object.freeze({ opId: 7, jobId: "j1", figure: "fig-7", ids: ["a", "b"], count: 2, x: 1, y: 2, width: 3, height: 4, image: false });
+const DRAWN = Object.freeze({ opId: 7, jobId: "j1", figure: "fig-7", ids: ["a", "b"], elementCount: 2, x: 1, y: 2, width: 3, height: 4, isImage: false });
 const SVG_ROOT = "<svg xmlns=\"http://www.w3.org/2000/svg\">";
+// Why: A wait of a test ends at this limit of real time only when the code under test is broken; no assertion depends on it.
+const WAIT_LIMIT_MS = 10000;
 
 test.after(() => fs.rmSync(FOLDER, { recursive: true, force: true }));
 
+// Summary: withinLimit shall settle as `promise` does, or reject when WAIT_LIMIT_MS of real time pass first.
+// @purity non-pure
+function withinLimit(promise, label) {
+  let limitTimer;
+  const limit = new Promise((resolve, reject) => {
+    limitTimer = setTimeout(() => reject(new Error(`no ${label} within ${WAIT_LIMIT_MS} ms`)), WAIT_LIMIT_MS);
+  });
+  return Promise.race([promise, limit]).finally(() => clearTimeout(limitTimer));
+}
+
+// Summary: startFake shall start a fake Control API with `routes` and a tool caller with a fake clock, and return both with what the fake saw.
 // Why: `routes` maps "METHOD /path" (without the query) to a body, or to a function of the request that gives
 // { status, body } or a body. Every reply of a Board gets `board` and `sendCount`, as the wrapper of the API adds them.
 // @purity non-pure
 async function startFake(t, routes, options = {}) {
   const requests = [];
   const debugs = [];
-  const state = { sendCount: 0, status: { controlApiVersion: 2, state: "Serving", lan: false, loaded: 1, version: options.version || "9.9.9" } };
-  const server = http.createServer((req, res) => {
+  // Why: A post with no wait for its reply (NFR-39) reaches the fake later; a test waits for the request, not for time.
+  const waiters = [];
+  const requestArrived = (predicate) => withinLimit(new Promise((resolve) => {
+    if (requests.some(predicate)) resolve();
+    else waiters.push({ predicate, resolve });
+  }), "matching request");
+  const debugWaiters = [];
+  const debugArrived = (count) => withinLimit(new Promise((resolve) => {
+    if (debugs.length >= count) resolve();
+    else debugWaiters.push({ count, resolve });
+  }), `${count} debug log posts`);
+  const state = { sendCount: 0, status: { controlApiVersion: 2, state: "Serving", isLanMode: false, loadedCount: 1, version: options.version || "9.9.9" } };
+  const server = http.createServer((incoming, response) => {
     const chunks = [];
-    req.on("data", (chunk) => chunks.push(chunk));
-    req.on("end", () => {
+    incoming.on("data", (chunk) => chunks.push(chunk));
+    incoming.on("end", () => {
       const text = Buffer.concat(chunks).toString("utf8");
-      const [urlPath, query] = req.url.split("?");
-      const request = { method: req.method, path: urlPath, query: query || "", body: text === "" ? undefined : JSON.parse(text) };
-      const key = `${req.method} ${urlPath}`;
-      if (key === "POST /v1/debug") debugs.push(request.body);
-      else if (key !== "GET /v1/status") requests.push(request);
-      const all = { "GET /v1/status": () => state.status, "POST /v1/debug": {}, ...routes };
+      const [urlPath, query] = incoming.url.split("?");
+      const request = { method: incoming.method, path: urlPath, query: query || "", body: text === "" ? undefined : JSON.parse(text) };
+      const key = `${incoming.method} ${urlPath}`;
+      if (key === "POST /v1/debug-log") {
+        debugs.push(request.body);
+        for (const waiter of debugWaiters.filter((each) => debugs.length >= each.count)) debugWaiters.splice(debugWaiters.indexOf(waiter), 1) && waiter.resolve();
+      } else if (key !== "GET /v1/status") {
+        requests.push(request);
+        for (const waiter of waiters.filter((each) => each.predicate(request))) waiters.splice(waiters.indexOf(waiter), 1) && waiter.resolve();
+      }
+      // Why: The AgentActivityStateMachine posts to every Board that a tool names (IMPS-678); a Board without its own route takes the post.
+      const activityRoute = /^POST \/v1\/boards\/[^/]+\/activity$/.test(key) ? { [key]: {} } : {};
+      const all = { "GET /v1/status": () => state.status, "POST /v1/debug-log": {}, ...activityRoute, ...routes };
       const found = typeof all[key] === "function" ? all[key](request, state) : all[key];
-      const { status, body } = found && found.status !== undefined && found.body !== undefined ? found : { status: found ? 200 : 404, body: found || { error: "NotFound" } };
+      const { status, body } = found && found.status !== undefined && found.body !== undefined ? found : { status: found ? 200 : 404, body: found || { errorCode: "UnknownRoute" } };
       const id = /^\/v1\/boards\/([^/]+)/.exec(urlPath);
       const extra = id ? { board: id[1], sendCount: state.sendCount } : {};
-      res.writeHead(status, { "content-type": "application/json" });
-      res.end(JSON.stringify({ v: 1, ...extra, ...body }));
+      response.writeHead(status, { "content-type": "application/json" });
+      response.end(JSON.stringify({ formatVersion: 2, ...extra, ...body }));
     });
   });
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
@@ -61,550 +93,1690 @@ async function startFake(t, routes, options = {}) {
   const session = createSessionState("a1b2c3d4");
   const opened = [];
   const logged = [];
-  let now = new Date(2026, 0, 2, 3, 4, 5).getTime();
-  const clock = { now: () => now, delay: async (ms) => { now += ms; } };
-  const config = { controlPort: 47831, dataRoot: FOLDER, openBrowser: true, version: "9.9.9", clientPath: "/plugin/client.js", trustCommand: () => "trust-it", ...options.config };
-  const gate = createServerGate({ control, startServer: async () => ({ ok: false, json: {} }), clock });
+  let now = options.nowMs || new Date(2026, 0, 2, 3, 4, 5).getTime();
+  const timers = [];
+  const clock = {
+    now: () => now, monoNowMs: () => now, delay: async (ms) => { now += ms; },
+    setTimeout: (run, ms) => { const timer = { run, atMs: now + ms, isCleared: false }; timers.push(timer); return timer; },
+    clearTimeout: (timer) => { timer.isCleared = true; },
+  };
+  // Why: Runs every timer that is due at the fake time, as the real clock would.
+  const advance = (ms) => {
+    now += ms;
+    for (const timer of timers.filter((each) => !each.isCleared && each.atMs <= now)) {
+      timer.isCleared = true;
+      timer.run();
+    }
+  };
+  const config = { controlPort: 47831, dataRoot: FOLDER, opensBrowser: true, version: "9.9.9", clientPath: "/plugin/client.js", ...options.config };
+  const setups = [];
+  // @purity non-pure
+  const setupLan = async () => {
+    setups.push("setup.js --lan");
+  };
+  const gate = createServerGate({ control, startServer: async () => ({ isOk: false, exitCode: 1, stderrLastLine: "", json: {} }), setupLan, clock });
   const callTool = createToolCaller({ config, control, session, gate, clock, openBrowser: (url) => opened.push(url), log: (line) => logged.push(line) });
   const call = async (name, args = {}) => {
     const result = await callTool(name, args);
-    return { text: result.content.filter((c) => c.type === "text").map((c) => c.text).join("\n"), isError: result.isError === true, content: result.content };
+    return { text: result.content.filter((part) => part.type === "text").map((part) => part.text).join("\n"), isError: result.isError === true, content: result.content };
   };
-  return { call, requests, debugs, state, session, opened, logged, port: server.address().port, last: () => requests[requests.length - 1] };
+  return {
+    call, requests, debugs, state, session, opened, logged, advance, requestArrived, debugArrived, setups, port: server.address().port, last: () => requests[requests.length - 1],
+  };
 }
 
+// Summary: openReply shall return the reply of an open of the Board "sales" with one Page and one Watcher, changed by `extra`.
 // @purity pure
 function openReply(extra = {}) {
   return {
-    id: "sales", title: "Sales\nplan", pageCount: 1, watchers: { count: 1, names: ["x"] }, watcherOfSession: null, wasLoaded: true, lineHeight: 1.6,
+    id: "sales", title: "Sales\nplan", openPageCount: 1, watchers: { count: 1, names: ["x"] }, watcherName: null, isLoadedBeforeOpen: true, lineHeight: 1.6,
     url: `http://127.0.0.1:1/b/sales/#t=${TOKEN}`, lanUrls: [], ...extra,
   };
 }
 
-// Spec: FR-148, FR-157, FR-556, FR-563, FR-706, FR-707, FR-708, FR-709, FR-726, FR-882, FR-920, IMPS-298, NFR-015, SC-200
-test("open_board: the watch line, or watching= with no watch line; the link stays out of the reply", async (t) => {
-  let watcherOfSession = null;
-  const fake = await startFake(t, { "POST /v1/boards/sales/open": () => openReply({ watcherOfSession }) });
+// Summary: startOpenFake shall start a fake whose open of "sales" replies with the Watcher name that `watcher.name` holds for the session.
+// @purity non-pure
+async function startOpenFake(t) {
+  const watcher = { name: null };
+  const fake = await startFake(t, { "POST /v1/boards/sales/open": () => openReply({ watcherName: watcher.name }) });
+  return { fake, watcher };
+}
+
+// Spec: FR-706, FR-148, FR-556, FR-726, FR-882, FR-920, IMPS-298, NFR-015
+test("given a session with no Watcher, when open_board runs, then the reply has the open line and the watch line, and no link", async (t) => {
+  const { fake } = await startOpenFake(t);
   const first = await fake.call("open_board", { board: "sales", lineHeight: 1.6 });
   assert.equal(first.text, [
-    "ok open board=sales title=\"Sales\\nplan\" pages=1 watchers=1 names=x lan=false lineHeight=1.6 version=9.9.9 browser=skipped",
-    "watch: node \"/plugin/client.js\" watch --board sales --as claude-a1b2 --session a1b2c3d4",
+    "ok open board=sales title=\"Sales\\nplan\" openPageCount=1 watcherCount=1 watcherNames=x isLanMode=false lineHeight=1.6 version=9.9.9 browser=skipped",
+    "watch: node \"/plugin/client.js\" watch --board sales --watcher-name claude-a1b2 --session a1b2c3d4",
     "next: Monitor ends within 30 min: rerun the watch line",
   ].join("\n"));
   assert.deepEqual(fake.last().body, { session: "a1b2c3d4", lineHeight: 1.6 });
-  watcherOfSession = "claude-a1b2-2";
-  const second = await fake.call("open_board", { board: "sales", as: "wb-x" });
-  assert.match(second.text, / watching=claude-a1b2-2$/);
-  assert.equal(/watch:|Monitor/.test(second.text), false, "a Monitor that runs needs no line");
-  watcherOfSession = null;
-  assert.match((await fake.call("open_board", { board: "sales" })).text, / --as wb-x --session /, "an omitted as is the as of the last call");
-  fake.state.status = { ...fake.state.status, lan: true };
-  assert.match((await fake.call("open_board", { board: "sales" })).text, /\ntrust: the user may run this once in a terminal; never run it yourself: trust-it$/);
-  for (const bad of ["a b", "x>y", "a\"b", "$(x)", "`x`", "a".repeat(33)]) assert.match((await fake.call("open_board", { board: "sales", as: bad })).text, /^InvalidArguments field=as /, bad);
 });
 
-// Spec: FR-697, FR-234, FR-749, SC-165
-test("the browser opens only when no Page comes back within 6 s, and at once for a new Board", async (t) => {
-  let polls = 0;
+// Spec: SC-200, UC-1.OK, FR-707, FR-708
+test("SC-200: A re-armed Monitor", async (t) => {
+  const { fake, watcher } = await startOpenFake(t);
+  watcher.name = "claude-a1b2-2";
+  const second = await fake.call("open_board", { board: "sales", watcherName: "wb-x" });
+  assert.match(second.text, / watcherName=claude-a1b2-2$/);
+  assert.equal(/watch:|Monitor/.test(second.text), false, "a Monitor that runs needs no line");
+});
+
+// Spec: FR-709
+test("given an earlier open_board with watcherName wb-x, when open_board runs with no watcherName, then the watch line uses wb-x", async (t) => {
+  const { fake, watcher } = await startOpenFake(t);
+  watcher.name = "claude-a1b2-2";
+  await fake.call("open_board", { board: "sales", watcherName: "wb-x" });
+  watcher.name = null;
+  assert.match((await fake.call("open_board", { board: "sales" })).text, / --watcher-name wb-x --session /);
+});
+
+// Spec: FR-044, FR-553, R-315
+test("given LAN mode, when open_board runs, then the reply has no certTrustCommand line and no LAN next line", async (t) => {
+  const { fake } = await startOpenFake(t);
+  fake.state.status = { ...fake.state.status, isLanMode: true };
+  const { text } = await fake.call("open_board", { board: "sales" });
+  assert.match(text, / isLanMode=true /);
+  assert.deepEqual([text.includes("certTrustCommand"), text.includes("Join button")], [false, false], text);
+});
+
+// Spec: FR-706, FR-1022
+test("given a watcherName in Japanese letters, when open_board runs, then the name stands as it is in the watch line", async (t) => {
+  const { fake } = await startOpenFake(t);
+  assert.ok((await fake.call("open_board", { board: "sales", watcherName: "\u592a\u90ce" })).text.includes(" --watcher-name \u592a\u90ce --session "));
+});
+
+// Spec: FR-1022, IMPS-718
+test("given a watcherName in a decomposed form, when open_board runs, then the watch line has the one stored form NFC", async (t) => {
+  const { fake } = await startOpenFake(t);
+  assert.ok((await fake.call("open_board", { board: "sales", watcherName: "\u304b\u3099" })).text.includes(" --watcher-name \u304c --session "));
+});
+
+// Spec: FR-1022, FR-141, IMPS-189
+test("given a watcherName with a quote, an equals sign, a space, a shell sign, or 33 letters, when open_board runs, then InvalidArguments refuses it", async (t) => {
+  const { fake } = await startOpenFake(t);
+  const quotes = ["'", "\u2018", "\u2019", "\u201a", "\u201b", "\u201c", "\u201d", "\u201e", "\u02bc", "\uff02"].map((quote) => `a${quote}b`);
+  for (const bad of [...quotes, "a=b", "a b", "x>y", "a\"b", "$(x)", "`x`", "a".repeat(33)]) assert.match((await fake.call("open_board", { board: "sales", watcherName: bad })).text, /^InvalidArguments field=watcherName /, bad);
+});
+
+// Summary: startPagePollFake shall start a fake whose status of "sales" shows `pages.count` Pages from the fourth poll on, and count the polls.
+// @purity non-pure
+async function startPagePollFake(t) {
+  const polls = { count: 0 };
   const pages = { count: 0 };
   const fake = await startFake(t, {
-    "POST /v1/boards/sales/open": openReply({ pageCount: 0, wasLoaded: false }),
+    "POST /v1/boards/sales/open": openReply({ openPageCount: 0, isLoadedBeforeOpen: false }),
     "POST /v1/boards": { id: "sales", title: "T" },
     "GET /v1/boards/sales/status": () => {
-      polls += 1;
-      return { pageCount: polls > 3 ? pages.count : 0 };
+      polls.count += 1;
+      return { openPageCount: polls.count > 3 ? pages.count : 0 };
     },
   });
+  return { fake, polls, pages };
+}
+
+// Spec: SC-165, UC-1.OK, FR-234, FR-697
+test("SC-165: The Agent restarts the Board - open_board opens no second tab when a Page comes back within the wait", async (t) => {
+  const { fake, pages } = await startPagePollFake(t);
   pages.count = 1;
-  assert.match((await fake.call("open_board", { board: "sales" })).text, / pages=1 .* browser=skipped/);
+  assert.match((await fake.call("open_board", { board: "sales" })).text, / openPageCount=1 .* browser=skipped/);
   assert.deepEqual(fake.opened, []);
-  pages.count = 0;
-  assert.match((await fake.call("open_board", { board: "sales" })).text, / pages=0 .* browser=opened/);
-  assert.deepEqual(fake.opened, [`http://127.0.0.1:1/b/sales/#t=${TOKEN}`]);
-  polls = 0;
-  assert.match((await fake.call("create_board", { id: "sales", title: "T" })).text, / created=true .* browser=opened/);
-  assert.equal(polls, 0, "a new Board has no Page to wait for");
 });
 
-// Spec: FR-201, FR-680, IMPS-188, IMPS-190, IMPS-294, IMPS-295, SC-199
-test("open and create errors name the next tool; NoSuchBoard ends the binding; a Token in an error is hidden", async (t) => {
-  let mode = "ok";
+// Spec: FR-234, FR-697
+test("given no Page that comes back within the wait, when open_board runs, then the browser opens the link", async (t) => {
+  const { fake } = await startPagePollFake(t);
+  assert.match((await fake.call("open_board", { board: "sales" })).text, / openPageCount=0 .* browser=opened/);
+  assert.deepEqual(fake.opened, [`http://127.0.0.1:1/b/sales/#t=${TOKEN}`]);
+});
+
+// Spec: FR-749
+test("given a new Board, when create_board runs, then the browser opens at once with no wait for a Page", async (t) => {
+  const { fake, polls } = await startPagePollFake(t);
+  assert.match((await fake.call("create_board", { id: "sales", title: "T" })).text, / isCreated=true .* browser=opened/);
+  assert.equal(polls.count, 0, "a new Board has no Page to wait for");
+});
+
+// Summary: startOpenErrorFake shall start a fake whose open of "sales" replies as `mode.name` says: ok, gone, or archived; create_board says BoardExists.
+// @purity non-pure
+async function startOpenErrorFake(t) {
+  const mode = { name: "ok" };
   const fake = await startFake(t, {
     "POST /v1/boards/sales/open": () => ({
-      ok: openReply(), gone: { status: 404, body: { error: "NoSuchBoard", message: `no board at #t=${TOKEN} ${TOKEN}` } },
-      archived: { status: 409, body: { error: "BoardArchived" } },
-    })[mode],
-    "POST /v1/boards": { status: 409, body: { error: "BoardExists", id: "sales", title: "Old", archived: true } },
+      ok: openReply(), gone: { status: 404, body: { errorCode: "UnknownBoard", problemText: `no board at #t=${TOKEN} ${TOKEN}` } },
+      archived: { status: 409, body: { errorCode: "BoardIsArchived" } },
+    })[mode.name],
+    "POST /v1/boards": { status: 409, body: { errorCode: "BoardExists", id: "sales", title: "Old", isArchived: true } },
   });
+  return { fake, mode };
+}
+
+// Spec: SC-199, UC-1.RJ2, IMPS-295
+test("SC-199: An archived Board", async (t) => {
+  const { fake, mode } = await startOpenErrorFake(t);
+  mode.name = "archived";
+  assert.equal((await fake.call("open_board", { board: "sales" })).text, "BoardIsArchived\nnext: call unarchive_board, then open_board");
+});
+
+// Spec: IMPS-294, IMPS-188, IMPS-190, FR-148
+test("given an earlier open, when open_board gets UnknownBoard with the Board Token in problemText, then the reply hides the Token and names the next tool", async (t) => {
+  const { fake, mode } = await startOpenErrorFake(t);
   await fake.call("open_board", { board: "sales" });
-  mode = "archived";
-  assert.equal((await fake.call("open_board", { board: "sales" })).text, "BoardArchived\nnext: call restore_board, then open_board");
-  mode = "gone";
-  const gone = await fake.call("open_board", { board: "sales" });
-  assert.equal(gone.text, "NoSuchBoard message=\"no board at #t=[token] [token]\"\nnext: call create_board, or list_boards to find the id");
-  assert.match((await fake.call("read_status")).text, /^NoBoard .*\nnext: call open_board$/);
-  assert.match((await fake.call("create_board", { id: "sales", title: "T" })).text, /^BoardExists id=sales title="Old" archived=true\nnext: same topic: /);
+  mode.name = "gone";
+  assert.equal((await fake.call("open_board", { board: "sales" })).text, "UnknownBoard problemText=\"no board at #t=[token] [token]\"\nnext: call create_board, or list_boards to find the id");
+});
+
+// Spec: IMPS-294, IMPS-188
+test("given a bound Board that is gone, when open_board replies UnknownBoard, then the binding ends and read_status says NoCurrentBoard", async (t) => {
+  const { fake, mode } = await startOpenErrorFake(t);
+  await fake.call("open_board", { board: "sales" });
+  mode.name = "gone";
+  await fake.call("open_board", { board: "sales" });
+  assert.match((await fake.call("read_status")).text, /^NoCurrentBoard .*\nnext: call open_board$/);
+});
+
+// Spec: FR-680, IMPS-188
+test("given an archived Board with the same id, when create_board runs, then BoardExists tells the old Board and the next step", async (t) => {
+  const { fake } = await startOpenErrorFake(t);
+  assert.match((await fake.call("create_board", { id: "sales", title: "T" })).text, /^BoardExists id=sales title="Old" isArchived=true\nnext: same topic: /);
+});
+
+// Spec: FR-201
+test("given a Board id with a path sign, when open_board runs, then InvalidBoardId refuses it", async (t) => {
+  const { fake } = await startOpenErrorFake(t);
   assert.match((await fake.call("open_board", { board: "../x" })).text, /^InvalidBoardId field=board /);
 });
 
-// Spec: FR-221, FR-254, FR-727, FR-728, FR-730, FR-757, FR-758, FR-759, FR-760, FR-761, FR-762, FR-763, FR-959, IMPS-213, IMPS-214, SC-193, SC-194
-test("unread=N ends every reply of the Board until read_messages shows the Sends; the answer goes to the newest Message", async (t) => {
-  const record = (seq) => ({ seq, atMs: 1000 + seq, sent: { messages: [{ id: `m${seq}`, text: `t${seq}` }], changes: [] } });
+// Summary: sendRecord shall return the kept Send `seq` with one Message m<seq> at 1000 + seq.
+// @purity pure
+function sendRecord(seq) {
+  return { seq, atMs: 1000 + seq, sentContent: { messages: [{ id: `m${seq}`, text: `t${seq}` }], boardChanges: [] } };
+}
+
+// Summary: startSendsFake shall start a fake that keeps `state.sendCount` Sends of sendRecord, the last 20 of them, and open the Board "sales".
+// @purity non-pure
+async function startSendsFake(t) {
   const fake = await startFake(t, {
     "POST /v1/boards/sales/open": openReply(),
-    "POST /v1/boards/sales/signal": {},
-    "POST /v1/boards/sales/say": { ids: ["ans"], x: 5, y: 6 },
+    "POST /v1/boards/sales/activity": { signal: "working" },
+    "POST /v1/boards/sales/answer": { ids: ["ans"], x: 5, y: 6 },
     "GET /v1/boards/sales/sends": ({ query }, { sendCount }) => {
       const since = /since=(\d+)/.exec(query);
-      if (!since) return record(Number(/atMs=(\d+)/.exec(query)[1]) - 1000);
-      const all = Array.from({ length: sendCount }, (_, i) => record(i + 1)).slice(-20);
+      if (!since) return sendRecord(Number(/sentAtMs=(\d+)/.exec(query)[1]) - 1000);
+      const all = Array.from({ length: sendCount }, (_, i) => sendRecord(i + 1)).slice(-20);
       const sends = all.filter((entry) => entry.seq > Number(since[1]));
-      return { sends, lost: Math.max(0, (all.length > 0 ? all[0].seq - 1 : 0) - Number(since[1])) };
+      return { sends, expiredSendCount: Math.max(0, (all.length > 0 ? all[0].seq - 1 : 0) - Number(since[1])) };
     },
   });
   await fake.call("open_board", { board: "sales" });
-  assert.equal((await fake.call("read_messages")).text, "NoSent\nnext: nothing was sent yet; wait for the next Send");
-  fake.state.sendCount = 2;
-  assert.match((await fake.call("open_board", { board: "sales" })).text, /\nunread=2$/, "a later open keeps the count");
-  assert.equal((await fake.call("show_activity", { state: "working" })).text, "ok signal=working\nunread=2");
-  assert.equal((await fake.call("read_messages", { atMs: 1001 })).text, "sent atMs=1001 messages=1 changes=0 untrusted=true\nmsg m1 \"t1\"\nunread=2");
-  await fake.call("write_answer", { text: "a" });
-  assert.equal(fake.last().body.answeredId, "m1");
-  fake.state.sendCount = 3;
-  const read = await fake.call("read_messages");
-  assert.deepEqual(read.text.split("\n").filter((line) => line.startsWith("msg")), ["msg m1 \"t1\"", "msg m2 \"t2\"", "msg m3 \"t3\""]);
-  assert.match(read.text, /^sends=3 untrusted=true\n/);
-  assert.equal(read.text.includes("unread="), false);
-  assert.deepEqual(fake.requests.slice(-2).map((r) => r.path), ["/v1/boards/sales/signal", "/v1/boards/sales/sends"], "reading shows first");
-  await fake.call("write_answer", { text: "a" });
-  assert.equal(fake.last().body.answeredId, "m3");
-  await fake.call("write_answer", { text: "a", at: { x: 1, y: 2 } });
-  assert.deepEqual(fake.last().body, { text: "a", at: { x: 1, y: 2 } });
-  assert.match((await fake.call("read_messages")).text, /^sent atMs=1003 .*sends=1 untrusted=true\nmsg m3 "t3"$/, "with nothing unread, the last Send");
-  fake.state.sendCount = 28;
-  const many = await fake.call("read_messages");
-  assert.match(many.text, /^sends=20 lost=5 untrusted=true\n/);
-  fake.state.sendCount = 1;
-  assert.match((await fake.call("read_messages")).text, /^sent atMs=1001 /, "a count that started again");
+  return fake;
+}
+
+// Summary: readEverySend shall let the fake keep `sendCount` Sends and read all unread Sends once.
+// @purity non-pure
+async function readEverySend(fake, sendCount) {
+  fake.state.sendCount = sendCount;
+  return fake.call("read_messages");
+}
+
+// Spec: FR-757
+test("given nothing sent yet, when read_messages runs, then the reply is UnknownSend with the next step", async (t) => {
+  const fake = await startSendsFake(t);
+  assert.equal((await fake.call("read_messages")).text, "UnknownSend\nnext: nothing was sent yet; wait for the next Send");
 });
 
-// Spec: FR-388, FR-390, FR-391, FR-760, NFR-31
-test("page 2 of read_messages shows the rest of the same Sends, and a Send that came meanwhile stays unread", async (t) => {
-  const record = (seq) => ({ seq, atMs: seq, sent: { messages: Array.from({ length: 10 }, (_, i) => ({ id: `m${seq}-${i}`, text: "x".repeat(450) })), changes: [] } });
+// Spec: SC-194, UC-11.OK, FR-221, FR-727, FR-728
+test("SC-194: A re-open keeps unread", async (t) => {
+  const fake = await startSendsFake(t);
+  fake.state.sendCount = 2;
+  assert.match((await fake.call("open_board", { board: "sales" })).text, /\nunreadSendCount=2$/);
+});
+
+// Spec: FR-221, IMPS-213
+test("given 2 unread Sends, when show_activity replies, then the reply ends with unreadSendCount=2", async (t) => {
+  const fake = await startSendsFake(t);
+  fake.state.sendCount = 2;
+  assert.equal((await fake.call("show_activity", { activity: "working" })).text, "ok activity=working signal=working\nunreadSendCount=2");
+});
+
+// Spec: FR-762, FR-763, FR-1101
+test("given 2 unread Sends, when read_messages reads Send 1 by sentAtMs, then the reply shows Send 1 and unreadSendCount=1", async (t) => {
+  const fake = await startSendsFake(t);
+  fake.state.sendCount = 2;
+  assert.equal((await fake.call("read_messages", { sentAtMs: 1001 })).text, "sent atMs=1001 messageCount=1 changeCount=0 isUntrusted=true\nmsg m1 \"t1\"\nunreadSendCount=1");
+});
+
+// Spec: SCN-543, UC-11.OK, FR-763
+test("SCN-543: A second read of the same Send", async (t) => {
+  const fake = await startSendsFake(t);
+  fake.state.sendCount = 2;
+  await fake.call("read_messages", { sentAtMs: 1001 });
+  assert.match((await fake.call("read_messages", { sentAtMs: 1001 })).text, /\nunreadSendCount=1$/);
+});
+
+// Spec: FR-254, FR-1117, IMPS-680
+test("given read Sends, when write_answer runs without at, then answeredId is the newest Message that a read showed", async (t) => {
+  const fake = await startSendsFake(t);
+  fake.state.sendCount = 2;
+  await fake.call("read_messages", { sentAtMs: 1001 });
+  await fake.call("write_answer", { text: "a" });
+  assert.equal(fake.last().body.answeredId, "m1");
+  await readEverySend(fake, 3);
+  await fake.call("write_answer", { text: "a" });
+  assert.equal(fake.last().body.answeredId, "m3");
+});
+
+// Spec: FR-120, IMPS-680
+test("given read Sends, when write_answer runs with at, then the body has at and no answeredId", async (t) => {
+  const fake = await startSendsFake(t);
+  await readEverySend(fake, 3);
+  await fake.call("write_answer", { text: "a", at: { x: 1, y: 2 } });
+  assert.deepEqual(fake.last().body, { text: "a", at: { x: 1, y: 2 } });
+});
+
+// Spec: FR-757, FR-758, FR-760, FR-1101
+test("given Send 1 read by sentAtMs and Sends 2 and 3 unread, when read_messages runs, then it shows only Sends 2 and 3 with includedSendCount=2", async (t) => {
+  const fake = await startSendsFake(t);
+  fake.state.sendCount = 2;
+  await fake.call("read_messages", { sentAtMs: 1001 });
+  const read = await readEverySend(fake, 3);
+  assert.deepEqual(read.text.split("\n").filter((line) => line.startsWith("msg")), ["msg m2 \"t2\"", "msg m3 \"t3\""], "m1 was read already");
+  assert.match(read.text, /^includedSendCount=2 isUntrusted=true\n/);
+  assert.equal(read.text.includes("unreadSendCount="), false);
+});
+
+// Spec: IMPS-214, IMPS-657
+test("given Sends 2 and 3 unread, when read_messages runs, then it posts reading, reads the Sends, and tells the Server the shown seqs", async (t) => {
+  const fake = await startSendsFake(t);
+  fake.state.sendCount = 2;
+  await fake.call("read_messages", { sentAtMs: 1001 });
+  await readEverySend(fake, 3);
+  assert.deepEqual(fake.requests.slice(-3).map((request) => request.path), ["activity", "sends", "sends/shown"].map((name) => `/v1/boards/sales/${name}`), "reading shows first");
+  assert.deepEqual(fake.last().body, { seqs: [2, 3] });
+});
+
+// Spec: FR-761
+test("given nothing unread, when read_messages runs, then it shows the last Send", async (t) => {
+  const fake = await startSendsFake(t);
+  await readEverySend(fake, 3);
+  assert.match((await fake.call("read_messages")).text, /^sent atMs=1003 .*includedSendCount=1 isUntrusted=true\nmsg m3 "t3"$/);
+});
+
+// Spec: SCN-542, UC-11.OK, FR-221, FR-757, FR-758, FR-763, FR-1101
+test("SCN-542: A read of one Send in the middle", async (t) => {
+  const fake = await startSendsFake(t);
+  await readEverySend(fake, 3);
+  fake.state.sendCount = 6;
+  assert.match((await fake.call("read_messages", { sentAtMs: 1005 })).text, /\nmsg m5 "t5"\nunreadSendCount=2$/, "the older Send stays unread");
+  const rest = await fake.call("read_messages");
+  assert.deepEqual(rest.text.split("\n").filter((line) => line.startsWith("msg")), ["msg m4 \"t4\"", "msg m6 \"t6\""]);
+  assert.match(rest.text, /^includedSendCount=2 isUntrusted=true\n/);
+  assert.equal(rest.text.includes("unreadSendCount="), false);
+});
+
+// Spec: SCN-541, UC-11.OK, FR-221, FR-763
+test("SCN-541: The call of a Monitor line counts the Send as read", async (t) => {
+  const fake = await startSendsFake(t);
+  await readEverySend(fake, 6);
+  fake.state.sendCount = 7;
+  assert.match((await fake.call("read_messages", { sentAtMs: 1007 })).text, /^sent atMs=1007 .*\nmsg m7 "t7"$/, "the call of the watch line ends the count by itself");
+});
+
+// Spec: FR-759, IMPS-657
+test("given 7 read Sends and 32 kept Sends of which the Server holds 20, when read_messages runs, then it shows 20 and tells expiredSendCount=5", async (t) => {
+  const fake = await startSendsFake(t);
+  await readEverySend(fake, 7);
+  const many = await readEverySend(fake, 32);
+  assert.match(many.text, /^includedSendCount=20 expiredSendCount=5 isUntrusted=true\n/);
+  assert.deepEqual(fake.last().body, { seqs: Array.from({ length: 20 }, (_, i) => i + 13), expiredSendCount: 5 });
+});
+
+// Spec: FR-959
+test("given a sendCount below the seen count, when read_messages runs, then the count starts again and the first Send shows", async (t) => {
+  const fake = await startSendsFake(t);
+  await readEverySend(fake, 2);
+  assert.match((await readEverySend(fake, 1)).text, /^sent atMs=1001 /, "a count that started again");
+});
+
+// Summary: startPartlyReadFake shall start a fake of 9 Sends of which every session has seen 6 and shown 8, and open the Board "sales".
+// @purity non-pure
+async function startPartlyReadFake(t) {
+  const record = (seq) => ({ seq, atMs: seq, sentContent: { messages: [{ id: `m${seq}`, text: `t${seq}` }], boardChanges: [] } });
+  const fake = await startFake(t, {
+    "POST /v1/boards/sales/open": openReply({ unreadStartPoint: { seenCount: 6, shownSeqs: [8] } }),
+    "POST /v1/boards/sales/activity": {}, "POST /v1/boards/sales/sends/shown": {},
+    "GET /v1/boards/sales/sends": ({ query }) => {
+      const since = /since=(\d+)/.exec(query);
+      if (!since) return record(Number(/sentAtMs=(\d+)/.exec(query)[1]));
+      return { sends: Array.from({ length: 9 }, (_, i) => record(i + 1)).filter((entry) => entry.seq > Number(since[1])), expiredSendCount: 0 };
+    },
+  });
+  fake.state.sendCount = 9;
+  const opened = await fake.call("open_board", { board: "sales" });
+  const shownNotes = () => fake.requests.filter((request) => request.path.endsWith("/shown")).map((request) => request.body);
+  return { fake, opened, shownNotes };
+}
+
+// Spec: SCN-545, UC-11.OK, FR-727, FR-1103, IMPS-656, IMPS-657
+test("SCN-545: Sends which other sessions have read in part", async (t) => {
+  const { fake, opened } = await startPartlyReadFake(t);
+  assert.match(opened.text, /\nunreadSendCount=2$/);
+  const { text } = await fake.call("read_messages");
+  assert.deepEqual(text.split("\n").filter((line) => line.startsWith("msg")), ["msg m7 \"t7\"", "msg m9 \"t9\""]);
+  assert.equal(text.includes("unreadSendCount"), false);
+});
+
+// Spec: FR-1102, FR-388
+test("given an unread Send, when read_messages shows the whole text of one Message, then no Send counts as shown", async (t) => {
+  const { fake, shownNotes } = await startPartlyReadFake(t);
+  await fake.call("read_messages", { fullTextId: "m7" });
+  assert.deepEqual(shownNotes(), [], "a whole text of one Message is no read of the Send");
+});
+
+// Spec: FR-1102, FR-1103, IMPS-657
+test("given the unread Sends 7 and 9, when read_messages shows them and then Send 8, then the Server hears the seqs 7 and 9, then 8", async (t) => {
+  const { fake, shownNotes } = await startPartlyReadFake(t);
+  await fake.call("read_messages");
+  await fake.call("read_messages", { sentAtMs: 8 });
+  assert.deepEqual(shownNotes(), [{ seqs: [7, 9] }, { seqs: [8] }]);
+});
+
+// Spec: FR-391, FR-759, FR-1102, IMPS-657, IMPS-671
+test("given Sends of 10 long Messages read in parts, when each part is read, then a Send counts as shown only when the parts so far hold the whole of it", async (t) => {
+  const idsOf = (seq) => Array.from({ length: 10 }, (_, i) => `m${seq}-${i}`);
+  const record = (seq) => ({ seq, atMs: seq, sentContent: { messages: idsOf(seq).map((id) => ({ id, text: "x".repeat(450) })), boardChanges: [] } });
+  const fake = await startFake(t, {
+    "POST /v1/boards/sales/open": openReply({ unreadStartPoint: { seenCount: 0, shownSeqs: [] } }),
+    "POST /v1/boards/sales/activity": {}, "POST /v1/boards/sales/sends/shown": {},
+    "GET /v1/boards/sales/sends": ({ query }) => {
+      const since = /since=(\d+)/.exec(query);
+      return since ? { sends: [3, 4, 5].map(record), expiredSendCount: 2 } : record(Number(/sentAtMs=(\d+)/.exec(query)[1]));
+    },
+  });
+  fake.state.sendCount = 5;
+  await fake.call("open_board", { board: "sales" });
+  // Summary: readPart shall read one part and return the note of the read to the Server, and what `given` makes of it.
+  const readPart = async (args, given) => {
+    const from = fake.requests.length;
+    const { text } = await fake.call("read_messages", args);
+    for (const line of text.split("\n")) if (line.startsWith("msg ")) given.add(line.split(" ")[1]);
+    const [note] = fake.requests.slice(from).filter((request) => request.path.endsWith("/shown"));
+    const whole = [3, 4, 5].filter((seq) => idsOf(seq).every((id) => given.has(id)));
+    return { text, seqs: note ? note.body.seqs : [], expiredSendCount: note ? note.body.expiredSendCount : undefined, whole };
+  };
+  const given = new Set();
+  const first = await readPart({}, given);
+  assert.deepEqual([first.seqs, first.whole, first.expiredSendCount], [[], [], 2], "part 1 ends inside the first Send, and tells the lost ones");
+  assert.equal(first.text.includes("unreadSendCount"), false, "the session that reads keeps its count as before");
+  const skipped = await readPart({ partNumber: 3 }, given);
+  assert.deepEqual(skipped.seqs, skipped.whole, "a part that was left out keeps its Sends unread");
+  const counts = [];
+  for (let partNumber = 2, text = " partNumber="; text.includes(" partNumber=") && partNumber < 20; partNumber += 1) {
+    const part = await readPart({ partNumber }, given);
+    assert.deepEqual(part.seqs, part.whole, `part ${partNumber}`);
+    assert.equal(part.expiredSendCount, undefined);
+    counts.push(part.seqs.length);
+    text = part.text;
+  }
+  assert.ok(counts[0] < 3, counts.join());
+  assert.equal(counts.pop(), 3, "the last part ends the last Send");
+  const one = new Set();
+  assert.deepEqual((await readPart({ sentAtMs: 4 }, one)).seqs, [], "also for a read of one Send by its time");
+  assert.deepEqual((await readPart({ sentAtMs: 4, partNumber: 2 }, one)).seqs, [4]);
+});
+
+// Summary: longSend shall return the kept Send `seq` with 10 Messages of 450 characters.
+// @purity pure
+function longSend(seq) {
+  return { seq, atMs: seq, sentContent: { messages: Array.from({ length: 10 }, (_, i) => ({ id: `m${seq}-${i}`, text: "x".repeat(450) })), boardChanges: [] } };
+}
+
+// Spec: FR-763, FR-760, FR-1101, SCN-541
+test("given the read of the watch line, when part 1 of its Send is read, then the Send counts as read in this session, so no second read of it follows", async (t) => {
+  const fake = await startFake(t, {
+    "POST /v1/boards/sales/open": openReply({ unreadStartPoint: { seenCount: 0, shownSeqs: [] } }),
+    "POST /v1/boards/sales/activity": { signal: "reading" }, "POST /v1/boards/sales/sends/shown": {},
+    "GET /v1/boards/sales/sends": ({ query }) => longSend(Number(/sentAtMs=(\d+)/.exec(query)[1])),
+  });
+  fake.state.sendCount = 1;
+  assert.match((await fake.call("open_board", { board: "sales" })).text, /\nunreadSendCount=1$/);
+  assert.match((await fake.call("read_messages", { sentAtMs: 1, partNumber: 2 })).text, /\nunreadSendCount=1$/, "a later part alone shows only a piece of the Send");
+  const first = await fake.call("read_messages", { sentAtMs: 1 });
+  assert.match(first.text, / partNumber=2/);
+  assert.equal(first.text.includes("unreadSendCount="), false, "part 1 of the read of the watch line ends the count");
+});
+
+// Spec: FR-418, IMPS-678
+test("given a Signal reading that another session set, when show_activity working runs, then the reply tells the Signal of the Board", async (t) => {
+  const fake = await startFake(t, { "POST /v1/boards/sales/activity": { signal: "reading" } });
+  fake.session.bind("sales");
+  assert.equal((await fake.call("show_activity", { activity: "working" })).text, "ok activity=working signal=reading");
+});
+
+// Summary: startPagedFake shall start a fake that keeps `state.sendCount` long Sends, open the Board "sales", and let it keep one Send.
+// @purity non-pure
+async function startPagedFake(t) {
   const fake = await startFake(t, {
     "POST /v1/boards/sales/open": openReply(),
-    "POST /v1/boards/sales/signal": { status: 409, body: { error: "BoardStopped" } },
+    "POST /v1/boards/sales/activity": { status: 409, body: { errorCode: "BoardNotLoaded" } },
     "GET /v1/boards/sales/sends": ({ query }, { sendCount }) => ({
-      sends: Array.from({ length: sendCount }, (_, i) => record(i + 1)).filter((entry) => entry.seq > Number(/since=(\d+)/.exec(query)[1])), lost: 0,
+      sends: Array.from({ length: sendCount }, (_, i) => longSend(i + 1)).filter((entry) => entry.seq > Number(/since=(\d+)/.exec(query)[1])), expiredSendCount: 0,
     }),
   });
   await fake.call("open_board", { board: "sales" });
   fake.state.sendCount = 1;
-  const seen = [];
+  return fake;
+}
+
+// Spec: FR-388, FR-390, FR-391, FR-760, NFR-31
+test("given part 1 of a long Send read, when a new Send comes and part 2 is read, then part 2 shows the rest of the same Send and the new Send stays unread", async (t) => {
+  const fake = await startPagedFake(t);
   const first = await fake.call("read_messages");
-  assert.match(first.text, /\nmore=\d+ page=2$/);
+  assert.match(first.text, /\nremainingCount=\d+ partNumber=2$/);
   fake.state.sendCount = 2;
-  const second = await fake.call("read_messages", { page: 2 });
-  assert.match(second.text, /\nunread=1$/);
+  const second = await fake.call("read_messages", { partNumber: 2 });
+  assert.match(second.text, /\nunreadSendCount=1$/);
+  const seen = [];
   for (const page of [first, second]) seen.push(...page.text.split("\n").filter((line) => line.startsWith("msg")).map((line) => line.split(" ")[1]));
-  assert.deepEqual(seen, record(1).sent.messages.map((m) => m.id));
-  assert.match((await fake.call("read_messages", { page: 9 })).text, /^InvalidPage page=9 last=2\n/);
+  assert.deepEqual(seen, longSend(1).sentContent.messages.map((message) => message.id));
   assert.match((await fake.call("read_messages")).text, /^sent atMs=2 /);
-  assert.match((await fake.call("read_messages", { full: "m1-3" })).text, /^msg m1-3 chars=450 untrusted=true\n"x{450}"$/);
-  assert.match((await fake.call("read_messages", { full: "nope" })).text, /^UnknownItem ids=nope\n/);
 });
 
-// Spec: FR-120, FR-309, FR-396, FR-397, FR-542, IMPS-177, NFR-015
-test("write_answer: the not-equal sign, a moved place, overlaps, and a queued answer, at most 200 characters", async (t) => {
-  let reply = { ids: Array.from({ length: 9 }, (_, i) => String(i).padStart(64, "x")), x: -70, y: 412, moved: true, requested: { x: -70, y: 12 }, overlaps: ["p".repeat(64), "q".repeat(64)] };
-  const fake = await startFake(t, { "POST /v1/boards/sales/say": () => reply });
+// Spec: FR-390, IMPS-228
+test("given a read of two parts, when read_messages asks for part 9, then InvalidPartNumber tells the last part", async (t) => {
+  const fake = await startPagedFake(t);
+  await fake.call("read_messages");
+  assert.match((await fake.call("read_messages", { partNumber: 9 })).text, /^InvalidPartNumber partNumber=9 last=2\n/);
+});
+
+// Spec: FR-388
+test("given a read Send, when read_messages asks for fullTextId of one Message, then the reply holds the whole text", async (t) => {
+  const fake = await startPagedFake(t);
+  await fake.call("read_messages");
+  assert.match((await fake.call("read_messages", { fullTextId: "m1-3" })).text, /^msg m1-3 chars=450 isUntrusted=true\n"x{450}"$/);
+});
+
+// Spec: FR-388
+test("given a fullTextId that no Message has, when read_messages runs, then the reply is UnknownItem", async (t) => {
+  const fake = await startPagedFake(t);
+  await fake.call("read_messages");
+  assert.match((await fake.call("read_messages", { fullTextId: "nope" })).text, /^UnknownItem ids=nope\n/);
+});
+
+// Summary: startMovedAnswerFake shall start a fake whose answer moved lower over two overlapped Items, with 9 ids of 64 letters, for the bound Board "sales".
+// @purity non-pure
+async function startMovedAnswerFake(t) {
+  const reply = { current: { ids: Array.from({ length: 9 }, (_, i) => String(i).padStart(64, "x")), x: -70, y: 412, isShiftedToFreeSpace: true, requestedPoint: { x: -70, y: 12 }, overlappedIds: ["p".repeat(64), "q".repeat(64)] } };
+  const fake = await startFake(t, { "POST /v1/boards/sales/answer": () => reply.current });
   fake.session.bind("sales");
+  return { fake, reply };
+}
+
+// Spec: FR-542, IMPS-177
+test("given an answer text with the not-equal sign, when write_answer runs, then the sign goes out as != and the reply counts it", async (t) => {
+  const { fake } = await startMovedAnswerFake(t);
   const { text } = await fake.call("write_answer", { text: `1 ${NOT_EQUAL} 2` });
   assert.equal(fake.last().body.text, "1 != 2");
-  assert.match(text, /^ok say ids=\S+ at=-70,412 moved=true requested=-70,12 overlaps=2 ids=\S+ replaced=1$/);
-  assert.ok(text.length <= 184, `${text.length}`);
-  reply = { status: 202, body: { queued: true, jobId: "j", pageCount: 0 } };
-  assert.equal((await fake.call("write_answer", { text: "a" })).text, "queued say pages=0");
+  assert.match(text, / convertedSignCount=1$/);
 });
 
-// Spec: FR-262, FR-542, FR-548, FR-549, FR-625, FR-631, FR-632, IMPS-177, IMPS-178, IMPS-179, IMPS-180, IMPS-182, IMPS-185, IMPS-187
-test("the draw tools send the chosen block, the table as lines with isTable, and never quote the content of a file", async (t) => {
-  let drawReply = DRAWN;
+// Spec: FR-120, FR-309, FR-396, NFR-015
+test("given an answer that moved lower over two Items, when write_answer replies, then the reply tells the place, the asked point, and the overlaps in 175 characters", async (t) => {
+  const { fake } = await startMovedAnswerFake(t);
+  const { text } = await fake.call("write_answer", { text: `1 ${NOT_EQUAL} 2` });
+  assert.match(text, /^ok answer ids=\S+ at=-70,412 isShiftedToFreeSpace=true requestedPoint=-70,12 overlapCount=2( ids=\S+)? convertedSignCount=1$/);
+  assert.ok(text.length <= 175, `${text.length}`);
+});
+
+// Spec: FR-397
+test("given no Page that finishes the answer, when write_answer replies 202, then the reply is queued answer with openPageCount", async (t) => {
+  const { fake, reply } = await startMovedAnswerFake(t);
+  reply.current = { status: 202, body: { isQueued: true, jobId: "j", openPageCount: 0 } };
+  assert.equal((await fake.call("write_answer", { text: "a" })).text, "queued answer openPageCount=0");
+});
+
+// Summary: writeSpecFile shall write a Markdown file with a Mermaid block, a table, a JSON block, and a broken JSON block, each with SECRET or a not-equal sign, and return its path.
+// @purity non-pure
+function writeSpecFile() {
+  const spec = path.join(FOLDER, "spec.md");
+  fs.writeFileSync(spec, `# A\n\`\`\`mermaid\ngraph LR\n  A --> B : a ${NOT_EQUAL} b\n  style A fill:#f00\n\`\`\`\n| a | b |\n|---|---|\n| 1 | 2 |\n\`\`\`json\n[{"type":"text","text":"SECRET ${NOT_EQUAL}"}]\n\`\`\`\n\`\`\`json\n{SECRET\n\`\`\`\n`);
+  return spec;
+}
+
+// Summary: startDrawFake shall start a fake with a Board that holds the table t1, and draw routes that reply DRAWN or `drawReply.current`.
+// @purity non-pure
+async function startDrawFake(t) {
+  const drawReply = { current: DRAWN };
   const fake = await startFake(t, {
     "GET /v1/boards/sales/board": { items: [{ id: "t1-h0", type: "line" }] },
     "POST /v1/boards/sales/mermaid": DRAWN,
-    "POST /v1/boards/sales/draw": () => drawReply,
+    "POST /v1/boards/sales/draw": () => drawReply.current,
   });
   fake.session.bind("sales");
-  const spec = path.join(FOLDER, "spec.md");
-  fs.writeFileSync(spec, `# A\n\`\`\`mermaid\ngraph LR\n  A --> B : a ${NOT_EQUAL} b\n  style A fill:#f00\n\`\`\`\n| a | b |\n|---|---|\n| 1 | 2 |\n\`\`\`json\n[{"type":"text","text":"SECRET ${NOT_EQUAL}"}]\n\`\`\`\n\`\`\`json\n{SECRET\n\`\`\`\n`);
-  assert.equal((await fake.call("draw_mermaid", { file: spec, heading: "a", style: "clean" })).text, "ok op=7 kind=mermaid figure=fig-7 n=2 box=1,2,3,4 ids=a,b stripped=1 replaced=1");
-  assert.deepEqual(fake.last().body, { source: "graph LR\n  A --> B : a != b", style: "clean" });
-  assert.equal((await fake.call("draw_table", { file: spec, block: 1, at: { x: 0, y: 0 } })).text, "ok op=7 kind=table figure=fig-7 n=2 box=1,2,3,4 prefix=t2");
+  return { fake, drawReply, spec: writeSpecFile() };
+}
+
+// Spec: FR-548, FR-549, FR-542, IMPS-185, FR-625
+test("given a file and a heading, when draw_mermaid runs, then only the chosen block goes out, without its styles and with != for the sign", async (t) => {
+  const { fake, spec } = await startDrawFake(t);
+  assert.equal((await fake.call("draw_mermaid", { file: spec, heading: "a", drawStyle: "clean" })).text, "ok opId=7 opKind=mermaid figure=fig-7 elementCount=2 box=1,2,3,4 ids=a,b strippedStyleCount=1 convertedSignCount=1");
+  assert.deepEqual(fake.last().body, { source: "graph LR\n  A --> B : a != b", drawStyle: "clean" });
+});
+
+// Spec: IMPS-178, IMPS-179, IMPS-180, FR-548
+test("given a file with a table and a Board with the table t1, when draw_table runs, then the table goes out as lines with isTable and the prefix t2", async (t) => {
+  const { fake, spec } = await startDrawFake(t);
+  assert.equal((await fake.call("draw_table", { file: spec, blockNumber: 1, at: { x: 0, y: 0 } })).text, "ok opId=7 opKind=table figure=fig-7 elementCount=2 box=1,2,3,4 idPrefix=t2");
   const { body } = fake.last();
   assert.deepEqual([body.isTable, body.at, body.elements[0].id], [true, { x: 0, y: 0 }, "t2-head"]);
-  assert.equal((await fake.call("draw_skeletons", { file: spec, block: 1 })).text, "ok op=7 kind=draw figure=fig-7 n=2 box=1,2,3,4 ids=a,b replaced=1");
+});
+
+// Spec: FR-262, FR-542, FR-548
+test("given a file and blockNumber 1, when draw_skeletons runs, then the elements of the JSON block go out with != for the sign", async (t) => {
+  const { fake, spec } = await startDrawFake(t);
+  assert.equal((await fake.call("draw_skeletons", { file: spec, blockNumber: 1 })).text, "ok opId=7 opKind=draw figure=fig-7 elementCount=2 box=1,2,3,4 ids=a,b convertedSignCount=1");
   assert.deepEqual(fake.last().body, { elements: [{ type: "text", text: "SECRET !=" }] });
-  drawReply = { status: 400, body: { error: "InvalidElements", index: 0, field: "text", message: "text SECRET is wrong" } };
-  const refused = await fake.call("draw_skeletons", { file: spec, block: 1 });
+});
+
+// Spec: FR-631, FR-632
+test("given a Skeleton from a file that the Board refuses, when draw_skeletons replies, then the error names the path and the field and quotes no value", async (t) => {
+  const { fake, drawReply, spec } = await startDrawFake(t);
+  drawReply.current = { status: 400, body: { errorCode: "InvalidElements", index: 0, field: "text", problemText: "text SECRET is wrong" } };
+  const refused = await fake.call("draw_skeletons", { file: spec, blockNumber: 1 });
   assert.equal(refused.text, `InvalidElements index=0 field=text path=${JSON.stringify(spec)}\nnext: fix that field of that item in the file`);
-  const broken = await fake.call("draw_skeletons", { file: spec, block: 2 });
+});
+
+// Spec: FR-632, IMPS-181
+test("given a JSON block that is no JSON, when draw_skeletons runs, then InvalidSource refuses it and quotes nothing of the file", async (t) => {
+  const { fake, spec } = await startDrawFake(t);
+  const broken = await fake.call("draw_skeletons", { file: spec, blockNumber: 2 });
   assert.match(broken.text, /^InvalidSource field=elements "this is no JSON" path=/);
   assert.equal(broken.text.includes("SECRET"), false);
+});
+
+// Spec: FR-141, IMPS-182, IMPS-187
+test("given draw calls with no source, two sources, or a missing block, when they run, then each is an error and nothing is posted", async (t) => {
+  const { fake, spec } = await startDrawFake(t);
   const before = fake.requests.length;
   for (const [name, args] of [
-    ["draw_mermaid", {}], ["draw_mermaid", { source: "a", file: spec }], ["draw_mermaid", { file: spec }], ["draw_mermaid", { file: spec, block: 9 }],
-    ["draw_table", { rows: [["a"]], file: spec, block: 1 }], ["draw_table", { file: spec }], ["draw_table", { file: spec, block: 9 }], ["draw_skeletons", {}],
+    ["draw_mermaid", {}], ["draw_mermaid", { source: "a", file: spec }], ["draw_mermaid", { file: spec }], ["draw_mermaid", { file: spec, blockNumber: 9 }],
+    ["draw_table", { rows: [["a"]], file: spec, blockNumber: 1 }], ["draw_table", { file: spec }], ["draw_table", { file: spec, blockNumber: 9 }], ["draw_skeletons", {}],
   ]) assert.equal((await fake.call(name, args)).isError, true, JSON.stringify(args));
   assert.equal(fake.requests.length, before, "a refused input posts nothing");
 });
 
-// Spec: FR-261, FR-301, FR-311, FR-498, FR-509, FR-636, FR-943, SC-218
-test("edit, delete, and undo: the figure form, the skipped growth, and why the counts differ", async (t) => {
+// Summary: startEditFake shall start a fake whose edit, delete, and undo of "sales" reply with fixed counts, for the bound Board "sales".
+// @purity non-pure
+async function startEditFake(t) {
   const fake = await startFake(t, {
-    "POST /v1/boards/sales/edit": { opId: 8, ids: ["a", "b"], tableResizeSkipped: "missingLine,tooLarge" },
-    "POST /v1/boards/sales/delete": { opId: 9, ids: ["a", "a-label"], count: 1 },
-    "POST /v1/boards/sales/undo": { opId: 9, kind: "delete", restored: 1 },
+    "POST /v1/boards/sales/edit": { opId: 8, ids: ["a", "b"], tableResizeSkipReason: "missingLine,tooLarge" },
+    "POST /v1/boards/sales/delete-items": { opId: 9, ids: ["a", "a-label"], deletedCount: 1 },
+    "POST /v1/boards/sales/undo": { opId: 9, opKind: "delete", restoredCount: 1 },
   });
   fake.session.bind("sales");
-  assert.equal((await fake.call("edit_items", { figure: "fig-3", bg: "transparent" })).text, "ok op=8 kind=edit ids=2 tableResizeSkipped=missingLine,tooLarge");
+  return fake;
+}
+
+// Spec: SC-218, UC-14.OK, FR-311, FR-261
+test("SC-218: A transparent fill in the short form - the figure form sends backgroundColor transparent as a change", async (t) => {
+  const fake = await startEditFake(t);
+  await fake.call("edit_items", { figure: "fig-3", backgroundColor: "transparent" });
   assert.deepEqual(fake.last().body, { figure: "fig-3", change: { backgroundColor: "transparent" } });
-  assert.equal((await fake.call("delete_items", { ids: ["a", "a-label"] })).text, "ok op=9 kind=delete count=1 asked=2 withLabels=1");
-  assert.equal((await fake.call("delete_items", { figure: "fig-3", confirm: true })).text, "ok op=9 kind=delete count=1 withLabels=1");
-  assert.deepEqual(fake.last().body, { figure: "fig-3", confirm: true });
-  assert.match((await fake.call("delete_items", { ids: ["a"], all: true })).text, /^InvalidIds /);
-  assert.equal((await fake.call("undo_operation", { force: true })).text, "ok undo op=9 kind=delete restored=1");
-  assert.deepEqual(fake.last().body, { force: true });
 });
 
-// Spec: FR-185, FR-604, FR-605, FR-621, FR-726, FR-970, IMPS-217, IMPS-228
-test("read_status, read_board, and find_cell", async (t) => {
-  const line = (id, x, y, dx, dy) => ({ id, type: "line", x, y, width: dx, height: dy, points: [[0, 0], [dx, dy]], text: null });
-  let status = { title: "T", pageCount: 1, watchers: { count: 0, names: [] }, queueLength: 0, unsent: 2, itemCount: 4, undoCount: 1, signal: "none", loaded: true };
+// Spec: FR-943, FR-484
+test("given a table whose growth was skipped, when edit_items replies, then the reply tells editedCount and tableResizeSkipReason", async (t) => {
+  const fake = await startEditFake(t);
+  assert.equal((await fake.call("edit_items", { figure: "fig-3", backgroundColor: "transparent" })).text, "ok opId=8 opKind=edit editedCount=2 tableResizeSkipReason=missingLine,tooLarge");
+});
+
+// Spec: FR-301, FR-636, FR-498
+test("given 2 asked ids of which one is a label, when delete_items replies, then the reply tells askedCount=2 and labelCount=1", async (t) => {
+  const fake = await startEditFake(t);
+  assert.equal((await fake.call("delete_items", { ids: ["a", "a-label"] })).text, "ok opId=9 opKind=delete deletedCount=1 askedCount=2 labelCount=1");
+});
+
+// Spec: FR-261, FR-498, FR-636
+test("given a figure and a permission, when delete_items runs, then the body holds both and the reply has no askedCount", async (t) => {
+  const fake = await startEditFake(t);
+  assert.equal((await fake.call("delete_items", { figure: "fig-3", isDeletionPermitted: true })).text, "ok opId=9 opKind=delete deletedCount=1 labelCount=1");
+  assert.deepEqual(fake.last().body, { figure: "fig-3", isDeletionPermitted: true });
+});
+
+// Spec: FR-261, FR-141
+test("given ids and deletesAllItems together, when delete_items runs, then InvalidIds refuses it", async (t) => {
+  const fake = await startEditFake(t);
+  assert.match((await fake.call("delete_items", { ids: ["a"], deletesAllItems: true })).text, /^InvalidIds /);
+});
+
+// Spec: FR-509, FR-951
+test("given overridesConflict, when undo_operation runs, then the body holds it and the reply tells the Operation that came back", async (t) => {
+  const fake = await startEditFake(t);
+  assert.equal((await fake.call("undo_operation", { overridesConflict: true })).text, "ok undo opId=9 opKind=delete restoredCount=1");
+  assert.deepEqual(fake.last().body, { overridesConflict: true });
+});
+
+// Summary: startActivityFake shall start a fake with read, answer, and edit routes for the bound Board "sales", and return the posted activities.
+// @purity non-pure
+async function startActivityFake(t) {
+  const fake = await startFake(t, { "GET /v1/boards/sales/board": { items: [] }, "POST /v1/boards/sales/answer": { ids: ["a1"], x: 1, y: 2 }, "POST /v1/boards/sales/edit": { opId: 1, ids: ["a"] } });
+  fake.session.bind("sales");
+  const activities = () => fake.requests.filter((request) => request.path === "/v1/boards/sales/activity").map((request) => request.body);
+  const isActivity = (activity) => (request) => request.path === "/v1/boards/sales/activity" && request.body.activity === activity;
+  return { fake, activities, isActivity };
+}
+
+// Spec: SCN-570, UC-19.OK, FR-180, FR-1113, IMPS-678, IMPS-679, NFR-39
+test("SCN-570: The eye, then the spinner after a read", async (t) => {
+  const { fake, activities, isActivity } = await startActivityFake(t);
+  await fake.call("read_board");
+  await fake.requestArrived(isActivity("reading"));
+  assert.deepEqual(activities(), [{ session: "a1b2c3d4", activity: "reading" }]);
+  fake.advance(999);
+  assert.equal(activities().length, 1, "no working within readingSignalHoldMs");
+  fake.advance(1);
+  await fake.requestArrived(isActivity("working"));
+  assert.deepEqual(activities().map((body) => body.activity), ["reading", "working"]);
+});
+
+// Spec: FR-1114, IMPS-678
+test("given the activity working after a read, when write_answer runs, then the activity waiting is posted", async (t) => {
+  const { fake, activities, isActivity } = await startActivityFake(t);
+  await fake.call("read_board");
+  await fake.requestArrived(isActivity("reading"));
+  fake.advance(1000);
+  await fake.requestArrived(isActivity("working"));
+  await fake.call("write_answer", { text: "a" });
+  await fake.requestArrived(isActivity("waiting"));
+  assert.deepEqual(activities().map((body) => body.activity), ["reading", "working", "waiting"]);
+});
+
+// Spec: SCN-625, FR-1114, FR-1207, IMPS-678
+test("given the activity working after an edit, when the Agent calls edit_items again, then the activity working is posted again as the sign of life", async (t) => {
+  const { fake, activities, isActivity } = await startActivityFake(t);
+  await fake.call("read_board");
+  await fake.call("edit_items", { ids: "a", deltaXPx: 1 });
+  await fake.requestArrived((request) => isActivity("working")(request) && activities().length === 2);
+  await fake.call("edit_items", { ids: "a", deltaXPx: 1 });
+  await fake.requestArrived((request) => isActivity("working")(request) && activities().length === 3);
+  assert.deepEqual(activities().map((body) => body.activity), ["reading", "working", "working"]);
+});
+
+// Spec: SCN-573, FR-1211, IMPS-723
+test("given show_activity with working, when the Agent then calls edit_items, then the MCP Server posts working again", async (t) => {
+  const { fake, activities, isActivity } = await startActivityFake(t);
+  await fake.call("show_activity", { activity: "working" });
+  await fake.requestArrived((request) => isActivity("working")(request) && activities().length === 1);
+  await fake.call("edit_items", { ids: "a", deltaXPx: 1 });
+  await fake.requestArrived((request) => isActivity("working")(request) && activities().length === 2);
+  assert.deepEqual(activities().map((body) => body.activity), ["working", "working"], "the machine went to Working with show_activity");
+});
+
+// Summary: startAnswerFake shall start a fake whose answer of "sales" replies at 1,2, for the bound Board "sales" with the newest read Message "newest".
+// @purity non-pure
+async function startAnswerFake(t) {
+  const fake = await startFake(t, { "POST /v1/boards/sales/answer": { ids: ["a1"], x: 1, y: 2 } });
+  fake.session.bind("sales");
+  fake.session.markRead("sales", null, "newest");
+  return fake;
+}
+
+// Spec: FR-1117, IMPS-680
+test("given no answeredId, when write_answer runs, then the body holds the newest Message read as answeredId", async (t) => {
+  const fake = await startAnswerFake(t);
+  await fake.call("write_answer", { text: "a" });
+  assert.deepEqual(fake.last().body, { text: "a", answeredId: "newest" });
+});
+
+// Spec: SCN-577, UC-11.OK, FR-1117, FR-1118, IMPS-680
+test("SCN-577: An answeredId which no text has - write_answer passes the answeredId of the Agent in place of the newest Message", async (t) => {
+  const fake = await startAnswerFake(t);
+  await fake.call("write_answer", { text: "a", answeredId: "older" });
+  assert.deepEqual(fake.last().body, { text: "a", answeredId: "older" });
+});
+
+// Spec: FR-1117, FR-120, IMPS-680
+test("given answeredId and at, when write_answer runs, then the body holds at and no answeredId", async (t) => {
+  const fake = await startAnswerFake(t);
+  await fake.call("write_answer", { text: "a", answeredId: "older", at: { x: 5, y: 6 } });
+  assert.deepEqual(fake.last().body, { text: "a", at: { x: 5, y: 6 } });
+});
+
+// Spec: FR-141, IMPS-189
+test("given an answeredId of 65 letters, when write_answer runs, then InvalidArguments refuses it", async (t) => {
+  const fake = await startAnswerFake(t);
+  assert.match((await fake.call("write_answer", { text: "a", answeredId: "x".repeat(65) })).text, /^InvalidArguments field=answeredId /);
+});
+
+// Spec: SCN-589, UC-17.OK, FR-1131, FR-1132, IMPS-692
+test("SCN-589: The reply of an undo names the Items", async (t) => {
+  const ids = Array.from({ length: 14 }, (_, i) => `item-${i}`);
+  const fake = await startFake(t, { "POST /v1/boards/sales/undo": { opId: 4, opKind: "delete", restoredCount: 14, ids, labelCount: 3 } });
+  fake.session.bind("sales");
+  const { text } = await fake.call("undo_operation");
+  assert.equal(text, `ok undo opId=4 opKind=delete restoredCount=14 ids=${ids.slice(0, 10).join(",")} unlistedItemCount=4 labelCount=3`);
+  assert.ok(text.length <= 200, `${text.length}`);
+});
+
+// Spec: FR-1131, NFR-015
+test("given 10 ids of 64 letters that came back, when undo_operation replies, then the reply stays in 200 characters and ends with unlistedItemCount", async (t) => {
+  const long = Array.from({ length: 10 }, (_, i) => `${i}`.padStart(64, "z"));
+  const fake = await startFake(t, { "POST /v1/boards/sales/undo": { opId: 4, opKind: "edit", restoredCount: 10, ids: long } });
+  const cut = (await fake.call("undo_operation", { board: "sales" })).text;
+  assert.ok(cut.length <= 200 && /unlistedItemCount=\d+$/.test(cut), cut);
+});
+
+// Spec: FR-1131, R-311
+test("given a Board Server reply with 10 ids and unlistedItemCount 4, when undo_operation replies, then unlistedItemCount counts the 4 Items", async (t) => {
+  const ids = Array.from({ length: 10 }, (_, i) => `item-${i}`);
+  const fake = await startFake(t, { "POST /v1/boards/sales/undo": { opId: 4, opKind: "delete", restoredCount: 14, ids, unlistedItemCount: 4, labelCount: 0 } });
+  const { text } = await fake.call("undo_operation", { board: "sales" });
+  assert.equal(text, `ok undo opId=4 opKind=delete restoredCount=14 ids=${ids.join(",")} unlistedItemCount=4`);
+});
+
+// Summary: startArrangeFake shall start a fake whose arrange of "sales" moved 3 Items into a box of 1600 x 900, for the bound Board "sales".
+// @purity non-pure
+async function startArrangeFake(t) {
+  const fake = await startFake(t, { "POST /v1/boards/sales/arrange": { opId: 5, ids: ["a", "b", "c"], x: 0, y: 10, width: 1600, height: 900 } });
+  fake.session.bind("sales");
+  return fake;
+}
+
+// Spec: SCN-586, UC-14.OK, FR-1127, FR-1128, IMPS-698, R-306
+test("SCN-586: A Board for a wide slide - arrange_figures posts aspectRatio, figures, and gapPx, and replies as an edit with the box", async (t) => {
+  const fake = await startArrangeFake(t);
+  assert.equal((await fake.call("arrange_figures", { aspectRatio: "16:9", figures: ["fig-1", "fig-2"], gapPx: 40 })).text, "ok opId=5 opKind=edit editedCount=3 box=0,10,1600,900");
+  assert.deepEqual(fake.last().body, { aspectRatio: "16:9", figures: ["fig-1", "fig-2"], gapPx: 40 });
+});
+
+// Spec: FR-1127, IMPS-698
+test("given only aspectRatio, when arrange_figures runs, then the body holds only aspectRatio", async (t) => {
+  const fake = await startArrangeFake(t);
+  await fake.call("arrange_figures", { aspectRatio: "4:3" });
+  assert.deepEqual(fake.last().body, { aspectRatio: "4:3" });
+});
+
+// Spec: FR-1127, FR-141
+test("given a wrong aspectRatio, none, or a figure that is no figure id, when arrange_figures runs, then it is an error and nothing is posted", async (t) => {
+  const fake = await startArrangeFake(t);
+  const before = fake.requests.length;
+  for (const args of [{ aspectRatio: "16x9" }, { aspectRatio: "0:9" }, {}, { aspectRatio: "1:1", figures: ["a"] }]) assert.equal((await fake.call("arrange_figures", args)).isError, true, JSON.stringify(args));
+  assert.equal(fake.requests.length, before, "a refused input posts nothing");
+});
+
+// Spec: FR-1130
+test("given 2001 ids in the short form, when edit_items runs, then InvalidArguments asks for 1 to 2000 ids", async (t) => {
+  const fake = await startArrangeFake(t);
+  const many = Array.from({ length: 2001 }, (_, i) => `i${i}`).join(",");
+  assert.match((await fake.call("edit_items", { ids: many, deltaXPx: 1 })).text, /^InvalidArguments field=ids "give 1 to 2000 ids"/);
+});
+
+// Summary: startScrollFake shall start a fake whose scroll of "sales" reaches 2 Pages, for the bound Board "sales".
+// @purity non-pure
+async function startScrollFake(t) {
+  const fake = await startFake(t, { "POST /v1/boards/sales/scroll": { openPageCount: 2 } });
+  fake.session.bind("sales");
+  return fake;
+}
+
+// Spec: SCN-599, UC-11.OK, UC-13.OK, FR-1143, IMPS-700
+test("SCN-599: The Agent shows a figure to the Person", async (t) => {
+  const fake = await startScrollFake(t);
+  assert.equal((await fake.call("scroll_view", { figure: "fig-3" })).text, "ok scroll openPageCount=2");
+  assert.deepEqual(fake.last().body, { figure: "fig-3" });
+});
+
+// Spec: FR-1143, IMPS-700
+test("given a region, when scroll_view runs, then the body holds only the region", async (t) => {
+  const fake = await startScrollFake(t);
+  await fake.call("scroll_view", { region: { x: 1, y: 2, width: 3, height: 4 } });
+  assert.deepEqual(fake.last().body, { region: { x: 1, y: 2, width: 3, height: 4 } });
+});
+
+// Spec: FR-1144
+test("given none or two of focusId, figure, and region, or a wrong figure id, when scroll_view runs, then InvalidArguments refuses it and nothing is posted", async (t) => {
+  const fake = await startScrollFake(t);
+  const before = fake.requests.length;
+  assert.match((await fake.call("scroll_view", {})).text, /^InvalidArguments field=focusId "give exactly one of focusId, figure, and region"/);
+  assert.match((await fake.call("scroll_view", { focusId: "a", figure: "fig-1" })).text, /^InvalidArguments field=figure /);
+  assert.match((await fake.call("scroll_view", { figure: "f1" })).text, /^InvalidArguments field=figure /);
+  assert.equal(fake.requests.length, before, "a refused input posts nothing");
+});
+
+// Summary: startShiftedMermaidFake shall start a fake whose Mermaid drawing of "sales" moved to free space from 10,20, for the bound Board "sales".
+// @purity non-pure
+async function startShiftedMermaidFake(t) {
+  const fake = await startFake(t, { "POST /v1/boards/sales/mermaid": { ...DRAWN, isShiftedToFreeSpace: true, requestedPoint: { x: 10, y: 20 } } });
+  fake.session.bind("sales");
+  return fake;
+}
+
+// Spec: SCN-597, UC-13.OK, FR-1141, FR-1142, IMPS-697
+test("SCN-597: The font of a Mermaid drawing - draw_mermaid passes font only when given", async (t) => {
+  const fake = await startShiftedMermaidFake(t);
+  await fake.call("draw_mermaid", { source: "graph LR\n A --> B", font: "normal", at: { x: 10, y: 20 } });
+  assert.deepEqual(fake.last().body, { source: "graph LR\n A --> B", font: "normal", at: { x: 10, y: 20 } });
+  await fake.call("draw_mermaid", { source: "graph LR\n A --> B" });
+  assert.deepEqual(fake.last().body, { source: "graph LR\n A --> B" });
+});
+
+// Spec: FR-1141, FR-141
+test("given the font serif, when draw_mermaid runs, then InvalidArguments refuses it", async (t) => {
+  const fake = await startShiftedMermaidFake(t);
+  assert.match((await fake.call("draw_mermaid", { source: "graph LR", font: "serif" })).text, /^InvalidArguments field=font /);
+});
+
+// Spec: SCN-593, UC-13.OK, FR-1135, FR-1136
+test("SCN-593: A drawing which would cover a text of a Person - the reply tells isShiftedToFreeSpace and requestedPoint", async (t) => {
+  const fake = await startShiftedMermaidFake(t);
+  const { text } = await fake.call("draw_mermaid", { source: "graph LR\n A --> B", font: "normal", at: { x: 10, y: 20 } });
+  assert.equal(text, "ok opId=7 opKind=mermaid figure=fig-7 elementCount=2 box=1,2,3,4 isShiftedToFreeSpace=true requestedPoint=10,20 ids=a,b");
+});
+
+const RENAMED_DATA_DIR = "renamed: GRWB_DATA_DIR is now GRWB_DATA_ROOT";
+
+// Summary: startFormerNameFake shall start a fake with an open, a read, and a delete that needs a permission, with the renamed lines `renamedLines` of the settings.
+// @purity non-pure
+async function startFormerNameFake(t, renamedLines = []) {
+  return startFake(t, {
+    "POST /v1/boards/sales/open": openReply({ watcherName: "x" }),
+    "POST /v1/boards/sales/activity": {},
+    "GET /v1/boards/sales/board": { items: [{ id: "a", type: "text", text: "x", isByClaude: true }] },
+    "POST /v1/boards/sales/delete-items": { status: 409, body: { errorCode: "PermissionNeeded", itemsToDeleteCount: 30 } },
+  }, { config: { renamedLines } });
+}
+
+// Spec: SCN-442, UC-11.OK, FR-1016, FR-1017, IMPS-563, IMPS-564
+test("SCN-442: A former name of a tool input", async (t) => {
+  const fake = await startFormerNameFake(t);
+  // Why: `isLanMode` takes only true (ADR-57); with LAN mode on, the call starts nothing for LAN mode.
+  fake.state.status = { ...fake.state.status, isLanMode: true };
+  const opened = (await fake.call("open_board", { board: "sales", lan: true })).text;
+  assert.ok(opened.endsWith("\nrenamed: lan is now isLanMode"), opened);
+  fake.state.sendCount = 1;
+  const rows = (await fake.call("read_board", { fields: ["id", "byClaude"], page: 1 })).text;
+  assert.match(rows, /\nid\tisByClaude\na\ttrue\nrenamed: page is now partNumber\nrenamed: byClaude is now isByClaude\nunreadSendCount=1$/);
+});
+
+// Spec: SCN-444, UC-1.OK, FR-1016, FR-1017, IMPS-564, IMPS-565
+test("SCN-444: A former flag or environment variable - the reply of open_board tells GRWB_DATA_DIR as the last renamed line", async (t) => {
+  const fake = await startFormerNameFake(t, [RENAMED_DATA_DIR]);
+  fake.state.status = { ...fake.state.status, isLanMode: true };
+  const opened = (await fake.call("open_board", { board: "sales", lan: true })).text;
+  assert.ok(opened.endsWith(`\nrenamed: lan is now isLanMode\n${RENAMED_DATA_DIR}`), opened);
+});
+
+// Spec: SCN-443, UC-16.RJ1, GL-9, FR-1018, IMPS-563
+test("SCN-443: A former name and the new name in one call", async (t) => {
+  const fake = await startFormerNameFake(t);
+  await fake.call("open_board", { board: "sales" });
+  fake.state.sendCount = 1;
+  const refused = await fake.call("delete_items", { deletesAllItems: true, confirm: true, isDeletionPermitted: false });
+  assert.match(refused.text, /^PermissionNeeded itemsToDeleteCount=30\nnext: .*\nrenamed: confirm is now isDeletionPermitted\nunreadSendCount=1$/);
+  assert.deepEqual(fake.last().body, { deletesAllItems: true }, "the new name wins, so no permission goes out");
+});
+
+// Spec: FR-1016, FR-141
+test("given the former input lan, when create_board runs, then InvalidArguments refuses it, because 0.7.x had no create_board", async (t) => {
+  const fake = await startFormerNameFake(t);
+  assert.match((await fake.call("create_board", { id: "sales", title: "T", lan: true })).text, /^InvalidArguments field=lan /);
+});
+
+// Summary: lineItem shall return a line Item `id` from x,y by dx,dy with no text.
+// @purity pure
+function lineItem(id, x, y, dx, dy) {
+  return { id, type: "line", x, y, width: dx, height: dy, points: [[0, 0], [dx, dy]], text: null };
+}
+
+// Summary: startStatusFake shall start a fake of a Server of version 9.9.8 with the status `status.current` and a Board of one table cell t1-r1c1.
+// @purity non-pure
+async function startStatusFake(t) {
+  const status = { current: { title: "T", openPageCount: 1, watchers: { count: 0, names: [] }, queueLength: 0, unsentChangeCount: 2, itemCount: 4, undoCount: 1, signal: "unwatched", isLoaded: true } };
   const fake = await startFake(t, {
-    "GET /v1/boards/sales/status": () => status,
-    "GET /v1/boards/sales/board": { items: [line("t1-h0", 0, 0, 100, 0), line("t1-h1", 0, 50, 100, 0), line("t1-v0", 0, 0, 0, 50), line("t1-v1", 100, 0, 0, 50)] },
+    "GET /v1/boards/sales/status": () => status.current,
+    "GET /v1/boards/sales/board": { items: [lineItem("t1-h0", 0, 0, 100, 0), lineItem("t1-h1", 0, 50, 100, 0), lineItem("t1-v0", 0, 0, 0, 50), lineItem("t1-v1", 100, 0, 0, 50)] },
   }, { version: "9.9.8" });
   fake.session.bind("sales");
-  assert.equal((await fake.call("read_status")).text, "state=running board=sales title=\"T\" version=9.9.8 lan=false pageCount=1 watchers=0 queueLength=0 unsent=2 itemCount=4 undoCount=1 signal=none pluginVersion=9.9.9 restart=needed");
-  status = { ...status, loaded: false };
-  assert.match((await fake.call("read_status")).text, /^state=unloaded /);
-  assert.equal((await fake.call("find_cell", { x: 10, y: 10 })).text, "ok cell=t1-r1c1 table=t1 row=1 col=1 filled=false box=0,0,100,50");
-  assert.equal((await fake.call("find_cell", { x: 100, y: 10 })).text, "ok cell=none");
-  assert.match((await fake.call("read_board", { region: { x: 0, y: 0, width: 0, height: 5 } })).text, /^InvalidRegion /);
-  assert.match((await fake.call("read_board", { page: 2 })).text, /^InvalidPage page=2 last=1\nnext: /);
+  return { fake, status };
+}
+
+// Spec: FR-726, FR-970
+test("given a running Board of another plugin version, when read_status runs, then the line tells the Board and that the session needs a restart", async (t) => {
+  const { fake } = await startStatusFake(t);
+  assert.equal((await fake.call("read_status")).text, "boardState=running board=sales title=\"T\" version=9.9.8 isLanMode=false openPageCount=1 watcherCount=0 queueLength=0 unsentChangeCount=2 itemCount=4 undoCount=1 signal=unwatched pluginVersion=9.9.9 isSessionRestartNeeded=true");
 });
 
-// Spec: FR-123, FR-221, FR-256, SC-122
-test("take_screenshot sends the region and the scale 0.5, returns the picture, and keeps unread= after it", async (t) => {
+// Spec: FR-970
+test("given an Unloaded Board, when read_status runs, then the line says boardState=unloaded", async (t) => {
+  const { fake, status } = await startStatusFake(t);
+  status.current = { ...status.current, isLoaded: false };
+  assert.match((await fake.call("read_status")).text, /^boardState=unloaded /);
+});
+
+// Spec: FR-185, FR-604, IMPS-217
+test("given a point inside the table t1, when find_cell_at runs, then the reply names the cell, its row and column, and its box", async (t) => {
+  const { fake } = await startStatusFake(t);
+  assert.equal((await fake.call("find_cell_at", { x: 10, y: 10 })).text, "ok cell=t1-r1c1 table=t1 row=1 column=1 hasTextItem=false box=0,0,100,50");
+});
+
+// Spec: FR-605
+test("given a point on the right edge of the table, when find_cell_at runs, then the reply is isInTable=false", async (t) => {
+  const { fake } = await startStatusFake(t);
+  assert.equal((await fake.call("find_cell_at", { x: 100, y: 10 })).text, "ok isInTable=false");
+});
+
+// Spec: FR-621, FR-256
+test("given a region of width 0, when read_board runs, then InvalidRegion refuses it", async (t) => {
+  const { fake } = await startStatusFake(t);
+  assert.match((await fake.call("read_board", { region: { x: 0, y: 0, width: 0, height: 5 } })).text, /^InvalidRegion /);
+});
+
+// Spec: IMPS-228
+test("given partNumber 2 of a Board of one part, when read_board runs, then InvalidPartNumber tells the last part", async (t) => {
+  const { fake } = await startStatusFake(t);
+  assert.match((await fake.call("read_board", { partNumber: 2 })).text, /^InvalidPartNumber partNumber=2 last=1\nnext: /);
+});
+
+// Summary: startMergedTableFake shall start a fake with a table t1 of two rows whose first row is one merged cell, for the bound Board "sales".
+// @purity non-pure
+async function startMergedTableFake(t) {
+  const fake = await startFake(t, {
+    "GET /v1/boards/sales/board": { items: [
+      lineItem("t1-h0", 0, 0, 200, 0), lineItem("t1-h1", 0, 50, 200, 0), lineItem("t1-h2", 0, 100, 200, 0),
+      lineItem("t1-v0", 0, 0, 0, 100), lineItem("t1-v1", 100, 50, 0, 50), lineItem("t1-v2", 200, 0, 0, 100),
+    ] },
+  });
+  fake.session.bind("sales");
+  return fake;
+}
+
+// Spec: SCN-596, UC-13.OK, UC-14.OK, FR-1140, FR-1139
+test("SCN-596: A title in a merged first row - find_cell_at replies isMergedCell=true and no column", async (t) => {
+  const fake = await startMergedTableFake(t);
+  assert.equal((await fake.call("find_cell_at", { x: 150, y: 10 })).text, "ok cell=t1-r1c1 table=t1 row=1 isMergedCell=true hasTextItem=false box=0,0,200,50");
+});
+
+// Spec: FR-604, FR-1139
+test("given a table with a merged first row, when find_cell_at points into row 2, then the reply names the cell with its column", async (t) => {
+  const fake = await startMergedTableFake(t);
+  assert.equal((await fake.call("find_cell_at", { x: 150, y: 60 })).text, "ok cell=t1-r2c2 table=t1 row=2 column=2 hasTextItem=false box=100,50,100,50");
+});
+
+// Spec: SC-122, UC-12.OK, FR-123, FR-221, FR-256, FR-405
+test("SC-122: A shot in the reply", async (t) => {
   const shot = path.join(FOLDER, "shot.png");
-  const fake = await startFake(t, { "POST /v1/boards/sales/shot": { path: shot } });
+  const fake = await startFake(t, { "POST /v1/boards/sales/screenshot": { path: shot } });
   fake.session.bind("sales");
   fake.session.noteReply("sales", 0);
   fake.state.sendCount = 1;
   fs.writeFileSync(shot, PNG);
   const { content } = await fake.call("take_screenshot", { region: { x: 0, y: 0, width: 5, height: 5 } });
   assert.deepEqual(fake.last().body, { scale: 0.5, region: { x: 0, y: 0, width: 5, height: 5 } });
-  assert.deepEqual([content[0].type, content[0].data, content[1].text], ["image", PNG.toString("base64"), "ok shot size=1x1\nunread=1"]);
+  assert.deepEqual([content[0].type, content[0].data, content[1].text], ["image", PNG.toString("base64"), "ok shot sizePx=1x1\nunreadSendCount=1"]);
   assert.equal(fs.existsSync(shot), false);
-  assert.match((await fake.call("take_screenshot", { as: "path" })).text, /^ok shot path=/);
 });
 
-// Spec: FR-143, FR-215, FR-216, FR-713, FR-729
-test("the lifecycle tools: rows, a rename that the session follows, and the binding after archive, delete, and close", async (t) => {
-  const boards = [{ id: "sales", title: "A\tB", loaded: true, pageCount: 1, watchers: { count: 2, names: ["x", "y"] }, lastUsedMs: new Date(2026, 0, 2, 3, 4).getTime(), archived: false }];
-  const fake = await startFake(t, {
+// Spec: FR-405
+test("given replyForm path, when take_screenshot runs, then the reply tells the path of the shot", async (t) => {
+  const fake = await startFake(t, { "POST /v1/boards/sales/screenshot": { path: path.join(FOLDER, "shot-path.png") } });
+  fake.session.bind("sales");
+  assert.match((await fake.call("take_screenshot", { replyForm: "path" })).text, /^ok shot path=/);
+});
+
+// Summary: startLifecycleFake shall start a fake of one Board "sales" with routes for rename, archive, unarchive, delete, and close.
+// @purity non-pure
+async function startLifecycleFake(t) {
+  const boards = [{ id: "sales", title: "A\tB", isLoaded: true, openPageCount: 1, watchers: { count: 2, names: ["x", "y"] }, lastUsedMs: new Date(2026, 0, 2, 3, 4).getTime(), isArchived: false }];
+  return startFake(t, {
     "GET /v1/boards": { boards },
-    "POST /v1/boards/sales/rename": ({ body }) => ({ id: body.id || "sales", title: body.title || "T", ...(body.id ? { board: body.id } : {}) }),
-    "POST /v1/boards/sales2/archive": {}, "POST /v1/boards/sales2/restore": {}, "DELETE /v1/boards/sales2": {},
-    "POST /v1/boards/sales2/close": { wasLoaded: true, serverStopping: true },
+    "POST /v1/boards/sales/rename": ({ body }) => ({ id: body.newBoardId || "sales", title: body.title || "T", ...(body.newBoardId ? { board: body.newBoardId } : {}) }),
+    "POST /v1/boards/sales2/archive": {}, "POST /v1/boards/sales2/unarchive": {}, "DELETE /v1/boards/sales2": {},
+    "POST /v1/boards/sales2/close": { isLoadedBeforeClose: true, isServerStopping: true },
   });
-  assert.equal((await fake.call("list_boards")).text, "boards=1\nid\ttitle\tloaded\tpages\twatchers\tlastUsed\nsales\tA B\ttrue\t1\t2:x,y\t2026-01-02 03:04");
-  assert.match((await fake.call("list_boards", { archived: true })).text, /\tarchived\n.*\tfalse$/);
-  assert.equal(fake.last().query, "archived=1");
+}
+
+// Spec: FR-215, FR-143
+test("given one Board with a tab in its title, when list_boards runs, then the reply has one row with a space for the tab", async (t) => {
+  const fake = await startLifecycleFake(t);
+  assert.equal((await fake.call("list_boards")).text, "boards=1\nid\ttitle\tisLoaded\topenPageCount\twatcherCount\tlastUsed\nsales\tA B\ttrue\t1\t2:x,y\t2026-01-02 03:04");
+});
+
+// Spec: FR-215
+test("given includesArchived, when list_boards runs, then the query asks for the archived Boards and the rows have isArchived", async (t) => {
+  const fake = await startLifecycleFake(t);
+  assert.match((await fake.call("list_boards", { includesArchived: true })).text, /\tisArchived\n.*\tfalse$/);
+  assert.equal(fake.last().query, "includesArchived=1");
+});
+
+// Spec: FR-216, FR-141
+test("given neither newBoardId nor title, when rename_board runs, then InvalidArguments refuses it", async (t) => {
+  const fake = await startLifecycleFake(t);
   fake.session.bind("sales");
   assert.match((await fake.call("rename_board", { board: "sales" })).text, /^InvalidArguments /);
+});
+
+// Spec: FR-216
+test("given a new title, when rename_board runs, then the reply tells the title", async (t) => {
+  const fake = await startLifecycleFake(t);
+  fake.session.bind("sales");
   assert.equal((await fake.call("rename_board", { board: "sales", title: "N" })).text, "ok rename board=sales title=\"N\"");
-  assert.equal((await fake.call("rename_board", { board: "sales", id: "sales2" })).text, "ok rename board=sales2 title=\"T\" movedFrom=sales");
+});
+
+// Spec: FR-216, FR-729
+test("given a new Board id, when rename_board runs, then the reply tells oldBoardId and the session follows to the new id", async (t) => {
+  const fake = await startLifecycleFake(t);
+  fake.session.bind("sales");
+  assert.equal((await fake.call("rename_board", { board: "sales", newBoardId: "sales2" })).text, "ok rename board=sales2 title=\"T\" oldBoardId=sales");
   assert.equal(fake.session.resolveBoard({}), "sales2");
-  assert.equal((await fake.call("close_board")).text, "ok close board=sales2 wasLoaded=true serverStopped=true");
-  assert.match((await fake.call("close_board")).text, /^NoBoard /);
+});
+
+// Spec: FR-143, FR-216
+test("given the bound Board, when close_board runs, then the reply tells the close and the binding ends", async (t) => {
+  const fake = await startLifecycleFake(t);
+  fake.session.bind("sales2");
+  assert.equal((await fake.call("close_board")).text, "ok close board=sales2 isLoadedBeforeClose=true isServerStopping=true");
+  assert.match((await fake.call("close_board")).text, /^NoCurrentBoard /);
+});
+
+// Spec: FR-216
+test("given the bound Board, when archive_board runs, then the binding ends", async (t) => {
+  const fake = await startLifecycleFake(t);
   fake.session.bind("sales2");
   assert.equal((await fake.call("archive_board", { board: "sales2" })).text, "ok archive board=sales2");
-  assert.match((await fake.call("read_status")).text, /^NoBoard /);
-  assert.equal((await fake.call("restore_board", { board: "sales2" })).text, "ok restore board=sales2");
-  assert.equal((await fake.call("delete_board", { board: "sales2", confirm: true })).text, "ok delete board=sales2");
-  assert.deepEqual(fake.last().body, { confirm: true });
-  await fake.call("delete_board", { board: "sales2", confirm: false });
-  assert.deepEqual(fake.last().body, { confirm: false });
+  assert.match((await fake.call("read_status")).text, /^NoCurrentBoard /);
 });
 
-// Spec: FR-967, IMPS-344
-test("close_board stops a Server of another version as a whole; every other tool says ServerOutdated", async (t) => {
-  let hasStopped = false;
-  const fake = await startFake(t, { "POST /v1/stop": () => { hasStopped = true; return {}; } });
+// Spec: FR-216
+test("given an archived Board, when unarchive_board runs, then the reply tells the unarchive", async (t) => {
+  const fake = await startLifecycleFake(t);
+  assert.equal((await fake.call("unarchive_board", { board: "sales2" })).text, "ok unarchive board=sales2");
+});
+
+// Spec: FR-713, FR-216
+test("given isDeletionPermitted true or false, when delete_board runs, then the body holds the value of the call", async (t) => {
+  const fake = await startLifecycleFake(t);
+  assert.equal((await fake.call("delete_board", { board: "sales2", isDeletionPermitted: true })).text, "ok delete board=sales2");
+  assert.deepEqual(fake.last().body, { isDeletionPermitted: true });
+  await fake.call("delete_board", { board: "sales2", isDeletionPermitted: false });
+  assert.deepEqual(fake.last().body, { isDeletionPermitted: false });
+});
+
+// Summary: startOutdatedFake shall start a fake Server of version 0.7.16 with no Control API version, which notes a stop, for the bound Board "sales".
+// @purity non-pure
+async function startOutdatedFake(t) {
+  const stop = { hasStopped: false };
+  const fake = await startFake(t, { "POST /v1/stop": () => { stop.hasStopped = true; return {}; } });
   fake.state.status = { lan: false, version: "0.7.16" };
   fake.session.bind("sales");
-  assert.match((await fake.call("read_board")).text, /^ServerOutdated controlApiVersion=none needed=2\nnext: ask the user; after a yes in the chat, call close_board, then open_board$/);
-  assert.match((await fake.call("close_board")).text, /^ServerStopping /, "the fake never exits, so the wait of 5 s ends");
-  assert.equal(hasStopped, true);
+  return { fake, stop };
+}
+
+// Spec: IMPS-344, FR-967
+test("given a Server of another version, when a tool other than close_board runs, then ServerOutdated asks for close_board after a permission", async (t) => {
+  const { fake } = await startOutdatedFake(t);
+  assert.match((await fake.call("read_board")).text, /^ServerOutdated controlApiVersion=none needed=2\nnext: ask the user; after a permission in the chat, call close_board, then open_board$/);
 });
 
-// Spec: FR-272, FR-273, FR-275, FR-625, FR-812, FR-821, FR-823, FR-827, IMPS-379, IMPS-389, IMPS-390, SCN-244, SCN-245, SCN-246, SCN-247
-test("the file tools write one new file, refuse a bad path before any request, and send the content only", async (t) => {
-  const file = { type: "excalidraw", version: 2, elements: [], files: {} };
-  let exported = { png: PNG.toString("base64"), width: 1, height: 1 };
-  const placed = { opId: 4, figure: "fig-4", ids: ["i"], x: 1, y: 2, width: 3, height: 4 };
+// Spec: FR-967
+test("given a Server of another version, when close_board runs, then it stops the Server as a whole", async (t) => {
+  const { fake, stop } = await startOutdatedFake(t);
+  assert.match((await fake.call("close_board")).text, /^ServerStopping /, "the fake never exits, so the wait of 5 s ends");
+  assert.equal(stop.hasStopped, true);
+});
+
+const EXCALIDRAW_SCENE = { type: "excalidraw", version: 2, elements: [], files: {} };
+
+// Summary: startFileFake shall start a fake with the file routes of "sales" and an output folder, for the bound Board "sales".
+// @purity non-pure
+async function startFileFake(t) {
+  const exported = { current: { png: PNG.toString("base64"), width: 1, height: 1 } };
   const fake = await startFake(t, {
-    "GET /v1/boards/sales/excalidraw": { file },
-    "POST /v1/boards/sales/load": { opId: null, figure: null, count: 0, dropped: 2, x: 0, y: 0, width: 0, height: 0 },
-    "POST /v1/boards/sales/export": () => exported,
-    "POST /v1/boards/sales/import": placed,
+    "GET /v1/boards/sales/excalidraw": { scene: EXCALIDRAW_SCENE },
+    "POST /v1/boards/sales/excalidraw": { opId: null, figure: null, elementCount: 0, droppedCount: 2, x: 0, y: 0, width: 0, height: 0 },
+    "POST /v1/boards/sales/export": () => exported.current,
+    "POST /v1/boards/sales/import-image": { opId: 4, figure: "fig-4", ids: ["i"], x: 1, y: 2, width: 3, height: 4 },
   });
   fake.session.bind("sales");
   const out = fs.mkdtempSync(path.join(FOLDER, "out-"));
   const saved = path.join(fs.realpathSync(out), "whiteboard-20260102-030405.excalidraw");
+  return { fake, exported, out, saved };
+}
+
+// Spec: SCN-244, UC-21.OK, FR-273, FR-812
+test("SCN-244: Save a Board to a file", async (t) => {
+  const { fake, out, saved } = await startFileFake(t);
   assert.equal((await fake.call("save_excalidraw", { folder: out })).text, `ok save path=${JSON.stringify(saved)}`);
-  assert.deepEqual(JSON.parse(fs.readFileSync(saved, "utf8")), file);
-  assert.match((await fake.call("save_excalidraw", { folder: out })).text, /^FileExists path=.*\nnext: call again in a moment, or use another folder$/);
-  assert.equal((await fake.call("load_excalidraw", { file: saved, at: { x: 1, y: 1 } })).text, "ok op=none kind=load n=0 box=0,0,0,0 dropped=2");
-  assert.deepEqual(fake.last().body, { file, at: { x: 1, y: 1 } });
-  assert.equal((await fake.call("export_png", { folder: out, figure: "fig-1", exclude: ["b"], scale: 2 })).text, `ok export path=${JSON.stringify(saved.replace("excalidraw", "png"))} size=1x1`);
-  assert.deepEqual(fake.last().body, { format: "png", figure: "fig-1", exclude: ["b"], scale: 2 });
-  const png = saved.replace("excalidraw", "png");
-  assert.equal((await fake.call("import_png", { file: png })).text, "ok op=4 kind=import figure=fig-4 box=1,2,3,4");
-  assert.deepEqual(fake.last().body, { mimeType: "image/png", dataUrl: `data:image/png;base64,${PNG.toString("base64")}` });
-  fs.rmSync(png);
-  exported = { png: Buffer.from("no picture").toString("base64"), width: 1, height: 1 };
-  assert.match((await fake.call("export_png", { folder: out })).text, /^JobFailed /);
-  assert.equal(fs.existsSync(png), false, "bytes that are no PNG make no file");
-  const fakePng = path.join(FOLDER, "fake.png");
-  fs.writeFileSync(fakePng, "x".repeat(50));
-  const before = fake.requests.length;
-  for (const [name, args] of [
-    ["save_excalidraw", { folder: "boards" }], ["load_excalidraw", { file: "board.excalidraw" }], ["load_excalidraw", { file: fakePng }], ["import_png", { file: "scan.png" }],
-    ["import_png", { file: fakePng }], ["import_svg", { file: fakePng }], ["export_svg", { folder: path.join(FOLDER, "nope") }],
-  ]) assert.equal((await fake.call(name, args)).isError, true, `${name} ${JSON.stringify(args)}`);
-  assert.equal(fake.requests.length, before);
+  assert.deepEqual(JSON.parse(fs.readFileSync(saved, "utf8")), EXCALIDRAW_SCENE);
 });
 
-// Spec: FR-285, FR-851, FR-852, IMPS-392, IMPS-393, IMPS-394, IMPS-407, IMPS-408, IMPS-409, IMPS-410, IMPS-430, IMPS-433, IMPS-434, SC-175, SC-176, SC-196
-test("export_svg puts the same original back, keeps the PNG of a changed or missing file, and writes no unsafe SVG", async (t) => {
-  const original = path.join(FOLDER, "logo.svg");
+// Spec: FR-813, IMPS-379
+test("given a file of the same name in the folder, when save_excalidraw runs, then FileExists refuses it with the next step", async (t) => {
+  const { fake, out } = await startFileFake(t);
+  await fake.call("save_excalidraw", { folder: out });
+  assert.match((await fake.call("save_excalidraw", { folder: out })).text, /^FileExists path=.*\nnext: call again in a moment, or use another folder$/);
+});
+
+// Spec: FR-821, FR-625
+test("given a saved file and at, when load_excalidraw runs, then the scene goes out with at and the reply tells droppedCount", async (t) => {
+  const { fake, out, saved } = await startFileFake(t);
+  await fake.call("save_excalidraw", { folder: out });
+  assert.equal((await fake.call("load_excalidraw", { file: saved, at: { x: 1, y: 1 } })).text, "ok opId=none opKind=load elementCount=0 box=0,0,0,0 droppedCount=2");
+  assert.deepEqual(fake.last().body, { scene: EXCALIDRAW_SCENE, at: { x: 1, y: 1 } });
+});
+
+// Spec: FR-275, FR-823
+test("given a figure, excludedIds, and scale 2, when export_png runs, then the body holds them and the reply tells the path and the size", async (t) => {
+  const { fake, out, saved } = await startFileFake(t);
+  assert.equal((await fake.call("export_png", { folder: out, figure: "fig-1", excludedIds: ["b"], scale: 2 })).text, `ok export path=${JSON.stringify(saved.replace("excalidraw", "png"))} sizePx=1x1`);
+  assert.deepEqual(fake.last().body, { format: "png", figure: "fig-1", excludedIds: ["b"], scale: 2 });
+});
+
+// Spec: IMPS-389, IMPS-390, FR-832
+test("given a real PNG file, when import_png runs, then the PNG goes out as a data URL and the reply tells the figure", async (t) => {
+  const { fake, out, saved } = await startFileFake(t);
+  await fake.call("export_png", { folder: out });
+  assert.equal((await fake.call("import_png", { file: saved.replace("excalidraw", "png") })).text, "ok opId=4 opKind=import figure=fig-4 box=1,2,3,4");
+  assert.deepEqual(fake.last().body, { mimeType: "image/png", dataUrl: `data:image/png;base64,${PNG.toString("base64")}` });
+});
+
+// Spec: FR-827
+test("given export bytes that are no PNG, when export_png runs, then JobFailed is the reply and no file is written", async (t) => {
+  const { fake, exported, out, saved } = await startFileFake(t);
+  exported.current = { png: Buffer.from("no picture").toString("base64"), width: 1, height: 1 };
+  assert.match((await fake.call("export_png", { folder: out })).text, /^JobFailed /);
+  assert.equal(fs.existsSync(saved.replace("excalidraw", "png")), false, "bytes that are no PNG make no file");
+});
+
+// Summary: writeFakePng shall write a file fake.png of 50 letters with no PNG signature, and return its path.
+// @purity non-pure
+function writeFakePng() {
+  const fakePng = path.join(FOLDER, "fake.png");
+  fs.writeFileSync(fakePng, "x".repeat(50));
+  return fakePng;
+}
+
+// Summary: assertRefusedWithoutRequest shall check that each call is an error and that the fake got no request.
+// @purity non-pure
+async function assertRefusedWithoutRequest(fake, calls) {
+  const before = fake.requests.length;
+  for (const [name, args] of calls) assert.equal((await fake.call(name, args)).isError, true, `${name} ${JSON.stringify(args)}`);
+  assert.equal(fake.requests.length, before);
+}
+
+// Spec: SCN-245, UC-21.RJ1, FR-272
+test("SCN-245: Save into a folder which is no absolute path", async (t) => {
+  const { fake } = await startFileFake(t);
+  await assertRefusedWithoutRequest(fake, [["save_excalidraw", { folder: "boards" }]]);
+});
+
+// Spec: SCN-246, UC-22.RJ1, FR-272
+test("SCN-246: A file which load_excalidraw refuses", async (t) => {
+  const { fake } = await startFileFake(t);
+  await assertRefusedWithoutRequest(fake, [["load_excalidraw", { file: "board.excalidraw" }], ["load_excalidraw", { file: writeFakePng() }]]);
+});
+
+// Spec: SCN-247, UC-24.RJ1, FR-272, IMPS-389
+test("SCN-247: A picture file which breaks the file rule", async (t) => {
+  const { fake } = await startFileFake(t);
+  const fakePng = writeFakePng();
+  await assertRefusedWithoutRequest(fake, [["import_png", { file: "scan.png" }], ["import_png", { file: fakePng }], ["import_svg", { file: fakePng }]]);
+});
+
+// Spec: FR-272
+test("given a folder that does not exist, when export_svg runs, then it is an error and nothing is posted", async (t) => {
+  const { fake } = await startFileFake(t);
+  await assertRefusedWithoutRequest(fake, [["export_svg", { folder: path.join(FOLDER, "nope") }]]);
+});
+
+// Summary: importSvgOriginal shall place logo.svg with import_svg on a fake whose export answers with `exportReply.svg` and `exportReply.links`.
+// @purity non-pure
+async function importSvgOriginal(t) {
+  const original = path.join(fs.mkdtempSync(path.join(FOLDER, "logo-")), "logo.svg");
   fs.writeFileSync(original, `${SVG_ROOT}<script>x()</script></svg>`);
-  let links = [];
-  let svg = `${SVG_ROOT}<symbol id="image-one"><image href="data:image/png;base64,AA=="></image></symbol></svg>`;
+  const exportReply = { links: [], svg: `${SVG_ROOT}<symbol id="image-one"><image href="data:image/png;base64,AA=="></image></symbol></svg>` };
   const fake = await startFake(t, {
-    "POST /v1/boards/sales/import": { opId: 4, figure: "fig-4", ids: ["i"], x: 1, y: 2, width: 3, height: 4 },
-    "POST /v1/boards/sales/export": () => ({ svg, links }),
+    "POST /v1/boards/sales/import-image": { opId: 4, figure: "fig-4", ids: ["i"], x: 1, y: 2, width: 3, height: 4 },
+    "POST /v1/boards/sales/export": () => ({ svg: exportReply.svg, originalSvgFiles: exportReply.links }),
   });
   fake.session.bind("sales");
   await fake.call("import_svg", { file: original });
-  const { link, mimeType } = fake.last().body;
+  const { originalSvgFile: link, mimeType } = fake.last().body;
   const bytes = fs.readFileSync(original);
-  assert.equal(mimeType, "image/svg+xml");
-  assert.deepEqual(link, { path: fs.realpathSync(original), sha256: crypto.createHash("sha256").update(bytes).digest("hex"), size: bytes.length });
-  links = [{ fileId: "one", ...link }];
+  // Summary: exportTo shall run export_svg into a new folder and return the reply and the written file, or null.
   const exportTo = async () => {
     const out = fs.mkdtempSync(path.join(FOLDER, "svg-"));
     const { text } = await fake.call("export_svg", { folder: out });
     const names = fs.readdirSync(out);
     return { text, file: names.length === 0 ? null : fs.readFileSync(path.join(out, names[0]), "utf8") };
   };
+  return { original, exportReply, link, mimeType, bytes, exportTo };
+}
+
+// Spec: IMPS-392, IMPS-393, IMPS-394
+test("given an SVG file, when import_svg runs, then the body holds the type and a link with the real path, the SHA-256, and the size", async (t) => {
+  const { original, link, mimeType, bytes } = await importSvgOriginal(t);
+  assert.equal(mimeType, "image/svg+xml");
+  assert.deepEqual(link, { path: fs.realpathSync(original), sha256: crypto.createHash("sha256").update(bytes).digest("hex"), sizeBytes: bytes.length });
+});
+
+// Spec: SC-175, UC-23.OK, FR-849, IMPS-408, IMPS-409, IMPS-410
+test("SC-175: export_svg writes the original", async (t) => {
+  const { exportReply, link, bytes, exportTo } = await importSvgOriginal(t);
+  exportReply.links = [{ fileId: "one", ...link }];
   const same = await exportTo();
-  assert.match(same.text, / svg_original=1 png_kept=0$/);
-  assert.equal(same.file, svg.replace("data:image/png;base64,AA==", `data:image/svg+xml;base64,${bytes.toString("base64")}`));
-  links = [{ fileId: "gone", ...link }];
-  assert.match((await exportTo()).text, / svg_original=0 png_kept=1\nkept as PNG: "logo.svg" not in the export$/);
-  links = [{ fileId: "one", ...link }];
+  assert.match(same.text, / svgOriginalCount=1 pngKeptCount=0$/);
+  assert.equal(same.file, exportReply.svg.replace("data:image/png;base64,AA==", `data:image/svg+xml;base64,${bytes.toString("base64")}`));
+});
+
+// Spec: FR-285, FR-852
+test("given a link whose fileId is not in the export, when export_svg runs, then the PNG stays and a line tells the picture not in the export", async (t) => {
+  const { exportReply, link, exportTo } = await importSvgOriginal(t);
+  exportReply.links = [{ fileId: "gone", ...link }];
+  assert.match((await exportTo()).text, / svgOriginalCount=0 pngKeptCount=1\nkept as PNG: "logo.svg" not in the export$/);
+});
+
+// Spec: SC-176, UC-23.OK, FR-285, FR-851, FR-852
+test("SC-176: A changed original stays out", async (t) => {
+  const { original, exportReply, link, exportTo } = await importSvgOriginal(t);
+  exportReply.links = [{ fileId: "one", ...link }];
   fs.appendFileSync(original, " ");
   const changed = await exportTo();
-  assert.match(changed.text, / svg_original=0 png_kept=1\nkept as PNG: "logo.svg" changed$/);
-  assert.equal(changed.file, svg);
+  assert.match(changed.text, / svgOriginalCount=0 pngKeptCount=1\nkept as PNG: "logo.svg" changed$/);
+  assert.equal(changed.file, exportReply.svg);
+});
+
+// Spec: FR-285, FR-852
+test("given a linked file that is gone, when export_svg runs, then a line tells the picture missing", async (t) => {
+  const { original, exportReply, link, exportTo } = await importSvgOriginal(t);
+  exportReply.links = [{ fileId: "one", ...link }];
   fs.rmSync(original);
   assert.match((await exportTo()).text, /\nkept as PNG: "logo.svg" missing$/);
-  svg = `${SVG_ROOT}<g onload="x()"></g></svg>`;
+});
+
+// Spec: SC-196, UC-23.OK, IMPS-407, IMPS-430, IMPS-433, IMPS-434
+test("SC-196: A hostile Leader Page - an SVG with an onload attribute", async (t) => {
+  const { exportReply, exportTo } = await importSvgOriginal(t);
+  exportReply.svg = `${SVG_ROOT}<g onload="x()"></g></svg>`;
   const unsafe = await exportTo();
   assert.match(unsafe.text, /^UnsafeExport reason="attribute onload"\nnext: the page answered with an unsafe SVG/);
   assert.equal(unsafe.file, null, "nothing is written");
 });
 
-// Spec: FR-596, IMPS-174, IMPS-339
-test("read_messages reads sends.json when no Server runs; another tool says NoServer", async (t) => {
+// Summary: callToolWithoutServer shall write sends.json of the Board "sales" with two Sends, and return a function that calls a tool with no Server on port 1.
+// @purity non-pure
+function callToolWithoutServer() {
   const folder = path.join(FOLDER, "boards", "sales");
   fs.mkdirSync(folder, { recursive: true });
-  const sends = [1, 2].map((seq) => ({ seq, atMs: seq, sent: { messages: [{ id: `m${seq}`, text: "hi" }], changes: [] } }));
-  fs.writeFileSync(path.join(folder, "sends.json"), JSON.stringify({ v: 1, sendCount: 2, sends }));
+  const sends = [1, 2].map((seq) => ({ seq, atMs: seq, sentContent: { messages: [{ id: `m${seq}`, text: "hi" }], boardChanges: [] } }));
+  fs.writeFileSync(path.join(folder, "sends.json"), JSON.stringify({ formatVersion: 1, sendCount: 2, sends }));
   const control = createControl(1);
   const session = createSessionState("a1b2c3d4");
-  const clock = { now: () => 0, delay: async () => undefined };
-  const gate = createServerGate({ control, startServer: async () => ({ ok: false, json: {} }), clock });
+  const clock = { now: () => 0, monoNowMs: () => 0, delay: async () => undefined, setTimeout: () => ({}), clearTimeout: () => undefined };
+  const gate = createServerGate({ control, startServer: async () => ({ isOk: false, exitCode: 1, stderrLastLine: "", json: {} }), clock });
   const callTool = createToolCaller({ config: { dataRoot: FOLDER }, control, session, gate, clock, openBrowser: () => undefined, log: () => undefined });
-  const textOf = async (name, args) => (await callTool(name, args)).content[0].text;
+  return async (name, args) => (await callTool(name, args)).content[0].text;
+}
+
+// Spec: FR-596, IMPS-339
+test("given no Server, when read_messages runs, then it reads the Sends of sends.json, the last one or the one at atMs", async (t) => {
+  const textOf = callToolWithoutServer();
   assert.match(await textOf("read_messages", { board: "sales" }), /^sent atMs=2 .*\nmsg m2 "hi"$/);
   assert.match(await textOf("read_messages", { board: "sales", atMs: 1 }), /^sent atMs=1 /);
-  assert.equal(await textOf("read_messages", { board: "other" }), "NoServer the board is not running\nnext: call open_board to restart the board");
-  assert.equal(await textOf("read_board", { board: "sales" }), "NoServer the board is not running\nnext: call open_board to restart the board");
   t.diagnostic("port 1 has no listener");
 });
 
-// Spec: FR-131, FR-767, IMPS-201
-test("the Server starts with --no-board in the Data Root; LAN mode runs the setup first and stops at its failure", async () => {
-  const runs = [];
-  const config = { dataRoot: "/data", boardPort: 1, controlPort: 2, idleStopMin: "5", idleStopMs: "" };
-  const start = serverStarter(config, async (script, args) => {
-    runs.push([script, ...args]);
-    return { ok: true, json: {} };
-  });
-  await start(true);
-  assert.deepEqual(runs, [
-    ["setup.js", "--lan", "--data", "/data", "--forge-dir", "/data"],
-    ["board.js", "start", "--no-board", "--data", "/data", "--port", "1", "--control-port", "2", "--lan", "--idle-stop-min", "5"],
-  ]);
-  const failing = (json) => serverStarter(config, async () => ({ ok: false, json }))(true);
-  await assert.rejects(failing({ step: "npm", tail: ["x"] }), (error) => error.code === "LanSetupFailed" && error.detail === "step=npm \"x\"");
-  await assert.rejects(failing({ error: "MigrationFailed", step: "migration" }), (error) => error.code === "MigrationFailed");
+// Spec: IMPS-174, FR-596
+test("given no Server and a Board with no sends.json, when read_messages runs, then the reply is NoServer", async () => {
+  const textOf = callToolWithoutServer();
+  assert.equal(await textOf("read_messages", { board: "other" }), "NoServer the board is not running\nnext: call open_board to restart the board");
 });
 
-// Spec: FR-148, IMPS-189, IMPS-190, SC-123
-test("after an open, no tool reply and no log line holds the Token, whatever the Server sends", async (t) => {
-  const evil = { status: 500, body: { error: "Internal", message: `x ${TOKEN} http://h/#t=${TOKEN}`, field: TOKEN, ids: [TOKEN], title: TOKEN } };
-  const routes = new Proxy({ "POST /v1/boards/sales/open": openReply() }, { get: (target, key) => target[key] || evil, ownKeys: (target) => Reflect.ownKeys(target) });
+// Spec: IMPS-174
+test("given no Server, when read_board runs, then the reply is NoServer", async () => {
+  const textOf = callToolWithoutServer();
+  assert.equal(await textOf("read_board", { board: "sales" }), "NoServer the board is not running\nnext: call open_board to restart the board");
+});
+
+const START_CONFIG = { dataRoot: "/data", boardPort: 1, controlPort: 2, idleUnload: "off", idleUnloadMs: "300000" };
+
+// Spec: FR-131, FR-767, ADR-57
+test("given no Board Server, when the MCP Server starts the Board Server, then board.js starts with --no-board in the Data Root and no flag of LAN mode", async () => {
+  const programRuns = [];
+  const start = serverStarter(START_CONFIG, async (script, args) => {
+    programRuns.push([script, ...args]);
+    return { isOk: true, exitCode: 0, stderrLastLine: "", json: {} };
+  });
+  await start();
+  assert.deepEqual(programRuns, [
+    ["board.js", "start", "--no-board", "--data-root", "/data", "--port", "1", "--control-port", "2", "--idle-unload", "off", "--idle-unload-ms", "300000"],
+  ]);
+});
+
+// Spec: FR-1231, FR-047
+test("given a request for LAN mode, when the MCP Server sets LAN mode up, then setup.js --lan runs with the Data Root, the folder of node-forge, and the control port", async () => {
+  const programRuns = [];
+  await lanSetup(START_CONFIG, async (script, args) => {
+    programRuns.push([script, ...args]);
+    return { isOk: true, exitCode: 0, stderrLastLine: "", json: {} };
+  })();
+  assert.deepEqual(programRuns, [["setup.js", "--lan", "--data-root", "/data", "--forge-dir", "/data", "--control-port", "2"]]);
+});
+
+// Summary: startWithFailingSetup shall run the LAN setup with a setup.js that fails with `json`.
+// @purity non-pure
+function startWithFailingSetup(json) {
+  return lanSetup(START_CONFIG, async () => ({ isOk: false, exitCode: 1, stderrLastLine: "", json }))();
+}
+
+// Spec: FR-131
+test("given a setup.js that fails at the step npm, when the MCP Server starts the Board Server in LAN mode, then the start stops with LanSetupFailed", async () => {
+  await assert.rejects(startWithFailingSetup({ step: "npm", tail: ["x"] }), (error) => error.code === "LanSetupFailed" && error.detail === "step=npm \"x\"");
+});
+
+// Spec: FR-131, IMPS-201
+test("given a setup.js that fails with MigrationFailed, when the MCP Server starts the Board Server in LAN mode, then the start stops with that code", async () => {
+  await assert.rejects(startWithFailingSetup({ errorCode: "MigrationFailed", step: "migration" }), (error) => error.code === "MigrationFailed");
+});
+
+// Spec: SC-123, UC-10.RJ1, FR-148, FR-556, IMPS-189, IMPS-190
+test("SC-123: The Board Token never appears", async (t) => {
+  const hostileReply = { status: 500, body: { errorCode: "Internal", problemText: `x ${TOKEN} http://h/#t=${TOKEN}`, field: TOKEN, ids: [TOKEN], title: TOKEN } };
+  const routes = new Proxy({ "POST /v1/boards/sales/open": openReply() }, { get: (target, key) => target[key] || hostileReply, ownKeys: (target) => Reflect.ownKeys(target) });
   const fake = await startFake(t, routes);
   await fake.call("open_board", { board: "sales" });
   fake.session.bind("sales");
   for (const tool of TOOLS) {
-    const args = { board: "sales", confirm: true, text: "a", state: "none", x: 1, y: 1, source: "graph LR", rows: [["a"]], ids: ["a"], set: "a", dx: 1, elements: [{}], folder: FOLDER };
+    const args = { board: "sales", isDeletionPermitted: true, text: "a", activity: "waiting", x: 1, y: 1, source: "graph LR", rows: [["a"]], ids: ["a"], deltaXPx: 1, elements: [{}], folder: FOLDER };
     const known = Object.fromEntries(Object.entries(args).filter(([key]) => tool.inputSchema.properties[key] !== undefined));
     const { text } = await fake.call(tool.name, known);
     assert.equal(text.includes(TOKEN), false, `${tool.name}: ${text}`);
   }
   assert.equal(fake.logged.join().includes(TOKEN), false);
+});
+
+// Spec: IMPS-188
+test("given a tool name that no tool has, when it is called, then UnknownTool points to tools/list", async (t) => {
+  const fake = await startFake(t, {});
   assert.match((await fake.call("nope")).text, /^UnknownTool "nope"\nnext: use a tool from tools\/list$/);
+});
+
+// Spec: FR-141, IMPS-189
+test("given write_answer with no text, when it is called, then InvalidArguments names text as required", async (t) => {
+  const fake = await startFake(t, {});
   assert.equal((await fake.call("write_answer", {})).text, "InvalidArguments field=text \"text is required\"\nnext: fix that argument and call again");
 });
 
-// Spec: FR-157, FR-706, FR-882, NFR-015
-test("open_board stays in 400 characters with an installed path and a title of 40; a longer title gives way, never a command", async (t) => {
-  const plugin = "C:/Users/person/.claude/plugins/cache/goodrelax/gr-whiteboard/0.8.0/skills/talk-on-board/scripts/client.js";
-  const trust = trustCommand("win32", "C:\\Users\\person\\.claude\\plugins\\data\\gr-whiteboard-goodrelax\\lan\\ca.crt");
-  let reply = openReply({ title: "T".repeat(40), watchers: { count: 0, names: [] } });
-  const fake = await startFake(t, { "POST /v1/boards/sales/open": () => reply, "POST /v1/boards": {} }, { config: { clientPath: plugin, trustCommand: () => trust } });
+const INSTALLED_CLIENT = "C:/Users/person/.claude/plugins/cache/goodrelax/gr-whiteboard/0.8.0/skills/talk-on-board/scripts/client.js";
+const INSTALLED_WATCH = `watch: node "${INSTALLED_CLIENT}" watch --board sales --watcher-name claude-a1b2 --session a1b2c3d4\nnext: Monitor ends within 30 min: rerun the watch line`;
+
+// Summary: startInstalledOpenFake shall start a fake with the installed client path, 99999 unread Sends, and the open reply `reply.current`.
+// @purity non-pure
+async function startInstalledOpenFake(t) {
+  const reply = { current: openReply({ title: "T".repeat(40), watchers: { count: 0, names: [] } }) };
+  const fake = await startFake(t, { "POST /v1/boards/sales/open": () => reply.current, "POST /v1/boards": {} }, { config: { clientPath: INSTALLED_CLIENT } });
   fake.session.noteReply("sales", 0);
   fake.state.sendCount = 99999;
-  const watch = `watch: node "${plugin}" watch --board sales --as claude-a1b2 --session a1b2c3d4\nnext: Monitor ends within 30 min: rerun the watch line`;
+  return { fake, reply };
+}
+
+// Spec: FR-706, FR-882, NFR-015
+test("given an installed path and a title of 40, when open_board or create_board runs, then the reply stays in 450 characters with the whole watch line", async (t) => {
+  const { fake } = await startInstalledOpenFake(t);
   for (const [tool, args] of [["open_board", { board: "sales" }], ["create_board", { id: "sales", title: "T" }]]) {
     const { text } = await fake.call(tool, args);
     t.diagnostic(`${tool}: ${text.length} characters`);
-    assert.ok(text.length <= 400, `${text.length}`);
-    assert.ok(text.includes(watch), text);
+    assert.ok(text.length <= 450, `${text.length}`);
+    assert.ok(text.includes(INSTALLED_WATCH), text);
     assert.match(text, tool === "open_board" ? / title="T{40}" / : / title="T{20,40}(\.\.\.\(\+\d+\))?" /);
   }
-  reply = openReply({ title: "T".repeat(80), watchers: { count: 2, names: ["wb-consult", "wb-sales-plan"] } });
-  const cut = (await fake.call("open_board", { board: "sales" })).text;
-  assert.ok(cut.length <= 400 && cut.includes(watch), cut);
-  assert.match(cut, / title="T{10,39}\.\.\.\(\+\d+\)" /);
-  fake.state.status = { ...fake.state.status, lan: true };
-  const lan = (await fake.call("open_board", { board: "sales" })).text;
-  t.diagnostic(`open_board with the trust line: ${lan.length} characters`);
-  assert.ok(lan.includes(watch) && lan.includes(`never run it yourself: ${trust}\n`), lan);
 });
 
-// Spec: FR-143, FR-215, FR-726, FR-958
-test("a Watcher name that is no plain word stands as a JSON string, and as it is in the column of list_boards", async (t) => {
-  const watchers = { count: 2, names: ["wb-main", "a=b"] };
-  let watcherOfSession = null;
+// Spec: FR-706, NFR-015
+test("given a title of 80 and two Watchers, when open_board runs, then the title gives way and the watch line stays whole in 450 characters", async (t) => {
+  const { fake, reply } = await startInstalledOpenFake(t);
+  reply.current = openReply({ title: "T".repeat(80), watchers: { count: 2, names: ["wb-consult", "wb-sales-plan"] } });
+  const cut = (await fake.call("open_board", { board: "sales" })).text;
+  assert.ok(cut.length <= 450 && cut.includes(INSTALLED_WATCH), cut);
+  assert.match(cut, / title="T{10,39}\.\.\.\(\+\d+\)" /);
+});
+
+// Spec: FR-706, NFR-015, FR-1064
+test("given a kept folder and a title of 80, when open_board runs, then keptFolder and the whole watch line stay in 450 characters", async (t) => {
+  const { fake, reply } = await startInstalledOpenFake(t);
+  reply.current = openReply({ title: "T".repeat(80), watchers: { count: 0, names: [] }, keptFolder: "board.migrated" });
+  const kept = (await fake.call("open_board", { board: "sales" })).text;
+  assert.ok(kept.length <= 450 && kept.includes(INSTALLED_WATCH) && / keptFolder=board\.migrated\n/.test(kept), kept);
+});
+
+// Spec: NFR-015, 5.1, R-315
+test("given LAN mode and a title of 80, when open_board runs, then the reply stays in 450 characters with the whole watch line", async (t) => {
+  const { fake, reply } = await startInstalledOpenFake(t);
+  reply.current = openReply({ title: "T".repeat(80), watchers: { count: 0, names: [] }, keptFolder: "board.migrated" });
+  fake.state.status = { ...fake.state.status, isLanMode: true };
+  const lan = (await fake.call("open_board", { board: "sales" })).text;
+  t.diagnostic(`open_board in LAN mode: ${lan.length} characters`);
+  assert.ok(lan.includes(INSTALLED_WATCH) && lan.length <= 450, lan);
+});
+
+// Spec: FR-143, FR-1071, FR-1073, IMPS-632
+test("given three notices of the Server, when open_board runs, then each notice is quoted text on a line of its own", async (t) => {
+  const fake = await startFake(t, { "POST /v1/boards/sales/open": openReply({ notices: ["board.json could not be read (\"x\nnext: y\")", "b".repeat(300), "c"] }) });
+  const lines = (await fake.call("open_board", { board: "sales" })).text.split("\n").filter((line) => line.startsWith("notice: "));
+  assert.equal(lines.length, 3);
+  assert.equal(lines[0], "notice: tell the user: \"board.json could not be read (\\\"x\\nnext: y\\\")\"");
+  assert.ok(lines[1].length < 240);
+  assert.equal(lines[2], "notice: tell the user: \"c\"");
+});
+
+// Spec: IMPS-632
+test("given an open reply without notices, when open_board runs, then the reply has no notice line", async (t) => {
+  const fake = await startFake(t, { "POST /v1/boards/sales/open": openReply() });
+  assert.equal((await fake.call("open_board", { board: "sales" })).text.includes("notice"), false);
+});
+
+const ODD_WATCHERS = { count: 2, names: ["wb-main", "a=b"] };
+
+// Summary: startOddWatcherFake shall start a fake whose Board "sales" has the Watchers wb-main and a=b, and whose open names `watcher.name` for the session.
+// @purity non-pure
+async function startOddWatcherFake(t) {
+  const watcher = { name: null };
   const fake = await startFake(t, {
-    "POST /v1/boards/sales/open": () => openReply({ watchers, watcherOfSession }),
-    "GET /v1/boards/sales/status": { title: "T", watchers },
-    "GET /v1/boards": { boards: [{ id: "sales", title: "T", loaded: true, watchers }] },
+    "POST /v1/boards/sales/open": () => openReply({ watchers: ODD_WATCHERS, watcherName: watcher.name }),
+    "GET /v1/boards/sales/status": { title: "T", watchers: ODD_WATCHERS },
+    "GET /v1/boards": { boards: [{ id: "sales", title: "T", isLoaded: true, watchers: ODD_WATCHERS }] },
   });
-  assert.match((await fake.call("open_board", { board: "sales" })).text, / watchers=2 names=wb-main,"a=b" lan=/);
-  watcherOfSession = "a=b";
-  assert.match((await fake.call("open_board", { board: "sales" })).text, / watching="a=b"$/);
-  assert.match((await fake.call("read_status")).text, / watchers=2 names=wb-main,"a=b"/);
+  return { fake, watcher };
+}
+
+// Spec: FR-958, FR-143, FR-726
+test("given a Watcher name that is no plain word, when open_board replies, then the name stands as a JSON string in watcherNames and watcherName", async (t) => {
+  const { fake, watcher } = await startOddWatcherFake(t);
+  assert.match((await fake.call("open_board", { board: "sales" })).text, / watcherCount=2 watcherNames=wb-main,"a=b" isLanMode=/);
+  watcher.name = "a=b";
+  assert.match((await fake.call("open_board", { board: "sales" })).text, / watcherName="a=b"$/);
+});
+
+// Spec: FR-958, FR-726
+test("given a Watcher name that is no plain word, when read_status replies, then the name stands as a JSON string", async (t) => {
+  const { fake } = await startOddWatcherFake(t);
+  await fake.call("open_board", { board: "sales" });
+  assert.match((await fake.call("read_status")).text, / watcherCount=2 watcherNames=wb-main,"a=b"/);
+});
+
+// Spec: FR-958, FR-215
+test("given a Watcher name that is no plain word, when list_boards replies, then the name stands as it is in its column", async (t) => {
+  const { fake } = await startOddWatcherFake(t);
   assert.match((await fake.call("list_boards")).text, /\t2:wb-main,a=b\t/);
 });
 
-// Spec: FR-417, FR-919, IMPS-189
-test("a lineHeight outside 1.0 to 3.0 and an unknown Signal are refused before any request", async (t) => {
+// Spec: FR-919, IMPS-189
+test("given a lineHeight outside 1.0 to 3.0, when open_board runs, then InvalidArguments refuses it before any request", async (t) => {
   const fake = await startFake(t, {});
-  fake.session.bind("sales");
   for (const lineHeight of [0.9, 3.1]) {
     const { text, isError } = await fake.call("open_board", { board: "sales", lineHeight });
     assert.deepEqual([isError, text.startsWith("InvalidArguments field=lineHeight ")], [true, true], text);
   }
-  assert.match((await fake.call("show_activity", { state: "sleeping" })).text, /^InvalidArguments field=state "state must be one of reading, working, waiting, none"\n/);
   assert.deepEqual(fake.requests, []);
 });
 
-// Spec: FR-292, IMPS-355
-test("each tool call reports its name, code, duration, count, and Board to the debug log, and a failed report changes no reply", async (t) => {
-  let boardReply = { items: [{ id: "a", type: "text", text: "x" }, { id: "b", type: "text", text: "y" }] };
-  const fake = await startFake(t, { "GET /v1/boards/sales/board": () => boardReply, "POST /v1/debug": { status: 500, body: { error: "Internal" } } });
+// Spec: FR-417, IMPS-189
+test("given an unknown activity, when show_activity runs, then InvalidArguments names the three activities before any request", async (t) => {
+  const fake = await startFake(t, {});
   fake.session.bind("sales");
-  assert.match((await fake.call("read_board")).text, /^items=2 /);
-  boardReply = { status: 409, body: { error: "BoardStopped" } };
-  assert.equal((await fake.call("read_board")).text, "BoardStopped\nnext: call open_board");
-  for (let i = 0; i < 200 && fake.debugs.length < 2; i += 1) await new Promise((resolve) => setTimeout(resolve, 5));
-  assert.deepEqual(fake.debugs.sort((a, b) => b.count - a.count), [
-    { tool: "read_board", code: "ok", durationMs: 0, count: 2, board: "sales" }, { tool: "read_board", code: "BoardStopped", durationMs: 0, count: 0, board: "sales" },
+  assert.match((await fake.call("show_activity", { activity: "sleeping" })).text, /^InvalidArguments field=activity "activity must be one of reading, working, waiting"\n/);
+  assert.deepEqual(fake.requests, []);
+});
+
+// Summary: runTwoReadsWithFailingLog shall run read_board once with 2 Items and once with BoardNotLoaded on a fake whose debug log fails, and return both replies.
+// @purity non-pure
+async function runTwoReadsWithFailingLog(t) {
+  const boardReply = { current: { items: [{ id: "a", type: "text", text: "x" }, { id: "b", type: "text", text: "y" }] } };
+  const fake = await startFake(t, { "GET /v1/boards/sales/board": () => boardReply.current, "POST /v1/debug-log": { status: 500, body: { errorCode: "Internal" } } });
+  fake.session.bind("sales");
+  const first = await fake.call("read_board");
+  boardReply.current = { status: 409, body: { errorCode: "BoardNotLoaded" } };
+  const second = await fake.call("read_board");
+  return { fake, first, second };
+}
+
+// Spec: FR-292
+test("given a debug log that fails, when tools run, then their replies stay as usual", async (t) => {
+  const { first, second } = await runTwoReadsWithFailingLog(t);
+  assert.match(first.text, /^itemCount=2 /);
+  assert.equal(second.text, "BoardNotLoaded\nnext: call open_board");
+});
+
+// Spec: IMPS-355, FR-289
+test("given two tool calls, when each ends, then the debug log gets its name, code, duration, count, and Board", async (t) => {
+  const { fake } = await runTwoReadsWithFailingLog(t);
+  await fake.debugArrived(2);
+  assert.deepEqual(fake.debugs.sort((a, b) => b.errorCode.localeCompare(a.errorCode)), [
+    { tool: "read_board", errorCode: "ok", durationMs: 0, toolItemCount: 2, board: "sales" }, { tool: "read_board", errorCode: "BoardNotLoaded", durationMs: 0, board: "sales" },
   ]);
 });
 
-// Spec: IMPS-181, IMPS-182, IMPS-184, IMPS-186, IMPS-187
-test("a wrong source of a drawing names the reason and the way out, and posts nothing", async (t) => {
+// Spec: FR-289, IMPS-546
+// Why: Finding No 15 of R-302: a tool that counts nothing leaves toolItemCount out, and 0 stays a real count.
+test("given a tool that counts nothing and a read of 0 Items, when both report to the debug log, then toolItemCount is left out and 0 stays a count", async (t) => {
+  const fake = await startFake(t, { "GET /v1/boards/sales/status": { title: "Sales", openPageCount: 1 }, "GET /v1/boards/sales/board": { items: [] } });
+  fake.session.bind("sales");
+  assert.match((await fake.call("read_status")).text, /^boardState=running /);
+  assert.match((await fake.call("read_board")).text, /^itemCount=0 /);
+  await fake.debugArrived(2);
+  const byTool = Object.fromEntries(fake.debugs.map((body) => [body.tool, body]));
+  assert.equal("toolItemCount" in byTool.read_status, false, JSON.stringify(byTool.read_status));
+  assert.equal(byTool.read_board.toolItemCount, 0);
+});
+
+// Spec: FR-454, FR-498
+// Why: Finding No 16 of R-302: a reply without the key opId reads as none, as a reply with opId null does.
+test("given a reply without opId, when delete_items or arrange_figures replies, then the reply says opId=none", async (t) => {
+  const fake = await startFake(t, {
+    "POST /v1/boards/sales/delete-items": { deletedCount: 0, ids: [] },
+    "POST /v1/boards/sales/arrange": { ids: [], x: 0, y: 0, width: 0, height: 0 },
+  });
+  fake.session.bind("sales");
+  assert.equal((await fake.call("delete_items", { ids: ["a"] })).text, "ok opId=none opKind=delete deletedCount=0 askedCount=1");
+  assert.equal((await fake.call("arrange_figures", { aspectRatio: "16:9" })).text, "ok opId=none opKind=edit editedCount=0 box=0,0,0,0");
+});
+
+// Spec: FR-130, FR-1204, IMPS-175
+// Why: Finding No 29 of R-302: a port outside 1024 to 65535 is InvalidConfig, and the call sends nothing.
+test("given a port setting outside its range, when a tool is called, then InvalidConfig refuses the call and nothing is sent", async (t) => {
+  const fake = await startFake(t, {}, { config: { controlPort: undefined, invalidSetting: { field: "GRWB_CONTROL_PORT", message: "GRWB_CONTROL_PORT must be an integer from 1024 to 65535" } } });
+  const { text, isError } = await fake.call("list_boards");
+  assert.equal(isError, true);
+  assert.equal(text.split("\n")[0], "InvalidConfig field=GRWB_CONTROL_PORT \"GRWB_CONTROL_PORT must be an integer from 1024 to 65535\"");
+  assert.deepEqual(fake.requests, []);
+});
+
+// Summary: startSourceFake shall start a fake with no routes and write many.md with 12 Mermaid blocks under the headings H1 to H12.
+// @purity non-pure
+async function startSourceFake(t) {
   const fake = await startFake(t, {});
   fake.session.bind("sales");
   const file = path.join(FOLDER, "many.md");
   fs.writeFileSync(file, Array.from({ length: 12 }, (_, i) => `# H${i + 1}\n\`\`\`mermaid\ngraph LR\n\`\`\`\n`).join(""));
   const textOf = async (name, args) => (await fake.call(name, args)).text;
+  return { fake, file, textOf };
+}
+
+// Spec: IMPS-184, FR-137
+test("given a file that is no absolute path, when a draw tool runs, then InvalidArguments asks for the absolute path and nothing is posted", async (t) => {
+  const { fake, textOf } = await startSourceFake(t);
   for (const name of ["draw_mermaid", "draw_table", "draw_skeletons"]) {
-    assert.match(await textOf(name, { file: "many.md", block: 1 }), /^InvalidArguments field=file .*\nnext: pass the absolute path of the file$/, name);
+    assert.match(await textOf(name, { file: "many.md", blockNumber: 1 }), /^InvalidArguments field=file .*\nnext: pass the absolute path of the file$/, name);
   }
-  assert.match(await textOf("draw_table", {}), /^InvalidSource give exactly one of rows and file\n/);
-  assert.match(await textOf("draw_table", { rows: [["a"]], file, block: 1 }), /^InvalidSource give exactly one of rows and file\n/);
-  assert.match(await textOf("draw_table", { file, block: 1 }), /^InvalidSource field=block "the file has no table 1; tables=0" path=/);
-  const listed = Array.from({ length: 10 }, (_, i) => `${i + 1}:"H${i + 1}"`).join(" ");
-  const missing = await textOf("draw_mermaid", { file, block: 13 });
-  assert.ok(missing.startsWith(`InvalidSource field=block the file has no mermaid block 13; blocks=12 ${listed} +2 path=`), missing);
   assert.deepEqual(fake.requests, []);
 });
 
+// Spec: IMPS-181, IMPS-182
+test("given draw_table with neither or both of rows and file, when it runs, then InvalidSource asks for exactly one and nothing is posted", async (t) => {
+  const { fake, file, textOf } = await startSourceFake(t);
+  assert.match(await textOf("draw_table", {}), /^InvalidSource give exactly one of rows and file\n/);
+  assert.match(await textOf("draw_table", { rows: [["a"]], file, blockNumber: 1 }), /^InvalidSource give exactly one of rows and file\n/);
+  assert.deepEqual(fake.requests, []);
+});
+
+// Spec: IMPS-181, IMPS-182
+test("given a file with no table, when draw_table runs, then InvalidSource tells tables=0 and nothing is posted", async (t) => {
+  const { fake, file, textOf } = await startSourceFake(t);
+  assert.match(await textOf("draw_table", { file, blockNumber: 1 }), /^InvalidSource field=blockNumber "the file has no table 1; tables=0" path=/);
+  assert.deepEqual(fake.requests, []);
+});
+
+// Spec: FR-139, IMPS-186, IMPS-187
+test("given blockNumber 13 of a file of 12 Mermaid blocks, when draw_mermaid runs, then InvalidSource lists 10 headings and +2, and nothing is posted", async (t) => {
+  const { fake, file, textOf } = await startSourceFake(t);
+  const listed = Array.from({ length: 10 }, (_, i) => `${i + 1}:"H${i + 1}"`).join(" ");
+  const missing = await textOf("draw_mermaid", { file, blockNumber: 13 });
+  assert.ok(missing.startsWith(`InvalidSource field=blockNumber the file has no mermaid block 13; blocks=12 ${listed} +2 path=`), missing);
+  assert.deepEqual(fake.requests, []);
+});
+
+const ONE_MB = 1024 * 1024;
+
 // Spec: FR-272
-test("load_excalidraw takes a file of 32 MB, the other file tools take 2 MB", async (t) => {
-  const fake = await startFake(t, { "POST /v1/boards/sales/load": { opId: 1, count: 1, x: 0, y: 0, width: 1, height: 1 } });
+test("given a Board file of 3 MB and one of 32 MB and 1 byte, when load_excalidraw runs, then the first goes out and the second is refused", async (t) => {
+  const fake = await startFake(t, { "POST /v1/boards/sales/excalidraw": { opId: 1, elementCount: 1, x: 0, y: 0, width: 1, height: 1 } });
   fake.session.bind("sales");
-  const MB = 1024 * 1024;
   const board = path.join(FOLDER, "big.excalidraw");
-  fs.writeFileSync(board, "{}".padEnd(3 * MB, " "));
-  assert.match((await fake.call("load_excalidraw", { file: board })).text, /^ok op=1 kind=load /);
-  fs.truncateSync(board, 32 * MB + 1);
+  fs.writeFileSync(board, "{}".padEnd(3 * ONE_MB, " "));
+  assert.match((await fake.call("load_excalidraw", { file: board })).text, /^ok opId=1 opKind=load /);
+  fs.truncateSync(board, 32 * ONE_MB + 1);
   assert.match((await fake.call("load_excalidraw", { file: board })).text, /^InvalidSource field=file "file must be a file of at most 32 MB"/);
-  for (const [name, file] of [["import_png", "big.png"], ["import_svg", "big.svg"]]) {
-    fs.writeFileSync(path.join(FOLDER, file), PNG);
-    fs.truncateSync(path.join(FOLDER, file), 2 * MB + 1);
-    assert.match((await fake.call(name, { file: path.join(FOLDER, file) })).text, /^InvalidSource field=file "file must be a file of at most 2 MB"/, name);
-  }
   assert.equal(fake.requests.length, 1);
 });
 
+// Spec: FR-272
+test("given picture files of 2 MB and 1 byte, when import_png or import_svg runs, then InvalidSource refuses them and nothing is posted", async (t) => {
+  const fake = await startFake(t, {});
+  fake.session.bind("sales");
+  for (const [name, file] of [["import_png", "big.png"], ["import_svg", "big.svg"]]) {
+    fs.writeFileSync(path.join(FOLDER, file), PNG);
+    fs.truncateSync(path.join(FOLDER, file), 2 * ONE_MB + 1);
+    assert.match((await fake.call(name, { file: path.join(FOLDER, file) })).text, /^InvalidSource field=file "file must be a file of at most 2 MB"/, name);
+  }
+  assert.equal(fake.requests.length, 0);
+});
+
 // Spec: FR-285, IMPS-409
-test("a linked file counts as changed when its type, its size, or only its bytes differ", async (t) => {
+test("given a linked file whose type, size, or bytes differ, when export_svg runs, then the file counts as changed", async (t) => {
   const original = path.join(FOLDER, "linked.svg");
   fs.writeFileSync(original, "<svg>1</svg>");
   fs.writeFileSync(path.join(FOLDER, "linked.txt"), "<svg>1</svg>");
   const sha256 = crypto.createHash("sha256").update("<svg>1</svg>").digest("hex");
-  const good = { fileId: "one", path: original, sha256, size: 12 };
+  const good = { fileId: "one", path: original, sha256, sizeBytes: 12 };
   let links = [good];
   const svg = `${SVG_ROOT}<symbol id="image-one"><image href="data:image/png;base64,AA=="></image></symbol></svg>`;
-  const fake = await startFake(t, { "POST /v1/boards/sales/export": () => ({ svg, links }) });
+  const fake = await startFake(t, { "POST /v1/boards/sales/export": () => ({ svg, originalSvgFiles: links }) });
   fake.session.bind("sales");
   const lastLine = async () => (await fake.call("export_svg", { folder: fs.mkdtempSync(path.join(FOLDER, "link-")) })).text.split("\n").pop();
-  assert.match(await lastLine(), / svg_original=1 png_kept=0$/);
+  assert.match(await lastLine(), / svgOriginalCount=1 pngKeptCount=0$/);
   links = [{ ...good, path: path.join(FOLDER, "linked.txt") }];
   assert.equal(await lastLine(), "kept as PNG: \"linked.txt\" changed");
-  links = [{ ...good, size: 13 }];
+  links = [{ ...good, sizeBytes: 13 }];
   assert.equal(await lastLine(), "kept as PNG: \"linked.svg\" changed");
   links = [good];
   fs.writeFileSync(original, "<svg>2</svg>");
@@ -612,26 +1784,26 @@ test("a linked file counts as changed when its type, its size, or only its bytes
 });
 
 // Spec: FR-824, NFR-016
-test("a reply is plain text and no JSON, and an export sends no picture to the chat", async (t) => {
+test("given each reply tool, when it replies, then the reply is one plain text part and no JSON, so an export sends no picture to the chat", async (t) => {
   const placed = { ...DRAWN, ids: ["a"] };
   const fake = await startFake(t, {
     "GET /v1/boards/sales/board": { items: [{ id: "a", type: "text", text: "{}" }] },
     "GET /v1/boards/sales/status": { title: "T" },
-    "POST /v1/boards/sales/say": { ids: ["a"], x: 1, y: 2 },
-    "POST /v1/boards/sales/signal": {},
+    "POST /v1/boards/sales/answer": { ids: ["a"], x: 1, y: 2 },
+    "POST /v1/boards/sales/activity": {},
     "POST /v1/boards/sales/draw": placed,
     "POST /v1/boards/sales/mermaid": placed,
     "POST /v1/boards/sales/edit": placed,
-    "POST /v1/boards/sales/delete": placed,
-    "POST /v1/boards/sales/undo": { opId: 7, kind: "draw", restored: 1 },
+    "POST /v1/boards/sales/delete-items": placed,
+    "POST /v1/boards/sales/undo": { opId: 7, opKind: "draw", restoredCount: 1 },
     "POST /v1/boards/sales/export": ({ body }) => (body.format === "png" ? { png: PNG.toString("base64") } : { svg: `${SVG_ROOT}</svg>` }),
     "GET /v1/boards": { boards: [{ id: "sales", title: "T" }] },
   });
   fake.session.bind("sales");
   const folder = fs.mkdtempSync(path.join(FOLDER, "plain-"));
   const calls = [
-    ["read_board", {}], ["read_status", {}], ["list_boards", {}], ["write_answer", { text: "a" }], ["show_activity", { state: "none" }], ["draw_table", { rows: [["a"]] }],
-    ["draw_mermaid", { source: "graph LR" }], ["edit_items", { set: "a", dx: 1 }], ["delete_items", { ids: ["a"] }], ["undo_operation", {}], ["export_png", { folder }], ["export_svg", { folder }],
+    ["read_board", {}], ["read_status", {}], ["list_boards", {}], ["write_answer", { text: "a" }], ["show_activity", { activity: "waiting" }], ["draw_table", { rows: [["a"]] }],
+    ["draw_mermaid", { source: "graph LR" }], ["edit_items", { ids: "a", deltaXPx: 1 }], ["delete_items", { ids: ["a"] }], ["undo_operation", {}], ["export_png", { folder }], ["export_svg", { folder }],
   ];
   for (const [name, args] of calls) {
     const { content, isError } = await fake.call(name, args);
@@ -640,55 +1812,158 @@ test("a reply is plain text and no JSON, and an export sends no picture to the c
   }
 });
 
-// Why: A preloaded file takes the place of `spawn`, so no browser opens, and the test sees how the opener would start.
-// @purity non-pure
-async function runMcp(port, calls) {
-  const preload = path.join(FOLDER, "preload.js");
-  const spawned = path.join(fs.mkdtempSync(path.join(FOLDER, "mcp-")), "spawned.txt");
-  fs.writeFileSync(preload, [
-    "const fs = require(\"fs\");",
-    "require(\"child_process\").spawn = (command, args, options) => {",
-    "  fs.appendFileSync(process.env.TEST_SPAWNED, JSON.stringify({ command, args, options }) + \"\\n\");",
-    "  return { on: () => undefined, unref: () => undefined };",
-    "};",
-  ].join("\n"));
-  const env = { ...process.env, CLAUDE_PLUGIN_DATA: FOLDER, TEST_SPAWNED: spawned };
-  delete env.GRWB_OPEN_BROWSER;
-  const child = spawn(process.execPath, ["--require", preload, path.join(SCRIPTS, "mcp.js"), "--port", String(port)], { env });
-  let out = "";
-  let err = "";
-  child.stdout.on("data", (chunk) => { out += chunk; });
-  child.stderr.on("data", (chunk) => { err += chunk; });
-  child.stdin.end(calls.map(([method, params], i) => `${JSON.stringify({ jsonrpc: "2.0", id: i + 1, method, params })}\n`).join(""));
-  const code = await new Promise((resolve) => child.on("close", resolve));
-  const replies = out.trim().split("\n").map((line) => JSON.parse(line)).sort((a, b) => a.id - b.id).map((reply) => reply.result);
-  const opens = fs.existsSync(spawned) ? fs.readFileSync(spawned, "utf8").trim().split("\n").map((line) => JSON.parse(line)) : [];
-  return { code, out, err, replies, opens };
-}
-
-// Spec: FR-128, FR-148, FR-537, FR-539, IMPS-191, IMPS-298
-test("the MCP Server process: the link is one argument of the opener without a shell, one session key per process, the log on standard error", async (t) => {
-  const fake = await startFake(t, { "POST /v1/boards/sales/open": openReply({ pageCount: 0 }), "POST /v1/boards/sales/shot": { path: path.join(FOLDER, "none.png") } });
-  const open = ["tools/call", { name: "open_board", arguments: { board: "sales" } }];
-  const run = await runMcp(fake.port, [open, open, ["tools/call", { name: "take_screenshot", arguments: { board: "sales" } }]]);
-  const link = `http://127.0.0.1:1/b/sales/#t=${TOKEN}`;
-  assert.equal(run.opens.length, 2);
-  for (const { args, options } of run.opens) assert.deepEqual([args.filter((arg) => arg.includes(TOKEN)), options.shell], [[link], false]);
-  const keys = run.replies.slice(0, 2).map((reply) => / --session (\S+)/.exec(reply.content[0].text)[1]);
-  assert.match(keys[0], /^[0-9a-f]{8}$/);
-  assert.equal(keys[1], keys[0]);
-  const other = await runMcp(fake.port, [open]);
-  assert.notEqual(/ --session (\S+)/.exec(other.replies[0].content[0].text)[1], keys[0], "another process has another key");
-  assert.match(run.replies[2].content[0].text, /^Internal /);
-  assert.match(run.err, /^\[whiteboard-mcp\] a tool failed: /);
-  assert.equal((run.out + run.err).includes(TOKEN), false);
-  assert.equal(run.code, 0, "the end of standard input ends the process");
-  assert.equal(fake.requests.some((request) => request.path === "/v1/stop"), false, "the Board Server goes on");
+// Spec: SCN-450, UC-1.OK, FR-706, FR-1026, IMPS-576
+test("SCN-450: A plugin folder with a sign of a shell", async (t) => {
+  for (const folder of ["/plug$in", "/plug\u201din", "/plug`in"]) {
+    const fake = await startFake(t, { "POST /v1/boards/sales/open": openReply() }, { config: { clientPath: `${folder}/client.js` } });
+    const { text, isError } = await fake.call("open_board", { board: "sales" });
+    assert.deepEqual([isError, text.includes("watch:")], [true, false], folder);
+  }
 });
 
-// Spec: FR-129, IMPS-174
-test("the MCP Server process starts and answers without the Board Server", async () => {
-  const { code, replies } = await runMcp(1, [["initialize", { protocolVersion: "2025-06-18" }], ["tools/list", {}], ["tools/call", { name: "read_status", arguments: { board: "sales" } }]]);
-  assert.deepEqual([code, replies[0].serverInfo.name, replies[1].tools.length], [0, "board-control", TOOLS.length]);
-  assert.equal(replies[2].content[0].text, "NoServer the board is not running\nnext: call open_board to restart the board");
+// Summary: startLanFake shall start a fake whose Board Server has LAN mode off, starts it on `POST /v1/start-lan-mode` (or refuses with
+// `refusal`), and opens "sales".
+// @purity non-pure
+async function startLanFake(t, { refusal = null, nowMs } = {}) {
+  const fake = await startFake(t, {
+    "POST /v1/boards/sales/open": (request, state) => openReply(state.status.isLanMode ? { lanUrls: [`https://10.0.0.2:47833/b/sales/#t=${TOKEN}`] } : {}),
+    // @purity non-pure
+    "POST /v1/start-lan-mode": (request, state) => {
+      if (refusal) return { status: 409, body: { errorCode: refusal, problemText: "refused" } };
+      state.status = { ...state.status, isLanMode: true, lanPort: 47833 };
+      return { isLanMode: true, lanPort: 47833, lanAddressCount: 1 };
+    },
+  }, nowMs === undefined ? {} : { nowMs });
+  return fake;
+}
+
+// Spec: SCN-238, FR-1230, FR-1231, IMPS-734
+test("SCN-238 (MCP): given a Board Server with LAN mode off, when open_board runs with isLanMode true, then setup.js runs, LAN mode starts, and then the Board opens", async (t) => {
+  const fake = await startLanFake(t);
+  const { text, isError } = await fake.call("open_board", { board: "sales", isLanMode: true });
+  assert.equal(isError, false, text);
+  assert.match(text, / isLanMode=true /);
+  assert.deepEqual(fake.setups, ["setup.js --lan"]);
+  assert.deepEqual(fake.requests.filter((request) => request.method === "POST" && !request.path.endsWith("/activity")).map((request) => request.path), ["/v1/start-lan-mode", "/v1/boards/sales/open"]);
+});
+
+// Spec: SCN-646, FR-1226, IMPS-734
+test("SCN-646 (MCP): given LAN mode on, when open_board runs with isLanMode true, then setup.js does not run and no request for LAN mode goes out", async (t) => {
+  const fake = await startLanFake(t);
+  fake.state.status = { ...fake.state.status, isLanMode: true };
+  assert.match((await fake.call("open_board", { board: "sales", isLanMode: true })).text, / isLanMode=true /);
+  assert.deepEqual([fake.setups, fake.requests.some((request) => request.path === "/v1/start-lan-mode")], [[], false]);
+});
+
+// Spec: SCN-647, FR-1232, FR-1233
+for (const code of ["PortInUse", "CertMissing"]) {
+  test(`SCN-647 (MCP): given a Board Server that refuses LAN mode with ${code}, when open_board runs with isLanMode true, then the reply is ${code} and no Board opens`, async (t) => {
+    const fake = await startLanFake(t, { refusal: code });
+    const { text, isError } = await fake.call("open_board", { board: "sales", isLanMode: true });
+    assert.equal(isError, true);
+    assert.match(text, new RegExp(`^${code} .*\nnext: tell the user; open_board without isLanMode opens the board on this computer$`, "s"));
+    assert.equal(fake.requests.some((request) => request.path === "/v1/boards/sales/open"), false);
+  });
+}
+
+// Spec: SCN-641, FR-1216, FR-1217, IMPS-727
+test("SCN-641 (MCP): given the clock at 2036-01-01, when open_board runs with isLanMode true, then the Board opens on this computer with the notice that LAN mode ended", async (t) => {
+  const fake = await startLanFake(t, { nowMs: Date.parse("2036-01-01T00:00:00Z") });
+  const { text, isError } = await fake.call("open_board", { board: "sales", isLanMode: true });
+  assert.equal(isError, false, text);
+  assert.match(text, / isLanMode=false /);
+  assert.ok(text.endsWith('\nnotice: tell the user: "LAN mode ended after 2035-12-31: the certificate of LAN mode would use a key which NIST IR 8547 disallows from 2036. The board opened on this computer only."'), text);
+  assert.deepEqual([fake.setups, fake.requests.some((request) => request.path === "/v1/start-lan-mode")], [[], false]);
+});
+
+// Spec: SCN-644, FR-1216
+test("SCN-644 (MCP): given the clock at 2040-01-01, when open_board runs without isLanMode, then the reply is ok with isLanMode=false and no notice of LAN mode", async (t) => {
+  const fake = await startLanFake(t, { nowMs: Date.parse("2040-01-01T00:00:00Z") });
+  const { text, isError } = await fake.call("open_board", { board: "sales" });
+  assert.deepEqual([isError, / isLanMode=false /.test(text), text.includes("LAN mode ended")], [false, true, false], text);
+});
+
+// Spec: SCN-229, FR-141, FR-1230, ADR-57
+test("SCN-229: given isLanMode false, when open_board or create_board runs, then the call is refused with InvalidArguments and nothing runs", async (t) => {
+  const fake = await startLanFake(t);
+  for (const [tool, args] of [["open_board", { board: "sales", isLanMode: false }], ["create_board", { id: "sales", title: "T", isLanMode: false }]]) {
+    const { text, isError } = await fake.call(tool, args);
+    assert.deepEqual([isError, text.startsWith("InvalidArguments field=isLanMode")], [true, true], text);
+  }
+  assert.deepEqual(fake.setups, []);
+});
+
+// Summary: startFrameworkFake shall start a fake whose draw of "sales" replies DRAWN, for the bound Board "sales".
+// @purity non-pure
+async function startFrameworkFake(t) {
+  const fake = await startFake(t, { "POST /v1/boards/sales/draw": DRAWN });
+  fake.session.bind("sales");
+  return fake;
+}
+
+// Spec: SCN-612, UC-25.OK, FR-1200, FR-336
+test("SCN-612: Gray examples in the Slots of a frame", async (t) => {
+  const fake = await startFrameworkFake(t);
+  const reply = await fake.call("draw_framework", { framework: "swot", idPrefix: "s", examples: [{ slotNumber: 1, text: "Strong brand" }] });
+  assert.equal(reply.isError, false, reply.text);
+  const { elements } = fake.last().body;
+  const examples = elements.filter((element) => /^s-ex\d+$/.test(element.id));
+  assert.deepEqual(examples.map((element) => [element.id, element.text, element.strokeColor]), [["s-ex1", "Strong brand", HELP_COLOR]]);
+  const entry = frameworkEntryOf(JSON.parse(fs.readFileSync(FRAMEWORKS_FILE, "utf8")), "swot");
+  const firstSlot = buildFrameworkFrame(entry, { prefix: "s" }).slots[0];
+  assert.deepEqual([examples[0].x, examples[0].y], [firstSlot.x, firstSlot.y]);
+});
+
+// Spec: FR-1200, FR-141
+test("given an example for the Slot 99 of swot, when draw_framework runs, then InvalidArguments refuses it", async (t) => {
+  const fake = await startFrameworkFake(t);
+  const refused = await fake.call("draw_framework", { framework: "swot", idPrefix: "s", examples: [{ slotNumber: 99, text: "x" }] });
+  assert.match(refused.text, /^InvalidArguments /);
+});
+
+// Spec: SCN-613, UC-25.OK, FR-1201
+test("SCN-613: The default prefix of a frame", async (t) => {
+  const fake = await startFake(t, {
+    "GET /v1/boards/sales/board": { items: [{ id: "frame1-title", type: "text" }, { id: "frame10-title", type: "text" }, { id: "t2-h0", type: "line" }] },
+    "POST /v1/boards/sales/draw": DRAWN,
+  });
+  fake.session.bind("sales");
+  const reply = await fake.call("draw_framework", { framework: "swot" });
+  assert.match(reply.text, / idPrefix=frame2( |$)/);
+  const ids = fake.last().body.elements.map((element) => element.id);
+  assert.ok(ids.length > 0 && ids.every((id) => id.startsWith("frame2-")), ids.join(","));
+});
+
+// Summary: codeOf shall return the error code of the first line of a tool result.
+// @purity pure
+function codeOf(text) {
+  return text.split(" ")[0].split("\n")[0];
+}
+
+// Spec: SCN-622, G-1, FR-141, IMPS-716, IMPS-717
+test("SCN-622: Top-level rules of an input schema - no input schema of tools/list has a top-level oneOf, anyOf, allOf, or not", () => {
+  const list = TOOLS.map((tool) => tool.inputSchema);
+  for (const schema of list) for (const key of ["oneOf", "anyOf", "allOf", "not"]) assert.equal(key in schema, false, key);
+});
+
+// Spec: SCN-622, G-1, FR-141, IMPS-717
+test("SCN-622: Top-level rules of an input schema - a call that breaks a top-level rule is refused with the code of the rule and posts nothing", async (t) => {
+  const fake = await startFake(t, {});
+  fake.session.bind("sales");
+  const cases = [
+    ["rename_board", {}, "InvalidArguments"],
+    ["read_board", { textMaxChars: 5, includesWholeTexts: true }, "InvalidArguments"],
+    ["draw_mermaid", {}, "InvalidArguments"],
+    ["draw_table", {}, "InvalidSource"],
+    ["draw_skeletons", {}, "InvalidArguments"],
+    ["edit_items", { ids: ["a"], figure: "fig-1", text: "x" }, "InvalidArguments"],
+    ["delete_items", { ids: ["a"], figure: "fig-1" }, "InvalidIds"],
+    ["scroll_view", {}, "InvalidArguments"],
+    ["scroll_view", { focusId: "a", figure: "fig-1" }, "InvalidArguments"],
+  ];
+  for (const [name, args, code] of cases) {
+    const { isError, text } = await fake.call(name, args);
+    assert.deepEqual([isError, codeOf(text)], [true, code], `${name} ${JSON.stringify(args)}: ${text}`);
+  }
+  assert.deepEqual(fake.requests.filter((request) => !request.path.endsWith("/activity")), []);
 });

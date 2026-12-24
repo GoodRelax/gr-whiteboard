@@ -106,12 +106,15 @@ standard (the rule ID). Several items can share one row.
   split spec `docs/spec-ch1-2.md`, `docs/spec-ch3.md`, `docs/spec-ch4-5.md`, `docs/spec-ch6.md` and
   `docs/spec-ch7.md`, and the IDs of the body of the spec in the prefixes of the ID registry (Appendix A.4):
   `BG`, `C`, `PUR`, `AN`, `ISS`, `CH`, `GL`, `G`, `APR`, `SCP`, `CST`, `B`, `LM`, `L`, `NTN`, `UC` (with the
-  marks `UC-n.OK` and `UC-n.RJk`), `UCF`, `FR`, `NFR`, `ADR`, `IMPS`, `SCN`, `SC`, `UAT`. An ID is
-  `PREFIX-number` with any number of digits (new IDs `FR-373`, earlier IDs `FR-001`, `FR-009a`); a match
-  covers the whole ID only, so `FR-1` matches neither `NFR-1` nor `FR-12`. The records outside the
-  repository (`R`, `NG`, `H`, `GW`, `IC`, `RVF`, `CR`) and `OPI` are no spec IDs. An ID "exists" when it
-  appears anywhere in a spec file. `spec.openItemMentionFiles` names the changelog files that mention
-  closed open items.
+  marks `UC-n.OK` and `UC-n.RJk`), `UCF`, `FR`, `NFR`, `ADR`, `IMPS`, `SCN`, `SC`, `UAT`, the glossary rows
+  `TRM` and the wording IDs `TXT`. The tools have no rows in the spec, so the README of each tool is a spec
+  file too, for the rule IDs of its section "Rules": `TC` (trace-count), `BR` (bulk-rename), `CL`
+  (comment-lint) and `ST` (spec-tables). An ID is `PREFIX-number` with any number of digits (new IDs with
+  no leading zero, earlier IDs with three digits and an optional final letter); a match covers the whole ID
+  only, so an ID never matches the start or the end of a longer ID. The records outside the repository
+  (`R`, `NG`, `H`, `GW`, `IC`, `RVF`, `CR`) and `OPI` are no spec IDs. An ID "exists" when it appears
+  anywhere in a spec file; the examples of a README therefore count too, so the examples of this README
+  hold no ID. `spec.openItemMentionFiles` names the changelog files that mention closed open items.
 - **d) @purity.** A function is a function declaration, a function expression, an arrow function or a
   method (class, object, getter, setter, constructor). Its tags are the comments between the previous token
   and its statement, plus the comments before the first statement of its body. A tag is a comment line that
@@ -120,7 +123,7 @@ standard (the rule ID). Several items can share one row.
   (`purity.exemptSingleExpressionLambdas`). Legacy values are violations even in excluded test code.
 - **e) Prompt files.** `promptFiles` globs name the Markdown files that are units of implementation
   (ANMS: "a prompt file in the product which an AI reads at run time"). Their HTML comments are judged by
-  the same items as code comments: `<!-- Spec: FR-12 -->`, `<!-- Unimplemented: OPI-12 -->`,
+  the same items as code comments: `<!-- Spec: <ID> -->`, `<!-- Unimplemented: OPI-12 -->`,
   `<!-- Provisional: OPI-12 -->`, and any other HTML comment must start with a kind.
 
 ## Config
@@ -197,3 +200,24 @@ see `fixtures/README.md`. Tests: `node --test` (from the repository root) runs
 `tools/comment-lint/test/*.test.js`.
 
 acorn is a devDependency of the root `package.json` (exact version).
+
+## Rules
+
+The tests of `test/*.test.js` name these rules in `// Spec:` (R6: each test names its parent). The column
+"Standard row" names the checklist row of the review standard v0.36 that a rule serves.
+
+| Rule | The lint shall | Standard row |
+|:---|:---|:---|
+| CL-1 | report each comment that starts with no kind (item `kind`), with the runs and units of decision a, the extra kinds, the shebang and the license header of decision b | R3 Comments (Kinds), MUST |
+| CL-2 | report each comment line with a character outside ASCII (item `english`) | R3 Comments (Kinds), MUST |
+| CL-3 | report each ID of a `Spec:` unit that no spec file holds, and a `Spec:` unit with no ID (item `spec-id`); a use case heading gives the marks `UC-n.OK` and `UC-n.RJk` | R3 Comments (Spec), MUST |
+| CL-4 | report each `Temporary:` unit without a reason and `Until:` (item `temporary`) | R3 Comments (Temporary), MUST |
+| CL-5 | report each open-item mark that does not hold exactly one ID of the open item list of the right kind (item `open-item`), or that holds a closed ID (item `closed-open-item`) | R3 Comments (Unimplemented and Provisional), MUST |
+| CL-6 | report a `Summary:` of 4 or more sentences, and of 2 or 3 sentences without a `Temporary:` (item `summary`) | R3 Comments (Summary), SHOULD |
+| CL-7 | report each function without exactly one `@purity` tag of the 4 values, and each legacy value, also in test code (item `purity`) | R7 `@purity` Tag, MUST |
+| CL-8 | judge the HTML comments of the Markdown files of `promptFiles` outside code by the same items, and walk only those Markdown files (decision e) | R3 Comments (prompt files are units of implementation) |
+| CL-9 | print the header with the standard, one line per violation and a total line in ASCII, the same content with `--json`, and end with exit 0, 1 or 2 by the table of "Usage" | R3 Comments (the checks a machine can make) |
+| CL-10 | fail with a baseline only when the count of a file and an item rises, and say when a count falls | R3 Comments (the checks a machine can make) |
+| CL-11 | read the config and its globs, and end with exit 2 for a bad config or a `spec.files` glob that matches no file | R3 Comments (the checks a machine can make) |
+| CL-12 | judge the comment records and the function sites of a file with no parser in the core (section "Design") | R3 Comments (the checks a machine can make) |
+| CL-13 | keep in `fixtures/` a passing and a failing file per folder and a failing file per item, with `expected.json` naming the standard | R6 Coverage, MUST |

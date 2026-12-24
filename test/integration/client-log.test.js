@@ -1,134 +1,152 @@
 "use strict";
 
-// client.js wait / watch against a real log file (FR-062, FR-063). Runs node as a child process.
+// Summary: Tests of client.js as a child process: `wait` on a log file, and `watch` and `sent` against the real Board Server.
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("fs");
-const os = require("os");
 const path = require("path");
-const { spawn } = require("child_process");
+const helpers = require("./helpers");
 
-const CLIENT = path.join(__dirname, "..", "..", "skills", "talk-on-board", "scripts", "client.js");
-// "konnichiwa" in Japanese, built from code points so this file stays ASCII.
+// Why: "konnichiwa" in Japanese, built from code points so this file stays ASCII.
 const JAPANESE_TEXT = String.fromCharCode(0x3053, 0x3093, 0x306b, 0x3061, 0x306f);
-
-// @purity non-pure
-function tempLog() {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "wbc-test-"));
-  return path.join(dir, "server.log");
-}
 
 // @purity pure
 function eventLine(event, extra = {}) {
-  return JSON.stringify({ v: 1, event, ...extra }) + "\n";
+  return `${JSON.stringify({ formatVersion: 2, event, ...extra })}\n`;
 }
 
+// Summary: startWatch shall start `client.js watch` on one Board and return it with the lines that it printed.
 // @purity non-pure
-function runClient(args) {
-  const child = spawn(process.execPath, [CLIENT, ...args], { stdio: ["ignore", "pipe", "pipe"] });
-  let out = "";
-  child.stdout.on("data", (chunk) => { out += chunk; });
-  const done = new Promise((resolve) => child.on("exit", (code) => resolve({ code, out })));
-  return { child, done, output: () => out };
+async function startWatch(t, server, boardId, name = "me") {
+  const program = helpers.startProgram(t, helpers.CLIENT, [
+    "watch", "--board", boardId, "--watcher-name", name, "--session", `key-${name}`, "--control-port", String(server.controlPort),
+  ]);
+  const lines = () => program.output.stdout.split("\n").slice(0, -1).map((line) => JSON.parse(line));
+  const waitFor = (event) => helpers.until(() => lines().find((line) => line.event === event), `${event} from client.js watch`);
+  await waitFor("WatchStarted");
+  return { ...program, lines, waitFor };
 }
 
+// Spec: FR-061, FR-890
+test("given server.log holds only an old ServerStarted, when wait runs, then the old line does not end the wait and wait ends with StartTimeout", async (t) => {
+  const log = path.join(helpers.tempFolder(t), "server.log");
+  fs.writeFileSync(log, eventLine("ServerStarted", { atMs: Date.now() - 60000, port: 2 }));
+  // Why: wait reads the log before its own timeout ends, so its StartTimeout shows that it read the old line and went on waiting.
+  const { code, json } = await helpers.runProgram(t, helpers.CLIENT, ["wait", "--log", log, "--timeout-ms", "500"]);
+  assert.deepEqual([code, json.event], [1, "StartTimeout"], "the old line does not end the wait");
+});
+
+// Spec: FR-061, FR-890
+test("given server.log holds an old ServerStarted, when a new ServerStarted comes, then wait prints the new one", async (t) => {
+  const log = path.join(helpers.tempFolder(t), "server.log");
+  fs.writeFileSync(log, eventLine("ServerStarted", { atMs: Date.now() - 60000, port: 2 }));
+  const run = helpers.startProgram(t, helpers.CLIENT, ["wait", "--log", log, "--timeout-ms", "10000"]);
+  fs.writeFileSync(log, eventLine("ServerStarted", { atMs: Date.now(), port: 1 }));
+  assert.equal(await helpers.withLimit(run.exited, "the end of wait", 10000), 0);
+  assert.equal(JSON.parse(run.output.stdout).port, 1);
+});
+
+// Spec: FR-891
+test("given no Server starts, when wait runs, then it prints StartTimeout and exits with 1", async (t) => {
+  const log = path.join(helpers.tempFolder(t), "server.log");
+  const { code, json } = await helpers.runProgram(t, helpers.CLIENT, ["wait", "--log", log, "--timeout-ms", "500"]);
+  assert.deepEqual([code, json.formatVersion, json.event], [1, 2, "StartTimeout"]);
+});
+
+// Summary: watchedSend shall start a Server with the Board "default", a Page, and client.js watch, and send a Japanese text and 60 rectangles.
 // @purity non-pure
-function delay(ms) {
-  return new Promise((resolve) => setTimeout(resolve, ms));
+async function watchedSend(t) {
+  const server = await helpers.startServer(t);
+  await server.createBoard("default");
+  const page = await server.page("default");
+  const watch = await startWatch(t, server, "default");
+  const many = Array.from({ length: 60 }, (_, i) => helpers.element(`r${i}`, { x: i * 200 }));
+  await page.elements([helpers.textElement("m1", JAPANESE_TEXT, { y: 900 }), ...many]);
+  assert.equal((await page.send()).json.sentCount, 61);
+  return { server, page, watch };
 }
 
-test("wait ignores an old ServerReady and prints the new one", async () => {
-  const log = tempLog();
-  fs.writeFileSync(log, eventLine("ServerReady", { atMs: Date.now() - 60000 }));
-  const run = runClient(["wait", "--log", log, "--timeout-ms", "5000"]);
-  await delay(500);
-  fs.writeFileSync(log, eventLine("ServerReady", { atMs: Date.now(), port: 1 }));
-  const { code, out } = await run.done;
-  assert.equal(code, 0);
-  assert.equal(JSON.parse(out).port, 1);
-});
-
-test("wait times out with WaitTimeout and exit code 1", async () => {
-  const log = tempLog();
-  const { code, out } = await runClient(["wait", "--log", log, "--timeout-ms", "700"]).done;
-  assert.equal(code, 1);
-  assert.equal(JSON.parse(out).event, "WaitTimeout");
-});
-
-test("watch prints only new watched events, keeps UTF-8, and survives truncation", async () => {
-  const log = tempLog();
-  fs.writeFileSync(log, eventLine("MessageReceived", { text: "old" }));
-  const run = runClient(["watch", "--log", log]);
-  await delay(500);
-  fs.appendFileSync(log, eventLine("AnswerQueued", { jobId: 1 }));
-  fs.appendFileSync(log, eventLine("MessageReceived", { text: JAPANESE_TEXT }));
-  await delay(700);
-  fs.writeFileSync(log, eventLine("ServerReady", { atMs: 1 }));
-  await delay(700);
-  run.child.kill();
-  await run.done;
-  const lines = run.output().trim().split("\n").map((line) => JSON.parse(line));
-  assert.deepEqual(lines.map((e) => e.event), ["MessageReceived", "ServerReady"]);
-  assert.equal(lines[0].text, JAPANESE_TEXT);
-});
-
-// @purity pure
-function sentLine(atMs, changeCount) {
-  const changes = Array.from({ length: changeCount }, (_, i) => ({ kind: "changed", id: `c${i}`, what: ["moved"] }));
-  return eventLine("MessagesSent", { messages: [{ id: "m1", text: JAPANESE_TEXT }], changes, atMs });
-}
-
-test("watch prints MessagesSent as a short line that names read_messages, and sent prints it in full (FR-078, FR-145)", async () => {
-  const log = tempLog();
-  fs.writeFileSync(log, "");
-  const run = runClient(["watch", "--log", log]);
-  await delay(500);
-  fs.appendFileSync(log, sentLine(1000, 200));
-  fs.appendFileSync(log, sentLine(2000, 1));
-  await delay(700);
-  run.child.kill();
-  await run.done;
-  const short = run.output().trim().split("\n").map((line) => JSON.parse(line));
-  assert.deepEqual(short[0], {
-    v: 1, event: "MessagesSent", atMs: 1000, messageCount: 1, changeCount: 200, read: "read_messages atMs=1000",
+// Spec: SC-124, FR-078, FR-145, IMPS-713
+test("SC-124: The watch names the tool", async (t) => {
+  const { watch } = await watchedSend(t);
+  assert.equal(watch.lines()[0].watcherName, "me");
+  const short = await watch.waitFor("MessagesSent");
+  const { atMs } = short;
+  assert.deepEqual(short, {
+    formatVersion: 2, event: "MessagesSent", board: "default", atMs, level: "info", messageCount: 1, changeCount: 60, nextCall: `read_messages sentAtMs=${atMs} board=default`,
   });
-  assert.ok(run.output().split("\n")[0].length < 200);
+});
 
-  const first = await runClient(["sent", "--log", log, "--at-ms", "1000"]).done;
+// Spec: FR-892
+test("given two Sends, when client.js sent runs with the atMs of the first and without a time, then it prints the whole first Send and the last Send", async (t) => {
+  const { server, page, watch } = await watchedSend(t);
+  const { atMs } = await watch.waitFor("MessagesSent");
+  await page.elements([helpers.textElement("m2", "second", { y: 1200 })]);
+  await page.send();
+  const sent = (...args) => helpers.runProgram(t, helpers.CLIENT, ["sent", ...args, "--control-port", String(server.controlPort)]);
+  const first = await sent("--sent-at-ms", String(atMs));
   assert.equal(first.code, 0);
-  assert.equal(JSON.parse(first.out).changes.length, 200);
-  assert.equal(JSON.parse(first.out).messages[0].text, JAPANESE_TEXT);
-  const last = await runClient(["sent", "--log", log]).done;
-  assert.equal(JSON.parse(last.out).atMs, 2000);
+  assert.equal(first.json.boardChanges.length, 60);
+  assert.equal(first.json.messages[0].text, JAPANESE_TEXT);
+  assert.deepEqual((await sent()).json.messages.map((message) => message.text), ["second"], "without a time, the last Send");
 });
 
-test("sent says NoSent with exit code 1 when the log has no MessagesSent", async () => {
-  const log = tempLog();
-  fs.writeFileSync(log, eventLine("ServerReady", { atMs: 1 }));
-  const { code, out } = await runClient(["sent", "--log", log]).done;
-  assert.equal(code, 1);
-  assert.equal(JSON.parse(out).error, "NoSent");
-});
-
-test("watch without --log follows the log that the Server names, also when it appears later (FR-131, FR-146)", async () => {
-  const log = tempLog();
-  const http = require("http");
-  const fake = http.createServer((req, res) => {
-    res.writeHead(200, { "Content-Type": "application/json" });
-    res.end(JSON.stringify({ v: 1, logPath: log }));
-  });
-  await new Promise((resolve) => fake.listen(0, "127.0.0.1", resolve));
-  try {
-    const run = runClient(["watch", "--port", String(fake.address().port)]);
-    await delay(700);
-    fs.writeFileSync(log, eventLine("MessageReceived", { text: "first" }));
-    await delay(700);
-    run.child.kill();
-    await run.done;
-    const lines = run.output().trim().split("\n").map((line) => JSON.parse(line));
-    assert.deepEqual(lines.map((e) => e.text), ["first"]);
-  } finally {
-    fake.close();
+// Spec: FR-892, IMPS-461
+test("given a Board with no Send, when client.js sent runs, then it prints UnknownSend and exits with 1", async (t) => {
+  const server = await helpers.startServer(t);
+  await server.createBoard("default");
+  const port = ["--control-port", String(server.controlPort)];
+  for (const args of [["sent"], ["sent", "--sent-at-ms", "5"]]) {
+    const { code, json } = await helpers.runProgram(t, helpers.CLIENT, [...args, ...port]);
+    assert.deepEqual([code, json.errorCode], [1, "UnknownSend"], args.join(" "));
   }
+});
+
+// Spec: FR-219, FR-715, FR-940
+test("given two Boards, when the watched Board closes, then watch has printed only the Monitor Events of its Board and ends with code 0", async (t) => {
+  const server = await helpers.startServer(t);
+  const board = await server.createBoard("notes");
+  await server.createBoard("other");
+  const watch = await startWatch(t, server, "notes");
+  assert.equal((await board("/answer", { text: "" })).status, 400);
+  const page = await server.page("notes");
+  const other = await server.page("other");
+  await other.elements([helpers.textElement("x1", "for the other board")]);
+  await other.send();
+  await page.elements([helpers.textElement("m1", "for this board")]);
+  await page.send();
+  await watch.waitFor("MessagesSent");
+  await board("/close", {});
+  assert.equal(await helpers.withLimit(watch.exited, "the end of watch", 8000), 0);
+  assert.deepEqual(watch.lines().map((line) => [line.event, line.board]), [
+    ["WatchStarted", "notes"], ["PageJoined", "notes"], ["MessagesSent", "notes"], ["BoardUnloaded", "notes"],
+  ]);
+  assert.equal(server.output.code, null, "the other Board keeps the Server running");
+});
+
+// Spec: FR-715
+test("given no such Board, when watch runs, then it prints UnknownBoard and exits with 1", async (t) => {
+  const server = await helpers.startServer(t);
+  const { code, json } = await helpers.runProgram(t, helpers.CLIENT, ["watch", "--board", "nobody", "--control-port", String(server.controlPort)]);
+  assert.deepEqual([code, json.errorCode], [1, "UnknownBoard"]);
+});
+
+// Spec: FR-715, IMPS-306
+test("given a running watch, when the Server crashes and starts again, then the same watch connects again and prints the Send that came in between", async (t) => {
+  const dataRoot = helpers.tempFolder(t, "data");
+  const first = await helpers.startServer(t, { dataRoot });
+  await first.createBoard("notes");
+  const watch = await startWatch(t, first, "notes");
+  // Why: A crash writes no last line, so the watch tries again for 10 s.
+  first.kill();
+  await first.waitForExit();
+  const second = await helpers.startServer(t, { dataRoot, port: first.port, controlPort: first.controlPort });
+  await second.openBoard("notes");
+  const page = await second.page("notes");
+  await page.elements([helpers.textElement("m1", "in the gap")]);
+  await page.send();
+  const line = await watch.waitFor("MessagesSent");
+  assert.equal(line.messageCount, 1);
+  assert.equal(watch.lines().filter((each) => each.event === "WatchStarted").length, 1, "the same watch goes on");
 });

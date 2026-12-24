@@ -1,6 +1,7 @@
 "use strict";
 
-// 0.7.1: the "Join" dialog targets (NG-1, IMPS-206), the CA over http (NG-3, FR-166), and the ports.
+// Summary: Tests of the targets of the "Join" dialog (IMPS-206), the CA over http (FR-166), and the ports.
+// Why: The CA server has no timer, so its socket test needs no fake clock and stays a unit test.
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
@@ -8,7 +9,7 @@ const http = require("http");
 const path = require("path");
 
 const LIB = path.join(__dirname, "..", "..", "skills", "debug-board-server", "scripts", "lib");
-const { lanInterfaces, joinTargets, kindOf } = require(path.join(LIB, "lan"));
+const { lanInterfaces, lanLinksOf, kindOf } = require(path.join(LIB, "lan"));
 const { createCaHttpServer, defaultRouteAddress } = require(path.join(LIB, "ca-http"));
 const { parseConfig } = require(path.join(LIB, "config"));
 
@@ -20,56 +21,103 @@ const INTERFACES = {
   "Loopback Pseudo-Interface 1": [{ family: "IPv4", address: "127.0.0.1", internal: true }],
 };
 
-// Spec: IMPS-206, IMPS-207, FR-952
-test("each LAN address gets its kind and label; the address of the default route is recommended and first (IMPS-206)", () => {
+// Summary: lanTargetsOf shall return the targets of the "Join" dialog for INTERFACES with the given route address and CA port.
+function lanTargetsOf({ routeAddress = "192.168.10.3", caPort = 47832 } = {}) {
+  return lanLinksOf({ interfaces: lanInterfaces(INTERFACES), lanPort: 47833, caPort, token: "TOK", routeAddress, boardId: "dev-fun" });
+}
+
+// Spec: IMPS-206, IMPS-207
+test("given the interfaces of a computer, when lanInterfaces reads them, then it keeps each outer IPv4 address that is not link-local", () => {
   assert.deepEqual(lanInterfaces(INTERFACES), [
     { address: "172.21.144.1", name: "vEthernet (Default Switch)" },
     { address: "192.168.10.3", name: "Wi-Fi" },
     { address: "192.168.100.1", name: "vEthernet (Onboard-Internal)" },
   ]);
-  const targets = joinTargets({ interfaces: lanInterfaces(INTERFACES), port: 47830, caPort: 47832, token: "TOK", routeAddress: "192.168.10.3", boardId: "dev-fun" });
-  assert.deepEqual(targets.map((t) => [t.address, t.kind, t.recommended]), [
+});
+
+// Spec: IMPS-206, FR-952
+test("given a default route, when lanLinksOf makes the targets, then each has its networkKind and the address of the route comes first and recommended", () => {
+  assert.deepEqual(lanTargetsOf().map((target) => [target.lanAddress, target.networkKind, target.isRecommended]), [
     ["192.168.10.3", "wifi", true], ["172.21.144.1", "virtual", false], ["192.168.100.1", "virtual", false],
   ]);
-  assert.deepEqual([targets[0].url, targets[0].caUrl, targets[0].label], ["https://192.168.10.3:47830/b/dev-fun/#t=TOK", "http://192.168.10.3:47832/ca.crt", "Wi-Fi"]);
-  assert.match(targets[1].label, /^Virtual switch/);
-  const noRoute = joinTargets({ interfaces: lanInterfaces(INTERFACES), port: 1, caPort: null, token: "T", routeAddress: null, boardId: "a" });
-  assert.deepEqual([noRoute[0].address, noRoute[0].recommended, noRoute[0].caUrl], ["192.168.10.3", false, null], "without a route, Wi-Fi still comes first");
+});
+
+// Spec: IMPS-206, FR-166
+test("given a CA port, when lanLinksOf makes a target, then it holds the link of the Board and the link of the CA", () => {
+  const [first] = lanTargetsOf();
+  assert.deepEqual([first.url, first.caUrl], ["https://192.168.10.3:47833/b/dev-fun/#t=TOK", "http://192.168.10.3:47832/ca.crt"]);
+});
+
+// Spec: IMPS-206
+test("should give a target no screen text, because the Page shows the text", () => {
+  assert.deepEqual(Object.keys(lanTargetsOf()[0]).sort(), ["caUrl", "interfaceName", "isRecommended", "lanAddress", "networkKind", "url"]);
+});
+
+// Spec: IMPS-206
+test("given no default route and no CA port, when lanLinksOf makes the targets, then Wi-Fi comes first, none is recommended, and none has caUrl", () => {
+  const [first] = lanTargetsOf({ routeAddress: null, caPort: null });
+  assert.deepEqual([first.lanAddress, first.isRecommended, "caUrl" in first], ["192.168.10.3", false, false]);
+});
+
+// Spec: IMPS-206, IMPS-207
+test("given the names of interfaces, when kindOf reads them, then it names each wired, wifi, virtual, or other", () => {
   assert.deepEqual(["en0", "eth0", "wlan0", "docker0", "utun3", "Mobile"].map(kindOf), ["wired", "wired", "wifi", "virtual", "virtual", "other"]);
 });
 
-// Spec: IMPS-208
-test("the CA port gives only GET and HEAD /ca.crt; every other path is 404 (FR-166)", async () => {
-  const der = Buffer.from([0x30, 0x03, 0x02, 0x01, 0x01]);
+// Summary: withCaServer shall run `use` with a function that asks the CA server of `der` on a free port, and close the server after.
+async function withCaServer(der, use) {
   const server = createCaHttpServer(der);
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
-  const call = (method, urlPath) => new Promise((resolve, reject) => {
-    const req = http.request({ host: "127.0.0.1", port: server.address().port, method, path: urlPath }, (res) => {
+  const askCa = (method, urlPath) => new Promise((resolve, reject) => {
+    const request = http.request({ host: "127.0.0.1", port: server.address().port, method, path: urlPath }, (response) => {
       const chunks = [];
-      res.on("data", (c) => chunks.push(c));
-      res.on("end", () => resolve({ status: res.statusCode, type: res.headers["content-type"], body: Buffer.concat(chunks) }));
+      response.on("data", (chunk) => chunks.push(chunk));
+      response.on("end", () => resolve({ status: response.statusCode, type: response.headers["content-type"], body: Buffer.concat(chunks) }));
     });
-    req.on("error", reject);
-    req.end();
+    request.on("error", reject);
+    request.end();
   });
   try {
-    const got = await call("GET", "/ca.crt");
-    assert.deepEqual([got.status, got.type, got.body.equals(der)], [200, "application/x-x509-ca-cert", true]);
-    assert.equal((await call("GET", "/ca.crt?x=1")).status, 200);
-    assert.deepEqual([(await call("HEAD", "/ca.crt")).status, (await call("HEAD", "/ca.crt")).body.length], [200, 0]);
-    for (const [method, urlPath] of [["GET", "/"], ["GET", "/v1/status"], ["GET", "/api/stream"], ["GET", "/ca-key.pem"], ["POST", "/ca.crt"], ["GET", "/ca.crt/x"]]) {
-      assert.equal((await call(method, urlPath)).status, 404, `${method} ${urlPath}`);
-    }
+    await use(askCa);
   } finally {
     server.close();
   }
+}
+
+const CA_DER = Buffer.from([0x30, 0x03, 0x02, 0x01, 0x01]);
+
+// Spec: IMPS-208, FR-166
+test("given the CA port, when a device asks GET or HEAD /ca.crt, then it gets the certificate of the CA", async () => {
+  await withCaServer(CA_DER, async (askCa) => {
+    const got = await askCa("GET", "/ca.crt");
+    assert.deepEqual([got.status, got.type, got.body.equals(CA_DER)], [200, "application/x-x509-ca-cert", true]);
+    assert.equal((await askCa("GET", "/ca.crt?x=1")).status, 200);
+    assert.deepEqual([(await askCa("HEAD", "/ca.crt")).status, (await askCa("HEAD", "/ca.crt")).body.length], [200, 0]);
+  });
+});
+
+// Spec: IMPS-208, FR-166
+test("given the CA port, when a device asks any other method or path, then it gets 404", async () => {
+  await withCaServer(CA_DER, async (askCa) => {
+    for (const [method, urlPath] of [["GET", "/"], ["GET", "/v1/status"], ["GET", "/api/stream"], ["GET", "/ca-key.pem"], ["POST", "/ca.crt"], ["GET", "/ca.crt/x"]]) {
+      assert.equal((await askCa(method, urlPath)).status, 404, `${method} ${urlPath}`);
+    }
+  });
 });
 
 // Spec: FR-166, FR-580
-test("the CA port must differ from the other ports; the default route gives an address or null (FR-166, IMPS-206)", async () => {
+test("given no --ca-port, when parseConfig reads the flags, then the CA port is 47832", () => {
   assert.equal(parseConfig([], "", "skill").config.caPort, 47832);
+});
+
+// Spec: FR-166, FR-580
+test("given --ca-port equal to another port, when parseConfig reads it, then it refuses with InvalidConfig", () => {
   const same = parseConfig(["--ca-port", "47830"], "", "skill");
-  assert.deepEqual([same.ok, same.reason], [false, "InvalidConfig"]);
+  assert.deepEqual([same.isValid, same.reason], [false, "InvalidConfig"]);
+});
+
+// Spec: IMPS-206
+test("should give the address of the default route, or null when the computer has none", async () => {
   const route = await defaultRouteAddress();
   assert.ok(route === null || /^\d+\.\d+\.\d+\.\d+$/.test(route), String(route));
 });

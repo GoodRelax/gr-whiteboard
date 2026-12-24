@@ -1,0 +1,14 @@
+{
+  "name": "gr-whiteboard-e2e",
+  "version": "0.0.0",
+  "description": "Playwright tests of the Page of gr-whiteboard. They are apart from the plugin, so npm test needs no install.",
+  "license": "Apache-2.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.62.1"
+  }
+}

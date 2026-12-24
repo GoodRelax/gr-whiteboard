@@ -11,8 +11,8 @@
   "allowShebang": true,
   "licenseHeaderPattern": "(Copyright|Licensed under|@license)",
   "spec": {
-    "files": ["docs/spec-ch1-2.md", "docs/spec-ch3.md", "docs/spec-ch4-5.md", "docs/spec-ch6.md", "docs/spec-ch7.md"],
-    "idPattern": "(?<![\\w-])(?:UC-\\d+(?:\\.(?:OK|RJ\\d+))?|(?:BG|C|PUR|AN|ISS|CH|GL|G|APR|SCP|CST|B|LM|L|NTN|UCF|FR|NFR|ADR|IMPS|SCN|SC|UAT)-\\d+[a-z]?)(?![\\w-])",
+    "files": ["docs/spec-ch1-2.md", "docs/spec-ch3.md", "docs/spec-ch4-5.md", "docs/spec-ch6.md", "docs/spec-ch7.md", "tools/trace-count/README.md", "tools/bulk-rename/README.md", "tools/comment-lint/README.md", "tools/spec-tables/README.md"],
+    "idPattern": "(?<![\\w-])(?:UC-\\d+(?:\\.(?:OK|RJ\\d+))?|(?:BG|C|PUR|AN|ISS|CH|GL|G|APR|SCP|CST|B|LM|L|NTN|UCF|FR|NFR|ADR|IMPS|SCN|SC|UAT|TRM|TXT|TC|BR|CL|ST)-\\d+[a-z]?)(?![\\w-])",
     "openItemMentionFiles": ["docs/spec-changelog*.md"]
   },
   "purity": {

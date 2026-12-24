@@ -34,3 +34,17 @@ node tools/spec-tables/cli.js registry <id-registry.json> [--out <table.md>]
 
 The JSON files move to `docs/data/` after the answer of OPI-3 (1.7). Until then the spec keeps its tables,
 and this tool writes no file under `docs/`.
+
+## Rules
+
+The tests of `test/spec-tables.test.js` name these rules in `// Spec:` (R6: each test names its parent). The
+rules serve the review standard v0.36, NDD "Machine-Readable Sources" (MUST: the JSON is the source of truth,
+and the table is generated from the JSON) and NDD "Glossary" (MUST).
+
+| Rule | The tool shall | Standard row |
+|:---|:---|:---|
+| ST-1 | report each prefix of the ID registry with a missing key, a key outside ANMS, a prefix that is not capital letters, or a repeated prefix | NDD Machine-Readable Sources |
+| ST-2 | report each term of the glossary that breaks a check of "Checks" (key, labels, definition, ruling or provisional mark, wording ID, project keys, renames, ASCII English) | NDD Glossary; NDD Machine-Readable Sources |
+| ST-3 | write the ID registry table with the four columns of ANMS in the order of the JSON | NDD Machine-Readable Sources |
+| ST-4 | write the glossary table with the optional columns only when a row holds a value, a pipe escaped, and the em dash in an empty cell | NDD Machine-Readable Sources |
+| ST-5 | write the table to standard output or to `--out`, end with exit 1 and each problem on standard error when the JSON breaks a check, and end with exit 2 for a tool error | NDD Machine-Readable Sources |

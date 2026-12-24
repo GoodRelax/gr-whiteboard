@@ -17,6 +17,17 @@ function stringList(value, name) {
   return value;
 }
 
+// Summary: dataFileList shall return the checked entries of `dataFiles`: each a file and the parent IDs that the file implements.
+// Why: A data file (JSON) holds no comment, so the config names its parent IDs (README rule TC-7).
+// @purity pure
+function dataFileList(value) {
+  if (value === undefined) return [];
+  const isEntry = (entry) => entry !== null && typeof entry === "object" && typeof entry.file === "string"
+    && Array.isArray(entry.ids) && entry.ids.length > 0 && entry.ids.every((id) => typeof id === "string");
+  if (!Array.isArray(value) || !value.every(isEntry)) throw new ConfigError("config: dataFiles must be a list of {file, ids}");
+  return value.map((entry) => Object.freeze({ file: entry.file, ids: Object.freeze([...entry.ids]) }));
+}
+
 // @purity pure
 function normalizeConfig(raw, configDir) {
   if (raw === null || typeof raw !== "object" || Array.isArray(raw)) throw new ConfigError("config: the top level must be an object");
@@ -38,6 +49,7 @@ function normalizeConfig(raw, configDir) {
     implementation: stringList(raw.implementation === undefined ? [] : raw.implementation, "implementation"),
     tests: stringList(raw.tests === undefined ? [] : raw.tests, "tests"),
     exclude: stringList(raw.exclude === undefined ? ["**/node_modules/**"] : raw.exclude, "exclude"),
+    dataFiles: Object.freeze(dataFileList(raw.dataFiles)),
     limitationsHeading,
     levels: Object.freeze(levels),
     idPattern: idPatternOf(prefixes),

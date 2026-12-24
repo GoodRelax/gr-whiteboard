@@ -1,214 +1,333 @@
 "use strict";
 
-// Covers every cell of the TrackedTextStateMachine table (spec 3.4.2).
+// Summary: Tests of the message tracker: every cell of the TrackedTextStateMachine read from state-machines.json, and the Drawings.
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { createTrackerState, hasPendingMessages, trackMessages } = require("../../skills/debug-board-server/scripts/lib/message-tracker");
 
-const SETTLE_MS = 1000;
+const SPEC_MACHINE = require("../../docs/data/state-machines.json").stateMachines.find((machine) => machine.name === "TrackedTextStateMachine");
 
-// @purity pure
-function text(id, value, extra = {}) {
+const SETTLE_MS = 1000;
+// Why: The text that the tracker reported, and the time of the event of a cell test (before settleMs passes).
+const REPORTED_TEXT = "hello";
+const EVENT_MS = 100;
+
+function textItem(id, value, extra = {}) {
   return { id, type: "text", x: 10.4, y: 20.6, width: 50, height: 25, text: value, containerId: null, updatedMs: 1, ...extra };
 }
 
-// @purity pure
-function snap(items, editingId = null) {
+function trackerSnapshot(items, editingId = null) {
   return { items, editingIds: new Set(editingId ? [editingId] : []) };
 }
 
-// @purity pure
-function run(state, steps) {
+// Why: Each step is [items, nowMs, editingId]; the result holds the last tracker state and every event of the steps.
+function runTracker(trackerState, steps) {
   const events = [];
-  let current = state;
+  let current = trackerState;
   for (const [items, nowMs, editingId] of steps) {
-    const result = trackMessages(current, snap(items, editingId), nowMs, SETTLE_MS);
+    const result = trackMessages(current, trackerSnapshot(items, editingId), nowMs, SETTLE_MS);
     current = result.trackerState;
     events.push(...result.messageEvents);
   }
-  return { state: current, events };
+  return { trackerState: current, events };
 }
 
+// Summary: trackedTextStateOf shall read the state of the TrackedTextStateMachine of a Text Item that the tracker has seen.
+// Why: The tracker keeps the state in the entry: no reported text is New, no pending text is Reported, both are Changed, and
+// no entry after the Text Item was seen is Removed.
+function trackedTextStateOf(trackerState, id) {
+  const entry = trackerState.entries.get(id);
+  if (!entry) return "Removed";
+  if (entry.reportedText === null) return "New";
+  return entry.pendingText === null ? "Reported" : "Changed";
+}
+
+// Summary: trackerIn shall return a tracker whose Text Item "a" is in `source`, with `pendingText` as the text that waits.
+// Why: New holds `pendingText` since 0; Reported holds REPORTED_TEXT; Changed holds REPORTED_TEXT and `pendingText` since 0.
+function trackerIn(source, pendingText) {
+  if (source === "Reported") return { trackerState: createTrackerState([textItem("a", REPORTED_TEXT)]), currentText: REPORTED_TEXT };
+  const start = source === "New" ? createTrackerState([]) : createTrackerState([textItem("a", REPORTED_TEXT)]);
+  return { trackerState: trackMessages(start, trackerSnapshot([textItem("a", pendingText)]), 0, SETTLE_MS).trackerState, currentText: pendingText };
+}
+
+// Why: The halves of a guard with "or" are one test each.
+const GUARD_VARIANTS = Object.freeze({ "blank or typing": ["blank", "typing"] });
+
+// Summary: fireTrackedTextEvent shall put Text Item "a" in `source`, raise `trigger` by the next Board snapshot, and return the tick.
+// Why: TextRestored in New has no reported text to come back to, so the snapshot keeps the text that waits (the cell is `ignore`).
+function fireTrackedTextEvent(source, trigger, variant) {
+  const { trackerState, currentText } = trackerIn(source, variant === "blank" ? "   " : "hello world");
+  const steps = {
+    TextChanged: { items: [textItem("a", "hello again")], nowMs: EVENT_MS, editingId: null },
+    TextRestored: { items: [textItem("a", source === "New" ? currentText : REPORTED_TEXT)], nowMs: EVENT_MS, editingId: null },
+    TextSettled: { items: [textItem("a", currentText)], nowMs: SETTLE_MS, editingId: variant === "typing" ? "a" : null },
+    ItemDeleted: { items: [], nowMs: EVENT_MS, editingId: null },
+  };
+  const step = steps[trigger];
+  assert.ok(step, `no driver for the event ${trigger}`);
+  assert.equal(trackedTextStateOf(trackerState, "a"), source, "the Text Item is in the source state");
+  const result = trackMessages(trackerState, trackerSnapshot(step.items, step.editingId), step.nowMs, SETTLE_MS);
+  return { before: trackerState.entries.get("a"), after: result.trackerState, messageEvents: result.messageEvents, step };
+}
+
+// Summary: assertTrackedTextEffect shall check one part of the effect of a cell, as state-machines.json writes it.
+function assertTrackedTextEffect(part, { after, messageEvents, step }) {
+  const entry = after.entries.get("a");
+  const text = step.items.length > 0 ? step.items[0].text : null;
+  switch (part) {
+    case "pendingText = text": return assert.equal(entry.pendingText, text);
+    case "pendingSinceMs = now": return assert.equal(entry.pendingSinceMs, step.nowMs);
+    case "pendingText = null": return assert.equal(entry.pendingText, null);
+    case "reportedText = text": return assert.equal(entry.reportedText, text);
+    case "send MessageReceived":
+    case "send MessageEdited": return assert.deepEqual(messageEvents.map((event) => [event.event, event.text]), [[part.slice("send ".length), text]]);
+    default: throw new Error(`no check for the effect part "${part}"`);
+  }
+}
+
+function cellNameOf(cell, variant) {
+  const guard = cell.guard ? ` [${cell.guard}]` : "";
+  const half = variant ? ` (${variant})` : "";
+  const outcome = cell.handling ? cell.handling : `-> ${cell.target}`;
+  return `TrackedTextStateMachine: given ${cell.source}, when ${cell.trigger}${guard}${half}, then ${outcome}`;
+}
+
+// Spec: FR-011, FR-012, FR-013, FR-015, IMPS-528
+for (const cell of [...SPEC_MACHINE.transitions.filter((row) => row.source !== "initial"), ...SPEC_MACHINE.unhandled]) {
+  for (const variant of GUARD_VARIANTS[cell.guard] || [null]) {
+    test(cellNameOf(cell, variant), () => {
+      const fired = fireTrackedTextEvent(cell.source, cell.trigger, variant);
+      if (cell.handling === "ignore") {
+        assert.equal(trackedTextStateOf(fired.after, "a"), cell.source);
+        assert.deepEqual(fired.after.entries.get("a"), fired.before, "the entry stays as it was");
+        assert.deepEqual(fired.messageEvents, []);
+        return;
+      }
+      assert.ok(!cell.handling, `no check for the handling ${cell.handling}`);
+      assert.equal(trackedTextStateOf(fired.after, "a"), cell.target);
+      const parts = cell.effect ? cell.effect.split(", ") : [];
+      for (const part of parts) assertTrackedTextEffect(part, fired);
+      if (!parts.some((part) => part.startsWith("send "))) assert.deepEqual(fired.messageEvents, [], "no event without a send in the effect");
+    });
+  }
+}
+
+// Spec: FR-004, FR-011
+test("TrackedTextStateMachine: given the initial pseudostate, when a Text Item is first seen after the start, then New", () => {
+  const row = SPEC_MACHINE.transitions.find((each) => each.source === "initial" && each.guard === "first seen after the start");
+  const { trackerState } = runTracker(createTrackerState([]), [[[textItem("a", "hi")], 0]]);
+  assert.equal(trackedTextStateOf(trackerState, "a"), row.target);
+});
+
 // Spec: FR-004
-test("seeded text is not reported (FR-004)", () => {
-  const state = createTrackerState([text("a", "old note")]);
-  const { events } = run(state, [[[text("a", "old note")], 0], [[text("a", "old note")], 5000]]);
+test("TrackedTextStateMachine: given the initial pseudostate, when a Text Item is on the Board at the start, then Reported", () => {
+  const row = SPEC_MACHINE.transitions.find((each) => each.source === "initial" && each.guard === "on the Board at the start");
+  assert.equal(trackedTextStateOf(createTrackerState([textItem("a", "hi")]), "a"), row.target);
+});
+
+// Spec: FR-011, FR-012, FR-013, FR-015, IMPS-528
+test("should find a cell for every pair of a state that is not final and an event of the TrackedTextStateMachine", () => {
+  const cells = [...SPEC_MACHINE.transitions, ...SPEC_MACHINE.unhandled].filter((cell) => cell.source !== "initial");
+  const pairs = new Set(cells.map((cell) => `${cell.source} ${cell.trigger}`));
+  const states = SPEC_MACHINE.states.filter((state) => !SPEC_MACHINE.finalStates.includes(state));
+  const triggers = [...new Set(cells.map((cell) => cell.trigger))];
+  assert.equal(pairs.size, states.length * triggers.length, "every pair has a cell");
+  assert.equal(cells.length, 14, "11 transitions and 3 ignore cells");
+});
+
+// Spec: FR-004
+test("given a text on the Board at the start, when ticks pass with no change, then the text is never reported", () => {
+  const trackerState = createTrackerState([textItem("a", "old note")]);
+  const { events } = runTracker(trackerState, [[[textItem("a", "old note")], 0], [[textItem("a", "old note")], 5000]]);
   assert.deepEqual(events, []);
 });
 
 // Spec: FR-011
-test("New + TextChanged restarts the timer; Settled sends MessageReceived (FR-011)", () => {
-  const { events } = run(createTrackerState([]), [
-    [[text("a", "he")], 0],
-    [[text("a", "hello")], 800],
-    [[text("a", "hello")], 1700],
-    [[text("a", "hello")], 1800],
+test("given a new text that changes before settleMs, when it stays the same for settleMs after the last change, then one MessageReceived goes out with the last text", () => {
+  const { events } = runTracker(createTrackerState([]), [
+    [[textItem("a", "he")], 0],
+    [[textItem("a", "hello")], 800],
+    [[textItem("a", "hello")], 1700],
+    [[textItem("a", "hello")], 1800],
   ]);
   assert.equal(events.length, 1);
-  assert.deepEqual(events[0], { event: "MessageReceived", id: "a", text: "hello", x: 10, y: 21, inShape: false });
+  assert.deepEqual(events[0], { event: "MessageReceived", id: "a", text: "hello", x: 10, y: 21, isInShape: false });
 });
 
 // Spec: FR-011
-test("settleMs boundary: reported exactly at settleMs, not before", () => {
-  const before = run(createTrackerState([]), [[[text("a", "x")], 0], [[text("a", "x")], SETTLE_MS - 1]]);
+test("should report a new text exactly at settleMs and not 1 ms before", () => {
+  const before = runTracker(createTrackerState([]), [[[textItem("a", "x")], 0], [[textItem("a", "x")], SETTLE_MS - 1]]);
   assert.equal(before.events.length, 0);
-  const at = run(createTrackerState([]), [[[text("a", "x")], 0], [[text("a", "x")], SETTLE_MS]]);
+  const at = runTracker(createTrackerState([]), [[[textItem("a", "x")], 0], [[textItem("a", "x")], SETTLE_MS]]);
   assert.equal(at.events.length, 1);
 });
 
 // Spec: FR-011
-test("settleMs 0 reports on first sight", () => {
-  const result = trackMessages(createTrackerState([]), snap([text("a", "x")]), 0, 0);
+test("given settleMs 0, when a new text appears, then the text is reported at once", () => {
+  const result = trackMessages(createTrackerState([]), trackerSnapshot([textItem("a", "x")]), 0, 0);
   assert.equal(result.messageEvents.length, 1);
 });
 
 // Spec: FR-015
-test("blank text is not reported (FR-015)", () => {
-  const { events } = run(createTrackerState([]), [[[text("a", "   ")], 0], [[text("a", "   ")], 5000]]);
+test("should never report a blank text", () => {
+  const { events } = runTracker(createTrackerState([]), [[[textItem("a", "   ")], 0], [[textItem("a", "   ")], 5000]]);
   assert.deepEqual(events, []);
 });
 
 // Spec: FR-011, FR-015
-test("blank first, then text: reported as MessageReceived", () => {
-  const { events } = run(createTrackerState([]), [
-    [[text("a", "")], 0],
-    [[text("a", "hi")], 100],
-    [[text("a", "hi")], 1100],
+test("given a blank new text, when words come into it and it settles, then MessageReceived goes out", () => {
+  const { events } = runTracker(createTrackerState([]), [
+    [[textItem("a", "")], 0],
+    [[textItem("a", "hi")], 100],
+    [[textItem("a", "hi")], 1100],
   ]);
-  assert.deepEqual(events.map((e) => e.event), ["MessageReceived"]);
+  assert.deepEqual(events.map((event) => event.event), ["MessageReceived"]);
 });
 
 // Spec: FR-013
-test("text that someone is typing is not reported (FR-013)", () => {
-  const { events } = run(createTrackerState([]), [
-    [[text("a", "hi")], 0, "a"],
-    [[text("a", "hi")], 5000, "a"],
+test("given a new text that someone types, when settleMs passes while the typing goes on, then the text is not reported", () => {
+  const { events } = runTracker(createTrackerState([]), [
+    [[textItem("a", "hi")], 0, "a"],
+    [[textItem("a", "hi")], 5000, "a"],
   ]);
   assert.deepEqual(events, []);
-  const after = run(createTrackerState([]), [[[text("a", "hi")], 0, "a"], [[text("a", "hi")], 5000, null]]);
+});
+
+// Spec: FR-013
+test("given a new text that someone typed, when the typing ends after settleMs, then the text is reported", () => {
+  const after = runTracker(createTrackerState([]), [[[textItem("a", "hi")], 0, "a"], [[textItem("a", "hi")], 5000, null]]);
   assert.equal(after.events.length, 1);
 });
 
 // Spec: FR-012
-test("Reported + TextChanged -> Changed; Settled sends MessageEdited (FR-012)", () => {
-  const { events } = run(createTrackerState([text("a", "hello")]), [
-    [[text("a", "hello world")], 0],
-    [[text("a", "hello world")], 1000],
+test("given a reported text, when someone changes it and it settles, then MessageEdited goes out with the new text", () => {
+  const { events } = runTracker(createTrackerState([textItem("a", "hello")]), [
+    [[textItem("a", "hello world")], 0],
+    [[textItem("a", "hello world")], 1000],
   ]);
-  assert.deepEqual(events.map((e) => [e.event, e.text]), [["MessageEdited", "hello world"]]);
+  assert.deepEqual(events.map((event) => [event.event, event.text]), [["MessageEdited", "hello world"]]);
 });
 
-test("Changed + TextRestored -> Reported, no event (SC-016)", () => {
-  const { events } = run(createTrackerState([text("a", "abc")]), [
-    [[text("a", "abcd")], 0],
-    [[text("a", "abc")], 500],
-    [[text("a", "abc")], 5000],
+// Spec: FR-012
+test("given a changed text, when it comes back to the reported text and settleMs passes, then no event goes out", () => {
+  const { events } = runTracker(createTrackerState([textItem("a", "abc")]), [
+    [[textItem("a", "abcd")], 0],
+    [[textItem("a", "abc")], 500],
+    [[textItem("a", "abc")], 5000],
   ]);
   assert.deepEqual(events, []);
 });
 
-// Spec: FR-011
-test("Changed + TextChanged restarts the timer", () => {
-  const { events } = run(createTrackerState([text("a", "a")]), [
-    [[text("a", "ab")], 0],
-    [[text("a", "abc")], 900],
-    [[text("a", "abc")], 1500],
-    [[text("a", "abc")], 1900],
+// Spec: FR-011, FR-012
+test("given a changed text, when it changes again before settleMs, then the wait starts again and one MessageEdited goes out with the last text", () => {
+  const { events } = runTracker(createTrackerState([textItem("a", "a")]), [
+    [[textItem("a", "ab")], 0],
+    [[textItem("a", "abc")], 900],
+    [[textItem("a", "abc")], 1500],
+    [[textItem("a", "abc")], 1900],
   ]);
-  assert.deepEqual(events.map((e) => e.text), ["abc"]);
+  assert.deepEqual(events.map((event) => event.text), ["abc"]);
 });
 
 // Spec: IMPS-528, IMPS-529
-test("ItemDeleted removes the entry (IMPS-528)", () => {
-  const { state } = run(createTrackerState([text("a", "x"), text("b", "y")]), [[[text("b", "y")], 0]]);
-  assert.deepEqual([...state.entries.keys()], ["b"]);
+test("given two tracked texts, when one is deleted, then only the entry of the other stays", () => {
+  const { trackerState } = runTracker(createTrackerState([textItem("a", "x"), textItem("b", "y")]), [[[textItem("b", "y")], 0]]);
+  assert.deepEqual([...trackerState.entries.keys()], ["b"]);
 });
 
-test("text inside a shape has inShape true", () => {
-  const { events } = run(createTrackerState([]), [[[text("a", "x", { containerId: "box" })], 0], [[text("a", "x", { containerId: "box" })], 1000]]);
-  assert.equal(events[0].inShape, true);
+// Spec: FR-223
+test("should mark a reported text inside a shape with isInShape true", () => {
+  const inBox = textItem("a", "x", { containerId: "box" });
+  const { events } = runTracker(createTrackerState([]), [[[inBox], 0], [[inBox], 1000]]);
+  assert.equal(events[0].isInShape, true);
 });
 
 // Spec: FR-016
-test("more hand drawings send DrawingAdded once (FR-016)", () => {
+test("given one Drawing at the start, when two more appear, then DrawingAdded goes out once with the counts", () => {
   const draw = (id) => ({ id, type: "freedraw", x: 0, y: 0, width: 1, height: 1, text: null, containerId: null, updatedMs: 1 });
-  const { events } = run(createTrackerState([draw("d1")]), [
+  const { events } = runTracker(createTrackerState([draw("d1")]), [
     [[draw("d1"), draw("d2"), draw("d3")], 0],
     [[draw("d1"), draw("d2"), draw("d3")], 100],
     [[draw("d1")], 200],
   ]);
-  assert.deepEqual(events, [{ event: "DrawingAdded", drawingCount: 3, added: 2 }]);
+  assert.deepEqual(events, [{ event: "DrawingAdded", totalDrawingCount: 3, addedDrawingCount: 2 }]);
 });
 
-test("the old state is not changed", () => {
-  const state = createTrackerState([]);
-  trackMessages(state, snap([text("a", "x")]), 0, SETTLE_MS);
-  assert.equal(state.entries.size, 0);
-  assert.ok(Object.isFrozen(state));
+// Spec: FR-011
+// Why: The tracker is pure, so a failed tick can keep the old state.
+test("should leave the old tracker state as it was after a tick", () => {
+  const trackerState = createTrackerState([]);
+  trackMessages(trackerState, trackerSnapshot([textItem("a", "x")]), 0, SETTLE_MS);
+  assert.equal(trackerState.entries.size, 0);
+  assert.ok(Object.isFrozen(trackerState));
 });
 
 // Spec: IMPS-16
-test("text that arrives late but was changed before notBeforeMs is old (IMPS-16)", () => {
-  const state = createTrackerState([], 5000);
-  const oldItem = text("a", "old talk", { updatedMs: 4000 });
-  const newItem = text("b", "new talk", { updatedMs: 6000 });
-  const { events } = run(state, [[[oldItem, newItem], 7000], [[oldItem, newItem], 9000]]);
-  assert.deepEqual(events.map((e) => e.text), ["new talk"]);
+test("given notBeforeMs, when a text changed last before notBeforeMs first appears, then it is old and only the newer text is reported", () => {
+  const trackerState = createTrackerState([], 5000);
+  const oldItem = textItem("a", "old talk", { updatedMs: 4000 });
+  const newItem = textItem("b", "new talk", { updatedMs: 6000 });
+  const { events } = runTracker(trackerState, [[[oldItem, newItem], 7000], [[oldItem, newItem], 9000]]);
+  assert.deepEqual(events.map((event) => event.text), ["new talk"]);
 });
 
 // Spec: FR-012, IMPS-16
-test("old text that arrives late is reported when someone changes it later", () => {
-  const state = createTrackerState([], 5000);
-  const { events } = run(state, [
-    [[text("a", "old", { updatedMs: 4000 })], 7000],
-    [[text("a", "old, more", { updatedMs: 8000 })], 8000],
-    [[text("a", "old, more", { updatedMs: 8000 })], 9000],
+test("given an old text that arrived late, when someone changes it later, then MessageEdited goes out", () => {
+  const trackerState = createTrackerState([], 5000);
+  const { events } = runTracker(trackerState, [
+    [[textItem("a", "old", { updatedMs: 4000 })], 7000],
+    [[textItem("a", "old, more", { updatedMs: 8000 })], 8000],
+    [[textItem("a", "old, more", { updatedMs: 8000 })], 9000],
   ]);
-  assert.deepEqual(events.map((e) => [e.event, e.text]), [["MessageEdited", "old, more"]]);
+  assert.deepEqual(events.map((event) => [event.event, event.text]), [["MessageEdited", "old, more"]]);
 });
 
 // Spec: IMPS-16
-test("hand drawings older than notBeforeMs are not counted (IMPS-16)", () => {
+test("should not count the Drawings that changed last before notBeforeMs", () => {
   const draw = (id, updatedMs) => ({ id, type: "freedraw", x: 0, y: 0, width: 1, height: 1, text: null, containerId: null, updatedMs });
-  const { events } = run(createTrackerState([], 5000), [[[draw("d1", 1000), draw("d2", 6000)], 7000]]);
-  assert.deepEqual(events, [{ event: "DrawingAdded", drawingCount: 1, added: 1 }]);
+  const { events } = runTracker(createTrackerState([], 5000), [[[draw("d1", 1000), draw("d2", 6000)], 7000]]);
+  assert.deepEqual(events, [{ event: "DrawingAdded", totalDrawingCount: 1, addedDrawingCount: 1 }]);
 });
 
 // Spec: FR-016
-test("shapes, arrows, and lines are Drawings too; text is not (FR-016)", () => {
+test("should count shapes, arrows, and lines as Drawings", () => {
   const shape = (id, type) => ({ id, type, x: 0, y: 0, width: 1, height: 1, text: null, containerId: null, updatedMs: 1 });
-  const { events } = run(createTrackerState([]), [
+  const { events } = runTracker(createTrackerState([]), [
     [[shape("e1", "ellipse"), shape("r1", "rectangle"), shape("a1", "arrow"), shape("l1", "line"), shape("d1", "diamond")], 0],
   ]);
-  assert.deepEqual(events, [{ event: "DrawingAdded", drawingCount: 5, added: 5 }]);
-  const textOnly = run(createTrackerState([]), [[[text("t", "hi")], 0]]);
-  assert.equal(textOnly.events.some((e) => e.event === "DrawingAdded"), false);
+  assert.deepEqual(events, [{ event: "DrawingAdded", totalDrawingCount: 5, addedDrawingCount: 5 }]);
 });
 
-// Spec: FR-015
-test("a text waits to settle only while it has new words (IMPS-17, FR-015)", () => {
+// Spec: FR-016
+test("should not count a text as a Drawing", () => {
+  const textOnly = runTracker(createTrackerState([]), [[[textItem("t", "hi")], 0]]);
+  assert.equal(textOnly.events.some((event) => event.event === "DrawingAdded"), false);
+});
+
+// Spec: IMPS-17, FR-015
+test("hasPendingMessages should be true only while a text with words waits to settle", () => {
   const start = createTrackerState([]);
   assert.equal(hasPendingMessages(start), false);
-  const typed = trackMessages(start, snap([text("a", "hello")]), 0, 1500).trackerState;
+  const typed = trackMessages(start, trackerSnapshot([textItem("a", "hello")]), 0, 1500).trackerState;
   assert.equal(hasPendingMessages(typed), true);
-  assert.equal(hasPendingMessages(trackMessages(typed, snap([text("a", "hello")]), 2000, 1500).trackerState), false, "it was sent");
-  assert.equal(hasPendingMessages(trackMessages(start, snap([text("b", "  ")]), 0, 1500).trackerState), false, "a blank text never goes out");
+  assert.equal(hasPendingMessages(trackMessages(typed, trackerSnapshot([textItem("a", "hello")]), 2000, 1500).trackerState), false, "it was sent");
+  assert.equal(hasPendingMessages(trackMessages(start, trackerSnapshot([textItem("b", "  ")]), 0, 1500).trackerState), false, "a blank text never goes out");
 });
 
 // Spec: FR-912
-test("a moved, a changed, and a deleted Drawing send no DrawingAdded", () => {
+test("should send no DrawingAdded for a moved, a changed, or a deleted Drawing", () => {
   const box = (id, extra = {}) => ({ id, type: "rectangle", x: 0, y: 0, updatedMs: 0, ...extra });
-  let state = trackMessages(createTrackerState([]), { items: [box("a"), box("b")], editingIds: new Set() }, 0, 1500).trackerState;
+  let trackerState = trackMessages(createTrackerState([]), { items: [box("a"), box("b")], editingIds: new Set() }, 0, 1500).trackerState;
   for (const items of [[box("a", { x: 90 }), box("b")], [box("a", { strokeColor: "#e03131" }), box("b")], [box("a")]]) {
-    const result = trackMessages(state, { items, editingIds: new Set() }, 5000, 1500);
+    const result = trackMessages(trackerState, { items, editingIds: new Set() }, 5000, 1500);
     assert.deepEqual(result.messageEvents, []);
-    state = result.trackerState;
+    trackerState = result.trackerState;
   }
 });
 
 // Spec: FR-913
-test("two text Elements with the same text are two Messages", () => {
+test("given two text Elements with the same text, when they settle, then two Messages go out", () => {
   const items = ["a", "b"].map((id) => ({ id, type: "text", text: "same", x: 0, y: 0, containerId: null, updatedMs: 0 }));
   const { messageEvents } = trackMessages(createTrackerState([]), { items, editingIds: new Set() }, 0, 0);
   assert.deepEqual(messageEvents.map((event) => [event.event, event.id]), [["MessageReceived", "a"], ["MessageReceived", "b"]]);

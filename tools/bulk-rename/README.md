@@ -80,3 +80,23 @@ scope and outside the scope.
 - A JavaScript file or fence that does not parse is read as sentences, and so are the languages other than
   JavaScript and JSON.
 - The same swap run twice swaps the names back.
+
+## Rules
+
+The tests of `test/bulk-rename.test.js` name these rules in `// Spec:` (R6: each test names its parent). The
+rules serve the review standard v0.36: NDD "Renaming" (MUST), NDD "Provisional Names and Bulk Replacement"
+(MUST), and Appendix A.2 (the renaming steps and the requirements of a bulk replacement tool).
+
+| Rule | The tool shall | Standard row |
+|:---|:---|:---|
+| BR-1 | change a name or an ID only as a whole, never a longer name that starts with it or holds it, and list the longer names (guarantee 1) | NDD Provisional Names and Bulk Replacement; A.2 |
+| BR-2 | apply all renames in one pass on the original text, so that a swap, a cycle and a chain give the same result in any order of the list (guarantee 2) | NDD Provisional Names and Bulk Replacement; A.2 |
+| BR-3 | match by the form of the rename: `identifier`, `id` (with the marks of a use case), or `jsonKey` (a quoted key only) | A.2 |
+| BR-4 | list a plain English word in a sentence and never change it; `isWord` overrides the guess | A.2 |
+| BR-5 | list a part of a file path and never change it | A.2 |
+| BR-6 | read a JavaScript file that does not parse as sentences, and report the file | A.2 |
+| BR-7 | refuse the whole set of renames, and write no file, for the refusals of "Refusals" | NDD Renaming; A.2 |
+| BR-8 | name the entry of a bad input, and end with exit 2 for a bad argument, a bad input, a scope with no file, or a folder that is no top folder of a git repository | A.2 |
+| BR-9 | write nothing without `--write`, and after `--write` count the old names that remain per file, in the scope and outside the scope | NDD Renaming (the search for the old name after a rename) |
+| BR-10 | read only the regular files that git tracks, never `temp`, `node_modules` or untracked files, keep line ends, byte order marks and the encoding, and name each file in the scope that it did not read | A.2 |
+| BR-11 | take the renames from the glossary, and leave the input files unchanged | NDD Renaming (the glossary keeps the rename history) |

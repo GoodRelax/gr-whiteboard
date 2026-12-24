@@ -4,7 +4,9 @@
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { isElement, isNewer, mergeElements, toItems, boundsOf, pruneDeleted, bump, figureStampsDropped } = require("../../skills/debug-board-server/scripts/lib/board-store");
+const {
+  isElement, isNewer, newerElements, putElements, toItems, boundsOf, pruneDeleted, bumpedElement, figureStampsDropped,
+} = require("../../skills/debug-board-server/scripts/lib/board-store");
 
 // @purity pure
 function element(id, version, versionNonce, extra = {}) {
@@ -21,7 +23,7 @@ test("isElement needs id, type, version and versionNonce", () => {
 });
 
 // Spec: IMPS-20
-test("higher version wins; same version: lower versionNonce wins (IMPS-20)", () => {
+test("isNewer prefers the higher version, and at the same version the lower versionNonce", () => {
   assert.equal(isNewer(element("a", 2, 9), element("a", 1, 1)), true);
   assert.equal(isNewer(element("a", 1, 1), element("a", 2, 9)), false);
   assert.equal(isNewer(element("a", 3, 4), element("a", 3, 5)), true);
@@ -30,17 +32,45 @@ test("higher version wins; same version: lower versionNonce wins (IMPS-20)", () 
   assert.equal(isNewer(element("a", 1, 1), undefined), true);
 });
 
+// @purity pure
+function boardWithOneElement() {
+  return new Map([["a", element("a", 2, 1)]]);
+}
+
 // Spec: IMPS-20
-test("mergeElements keeps the newer element and returns only the changed ones", () => {
-  const board = new Map([["a", element("a", 2, 1)]]);
-  const changed = mergeElements(board, [element("a", 1, 1), element("b", 1, 1), { id: "bad" }]);
-  assert.deepEqual(changed.map((e) => e.id), ["b"]);
+test("newerElements returns only the newer elements and changes nothing", () => {
+  const board = boardWithOneElement();
+  const changed = newerElements(board, [element("a", 1, 1), element("b", 1, 1), { id: "bad" }]);
+  assert.deepEqual(changed.map((newer) => newer.id), ["b"]);
+  assert.equal(board.size, 1, "a query changes nothing (CQS)");
+});
+
+// Spec: IMPS-20
+test("putElements puts the newer elements into the Board", () => {
+  const board = boardWithOneElement();
+  const changed = newerElements(board, [element("a", 1, 1), element("b", 1, 1), { id: "bad" }]);
+  putElements(board, changed);
   assert.equal(board.get("a").version, 2);
   assert.equal(board.size, 2);
 });
 
+// Spec: IMPS-20
+test("given two versions of one element in one list, when newerElements chooses, then the later one wins against the earlier one", () => {
+  const board = new Map();
+  const changed = newerElements(board, [element("a", 2, 1), element("a", 1, 1), element("a", 3, 1)]);
+  assert.deepEqual(changed.map((stored) => stored.version), [2, 3]);
+  putElements(board, changed);
+  assert.equal(board.get("a").version, 3);
+});
+
+// Spec: IMPS-27
+test("toItems gives the Excalidraw value 0 to an absent geometry field and keeps every number", () => {
+  const [item] = toItems(new Map([["a", { id: "a", type: "rectangle", version: 1, versionNonce: 1, x: -5, y: null, angle: 0.5 }]]));
+  assert.deepEqual([item.x, item.y, item.width, item.height, item.angle, item.updatedMs], [-5, 0, 0, 0, 0.5, 0]);
+});
+
 // Spec: FR-014
-test("toItems leaves out deleted elements and marks Answers (FR-014)", () => {
+test("toItems leaves stampedElements deleted elements and marks Answers", () => {
   const board = new Map([
     ["a", element("a", 1, 1)],
     ["b", element("b", 1, 1, { isDeleted: true })],
@@ -48,28 +78,29 @@ test("toItems leaves out deleted elements and marks Answers (FR-014)", () => {
     ["d", element("d", 1, 1, { type: "freedraw", text: undefined, containerId: "box" })],
   ]);
   const items = toItems(board);
-  assert.deepEqual(items.map((i) => [i.id, i.isAnswer]), [["a", false], ["c", true], ["d", false]]);
+  assert.deepEqual(items.map((item) => [item.id, item.isAnswer]), [["a", false], ["c", true], ["d", false]]);
   assert.deepEqual(items[0], {
-    id: "a", type: "text", x: 1, y: 2, width: 3, height: 4, text: "t", containerId: null, updatedMs: 10, isAnswer: false,
-    byClaude: false, angle: 0, strokeColor: null, backgroundColor: null, figure: null,
-  });
-  assert.equal(items[2].text, null);
+    id: "a", type: "text", x: 1, y: 2, width: 3, height: 4, text: "t", updatedMs: 10, isAnswer: false,
+    isByClaude: false, angle: 0,
+  }, "a field with no value is absent (R3 Null Trap)");
+  assert.equal("text" in items[2], false);
   assert.equal(items[2].containerId, "box");
 });
 
+// Spec: FR-991
 test("pruneDeleted drops only old deleted elements", () => {
   const list = [element("a", 1, 1, { isDeleted: true, updated: 0 }), element("b", 1, 1, { isDeleted: true, updated: 900 }), element("c", 1, 1, { updated: 0 })];
-  assert.deepEqual(pruneDeleted(list, 1000, 500).map((e) => e.id), ["b", "c"]);
+  assert.deepEqual(pruneDeleted(list, 1000, 500).map((stored) => stored.id), ["b", "c"]);
 });
 
 // Spec: IMPS-167, IMPS-168
-test("toItems gives arrows and lines their points and the size of their points (FR-119)", () => {
+test("toItems gives arrows and lines their points and the size of their points", () => {
   const line = element("v", 1, 1, { type: "line", x: 5, y: 6, width: 100, height: 0, points: [[0, 0], [0.04, 730.06]], text: undefined });
   const arrow = element("a", 1, 1, { type: "arrow", width: 1, height: 1, points: [[0, 0], [-40, 20]], text: undefined });
-  const [v, a] = toItems(new Map([["v", line], ["a", arrow]]));
-  assert.deepEqual([v.points, v.width, v.height, v.x, v.y], [[[0, 0], [0, 730.1]], 0, 730.1, 5, 6]);
-  assert.deepEqual([a.points, a.width, a.height], [[[0, 0], [-40, 20]], 40, 20]);
-  assert.deepEqual(boundsOf(a), { x: -39, y: 2, width: 40, height: 20 });
+  const [lineItem, arrowItem] = toItems(new Map([["v", line], ["a", arrow]]));
+  assert.deepEqual([lineItem.points, lineItem.width, lineItem.height, lineItem.x, lineItem.y], [[[0, 0], [0, 730.1]], 0, 730.1, 5, 6]);
+  assert.deepEqual([arrowItem.points, arrowItem.width, arrowItem.height], [[[0, 0], [-40, 20]], 40, 20]);
+  assert.deepEqual(boundsOf(arrowItem), { x: -39, y: 2, width: 40, height: 20 });
   assert.equal("points" in toItems(new Map([["t", element("t", 1, 1)]]))[0], false, "only arrows and lines have points");
 });
 
@@ -80,45 +111,45 @@ test("toItems shows the figure id of an Item, and the verticalAlign of a bound t
     ["lbl", element("lbl", 1, 1, { containerId: "box", verticalAlign: "top" })],
     ["free", element("free", 1, 1, { verticalAlign: "top", customData: { grwbFigure: "" } })],
   ]);
-  const [box, lbl, free] = toItems(board);
+  const [box, boundText, free] = toItems(board);
   assert.equal(box.figure, "fig-7");
-  assert.equal(lbl.verticalAlign, "top");
+  assert.equal(boundText.verticalAlign, "top");
   assert.equal("verticalAlign" in free, false, "only a bound text tells its verticalAlign");
-  assert.equal(free.figure, null, "an empty figure id counts as none");
+  assert.equal("figure" in free, false, "an empty figure id counts as none");
 });
 
 // Spec: IMPS-232
 test("figureStampsDropped drops the figure id and the Mermaid kind of an Element id that the Board does not hold", () => {
-  const known = element("known", 1, 1, { customData: { grwbFigure: "fig-1", grwbMermaid: "flowchart" } });
+  const known = element("known", 1, 1, { customData: { grwbFigure: "fig-1", grwbMermaidKind: "flowchart" } });
   const board = new Map([["known", known]]);
-  const pasted = element("pasted", 1, 1, { customData: { grwbKind: "claudeItem", grwbFigure: "fig-9", grwbMermaid: "er" } });
+  const pasted = element("pasted", 1, 1, { customData: { grwbKind: "claudeItem", grwbFigure: "fig-9", grwbMermaidKind: "er" } });
   const plain = element("plain", 1, 1);
-  const out = figureStampsDropped([known, pasted, plain], board);
-  assert.equal(out[0], known, "a known Element keeps its stamp");
-  assert.deepEqual(out[1].customData, { grwbKind: "claudeItem" });
-  assert.equal(out[2], plain);
+  const stampedElements = figureStampsDropped([known, pasted, plain], board);
+  assert.equal(stampedElements[0], known, "a known Element keeps its stamp");
+  assert.deepEqual(stampedElements[1].customData, { grwbKind: "claudeItem" });
+  assert.equal(stampedElements[2], plain);
   assert.deepEqual(pasted.customData.grwbFigure, "fig-9", "the input stays as it was");
 });
 
 // Spec: IMPS-233
 test("figureStampsDropped gives a known Element the figure id and the Mermaid kind that the Board holds", () => {
   const board = new Map([
-    ["stamped", element("stamped", 1, 1, { customData: { grwbFigure: "fig-1", grwbMermaid: "flowchart" } })],
+    ["stamped", element("stamped", 1, 1, { customData: { grwbFigure: "fig-1", grwbMermaidKind: "flowchart" } })],
     ["person", element("person", 1, 1)],
   ]);
   const changed = element("stamped", 2, 1, { customData: { grwbKind: "claudeItem", grwbFigure: "fig-9" } });
   const cleared = element("stamped", 2, 1);
-  const tagged = element("person", 2, 1, { customData: { grwbFigure: "fig-1", grwbMermaid: "er", own: 1 } });
-  const out = figureStampsDropped([changed, cleared, tagged], board);
-  assert.deepEqual(out[0].customData, { grwbKind: "claudeItem", grwbFigure: "fig-1", grwbMermaid: "flowchart" });
-  assert.deepEqual(out[1].customData, { grwbFigure: "fig-1", grwbMermaid: "flowchart" });
-  assert.deepEqual(out[2].customData, { own: 1 }, "a Page cannot tag an Item of a Person");
-  assert.deepEqual(out.map((e) => e.version), [2, 2, 2], "the rest of the change stays");
+  const tagged = element("person", 2, 1, { customData: { grwbFigure: "fig-1", grwbMermaidKind: "er", own: 1 } });
+  const stampedElements = figureStampsDropped([changed, cleared, tagged], board);
+  assert.deepEqual(stampedElements[0].customData, { grwbKind: "claudeItem", grwbFigure: "fig-1", grwbMermaidKind: "flowchart" });
+  assert.deepEqual(stampedElements[1].customData, { grwbFigure: "fig-1", grwbMermaidKind: "flowchart" });
+  assert.deepEqual(stampedElements[2].customData, { own: 1 }, "a Page cannot tag an Item of a Person");
+  assert.deepEqual(stampedElements.map((stored) => stored.version), [2, 2, 2], "the rest of the change stays");
 });
 
 // Spec: IMPS-135
-test("bump gives a copy with the patch, the next version, the nonce, and the time", () => {
+test("bumpedElement gives a copy with the patch, the next version, the nonce, and the time", () => {
   const before = element("a", 3, 9);
-  assert.deepEqual(bump(before, { x: 50 }, 777, 4), { ...before, x: 50, version: 4, versionNonce: 4, updated: 777 });
+  assert.deepEqual(bumpedElement(before, { x: 50 }, 777, 4), { ...before, x: 50, version: 4, versionNonce: 4, updated: 777 });
   assert.equal(before.version, 3);
 });
