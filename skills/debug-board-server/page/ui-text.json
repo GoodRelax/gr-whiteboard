@@ -1,0 +1,671 @@
+{
+  "texts": [
+    {
+      "id": "TXT-1",
+      "text": {
+        "en": "Send your text and drawings to Claude (Ctrl+Shift+Enter): {count} unsent"
+      }
+    },
+    {
+      "id": "TXT-2",
+      "text": {
+        "en": "Send to Claude (Ctrl+Shift+Enter): nothing new to send"
+      }
+    },
+    {
+      "id": "TXT-3",
+      "text": {
+        "en": "Send: off while Auto send is on"
+      }
+    },
+    {
+      "id": "TXT-4",
+      "text": {
+        "en": "Send: off while this page is not connected. Nothing is lost while this tab stays open"
+      }
+    },
+    {
+      "id": "TXT-5",
+      "text": {
+        "en": "Write or draw on the board, then press Send (Ctrl+Shift+Enter). Claude reads only what you send"
+      }
+    },
+    {
+      "id": "TXT-6",
+      "text": {
+        "en": "Auto send: on. Each text goes by itself, 1.5 s after you stop typing"
+      }
+    },
+    {
+      "id": "TXT-7",
+      "text": {
+        "en": "Auto send: off. Press to send each text by itself, 1.5 s after you stop typing"
+      }
+    },
+    {
+      "id": "TXT-8",
+      "text": {
+        "en": "Auto send: off while this page is not connected"
+      }
+    },
+    {
+      "id": "TXT-9",
+      "text": {
+        "en": "This board stopped. Ask Claude in the chat to open it again."
+      }
+    },
+    {
+      "id": "TXT-10",
+      "text": {
+        "en": "No Claude is watching this board. A Send reaches nobody now."
+      }
+    },
+    {
+      "id": "TXT-11",
+      "text": {
+        "en": "Claude: reading your text. Watching: {names}."
+      }
+    },
+    {
+      "id": "TXT-12",
+      "text": {
+        "en": "Claude: working on it. Watching: {names}."
+      }
+    },
+    {
+      "id": "TXT-13",
+      "text": {
+        "en": "Claude: waiting for you. Watching: {names}."
+      }
+    },
+    {
+      "id": "TXT-14",
+      "text": {
+        "en": "gr-whiteboard: connected (this page writes Claude's answers)"
+      }
+    },
+    {
+      "id": "TXT-15",
+      "text": {
+        "en": "gr-whiteboard: connected (another page writes Claude's answers)"
+      }
+    },
+    {
+      "id": "TXT-16",
+      "text": {
+        "en": "gr-whiteboard: not connected, trying again"
+      }
+    },
+    {
+      "id": "TXT-17",
+      "text": {
+        "en": "gr-whiteboard: not connected, this board is gone"
+      }
+    },
+    {
+      "id": "TXT-18",
+      "text": {
+        "en": "Join from another device: links and QR codes for a phone or tablet"
+      }
+    },
+    {
+      "id": "TXT-19",
+      "text": {
+        "en": "Show the panel of colors and styles at the left"
+      }
+    },
+    {
+      "id": "TXT-20",
+      "text": {
+        "en": "Hide the panel of colors and styles at the left"
+      }
+    },
+    {
+      "id": "TXT-21",
+      "text": {
+        "en": "Fold the palette (press again to show it)"
+      }
+    },
+    {
+      "id": "TXT-22",
+      "text": {
+        "en": "Show the gr-whiteboard palette (same button)"
+      }
+    },
+    {
+      "id": "TXT-23",
+      "text": {
+        "en": "gr-whiteboard"
+      }
+    },
+    {
+      "id": "TXT-24",
+      "text": {
+        "en": "This board was archived. Anything made here since then stays only in this tab. Ask Claude in the chat to bring the board back."
+      }
+    },
+    {
+      "id": "TXT-25",
+      "text": {
+        "en": "This board was deleted. Anything made here since then stays only in this tab."
+      }
+    },
+    {
+      "id": "TXT-26",
+      "text": {
+        "en": "Not sent: the board did not answer. Your changes stay on this page. Press Send again."
+      }
+    },
+    {
+      "id": "TXT-27",
+      "text": {
+        "en": "Auto send did not change: the board did not answer. Press the button again."
+      }
+    },
+    {
+      "id": "TXT-28",
+      "text": {
+        "en": "Nothing was added: the page could not read this drawing."
+      }
+    },
+    {
+      "id": "TXT-29",
+      "text": {
+        "en": "No watcher named {name} on this board."
+      }
+    },
+    {
+      "id": "TXT-30",
+      "text": {
+        "en": "Nothing new since your last Send."
+      }
+    },
+    {
+      "id": "TXT-31",
+      "text": {
+        "en": "Sent, but the board could not be saved. Check the free disk space of the computer that runs the board, and keep this page open."
+      }
+    },
+    {
+      "id": "TXT-32",
+      "text": {
+        "en": "This page has no board link. Ask Claude in the Claude Code chat to open the board again."
+      }
+    },
+    {
+      "id": "TXT-33",
+      "text": {
+        "en": "Join from another device (same network)"
+      }
+    },
+    {
+      "id": "TXT-34",
+      "text": {
+        "en": "Anyone with the board link can see and change the board."
+      }
+    },
+    {
+      "id": "TXT-35",
+      "text": {
+        "en": "Step 1 (once per device): trust the CA of this board"
+      }
+    },
+    {
+      "id": "TXT-36",
+      "text": {
+        "en": "Scan the code of step 1 with the iPad camera and open it in Safari. Tap \"Allow\" to download the profile."
+      }
+    },
+    {
+      "id": "TXT-37",
+      "text": {
+        "en": "Settings > General > VPN & Device Management: tap the profile \"gr-whiteboard local CA\", then \"Install\"."
+      }
+    },
+    {
+      "id": "TXT-38",
+      "text": {
+        "en": "Settings > General > About > Certificate Trust Settings: turn on \"gr-whiteboard local CA\"."
+      }
+    },
+    {
+      "id": "TXT-39",
+      "text": {
+        "en": "If no profile appears: open the CA link on this computer, save the file to iCloud Drive or OneDrive, open it on the iPad in the Files app (tap the file), then do steps 2 and 3."
+      }
+    },
+    {
+      "id": "TXT-40",
+      "text": {
+        "en": "Another computer: download the CA with the link and add it to the trusted root certificates once."
+      }
+    },
+    {
+      "id": "TXT-41",
+      "text": {
+        "en": "Step 2: open the board"
+      }
+    },
+    {
+      "id": "TXT-42",
+      "text": {
+        "en": "Other addresses ({count}) - use them only when the recommended one does not work"
+      }
+    },
+    {
+      "id": "TXT-43",
+      "text": {
+        "en": "Close"
+      }
+    },
+    {
+      "id": "TXT-44",
+      "text": {
+        "en": "{label} - recommended"
+      }
+    },
+    {
+      "id": "TXT-45",
+      "text": {
+        "en": "{name} ({interfaceName}, {lanAddress})"
+      }
+    },
+    {
+      "id": "TXT-46",
+      "text": {
+        "en": "The QR code could not be made. Type the link instead."
+      }
+    },
+    {
+      "id": "TXT-47",
+      "text": {
+        "en": "QR code of the link"
+      }
+    },
+    {
+      "id": "TXT-48",
+      "text": {
+        "en": "Copy"
+      }
+    },
+    {
+      "id": "TXT-49",
+      "text": {
+        "en": "Copied"
+      }
+    },
+    {
+      "id": "TXT-50",
+      "text": {
+        "en": "Select and copy"
+      }
+    },
+    {
+      "id": "TXT-51",
+      "text": {
+        "en": "Copy the link to the clipboard of this device"
+      }
+    },
+    {
+      "id": "TXT-52",
+      "text": {
+        "en": "Nobody used this board for a while. It stops at {time} (in about {minutes} min) and saves a copy. Touch the board to keep it open."
+      }
+    },
+    {
+      "id": "TXT-53",
+      "text": {
+        "en": "New answer"
+      },
+      "provisional": "OPI-10"
+    },
+    {
+      "id": "TXT-54",
+      "text": {
+        "en": "Join from another device"
+      },
+      "provisional": "OPI-10"
+    },
+    {
+      "id": "TXT-55",
+      "text": {
+        "en": "Another device can join this board only in LAN mode."
+      },
+      "provisional": "OPI-10"
+    },
+    {
+      "id": "TXT-56",
+      "text": {
+        "en": "Ask Claude in the Claude Code chat to start LAN mode. The other boards keep running."
+      },
+      "provisional": "OPI-10"
+    },
+    {
+      "id": "TXT-57",
+      "text": {
+        "en": "Please open the board {title} again."
+      },
+      "provisional": "OPI-10"
+    },
+    {
+      "id": "TXT-58",
+      "text": {
+        "en": "Copy the sentence for the Claude Code chat"
+      },
+      "provisional": "OPI-10"
+    },
+    {
+      "id": "TXT-59",
+      "text": {
+        "en": "the board is full. Ask Claude for a new board"
+      }
+    },
+    {
+      "id": "TXT-60",
+      "text": {
+        "en": "a line has more than {limit} points"
+      }
+    },
+    {
+      "id": "TXT-61",
+      "text": {
+        "en": "a board takes no embedded web page and no unknown kind of item"
+      }
+    },
+    {
+      "id": "TXT-62",
+      "text": {
+        "en": "an item is above the limit of {limit}"
+      }
+    },
+    {
+      "id": "TXT-63",
+      "text": {
+        "en": "the data of an item is damaged"
+      }
+    },
+    {
+      "id": "TXT-64",
+      "text": {
+        "en": "The board did not take {count} new item, so it is off this page again."
+      }
+    },
+    {
+      "id": "TXT-65",
+      "text": {
+        "en": "The board did not take {count} new items, so they are off this page again."
+      }
+    },
+    {
+      "id": "TXT-66",
+      "text": {
+        "en": "at least {count}"
+      }
+    },
+    {
+      "id": "TXT-67",
+      "text": {
+        "en": "The board did not take the change of {count} item, so it shows its last saved state."
+      }
+    },
+    {
+      "id": "TXT-68",
+      "text": {
+        "en": "The board did not take the change of {count} items, so they show their last saved state."
+      }
+    },
+    {
+      "id": "TXT-69",
+      "text": {
+        "en": "Reason: {reasons}."
+      }
+    },
+    {
+      "id": "TXT-70",
+      "text": {
+        "en": "a board takes only PNG, JPEG, GIF, and WebP pictures"
+      }
+    },
+    {
+      "id": "TXT-71",
+      "text": {
+        "en": "the picture is above the limit of about {limit}"
+      }
+    },
+    {
+      "id": "TXT-72",
+      "text": {
+        "en": "there is no room for more pictures"
+      }
+    },
+    {
+      "id": "TXT-73",
+      "text": {
+        "en": "the picture is damaged"
+      }
+    },
+    {
+      "id": "TXT-74",
+      "text": {
+        "en": "The board did not take {count} picture, so it is off this page again."
+      }
+    },
+    {
+      "id": "TXT-75",
+      "text": {
+        "en": "The board did not take {count} pictures, so they are off this page again."
+      }
+    },
+    {
+      "id": "TXT-76",
+      "text": {
+        "en": "{count} link"
+      }
+    },
+    {
+      "id": "TXT-77",
+      "text": {
+        "en": "{count} links"
+      }
+    },
+    {
+      "id": "TXT-78",
+      "text": {
+        "en": "{count} embeddable"
+      }
+    },
+    {
+      "id": "TXT-79",
+      "text": {
+        "en": "{count} embeddables"
+      }
+    },
+    {
+      "id": "TXT-80",
+      "text": {
+        "en": "{count} iframe"
+      }
+    },
+    {
+      "id": "TXT-81",
+      "text": {
+        "en": "{count} iframes"
+      }
+    },
+    {
+      "id": "TXT-82",
+      "text": {
+        "en": "{count} frame"
+      }
+    },
+    {
+      "id": "TXT-83",
+      "text": {
+        "en": "{count} frames"
+      }
+    },
+    {
+      "id": "TXT-84",
+      "text": {
+        "en": "{count} magic frame"
+      }
+    },
+    {
+      "id": "TXT-85",
+      "text": {
+        "en": "{count} magic frames"
+      }
+    },
+    {
+      "id": "TXT-86",
+      "text": {
+        "en": "{count} unknown type"
+      }
+    },
+    {
+      "id": "TXT-87",
+      "text": {
+        "en": "{count} unknown types"
+      }
+    },
+    {
+      "id": "TXT-88",
+      "text": {
+        "en": "{count} image"
+      }
+    },
+    {
+      "id": "TXT-89",
+      "text": {
+        "en": "{count} images"
+      }
+    },
+    {
+      "id": "TXT-90",
+      "text": {
+        "en": "{count} damaged item"
+      }
+    },
+    {
+      "id": "TXT-91",
+      "text": {
+        "en": "{count} damaged items"
+      }
+    },
+    {
+      "id": "TXT-92",
+      "text": {
+        "en": "Nothing was pasted: the text is above the limit of {limit} characters."
+      }
+    },
+    {
+      "id": "TXT-93",
+      "text": {
+        "en": "Nothing was added: the text of this picture is above the limit of {limit} characters."
+      }
+    },
+    {
+      "id": "TXT-94",
+      "text": {
+        "en": "Nothing was added: the drawing in this picture is above the limit of {limit}."
+      }
+    },
+    {
+      "id": "TXT-95",
+      "text": {
+        "en": "Nothing was added: this drawing is above the limit of {limit}."
+      }
+    },
+    {
+      "id": "TXT-96",
+      "text": {
+        "en": "Nothing was added: the drawing in this picture is damaged."
+      }
+    },
+    {
+      "id": "TXT-97",
+      "text": {
+        "en": "Nothing was added: this picture holds no Excalidraw drawing."
+      }
+    },
+    {
+      "id": "TXT-98",
+      "text": {
+        "en": "Nothing was pasted: finish the text first, then paste the drawing."
+      }
+    },
+    {
+      "id": "TXT-99",
+      "text": {
+        "en": "Added without {parts}: a board does not take them."
+      }
+    },
+    {
+      "id": "TXT-100",
+      "text": {
+        "en": "Nothing was added: a board does not take {parts}."
+      }
+    },
+    {
+      "id": "TXT-101",
+      "text": {
+        "en": "the reason is not known to this page"
+      }
+    },
+    {
+      "id": "TXT-102",
+      "text": {
+        "en": "Wi-Fi"
+      },
+      "provisional": "OPI-10"
+    },
+    {
+      "id": "TXT-103",
+      "text": {
+        "en": "Wired LAN"
+      },
+      "provisional": "OPI-10"
+    },
+    {
+      "id": "TXT-104",
+      "text": {
+        "en": "Other network"
+      },
+      "provisional": "OPI-10"
+    },
+    {
+      "id": "TXT-105",
+      "text": {
+        "en": "Virtual switch (usually not reachable from other devices)"
+      },
+      "provisional": "OPI-10"
+    },
+    {
+      "id": "TXT-106",
+      "text": {
+        "en": "Claude does not answer. Look at the Claude Code chat. Watching: {names}."
+      },
+      "provisional": "OPI-10"
+    },
+    {
+      "id": "TXT-107",
+      "text": {
+        "en": "From 2031 on, this certificate is deprecated."
+      }
+    },
+    {
+      "id": "TXT-108",
+      "text": {
+        "en": "LAN mode ended at the end of 2035. The board works on this computer only."
+      },
+      "provisional": "OPI-10"
+    },
+    {
+      "id": "TXT-109",
+      "text": {
+        "en": "Ask Claude in the Claude Code chat to restart the whiteboard."
+      },
+      "provisional": "OPI-10"
+    }
+  ]
+}

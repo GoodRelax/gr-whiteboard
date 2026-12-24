@@ -17,11 +17,15 @@ const HIDDEN = "[token]";
 // Summary: createSessionState shall return the state of one session with the random key `sessionKey`.
 // @purity pure
 function createSessionState(sessionKey) {
-  let currentBoard = null;
+  let currentBoardId = null;
   let watcherName = `claude-${sessionKey.slice(0, NAME_KEY_CHARS)}`;
   const seenSendCounts = new Map();
+  // Why: id -> the Set of `seq` above the seen count that a read with `sentAtMs` showed already, while an older Send is unread.
+  const readAheadSeqs = new Map();
   const answeredIds = new Map();
   const readRanges = new Map();
+  // Why: id -> a Map from the key of a read to the Set of its parts that were shown.
+  const shownParts = new Map();
   const knownTokens = new Set();
 
   // Why: The values of a Board follow it to its new ID; a value that the new ID has stays.
@@ -40,59 +44,75 @@ function createSessionState(sessionKey) {
     // Why: The ID goes into a URL path, so it is checked here before anything joins it.
     // @purity semi-pure-mutable
     resolveBoard(args) {
-      const id = args.board === undefined ? currentBoard : args.board;
-      if (id === null) throw new ToolError("NoBoard", "no board is open in this session");
+      const id = args.board === undefined ? currentBoardId : args.board;
+      if (id === null) throw new ToolError("NoCurrentBoard", "no board is open in this session");
       if (!isBoardId(id)) throw new ToolError("InvalidBoardId", `id=${safeWord(String(id).slice(0, 64))}`);
       return id;
+    },
+
+    // Summary: currentBoardId shall return the ID of the Current Board, or null when no Board is open in the session.
+    // Spec: FR-696
+    // @purity semi-pure-mutable
+    currentBoardId() {
+      return currentBoardId;
     },
 
     // Spec: FR-696
     // @purity non-pure
     bind(id) {
-      currentBoard = id;
+      currentBoardId = id;
     },
 
     // Why: A closed, archived, or unknown Board is no Current Board any more; its seen count stays for a later open.
     // @purity non-pure
     unbind(id) {
-      if (currentBoard === id) currentBoard = null;
+      if (currentBoardId === id) currentBoardId = null;
     },
 
     // Why: A deleted Board is gone; a new Board with the same ID starts with a count of its own.
     // @purity non-pure
     forget(id) {
-      if (currentBoard === id) currentBoard = null;
-      for (const map of [seenSendCounts, answeredIds, readRanges]) map.delete(id);
+      if (currentBoardId === id) currentBoardId = null;
+      for (const map of [seenSendCounts, readAheadSeqs, answeredIds, readRanges, shownParts]) map.delete(id);
     },
 
-    // Summary: takeWatcherName shall keep `as` as the Watcher name of the session and return the name in use.
+    // Summary: takeWatcherName shall keep `wanted` as the Watcher name of the session and return the name in use.
     // Spec: FR-709
     // @purity non-pure
-    takeWatcherName(as) {
-      if (as !== undefined) watcherName = as;
+    takeWatcherName(wanted) {
+      if (wanted !== undefined) watcherName = wanted;
       return watcherName;
     },
 
     // Summary: noteReply shall follow a rename and start or correct the seen count of the Board `id`.
-    // Spec: FR-727, FR-728, FR-729, FR-959
+    // Spec: FR-727, FR-728, FR-729, FR-959, FR-1103, FR-1104, IMPS-656
+    // Why: `unreadStartPoint` stands in a reply while there are Sends that no session has read, so a new session counts exactly these.
     // Why: A count below the seen count started again (a broken `sends.json`, or a new Board with an old ID), so
     // the seen count becomes 0; else the next Sends would stay unseen.
     // @purity non-pure
-    noteReply(id, sendCount, movedFrom) {
-      if (movedFrom && movedFrom !== id) {
-        if (currentBoard === movedFrom) currentBoard = id;
-        for (const map of [seenSendCounts, answeredIds, readRanges]) moveKey(map, movedFrom, id);
+    noteReply(id, sendCount, oldBoardId, unreadStartPoint = null) {
+      if (oldBoardId && oldBoardId !== id) {
+        if (currentBoardId === oldBoardId) currentBoardId = id;
+        for (const map of [seenSendCounts, readAheadSeqs, answeredIds, readRanges, shownParts]) moveKey(map, oldBoardId, id);
       }
       if (!Number.isInteger(sendCount)) return;
-      if (!seenSendCounts.has(id)) seenSendCounts.set(id, sendCount);
-      else if (sendCount < seenSendCounts.get(id)) seenSendCounts.set(id, 0);
+      if (!seenSendCounts.has(id)) {
+        const { seenCount, shownSeqs } = unreadStartPoint || { seenCount: sendCount, shownSeqs: [] };
+        seenSendCounts.set(id, Number.isInteger(seenCount) ? Math.min(seenCount, sendCount) : sendCount);
+        readAheadSeqs.set(id, new Set(Array.isArray(shownSeqs) ? shownSeqs : []));
+      } else if (sendCount < seenSendCounts.get(id)) {
+        seenSendCounts.set(id, 0);
+        readAheadSeqs.delete(id);
+        shownParts.delete(id);
+      }
     },
 
+    // Summary: unreadCount shall return the number of Sends of the Board that no read of this session has shown.
     // Spec: FR-221
     // @purity semi-pure-mutable
     unreadCount(id, sendCount) {
       if (!Number.isInteger(sendCount) || !seenSendCounts.has(id)) return 0;
-      return Math.max(0, sendCount - seenSendCounts.get(id));
+      return Math.max(0, sendCount - seenSendCounts.get(id) - (readAheadSeqs.get(id) || new Set()).size);
     },
 
     // Spec: FR-757
@@ -101,14 +121,37 @@ function createSessionState(sessionKey) {
       return seenSendCounts.has(id) ? seenSendCounts.get(id) : 0;
     },
 
-    // Summary: markRead shall keep what `read_messages` showed.
-    // Spec: FR-730, FR-760, FR-763, FR-254
-    // Why: `sendCount` is null for a read that leaves the seen count alone (with `atMs`). `answeredId` is null
-    // when no shown Send has a Message; the id of the read before stays then.
+    // Summary: readAheadOf shall return the `seq` of each Send above the seen count that a read showed already.
+    // Spec: FR-757
+    // @purity semi-pure-mutable
+    readAheadOf(id) {
+      return [...(readAheadSeqs.get(id) || [])];
+    },
+
+    // Summary: markRead shall keep what `read_messages` without `sentAtMs` showed.
+    // Spec: FR-730, FR-760, FR-254
+    // Why: `sendCount` is null for a read that moves nothing (a part after the first). `answeredId` is null when no shown Send has a
+    // Message; the id of the read before stays then.
     // @purity non-pure
     markRead(id, sendCount, answeredId) {
-      if (Number.isInteger(sendCount)) seenSendCounts.set(id, sendCount);
+      if (Number.isInteger(sendCount)) {
+        seenSendCounts.set(id, sendCount);
+        readAheadSeqs.delete(id);
+      }
       if (answeredId) answeredIds.set(id, answeredId);
+    },
+
+    // Summary: markSendRead shall count the one Send with the number `seq` as read.
+    // Spec: FR-763, FR-1101
+    // Why: An older unread Send stays unread, so the seen count moves only as far as no Send is missing. A Send below it is read already.
+    // @purity non-pure
+    markSendRead(id, seq) {
+      if (!Number.isInteger(seq) || !seenSendCounts.has(id) || seq <= seenSendCounts.get(id)) return;
+      const ahead = new Set([...(readAheadSeqs.get(id) || []), seq]);
+      let seen = seenSendCounts.get(id);
+      while (ahead.delete(seen + 1)) seen += 1;
+      seenSendCounts.set(id, seen);
+      readAheadSeqs.set(id, ahead);
     },
 
     // Spec: FR-254
@@ -117,9 +160,9 @@ function createSessionState(sessionKey) {
       return answeredIds.get(id);
     },
 
-    // Summary: setReadRange shall keep which Sends page 1 of a read held, `{since, until}` by `seq`.
+    // Summary: setReadRange shall keep which Sends part 1 of a read held, `{since, until}` by `seq`.
     // Spec: FR-390, FR-391
-    // Why: Page 1 moves the seen count, so page 2 needs the range to show the rest of the same Sends.
+    // Why: Part 1 moves the seen count, so part 2 needs the range to show the rest of the same Sends.
     // @purity non-pure
     setReadRange(id, range) {
       readRanges.set(id, Object.freeze({ ...range }));
@@ -129,6 +172,22 @@ function createSessionState(sessionKey) {
     // @purity semi-pure-mutable
     readRangeOf(id) {
       return readRanges.get(id) || null;
+    },
+
+    // Summary: noteShownPart shall note that a reply showed the part `partNumber` of the read `key`.
+    // Spec: FR-1102, IMPS-671
+    // Why: `key` names the content of the read. Another content is cut into other parts, so its parts count by themselves.
+    // @purity non-pure
+    noteShownPart(id, key, partNumber) {
+      if (!shownParts.has(id)) shownParts.set(id, new Map());
+      shownParts.get(id).set(key, new Set([...(shownParts.get(id).get(key) || []), partNumber]));
+    },
+
+    // Summary: shownPartNumbersOf shall return a copy of the Set of the part numbers of the read `key` that replies showed so far.
+    // Spec: FR-1102, IMPS-671
+    // @purity semi-pure-mutable
+    shownPartNumbersOf(id, key) {
+      return new Set(shownParts.has(id) ? shownParts.get(id).get(key) || [] : []);
     },
 
     // Summary: learnLinks shall keep the Token of each Board link, so `redact` can hide it.

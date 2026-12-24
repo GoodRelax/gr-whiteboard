@@ -35,15 +35,15 @@ function linkRecord(link, createdMs) {
   if (!link || typeof link !== "object") return null;
   if (typeof link.path !== "string" || link.path.length === 0 || link.path.length > MAX_LINK_PATH_CHARS) return null;
   if (typeof link.sha256 !== "string" || !SHA256_PATTERN.test(link.sha256)) return null;
-  if (!Number.isInteger(link.size) || link.size < 0) return null;
-  return { path: link.path, sha256: link.sha256, size: link.size, createdMs };
+  if (!Number.isInteger(link.sizeBytes) || link.sizeBytes < 0) return null;
+  return { path: link.path, sha256: link.sha256, sizeBytes: link.sizeBytes, createdMs };
 }
 
 // Summary: linkMap shall return the good links of a parsed `svg-links.json` as a Map.
 // @purity pure
 function linkMap(data) {
   const links = new Map();
-  const raw = data && data.links && typeof data.links === "object" ? data.links : {};
+  const raw = data && data.originalSvgFiles && typeof data.originalSvgFiles === "object" ? data.originalSvgFiles : {};
   for (const [fileId, link] of Object.entries(raw)) {
     const createdMs = link && Number.isFinite(link.createdMs) ? link.createdMs : 0;
     const record = FILE_ID_PATTERN.test(fileId) ? linkRecord(link, createdMs) : null;
@@ -68,7 +68,7 @@ function createSvgLinks(pathsOf, nowMs = Date.now) {
 
   // @purity non-pure
   function writeLinks(next) {
-    writeFileAtomic(pathsOf().svgLinks, JSON.stringify({ v: SVG_LINKS_FILE_VERSION, links: Object.fromEntries(next) }));
+    writeFileAtomic(pathsOf().svgLinks, JSON.stringify({ formatVersion: SVG_LINKS_FILE_VERSION, originalSvgFiles: Object.fromEntries(next) }));
     links = next;
   }
 
@@ -84,14 +84,14 @@ function createSvgLinks(pathsOf, nowMs = Date.now) {
       writeLinks(next);
       return true;
     },
-    // Summary: of shall return the links of the given file ids, for the Control API reply of an SVG export only.
+    // Summary: linksOf shall return the links of the given file ids, for the Control API reply of an SVG export only.
     // Spec: IMPS-426
     // @purity semi-pure-mutable
-    of(fileIds) {
+    linksOf(fileIds) {
       const found = [];
       for (const fileId of new Set(fileIds)) {
         const link = links.get(fileId);
-        if (link) found.push({ fileId, path: link.path, sha256: link.sha256, size: link.size });
+        if (link) found.push({ fileId, path: link.path, sha256: link.sha256, sizeBytes: link.sizeBytes });
       }
       return found;
     },

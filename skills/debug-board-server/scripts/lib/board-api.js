@@ -12,12 +12,23 @@ const https = require("https");
 const path = require("path");
 const { AppError } = require("./app-error");
 const { isBoardId } = require("./board-id");
+const { createCaHttpServer } = require("./ca-http");
+const { faultCodeOf } = require("./debug-log");
 const { sendJson, readBody, parseJsonBody, sameSecret, refuse, listenOn, closeServer } = require("./http-util");
 const { matchBoard, splitTarget } = require("./route-table");
 
 const PAGE_ID_PATTERN = /^[A-Za-z0-9_-]{8,64}$/;
+// Spec: FR-869
+// Why: The reply of an error that is no AppError names no inner detail; debug.log holds its code and the route.
+const INTERNAL_PROBLEM_TEXT = "internal error; see debug.log";
 const KEEP_ALIVE_MS = 20000;
 const CLOSE_LIMIT_MS = 1000;
+// Spec: FR-020
+// Why: A stream keeps in memory what its Page has not read. The largest event is one POST of images (40 MB), so one such
+// event and more always fits; an iPad on a slow LAN of 20 Mbit/s empties all of it in under 30 s, and a stroke is a few KB.
+const MAX_WAITING_CHARS = 64 * 1024 * 1024;
+// Why: A Page that reads takes its last events in this time; one that does not read would hold them for minutes.
+const END_LIMIT_MS = 10000;
 const PAGE_ORIGIN = "https://esm.sh";
 const LOCAL_ADDRESS = "127.0.0.1";
 const EVERY_ADDRESS = "0.0.0.0";
@@ -26,20 +37,27 @@ const HOME_PATH = "/b/default/";
 // Spec: IMPS-254
 // Why: A name from a request never becomes a path; only these files are read, once, at the start (ADR-022).
 const PAGE_MODULE_NAMES = Object.freeze([
-  "status-mark.mjs", "view-guard.mjs", "board-path.mjs", "region-render.mjs",
-  "connection-state.mjs", "scene-import.mjs", "svg-size.mjs", "export-source.mjs",
+  "board-look.mjs", "board-path.mjs", "change-sync.mjs", "claude-jobs.mjs", "connection-state.mjs", "edit-plan.mjs",
+  "export-source.mjs", "join-dialog.mjs", "mermaid-look.mjs", "palette-view.mjs", "palette.mjs", "region-render.mjs",
+  "scene-import.mjs", "size-limits.mjs", "svg-size.mjs", "text-measure.mjs", "toast-list.mjs", "ui-text.mjs",
+  "view-guard.mjs",
 ]);
+const UI_TEXT_NAME = "ui-text.json";
 
 // Spec: IMPS-351, IMPS-352
 const MAX_DEBUG_EVENTS = 50;
 // Why: A hostile Page must not write text into the log, so a name counts only when it stands in these lists.
-const PAGE_DEBUG_EVENTS = Object.freeze(["scroll", "keys", "send", "job", "vanished"]);
-const JOB_KINDS = Object.freeze(["answer", "draw", "mermaid", "edit", "shot", "export", "import"]);
+const PAGE_DEBUG_EVENTS = Object.freeze(["scroll", "keys", "send", "job", "vanished", "pageError"]);
+const PAGE_ERROR_PLACES = Object.freeze([
+  "texts", "theme", "sendElements", "sendFiles", "send", "autoSend", "jobResult", "visibility", "activity", "paste", "loadFonts", "stream",
+]);
+const ERROR_NAME_RULE = /^[A-Za-z]{1,40}$/;
+const JOB_KINDS = Object.freeze(["answer", "draw", "mermaid", "edit", "screenshot", "export", "import"]);
 const JOB_CODES = Object.freeze([
-  "BoardStopped", "ImportUnsupported", "JobFailed", "JobTimeout", "MermaidError", "MermaidUnsupported", "SnapshotFailed", "UnknownJob",
+  "BoardNotLoaded", "ImportUnsupported", "JobFailed", "JobTimeout", "MermaidError", "MermaidUnsupported", "SnapshotFailed", "UnknownJob",
 ]);
 
-// Spec: FR-863, NFR-014, FR-939
+// Spec: FR-863, NFR-014, FR-939, NFR-011, NFR-24
 // Why: The page loads React and Excalidraw from esm.sh (R-005). Nothing else may be loaded or called.
 // @purity pure
 function contentSecurityPolicy(importMapHash) {
@@ -83,7 +101,8 @@ function loadPageFiles(pageDir) {
     const text = readTextOrNull(path.join(pageDir, "lib", name));
     if (text !== null) modules.set(name, text);
   }
-  return Object.freeze({ html, script, modules, csp: contentSecurityPolicy(hash) });
+  const uiText = readTextOrNull(path.join(pageDir, UI_TEXT_NAME));
+  return Object.freeze({ html, script, modules, uiText, csp: contentSecurityPolicy(hash) });
 }
 
 // Spec: IMPS-422
@@ -99,12 +118,7 @@ function isSameOrigin(req) {
   }
 }
 
-// @purity pure
-function isCountOrFlag(value) {
-  return typeof value === "boolean" || Number.isFinite(value);
-}
-
-// Summary: pageDebugEvents shall return the events of a `debug` list that the log may keep, at most 50, with known names and numbers only.
+// Summary: pageDebugEvents shall return the events of a `debugEvents` list that the log may keep, at most 50, with known names and numbers only.
 // Spec: IMPS-351, IMPS-352, IMPS-353
 // @purity pure
 function pageDebugEvents(list) {
@@ -115,12 +129,15 @@ function pageDebugEvents(list) {
       // @purity pure
       const kept = { event: entry.event };
       if (JOB_KINDS.includes(entry.kind)) kept.kind = entry.kind;
-      if (JOB_CODES.includes(entry.code)) kept.code = entry.code;
+      if (JOB_CODES.includes(entry.errorCode)) kept.errorCode = entry.errorCode;
+      if (PAGE_ERROR_PLACES.includes(entry.where)) kept.where = entry.where;
+      if (typeof entry.errorName === "string" && ERROR_NAME_RULE.test(entry.errorName)) kept.errorName = entry.errorName;
       for (const name of ["durationMs", "count"]) {
         if (Number.isFinite(entry[name])) kept[name] = entry[name];
       }
-      for (const name of ["held", "moved"]) {
-        if (isCountOrFlag(entry[name])) kept[name] = entry[name];
+      // Spec: IMPS-350, IMPS-546
+      for (const name of ["isScrollDeferred", "isScrolled"]) {
+        if (typeof entry[name] === "boolean") kept[name] = entry[name];
       }
       return kept;
     });
@@ -129,18 +146,23 @@ function pageDebugEvents(list) {
 // Why: The replies of the POST routes, by route name. Each one runs with no `await`.
 const POST_HANDLERS = Object.freeze({
   activity: () => ({}),
-  elements: (session, pageId, body) => ({ changed: session.receiveElements(pageId, body.elements, body.editingId) }),
+  // Why: `refusedElements` stands only in a reply that has something in it, so the Page can tell the Person.
+  // @purity non-pure
+  elements(session, pageId, body) {
+    const { changedElementCount, refusedElements } = session.receiveElements(pageId, body.elements, body.editingId, body.isPasted === true);
+    return refusedElements.length > 0 ? { changedElementCount, refusedElements } : { changedElementCount };
+  },
   files: (session, pageId, body) => session.receiveFiles(pageId, body.files),
   send: (session, pageId) => session.send(pageId),
   // @purity non-pure
   autoSend(session, pageId, body) {
-    const isOn = body.on === true;
-    session.setAutoSend(isOn);
-    return { autoSend: isOn };
+    const isAutoSendOn = body.isAutoSendOn === true;
+    session.setAutoSend(isAutoSendOn);
+    return { isAutoSendOn };
   },
   // @purity non-pure
   visibility(session, pageId, body) {
-    session.setVisible(pageId, body.visible === true);
+    session.setVisible(pageId, body.isPageVisible === true);
     return {};
   },
   // @purity non-pure
@@ -150,19 +172,24 @@ const POST_HANDLERS = Object.freeze({
   },
 });
 
-// Summary: createBoardApi shall return { listen, close }.
-// Spec: FR-044, FR-046
-// Why: `tls` is { cert, key } or null; `caDer` is the CA certificate or null; `redact(text)` hides every Token.
+// Summary: createBoardApi shall return { listen, listenLan, close }.
+// Spec: FR-044, FR-046, FR-166, FR-1229, R-315
+// Why: `redact(text)` hides every Token. The local port is http on 127.0.0.1 from the start; the ports of LAN mode open only when
+// LAN mode starts (listenLan, called by the LanModeStateMachine, 4.4.14), beside the local port.
 // @purity non-pure
-function createBoardApi({ host, config, clock, tls = null, caDer = null, pageDir, redact, debugLog }) {
+function createBoardApi({ host, config, clock, pageDir, redact, debugLog }) {
   const files = loadPageFiles(pageDir);
+  // Why: The CA certificate of LAN mode, or null until LAN mode starts with a CA.
+  let caDer = null;
+  // Why: Every server of LAN mode that was made, so close() also closes a port whose bind ends after the stop began (4.4.14).
+  const lanServers = [];
 
   // @purity non-pure
-  function sendFile(res, type, body) {
+  function sendFile(res, type, body, csp = files.csp) {
     res.writeHead(200, {
       "content-type": `${type}; charset=utf-8`,
       "cache-control": "no-store",
-      "content-security-policy": files.csp,
+      "content-security-policy": csp,
       "x-content-type-options": "nosniff",
       "referrer-policy": "no-referrer",
     });
@@ -173,7 +200,7 @@ function createBoardApi({ host, config, clock, tls = null, caDer = null, pageDir
   // Why: The CA certificate is public (no key), so it needs no Token; it exists only in LAN mode.
   // @purity non-pure
   function sendCaFile(res) {
-    if (!caDer) throw new AppError("NotFound", 404, "no CA certificate (LAN mode only)");
+    if (!caDer) throw new AppError("UnknownRoute", 404, "no CA certificate (LAN mode only)");
     res.writeHead(200, {
       "content-type": "application/x-x509-ca-cert",
       "content-disposition": "attachment; filename=\"gr-whiteboard-ca.crt\"",
@@ -183,44 +210,48 @@ function createBoardApi({ host, config, clock, tls = null, caDer = null, pageDir
     res.end(caDer);
   }
 
-  // Summary: boardOf shall return the current ID of the Board that the Token opens, and throw the same BadToken in every other case.
+  // Summary: boardOf shall return the current ID of the Board that the Token opens, and throw the same InvalidToken in every other case.
   // Spec: IMPS-279, IMPS-334, IMPS-335, IMPS-421, FR-858
   // @purity semi-pure-mutable
   function boardOf(boardId, given) {
     const found = host.resolve(boardId);
     const token = found ? host.tokenOf(found.id) : null;
-    if (!sameSecret(given, token)) throw new AppError("BadToken", 403, "wrong or missing token");
+    if (!sameSecret(given, token)) throw new AppError("InvalidToken", 403, "wrong or missing token");
     return found.id;
   }
 
-  // Summary: sessionOf shall return the session of the Board, or throw BoardStopped while the Server stops or the Board is not loaded.
-  // Spec: FR-691, IMPS-291, IMPS-550
-  // Why: A Page that gets BoardStopped keeps its changes and tries again, also when the Server itself stops.
+  // Summary: sessionOf shall return the session of the Board, or throw BoardNotLoaded while the Server stops or the Board is not loaded.
+  // Spec: FR-691, IMPS-291, IMPS-550, FR-434
+  // Why: A Page that gets BoardNotLoaded keeps its changes and tries again, also when the Server itself stops.
   // @purity semi-pure-mutable
   function sessionOf(boardId, given) {
     const id = boardOf(boardId, given);
-    if (host.isStopping) throw new AppError("BoardStopped", 409, "the Server is stopping");
+    if (host.isStoppingOrStopped) throw new AppError("BoardNotLoaded", 409, "the Server is stopping");
     return { id, session: host.sessionFor(id) };
   }
 
   // @purity pure
   function checkedPageId(pageId) {
-    if (typeof pageId !== "string" || !PAGE_ID_PATTERN.test(pageId)) throw new AppError("BadPageId", 400, "page id is missing or wrong");
+    if (typeof pageId !== "string" || !PAGE_ID_PATTERN.test(pageId)) throw new AppError("InvalidPageId", 400, "page id is missing or wrong");
     return pageId;
   }
 
   // Summary: openStream shall hand one event stream to the session, which owns it until it ends.
-  // Spec: IMPS-21, IMPS-200, IMPS-291
+  // Spec: IMPS-21, IMPS-200, IMPS-291, IMPS-597, IMPS-598
   // Why: The head goes out with the first event, so a refusal of the session still gets its own status.
   // @purity non-pure
   function openStream(res, route, query) {
-    const given = query.get("t");
+    const given = query.get("boardToken");
     boardOf(route.boardId, given);
-    const pageId = checkedPageId(query.get("page"));
+    const pageId = checkedPageId(query.get("pageId"));
     const { session } = sessionOf(route.boardId, given);
     if (route.isTouch) session.touch();
     let isOpen = true;
     let keepAlive = null;
+    let endLimit = null;
+    // Why: Only the first event holds the whole Board, so what waits after it does not count for the limit; else a Page with
+    // a large Board and a slow network would be closed again and again.
+    let firstWaiting = null;
 
     // @purity non-pure
     const writeHead = () => {
@@ -238,6 +269,15 @@ function createBoardApi({ host, config, clock, tls = null, caDer = null, pageDir
       if (!isOpen) return;
       writeHead();
       res.write(`event: ${type}\ndata: ${JSON.stringify(data)}\n\n`);
+      if (firstWaiting === null) firstWaiting = res.writableLength;
+      else if (res.writableLength > firstWaiting + MAX_WAITING_CHARS) cut();
+    };
+    // Summary: cut shall drop the stream with all data that waits; the Page connects again and gets the whole Board.
+    // Why: The "close" of the reply comes later and removes the Page, so no Page leaves in the middle of a broadcast.
+    // @purity non-pure
+    const cut = () => {
+      isOpen = false;
+      res.destroy();
     };
     // @purity non-pure
     const close = () => {
@@ -246,9 +286,12 @@ function createBoardApi({ host, config, clock, tls = null, caDer = null, pageDir
       if (keepAlive !== null) clock.clearInterval(keepAlive);
       writeHead();
       res.end();
+      endLimit = clock.setTimeout(() => res.destroy(), END_LIMIT_MS);
     };
 
-    const page = session.addPage(pageId, send, query.get("visible") !== "0", close);
+    // Why: A stream that ended inside addPage still needs its limit cleared, so this listener comes first.
+    res.on("close", () => clock.clearTimeout(endLimit));
+    const page = session.addPage(pageId, send, query.get("isPageVisible") !== "0", close);
     if (!isOpen) return;
     writeHead();
     // Why: A real event, not a comment, so the Page can see that the stream is alive (IMPS-25).
@@ -261,11 +304,11 @@ function createBoardApi({ host, config, clock, tls = null, caDer = null, pageDir
     });
   }
 
-  // Spec: IMPS-423
+  // Spec: IMPS-423, FR-997
   // @purity non-pure
   async function readPost(req, route) {
     if (!String(req.headers["content-type"] || "").startsWith("application/json")) {
-      throw new AppError("BadContentType", 415, "content-type must be application/json");
+      throw new AppError("InvalidContentType", 415, "content-type must be application/json");
     }
     return parseJsonBody(await readBody(req, route.maxBodyBytes), false);
   }
@@ -273,32 +316,34 @@ function createBoardApi({ host, config, clock, tls = null, caDer = null, pageDir
   // Why: The Token is checked before the body, so a stranger sends no large body, and once more after it,
   // because the Board may have got another ID, or have gone, while the body came in.
   // @purity non-pure
-  async function answerPost(req, res, route) {
+  async function servePost(req, res, route) {
     const given = req.headers["x-board-token"];
     boardOf(route.boardId, given);
     const body = await readPost(req, route);
     const { id, session } = sessionOf(route.boardId, given);
-    const pageId = checkedPageId(body.page);
+    const pageId = checkedPageId(body.pageId);
     if (route.isTouch) session.touch();
-    for (const entry of pageDebugEvents(body.debug)) debugLog.write({ ...entry, source: "page", board: id });
+    for (const entry of pageDebugEvents(body.debugEvents)) debugLog.write({ ...entry, component: "page", board: id });
     sendJson(res, 200, POST_HANDLERS[route.name](session, pageId, body));
   }
 
+  // Spec: FR-693
   // @purity non-pure
-  async function answerBoardRoute(req, res, route, query) {
+  async function serveBoardRoute(req, res, route, query) {
     if (!isBoardId(route.boardId)) throw new AppError("InvalidBoardId", 400, "the Board ID breaks the rule of Board IDs");
     if (route.name === "page") sendFile(res, "text/html", files.html);
     else if (route.name === "stream") openStream(res, route, query);
-    else await answerPost(req, res, route);
+    else await servePost(req, res, route);
   }
 
+  // Spec: FR-990, IMPS-62
   // @purity non-pure
-  async function answer(req, res) {
+  async function serveRequest(req, res) {
     const { path: urlPath, query } = splitTarget(req.url);
-    if (!isSameOrigin(req)) throw new AppError("BadOrigin", 403, "request from another site");
+    if (!isSameOrigin(req)) throw new AppError("InvalidOrigin", 403, "request from another site");
     const route = matchBoard(req.method, urlPath);
     if (route && route.boardId !== null) {
-      await answerBoardRoute(req, res, route, query);
+      await serveBoardRoute(req, res, route, query);
       return;
     }
     switch (route && route.name) {
@@ -318,36 +363,104 @@ function createBoardApi({ host, config, clock, tls = null, caDer = null, pageDir
         return;
       case "module":
         if (files.modules.has(route.rest)) {
-          sendFile(res, "text/javascript", files.modules.get(route.rest));
+          sendFile(res, "text/javascript", files.modules.get(route.rest), files.csp);
+          return;
+        }
+        // Spec: FR-174, IMPS-374
+        if (route.rest === UI_TEXT_NAME && files.uiText !== null) {
+          sendFile(res, "application/json", files.uiText);
           return;
         }
     }
-    throw new AppError("NotFound", 404, "no such path or method");
+    throw new AppError("UnknownRoute", 404, "no such path or method");
+  }
+
+  // Summary: knownErrorOf shall return an AppError as it is, and write any other error to debug.log and return 500 Internal.
+  // Spec: FR-869
+  // @purity non-pure
+  function knownErrorOf(error, req) {
+    if (error instanceof AppError) return error;
+    const route = matchBoard(req.method, splitTarget(req.url).path);
+    debugLog.write({ component: "BoardApi", event: "ErrorCaught", kind: route ? route.name : "request", errorCode: faultCodeOf(error) });
+    return new AppError("Internal", 500, INTERNAL_PROBLEM_TEXT);
   }
 
   // @purity non-pure
-  async function handle(req, res) {
+  async function serveOrRefuse(req, res) {
     try {
-      await answer(req, res);
+      await serveRequest(req, res);
     } catch (error) {
       if (res.headersSent) res.end();
-      else await refuse(req, res, error, { redact, clock });
+      else await refuse(req, res, knownErrorOf(error, req), { redact, clock });
     }
   }
 
-  const server = tls ? https.createServer({ cert: tls.cert, key: tls.key }, handle) : http.createServer(handle);
+  const server = http.createServer(serveOrRefuse);
+
+  // Summary: closeLanServers shall close every server of LAN mode and forget it.
+  // @purity non-pure
+  function closeLanServers() {
+    return Promise.all(lanServers.splice(0).map((each) => closeServer(each, clock, CLOSE_LIMIT_MS)));
+  }
+
+  // Summary: listenCaFile shall serve the CA file on `--ca-port` and resolve to `{caPort}` (the bound port), or to `{caPort: null, caProblemText}`.
+  // Spec: IMPS-208, FR-578, FR-579
+  // Why: A CA port that fails is no failure of LAN mode; the Join dialog then shows the CA link of FR-941.
+  // @purity non-pure
+  async function listenCaFile(der) {
+    const caServer = createCaHttpServer(der);
+    lanServers.push(caServer);
+    try {
+      return { caPort: await listenOn(caServer, config.caPort, EVERY_ADDRESS) };
+    } catch (error) {
+      lanServers.splice(lanServers.indexOf(caServer), 1);
+      return { caPort: null, caProblemText: `cannot serve the CA file on port ${config.caPort}: ${error && error.message}` };
+    }
+  }
 
   return Object.freeze({
-    // Summary: listen shall resolve to the port; it takes the port of the config, on all addresses only in LAN mode.
-    // Spec: FR-044, FR-046
+    // Summary: listen shall resolve to the port of the Board API with http on 127.0.0.1, also while LAN mode is on.
+    // Spec: FR-044
     // @purity non-pure
     listen(port = config.port) {
-      return listenOn(server, port, config.lan ? EVERY_ADDRESS : LOCAL_ADDRESS);
+      return listenOn(server, port, LOCAL_ADDRESS);
     },
+    // Summary: listenLan shall bind `--lan-port` on all addresses with https and, with a CA, `--ca-port`, and resolve to `{lanPort, caPort,
+    // caProblemText?}` with the bound ports; it shall reject with PortInUse when `--lan-port` cannot listen, with nothing left open.
+    // Spec: FR-046, FR-166, FR-998, FR-1227, IMPS-733
+    // Why: `tls` is { cert, key } and `der` the CA certificate or null; the CA file is served on the LAN port too (FR-941).
+    // @purity non-pure
+    async listenLan({ tls, caDer: der }) {
+      let lanServer;
+      try {
+        lanServer = https.createServer({ cert: tls.cert, key: tls.key }, serveOrRefuse);
+      } catch (error) {
+        // Why: A key that does not fit the certificate, or a file that is no PEM, is a certificate that LAN mode cannot use (FR-998).
+        throw new AppError("CertMissing", 409, `cannot use the certificate files of LAN mode (${faultCodeOf(error)}); run setup.js --lan again`);
+      }
+      lanServers.push(lanServer);
+      let lanPort;
+      try {
+        lanPort = await listenOn(lanServer, config.lanPort, EVERY_ADDRESS);
+      } catch (error) {
+        await closeLanServers();
+        throw new AppError("PortInUse", 409, `cannot listen on --lan-port ${config.lanPort}: ${error && error.code ? error.code : "Error"}`);
+      }
+      caDer = der || null;
+      return { lanPort, ...(caDer ? await listenCaFile(caDer) : { caPort: null }) };
+    },
+    // Summary: closeLan shall close the ports of LAN mode that a failed start left open.
+    // Spec: FR-1227
+    // @purity non-pure
+    closeLan() {
+      return closeLanServers();
+    },
+    // Summary: close shall close every bound port, the local one and those of LAN mode.
+    // Spec: FR-006, FR-1229
     // Why: The sessions end their streams first (FR-006); a stream that is still open here is cut after the limit.
     // @purity non-pure
     close() {
-      return closeServer(server, clock, CLOSE_LIMIT_MS);
+      return Promise.all([closeServer(server, clock, CLOSE_LIMIT_MS), closeLanServers()]);
     },
   });
 }

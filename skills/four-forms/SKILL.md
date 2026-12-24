@@ -7,7 +7,7 @@ description: Think a subject through with the Four Forms of Thinking (by GoodRel
 
 Use the Four Forms of Thinking and the board to rebuild how the person looks at a subject, from a higher vantage point, one form at a time. Use them when the person has run out of ideas, is stuck, wants a fresh idea, or wants to compare one thing with another.
 
-Talk in the chat first, one form at a time in short bullets. Open the board only when the person asks for it, or when a picture would make it clearer and you ask "Shall we sort this out on the whiteboard?" and they agree; then run it as the skill `talk-on-board` says. After `open_board`, start the watch Monitor of `talk-on-board` (Open step 2, `client.js watch`) at once, or you miss every Send. Draw the person's words, not your own ideas, and validate them, as `consult-on-board` says.
+Talk in the chat first, one form at a time in short bullets. Open the board only when the person asks for it, or when a picture would make it clearer and you ask "Shall we sort this out on the whiteboard?" and they agree; then run it as the skill `talk-on-board` says. After `open_board`, start the watch Monitor of `talk-on-board` (Open step 2, `client.js watch`) at once, or you miss every Send. Draw the person's words, not your own ideas, and validate them, as `consult-on-board` says. On the board, draw each framework of the `frameworks.json` of `consult-on-board` with `draw_framework`, and a table only for data and facts with `draw_table`. When a drawing shows a proposal, not the present state of the subject, write the word Proposal, in the person's language, in its title. <!-- Spec: FR-321, FR-322, FR-323, FR-324, FR-898, FR-1157, FR-1158, FR-1160 -->
 
 ## The forms
 
@@ -20,25 +20,25 @@ Talk in the chat first, one form at a time in short bullets. Open the board only
 
 ## Run
 
-1. Show the whole flow first: `draw_mermaid` with `file` set to `SKILL_DIR/data/forms-ja.mmd` for a Japanese speaker, or `SKILL_DIR/data/forms-en.mmd` (absolute paths; SKILL_DIR is the folder of this file). Above it, write the title with `draw_skeletons` and `at`: the framework name and the subject (e.g. "Four Forms of Thinking  Sample Inc. new product"). Below it, write "Gray = optional" in gray.
-2. After the drawing, make the optional moves gray (Classify, Orthogonal, Abduction, Synthesis: the box and its text, `edit_items` color gray), and make the frames of the three link boxes between the forms transparent (`strokeColor` "transparent"). Find the ids with `read_board` (`type` text gives each text with its box in `containerId`).
-3. Start with Lv1 Divide: define the words. If the person starts at Lv2 or later, skip Lv1, and come back to it when a term needs a definition.
-4. Go one form at a time. Use the optional moves only when they help. Write the person's words in a column to the right of the flow, one heading per form, and pass `at` to `write_answer` so that your answers stay beside that column.
+1. Show the whole flow first: `draw_mermaid` with `file` set to `SKILL_DIR/data/forms-ja.mmd` for a Japanese speaker, or `SKILL_DIR/data/forms-en.mmd` (absolute paths; SKILL_DIR is the folder of this file). Above it, write the title with `draw_skeletons` and `at`: the framework name and the subject (e.g. "Four Forms of Thinking  Sample Inc. new product"). Below it, write "Gray = optional" in gray. <!-- Spec: FR-362, FR-325 -->
+2. After the drawing, make the optional moves gray (Classify, Orthogonal, Abduction, Synthesis: the box and its text, `edit_items` color gray), and make the frames of the three link boxes between the forms transparent (`strokeColor` "transparent"). Find the ids with `read_board` (`type` text gives each text with its box in `containerId`). <!-- Spec: FR-362 -->
+3. Start with Lv1 Divide: define the words. If the person starts at Lv2 or later, skip Lv1, and come back to it when a term needs a definition. <!-- Spec: FR-363 -->
+4. Go one form at a time. Use the optional moves only when they help. Write the person's words in a column to the right of the flow, one heading per form, and pass `at` to `write_answer` so that your answers stay beside that column. <!-- Spec: FR-361, FR-364 -->
 5. You may go back to an earlier form when a later one shows a gap.
 
 ## Far field
 
-When it would help, or the person asks for it: at Lv2 Analogy, after the person has compared the parts of their own subject, say the shape in one line, in relations only, with the words of the person's field taken out. If the line fits anything, it is too abstract: put one relation back.
+When it would help, or the person asks for it: at Lv2 Analogy, after the person has compared the parts of their own subject, say the shape in one line, in relations only, with the words of the person's field taken out. If the line fits anything, it is too abstract: put one relation back. <!-- Spec: FR-365 -->
 
-Then offer once, as an invitation with examples, in words like: "The same shape may show up far from your field: for example A, B, or C. Which of these might work? Or does another one come to mind?" Give two or three fields that have nothing to do with the person's field and little to do with each other, each with a few words on why it might fit. They are seeds, not answers: the person may pick one, change one, bring their own, or pass. If the person picks one, or asks for it, do this. Here you may bring your own ideas: the candidate fields and the facts about them are yours, and what they mean at home is the person's.
+Then offer once, as an invitation with examples, in words like: "The same shape may show up far from your field: for example A, B, or C. Which of these might work? Or does another one come to mind?" Give two or three fields that have nothing to do with the person's field and little to do with each other, each with a few words on why it might fit. They are seeds, not answers: the person may pick one, change one, bring their own, or pass. If the person picks one, or asks for it, do this. Here you may bring your own ideas: the candidate fields and the facts about them are yours, and what they mean at home is the person's. <!-- Spec: FR-906 -->
 
 1. Think the chosen field through with the person: what happens there, and who watches what.
 2. Check the facts of that field; say so when you are unsure.
-3. Lay out the pairs: here on one side, there on the other, each relation beside its partner. On the board, use `draw_table` with two columns (this is not a frame) and put it next to the Lv2 notes. In the chat, use a two-column list.
-4. Say which relations do not carry over. Every far field has some; name at least one, and name the part of the person's problem it says nothing about.
+3. Lay out the pairs: here on one side, there on the other, each relation beside its partner. On the board, use `draw_table` with two columns (the pairs are facts, not a framework) and put it next to the Lv2 notes. In the chat, use a two-column list. <!-- Spec: FR-366 -->
+4. Say which relations do not carry over. Every far field has some; name at least one, and name the part of the person's problem it says nothing about. <!-- Spec: FR-907 -->
 5. Ask the person for the case most likely to break the match. When it breaks, go back to the far field and ask how that field handles the same case. A match improves in both directions.
-6. Hand it back at Lv4 Concrete: the person says what the far-field practice becomes at home, and how they will test it there.
+6. Hand it back at Lv4 Concrete: the person says what the far-field practice becomes at home, and how they will test it there. <!-- Spec: FR-908 -->
 
 Stay out of a far field that only repeats the person's own field in other words.
 
-A far field gives ideas, not proof. Test them in the person's own field.
+A far field gives ideas, not proof. Test them in the person's own field. <!-- Spec: FR-367, FR-909 -->

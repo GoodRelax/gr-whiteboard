@@ -3,14 +3,20 @@
 // Summary: ExcalidrawFile (Entity) turns the Board into an `.excalidraw` file, the format that excalidraw.com opens, and plans the load of such a file onto the Board.
 
 const { AppError } = require("./app-error");
-const { CLAUDE_MARK, FIGURE_KEY, MERMAID_KEY, isElement } = require("./board-store");
-const { checkFile } = require("./board-files");
+const { CLAUDE_MARK, FIGURE_KEY, MERMAID_KEY } = require("./board-store");
+const { cleanElements } = require("./element-shape");
+const { parsedImageFile } = require("./board-files");
 const { NEVER_IN_RESULT, boxOf } = require("./board-ops");
 const { lineIdParts, freeTablePrefix } = require("./table-grid");
 
 const SOURCE = "https://github.com/GoodRelax/gr-whiteboard";
 const FILE_TYPE = "excalidraw";
 const FILE_VERSION = 2;
+const INDEX_DIGITS = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
+const FIRST_INDEX = "a0";
+const LAYER_INDEX = /^[A-Za-z][0-9A-Za-z]+$/;
+const LOWER_A = 97;
+const UPPER_Z = 90;
 // Spec: FR-817
 // Why: The id ends that belong to a table of lines: its lines, its cells, its head, and its title.
 const TABLE_PART = /^(h\d+|v\d+|r\d+c\d+|head|title)$/;
@@ -52,11 +58,12 @@ function invalidSource(message) {
   return new AppError("InvalidSource", 400, message);
 }
 
-// Spec: IMPS-381, IMPS-383, IMPS-384, IMPS-385, FR-083
+// Spec: IMPS-381, IMPS-383, IMPS-384, IMPS-385, FR-083, FR-819, FR-989
 // Why: Reads the text (or the parsed JSON) of an `.excalidraw` file. A file of another `type` or an unknown
 // `version` is refused with InvalidSource. Deleted Elements are skipped; Elements of the types that a Job
-// result may never add, bad Elements, image Elements without a good file, and files that fail FR-083 are
-// left out and counted in `dropped`. Returns `{elements, files, dropped}`, with `files` as a list.
+// result may never add or that Excalidraw does not have, bad Elements, image Elements without a good file, and files that fail FR-083 are
+// left out and counted in `droppedCount`; `leftOut` has the count of each kind, also of the cleared links.
+// Returns `{elements, files, droppedCount, leftOut}`, with `files` as a list.
 // @purity pure
 function parseExcalidrawFile(json) {
   let data = json;
@@ -70,26 +77,19 @@ function parseExcalidrawFile(json) {
   if (!data || typeof data !== "object" || data.type !== FILE_TYPE) throw invalidSource(`the file is not of type ${FILE_TYPE}`);
   if (data.version !== FILE_VERSION) throw invalidSource(`the file has version ${String(data.version)}; only ${FILE_VERSION} is known`);
   if (!Array.isArray(data.elements)) throw invalidSource("the file has no list of elements");
-  let dropped = 0;
+  let badFiles = 0;
   const files = new Map();
   const rawFiles = data.files && typeof data.files === "object" ? Object.values(data.files) : [];
   for (const raw of rawFiles) {
-    const checked = checkFile(raw);
+    const checked = parsedImageFile(raw);
     if (checked.file) files.set(checked.file.id, checked.file);
-    else dropped += 1;
+    else badFiles += 1;
   }
-  const elements = [];
-  for (const element of data.elements) {
-    if (element && element.isDeleted === true) continue;
-    const isBadImage = element && element.type === "image" && !files.has(element.fileId);
-    if (!isElement(element) || NEVER_IN_RESULT.includes(element.type) || isBadImage) {
-      dropped += 1;
-      continue;
-    }
-    elements.push(element);
-  }
+  const live = data.elements.filter((element) => !(element && element.isDeleted === true));
+  const { elements, leftOut } = cleanElements(live, NEVER_IN_RESULT, (fileId) => files.has(fileId));
+  const droppedCount = badFiles + live.length - elements.length;
   const used = new Set(elements.filter((element) => element.type === "image").map((element) => element.fileId));
-  return Object.freeze({ elements, files: [...files.values()].filter((file) => used.has(file.id)), dropped });
+  return Object.freeze({ elements, files: [...files.values()].filter((file) => used.has(file.id)), droppedCount, leftOut });
 }
 
 // Spec: FR-817
@@ -128,6 +128,55 @@ function newIdsOf(elements, boardIds, newId) {
   return ids;
 }
 
+// Summary: highestIndexOf shall return the highest good layer index of the Elements, deleted ones too, or null.
+// Spec: FR-980, IMPS-382
+// Why: The Excalidraw `index` is a text whose code order is the layer order. A bad one gets a new value on the Page, so it does not count.
+// @purity pure
+function highestIndexOf(elements) {
+  let top = null;
+  for (const element of elements) {
+    if (typeof element.index === "string" && (top === null || element.index > top) && isLayerIndex(element.index)) top = element.index;
+  }
+  return top;
+}
+
+// Why: The first sign tells the length of the whole part: `a` to `z` 2 to 27 signs, `Z` down to `A` the same.
+// @purity pure
+function wholePartLength(index) {
+  const code = index.charCodeAt(0);
+  return code >= LOWER_A ? code - LOWER_A + 2 : UPPER_Z - code + 2;
+}
+
+// @purity pure
+function isLayerIndex(index) {
+  return LAYER_INDEX.test(index) && index.length >= wholePartLength(index) && !(index.length > wholePartLength(index) && index.endsWith("0"));
+}
+
+// Summary: indexAbove shall return the next layer index above `index`, or the first one for null.
+// Spec: IMPS-382
+// Why: It is the step of the fractional index that Excalidraw 0.18.1 uses, so the Page keeps the value: the whole part counts up by one.
+// @purity pure
+function indexAbove(index) {
+  if (index === null) return FIRST_INDEX;
+  const head = index[0];
+  const digits = [...index.slice(1, wholePartLength(index))];
+  for (let i = digits.length - 1; i >= 0; i -= 1) {
+    const next = INDEX_DIGITS.indexOf(digits[i]) + 1;
+    if (next < INDEX_DIGITS.length) {
+      digits[i] = INDEX_DIGITS[next];
+      return head + digits.join("");
+    }
+    digits[i] = INDEX_DIGITS[0];
+  }
+  if (head === "Z") return FIRST_INDEX;
+  // Why: No longer whole part exists after `z`, so the value gets one more sign at its end.
+  if (head === "z") return `${index}V`;
+  const nextHead = String.fromCharCode(head.charCodeAt(0) + 1);
+  if (nextHead > "a") digits.push(INDEX_DIGITS[0]);
+  else digits.pop();
+  return nextHead + digits.join("");
+}
+
 // @purity pure
 function rebound(binding, ids) {
   if (!binding || typeof binding.elementId !== "string") return null;
@@ -146,13 +195,13 @@ function loadedCustomData(element, figureId) {
   return customData;
 }
 
-// Spec: IMPS-381, IMPS-382, FR-980, FR-817, FR-818, FR-819, IMPS-531
+// Spec: IMPS-381, IMPS-382, FR-980, FR-816, FR-817, FR-818, FR-819, IMPS-531
 // Why: Plans the Elements that a load adds as one Server-side Operation. `parsed` is from
-// parseExcalidrawFile; `at` is the Origin (the caller resolves a missing `at` by 5.10.4); `stamp` is
-// `{nowMs, nonce, newId, figureId, boardIds}`, where `newId()` gives a fresh Element id and `boardIds` holds
-// every id on the Board, deleted ones too. The drawing moves so that its top left corner is at `at`; the
+// parseExcalidrawFile; `at` is the Drawing Start Point (the caller resolves a missing `at` by 5.10.4); `stamp` is
+// `{nowMs, nonce, newId, figureId, boardIds, topIndex}`, where `newId()` gives a fresh Element id, `boardIds` holds
+// every id on the Board, deleted ones too, and `topIndex` is the highest layer index on the Board or null. The drawing moves so that its top left corner is at `at`; the
 // links between the Elements stay (`containerId`, `boundElements`, bindings, `groupIds`), and links to
-// Elements outside the file are cut. Returns `{elements, files, ids, box, dropped}`.
+// Elements outside the file are cut. Returns `{elements, files, ids, box, droppedCount}`.
 // @purity pure
 function planLoad(parsed, at, stamp) {
   const source = parsed.elements;
@@ -166,6 +215,12 @@ function planLoad(parsed, at, stamp) {
   const box = boxOf(source);
   const dx = Math.round(at.x) - box.x;
   const dy = Math.round(at.y) - box.y;
+  let index = stamp.topIndex || null;
+  const nextIndex = () => {
+    // @purity pure
+    index = indexAbove(index);
+    return index;
+  };
   const elements = source.map((element) => ({
     ...element,
     id: ids.get(element.id),
@@ -174,6 +229,7 @@ function planLoad(parsed, at, stamp) {
     version: 1,
     versionNonce: stamp.nonce(),
     updated: stamp.nowMs,
+    index: nextIndex(),
     isDeleted: false,
     link: null,
     frameId: null,
@@ -191,8 +247,8 @@ function planLoad(parsed, at, stamp) {
     files: parsed.files,
     ids: elements.map((element) => element.id),
     box: boxOf(elements),
-    dropped: parsed.dropped,
+    droppedCount: parsed.droppedCount,
   });
 }
 
-module.exports = { toExcalidrawFile, exportFileName, parseExcalidrawFile, planLoad };
+module.exports = { toExcalidrawFile, exportFileName, highestIndexOf, parseExcalidrawFile, planLoad };

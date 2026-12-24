@@ -4,8 +4,51 @@
 // Spec: NFR-005, FR-060
 // Why: The Server holds one Token per Board, so the set of secrets grows while the Server runs.
 
-const SCHEMA_VERSION = 1;
+const SCHEMA_VERSION = 2;
 const REDACTED = "[redacted]";
+// Spec: 5.6 (column Level), IMPS-713, NFR-006
+// Why: The one table of the level of each Event kind; `docs/schema/event.schema.json` lists the same kinds.
+const EVENT_LEVELS = Object.freeze({
+  ServerStarted: "info",
+  ServerStopped: "info",
+  BoardUnloadScheduled: "info",
+  ServerFailed: "error",
+  MessagesSent: "info",
+  MessageReceived: "info",
+  MessageEdited: "info",
+  DrawingAdded: "info",
+  PageJoined: "info",
+  PageLeft: "info",
+  AnswerQueued: "info",
+  AnswerPosted: "info",
+  AnswerFailed: "warn",
+  SaveFailed: "error",
+  FileRefused: "warn",
+  JobRetried: "warn",
+  OperationApplied: "info",
+  OperationFailed: "warn",
+  OperationUndone: "info",
+  BoardFileSetAside: "warn",
+  CaPortFailed: "warn",
+  WatchStarted: "info",
+  BoardLoaded: "info",
+  BoardIdChanged: "info",
+  BoardArchived: "info",
+  BoardDeleted: "info",
+  BoardUnloaded: "info",
+  WatchLost: "warn",
+  WatchReplaced: "info",
+  AliveCheckRequested: "info",
+});
+
+// Summary: eventLevelOf shall return the level of 5.6 for the Event kind `eventName`.
+// Why: Every kind of 5.6 is in EVENT_LEVELS (a test compares it with the schema); a kind outside 5.6 is a fault of
+// the Board Server, so it reads as `error` and stays visible.
+// Spec: IMPS-713
+// @purity pure
+function eventLevelOf(eventName) {
+  return Object.hasOwn(EVENT_LEVELS, eventName) ? EVENT_LEVELS[eventName] : "error";
+}
 
 // Summary: redact shall replace every secret in `text`, the longest first, so no part of a long secret stays.
 // Spec: NFR-005
@@ -18,13 +61,15 @@ function redact(text, secrets) {
   return out;
 }
 
-// Summary: eventLine shall return the JSON line of an Event, with `board` when the Event belongs to one Board.
-// Spec: FR-060
+// Summary: eventLine shall return the JSON line of an Event, with `board` when the Event belongs to one Board, and the
+// `level` of its kind.
+// Spec: FR-060, IMPS-568, IMPS-713
 // @purity pure
 function eventLine(event, board, atMs) {
-  const record = { v: SCHEMA_VERSION, ...event };
+  const record = { formatVersion: SCHEMA_VERSION, ...event };
   if (typeof board === "string" && board.length > 0) record.board = board;
   record.atMs = atMs;
+  record.level = eventLevelOf(event.event);
   return JSON.stringify(record);
 }
 
@@ -68,4 +113,4 @@ function createEventSink({ write, nowMs, secrets = [] }) {
   });
 }
 
-module.exports = { SCHEMA_VERSION, createEventSink, eventLine, redact };
+module.exports = { EVENT_LEVELS, SCHEMA_VERSION, createEventSink, eventLevelOf, eventLine, redact };

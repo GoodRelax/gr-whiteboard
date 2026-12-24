@@ -3,55 +3,75 @@
 // Summary: TalkTools (Adapter) holds the tools that answer on a Board and show what Claude does.
 // Spec: NFR-016
 
-const { BUDGET, extras, listIds, overlapsText } = require("../lib/brief");
-const { FIELDS, NOT_EQUAL_RULE, inputOf } = require("../lib/json-schema");
+const { BUDGET, extras, listIds, overlapsText, quoted } = require("../lib/brief");
+const { ToolError } = require("../lib/control-client");
+const { FIELDS, inputOf } = require("../lib/json-schema");
 const { replaceNotEqual } = require("../lib/mermaid-pick");
 
 const MIN_ID_ROOM = 20;
 
-// Spec: FR-120, FR-254, FR-309, FR-396, FR-397, FR-542, IMPS-177, NFR-015
-// Why: Only the session knows which Send it showed, so it sends the id of the answered Message. With `at` the
-// place is fixed, and the id would mean nothing.
+// Spec: FR-120, FR-254, FR-309, FR-396, FR-397, FR-542, FR-1117, FR-1118, IMPS-177, IMPS-680, NFR-015
+// Why: The Agent may name the answered text with `answeredId`; else only the session knows which Send it showed, so it sends the id
+// of the newest Message of that Send. With `at` the place is fixed, and the id would mean nothing.
 // @purity non-pure
 async function writeAnswer(args, context) {
   const id = context.session.resolveBoard(args);
   await context.gate.ensure();
   const done = replaceNotEqual(args.text);
-  const answeredId = context.session.answeredIdOf(id);
+  const answeredId = args.answeredId === undefined ? context.session.answeredIdOf(id) : args.answeredId;
   const body = { text: done.text };
   if (args.at) body.at = args.at;
   else if (answeredId) body.answeredId = answeredId;
-  const { status, json } = await context.calls.send(id, "POST", "/say", body);
-  const end = extras({ replaced: done.replaced });
-  if (status === 202) return { text: `queued say pages=${json.pageCount || 0}${end}` };
+  const { status, json } = await context.calls.send(id, "POST", "/answer", body);
+  const end = extras({ convertedSignCount: done.replaced });
+  if (status === 202) return { text: `queued answer openPageCount=${json.openPageCount || 0}${end}` };
   const ids = Array.isArray(json.ids) ? json.ids : [];
-  const moved = json.moved && json.requested ? ` moved=true requested=${json.requested.x},${json.requested.y}` : "";
+  const moved = json.isShiftedToFreeSpace && json.requestedPoint ? ` isShiftedToFreeSpace=true requestedPoint=${json.requestedPoint.x},${json.requestedPoint.y}` : "";
   const rest = ` at=${json.x},${json.y}${moved}`;
-  const room = BUDGET.answer - "ok say ids=".length - rest.length - end.length;
-  const overlaps = overlapsText(json.overlaps, room - MIN_ID_ROOM);
-  return { text: `ok say ids=${listIds(ids, room - overlaps.length)}${rest}${overlaps}${end}`, count: ids.length };
+  const room = BUDGET.answer - "ok answer ids=".length - rest.length - end.length;
+  const overlaps = overlapsText(json.overlappedIds, room - MIN_ID_ROOM);
+  return { text: `ok answer ids=${listIds(ids, room - overlaps.length)}${rest}${overlaps}${end}`, count: ids.length };
 }
 
-// Spec: FR-418
+// Spec: FR-418, ADR-54
+// Why: The Board Server derives the Signal from the activities of all sessions (4.4.11), so the tool posts the activity of this session.
 // @purity non-pure
 async function showActivity(args, context) {
-  await context.calls.call(args, "POST", "/signal", { state: args.state });
-  return { text: `ok signal=${args.state}` };
+  const { json } = await context.calls.call(args, "POST", "/activity", { session: context.session.sessionKey, activity: args.activity });
+  return { text: `ok activity=${args.activity} signal=${json.signal}` };
+}
+
+// Spec: FR-1143, FR-1144, IMPS-700
+// @purity non-pure
+async function scrollView(args, context) {
+  const given = ["focusId", "figure", "region"].filter((field) => args[field] !== undefined);
+  if (given.length !== 1) throw new ToolError("InvalidArguments", `field=${given.length === 0 ? "focusId" : given[1]} ${quoted("give exactly one of focusId, figure, and region")}`);
+  const { json } = await context.calls.call(args, "POST", "/scroll", { [given[0]]: args[given[0]] });
+  return { text: `ok scroll openPageCount=${Number.isInteger(json.openPageCount) ? json.openPageCount : 0}` };
 }
 
 const TOOLS = Object.freeze([
   {
     name: "write_answer",
-    description: `Write an answer in short lines of about 40 characters. at={x,y} picks the place; moved=true if it moved. ${NOT_EQUAL_RULE}`,
-    inputSchema: inputOf({ text: { type: "string", minLength: 1, maxLength: 2000 }, at: FIELDS.at, board: FIELDS.board }, ["text"]),
+    description: "Write an answer in short lines of about 40 characters. answeredId=ID: below that text; at={x,y} picks the place.",
+    inputSchema: inputOf({
+      text: { type: "string", minLength: 1, maxLength: 2000 }, at: FIELDS.at, answeredId: { type: "string", minLength: 1, maxLength: 64 }, board: FIELDS.board,
+    }, ["text"]),
     run: writeAnswer,
   },
   {
     // Spec: FR-417
     name: "show_activity",
-    description: "Show reading, working, waiting, or none on every page. write_answer sets waiting.",
-    inputSchema: inputOf({ state: { enum: ["reading", "working", "waiting", "none"] }, board: FIELDS.board }, ["state"]),
+    description: "Tell every page what you do now. The read tools and write_answer tell it by themselves.",
+    inputSchema: inputOf({ activity: { enum: ["reading", "working", "waiting"] }, board: FIELDS.board }, ["activity"]),
     run: showActivity,
+  },
+  {
+    // Spec: FR-1143
+    name: "scroll_view",
+    description: "Scroll every page of the board to an item (focusId), a figure, or a region; give exactly one.",
+    inputSchema: inputOf({ focusId: { type: "string", minLength: 1, maxLength: 64 }, figure: { type: "string", pattern: "^fig-[0-9]+$" }, region: FIELDS.region, board: FIELDS.board }),
+    run: scrollView,
   },
 ]);
 

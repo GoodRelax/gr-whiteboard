@@ -60,11 +60,11 @@ function isLinear(summary) {
   return LINEAR_TYPES.includes(summary.type);
 }
 
-// Why: `shape` holds the points of a line as "x,y x,y", rounded to whole pixels (5.9).
+// Why: `points` holds the points of a line as "x,y x,y", rounded to whole pixels (5.9).
 // @purity pure
 function pointList(summary) {
-  if (typeof summary.shape !== "string" || summary.shape === "") return [];
-  return summary.shape.split(" ").map((pair) => pair.split(",").map(Number)).filter((p) => p.length === 2 && p.every(Number.isFinite));
+  if (typeof summary.points !== "string" || summary.points === "") return [];
+  return summary.points.split(" ").map((pair) => pair.split(",").map(Number)).filter((p) => p.length === 2 && p.every(Number.isFinite));
 }
 
 // Why: The top of a line or arrow on the Board, for the order from top to bottom.
@@ -147,7 +147,7 @@ function plainNodeName(id, board, labels, kind) {
   return `#${id}`;
 }
 
-// Spec: IMPS-235
+// Spec: IMPS-235, FR-1121, IMPS-687
 // Why: Lines of a flowchart, class, state, or ER figure: one per arrow or line bound at both ends, sorted,
 // so that a position means nothing. Two boxes with one text get their Element id after the text.
 // @purity pure
@@ -252,12 +252,13 @@ function sequenceForm(members, labels) {
 // Why: `summaries` are the summaries of the figure (5.9, with `startId`, `endId`, and the heads); `board`
 // holds every summary of the Board, so a box that a Person added joins the form through its bound arrow.
 // Returns the form lines, or null for a kind outside the 5 kinds and a figure that cannot be read.
+// Why: A caller with many figures of one Board passes `boardLabels` (labelTexts of the Board), so the Board is read once.
 // @purity pure
-function figureForm(summaries, kind, board = summaries) {
+function figureForm(summaries, kind, board = summaries, boardLabels = null) {
   if (!isFormKind(kind)) return null;
   const members = summaryMap(summaries);
   const all = summaryMap(board);
-  const labels = labelTexts(all);
+  const labels = boardLabels || labelTexts(all);
   if (kind === "sequence") return sequenceForm(members, labels);
   return boundLineForm(members, kind, all, labels);
 }
@@ -301,4 +302,4 @@ function formDifference(before, now) {
   return Object.freeze({ removed, added });
 }
 
-module.exports = { FORM_KINDS, isFormKind, figureForm, formDifference, lifelineIdsOf, topOfLine };
+module.exports = { FORM_KINDS, isFormKind, figureForm, formDifference, labelTexts, lifelineIdsOf, topOfLine };

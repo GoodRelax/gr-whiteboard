@@ -1,89 +1,97 @@
 "use strict";
 
-// Summary: IdleTimer (Entity with a clock) tells when nobody used one Loaded Board for `idleMs`.
-// Spec: IMPS-200, IMPS-202, FR-161, IMPS-204
-// Why: `warnMs` before the end it warns the Pages once, and any touch starts the time again (R-039, R-216).
-// Why: The IdleTimerStateMachine of 4.4.7 has the states Counting, Warned, and Stopped; Stopped is final.
+// Summary: IdleTimer (Entity with a clock) runs the BoardIdleStateMachine (4.4.7) of one Loaded Board: it warns the Pages
+// `warnMs` before the end and asks for the unload when nobody touched the Board for `idleMs`.
+// Spec: IMPS-200, IMPS-202, FR-159, FR-160, FR-161, IMPS-204
+// Why: The WarnTimer and the IdleTimer are TimerStateMachines of their own (4.4.12), and any touch starts both again (R-039, R-216).
+
+const { createTimer, transitionOf } = require("./timer-state-machine");
+
+// Why: The table is the BoardIdleStateMachine of `docs/data/state-machines.json`; Stopped is final, so it has no row.
+const BOARD_IDLE_STATE_MACHINE = Object.freeze({
+  name: "BoardIdleStateMachine",
+  initial: "Counting",
+  transitions: Object.freeze([
+    Object.freeze({ source: "Counting", trigger: "Touched", target: "Counting", effect: "startTimers" }),
+    Object.freeze({ source: "Warned", trigger: "Touched", target: "Counting", effect: "clearWarningAndStartTimers" }),
+    Object.freeze({ source: "Counting", trigger: "WarnTimerExpired", target: "Warned", effect: "sendWarning" }),
+    Object.freeze({ source: "Warned", trigger: "IdleTimerExpired", target: "Warned", effect: "requestUnload" }),
+    Object.freeze({ source: "Counting", trigger: "BoardUnloadStarted", target: "Stopped", effect: "clearTimers" }),
+    Object.freeze({ source: "Warned", trigger: "BoardUnloadStarted", target: "Stopped", effect: "clearTimers" }),
+  ]),
+  ignored: Object.freeze([Object.freeze({ source: "Warned", trigger: "WarnTimerExpired" })]),
+  errors: Object.freeze([Object.freeze({ source: "Counting", trigger: "IdleTimerExpired" })]),
+  finalStates: Object.freeze(["Stopped"]),
+});
 
 // @purity pure
 function warnTimeOf(idleMs, defaultWarnMs) {
   return Math.min(defaultWarnMs, Math.floor(idleMs / 2));
 }
 
-// Summary: createIdleTimer shall call onWarn(stopAtMs), onClear() (a touch after a warning), and onIdle() (the time is over).
+// Summary: createIdleTimer shall call onWarn(unloadAtMs), onClear() (a touch after a warning), and onIdle() (the time is over).
 // Spec: IMPS-200, IMPS-202
-// Why: `idleMs` 0 turns the timer off. `onStateError(eventName, stateName)` gets an event that the state cannot have.
+// Why: `onStateError(eventName, stateName)` gets an event that the table marks `error`.
 // @purity non-pure
 function createIdleTimer({ clock, idleMs, warnMs, onWarn, onClear, onIdle, onStateError = () => {} }) {
-  let warnTimer = null;
-  let idleTimer = null;
-  let currentIdleTimerState = "Counting";
-  let stopAtMs = null;
+  let currentBoardIdleState = BOARD_IDLE_STATE_MACHINE.initial;
+  let unloadAtMs = null;
+  const warnTimer = createTimer({ clock, durationMs: idleMs - warnMs, onExpired: () => dispatch("WarnTimerExpired") });
+  const idleTimer = createTimer({ clock, durationMs: idleMs, onExpired: () => dispatch("IdleTimerExpired") });
 
   // @purity non-pure
-  function clear() {
-    if (warnTimer !== null) clock.clearTimeout(warnTimer);
-    if (idleTimer !== null) clock.clearTimeout(idleTimer);
-    warnTimer = null;
-    idleTimer = null;
+  function startTimers() {
+    // Why: `unloadAtMs` goes to the Pages, so it is a wall-clock time; the timers themselves measure the duration.
+    unloadAtMs = clock.now() + idleMs;
+    warnTimer.start();
+    idleTimer.start();
   }
 
-  // @purity non-pure
-  function start() {
-    clear();
-    if (!(idleMs > 0)) return;
-    stopAtMs = clock.now() + idleMs;
-    warnTimer = clock.setTimeout(expireWarn, idleMs - warnMs);
-    idleTimer = clock.setTimeout(expireIdle, idleMs);
-  }
+  const effects = Object.freeze({
+    startTimers,
+    // @purity non-pure
+    clearWarningAndStartTimers() {
+      onClear();
+      startTimers();
+    },
+    sendWarning: () => onWarn(unloadAtMs),
+    requestUnload: () => onIdle(),
+    // @purity non-pure
+    clearTimers() {
+      warnTimer.clear();
+      idleTimer.clear();
+    },
+  });
 
-  // Summary: expireWarn shall run the event WarnTimerExpired.
+  // Summary: dispatch shall move the machine by the table and run the effect after the state changed.
+  // Why: Counting cannot get IdleTimerExpired, because the warning comes first; the timers start again, so the Board still unloads.
   // @purity non-pure
-  function expireWarn() {
-    warnTimer = null;
-    if (currentIdleTimerState !== "Counting") return;
-    currentIdleTimerState = "Warned";
-    onWarn(stopAtMs);
-  }
-
-  // Summary: expireIdle shall run the event IdleTimerExpired.
-  // Why: Counting cannot have it, because the warning comes first; the time starts again, so the Board still unloads later.
-  // @purity non-pure
-  function expireIdle() {
-    idleTimer = null;
-    if (currentIdleTimerState === "Stopped") return;
-    if (currentIdleTimerState === "Counting") {
-      onStateError("IdleTimerExpired", currentIdleTimerState);
-      start();
+  function dispatch(eventName) {
+    if (BOARD_IDLE_STATE_MACHINE.finalStates.includes(currentBoardIdleState)) return;
+    const transition = transitionOf(BOARD_IDLE_STATE_MACHINE, currentBoardIdleState, eventName);
+    if (transition === null) {
+      if (BOARD_IDLE_STATE_MACHINE.errors.some((each) => each.source === currentBoardIdleState && each.trigger === eventName)) {
+        onStateError(eventName, currentBoardIdleState);
+        startTimers();
+      }
       return;
     }
-    onIdle();
+    currentBoardIdleState = transition.target;
+    effects[transition.effect]();
   }
 
+  startTimers();
+
   return Object.freeze({
-    // Summary: touch shall start the time again, because a Page or the Agent did something.
     // Spec: IMPS-200, IMPS-204
-    // @purity non-pure
-    touch() {
-      if (currentIdleTimerState === "Stopped") return;
-      if (currentIdleTimerState === "Warned") {
-        currentIdleTimerState = "Counting";
-        onClear();
-      }
-      start();
-    },
-    // Summary: stop shall end the timer for good (the event BoardUnloading).
-    // @purity non-pure
-    stop() {
-      clear();
-      currentIdleTimerState = "Stopped";
-    },
-    expireWarn,
-    expireIdle,
-    state: () => currentIdleTimerState,
+    touch: () => dispatch("Touched"),
+    stop: () => dispatch("BoardUnloadStarted"),
+    expireWarn: () => dispatch("WarnTimerExpired"),
+    expireIdle: () => dispatch("IdleTimerExpired"),
+    state: () => currentBoardIdleState,
     // Why: The time when the Board unloads, while a warning is shown; else null.
-    warningStopAtMs: () => (currentIdleTimerState === "Warned" ? stopAtMs : null),
+    warnedUnloadAtMs: () => (currentBoardIdleState === "Warned" ? unloadAtMs : null),
   });
 }
 
-module.exports = { createIdleTimer, warnTimeOf };
+module.exports = { BOARD_IDLE_STATE_MACHINE, createIdleTimer, warnTimeOf };

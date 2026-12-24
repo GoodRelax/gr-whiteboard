@@ -5,15 +5,23 @@
 
 const MASKED_TOKEN = "***";
 
+// Summary: isLanAddress shall be true for an address entry of os.networkInterfaces() that is IPv4, not internal, and
+// not link-local (169.254.0.0/16).
+// Spec: FR-859
+// @purity pure
+function isLanAddress(networkInterface) {
+  const isV4 = networkInterface.family === "IPv4" || networkInterface.family === 4;
+  return isV4 && !networkInterface.internal && !networkInterface.address.startsWith("169.254.");
+}
+
 // Why: `interfaces` is the result of os.networkInterfaces(), passed in so this function stays pure.
 // Spec: FR-859
 // @purity pure
 function lanAddresses(interfaces) {
   const addresses = [];
   for (const list of Object.values(interfaces || {})) {
-    for (const info of list || []) {
-      const isV4 = info.family === "IPv4" || info.family === 4;
-      if (isV4 && !info.internal && !info.address.startsWith("169.254.")) addresses.push(info.address);
+    for (const networkInterface of list || []) {
+      if (isLanAddress(networkInterface)) addresses.push(networkInterface.address);
     }
   }
   return [...new Set(addresses)].sort();
@@ -27,15 +35,14 @@ function boardLink(origin, boardId, token) {
   return `${origin}/b/${boardId}/#t=${token}`;
 }
 
-// Summary: boardUrls shall return { local, lan }, the links of one Board on this computer and on each LAN address.
-// Spec: FR-044, FR-046, FR-952, FR-859
+// Summary: boardUrls shall return { local, lan }, the links of one Board on this computer and, while LAN mode is on, on each LAN address.
+// Spec: FR-044, FR-046, FR-952, FR-859, R-315
+// Why: The local link is always http on 127.0.0.1, also in LAN mode, so the browser of this computer needs no trust of the CA (ADR-57).
 // @purity pure
-function boardUrls({ lan, port, token, addresses, boardId }) {
-  if (!lan) return { local: boardLink(`http://127.0.0.1:${port}`, boardId, token), lan: [] };
-  return {
-    local: boardLink(`https://localhost:${port}`, boardId, token),
-    lan: addresses.map((address) => boardLink(`https://${address}:${port}`, boardId, token)),
-  };
+function boardUrls({ isLanMode, port, lanPort, token, lanAddresses: hosts, boardId }) {
+  const local = boardLink(`http://127.0.0.1:${port}`, boardId, token);
+  if (!isLanMode) return { local, lan: [] };
+  return { local, lan: hosts.map((address) => boardLink(`https://${address}:${lanPort}`, boardId, token)) };
 }
 
 // Summary: maskedLink shall return the link with `***` in place of everything after `#t=`.
@@ -46,16 +53,10 @@ function maskedLink(link) {
 }
 
 // Why: The kind of a network interface comes from its name (IMPS-206). Names differ by OS; a wrong guess only
-// changes a label, because the recommended address comes from the route (see joinTargets).
+// changes the text that the Page shows, because the recommended address comes from the route (see lanLinksOf).
 const VIRTUAL_NAME = /vethernet|virtual|vmware|vmnet|vbox|hyper-v|wsl|docker|podman|^br-|virbr|utun|tailscale|zerotier/i;
 const WIFI_NAME = /wi-?fi|wlan|wireless|airport|^wl/i;
 const WIRED_NAME = /ethernet|^eth|^en\d|^enp|^eno/i;
-const KIND_LABEL = Object.freeze({
-  wifi: "Wi-Fi",
-  wired: "Wired LAN",
-  other: "Other network",
-  virtual: "Virtual switch (usually not reachable from other devices)",
-});
 const KIND_ORDER = Object.freeze(["wifi", "wired", "other", "virtual"]);
 
 // @purity pure
@@ -71,34 +72,30 @@ function kindOf(name) {
 function lanInterfaces(interfaces) {
   const seen = new Map();
   for (const [name, list] of Object.entries(interfaces || {})) {
-    for (const info of list || []) {
-      const isV4 = info.family === "IPv4" || info.family === 4;
-      if (isV4 && !info.internal && !info.address.startsWith("169.254.") && !seen.has(info.address)) seen.set(info.address, name);
+    for (const networkInterface of list || []) {
+      if (isLanAddress(networkInterface) && !seen.has(networkInterface.address)) seen.set(networkInterface.address, name);
     }
   }
   return [...seen].map(([address, name]) => ({ address, name })).sort((a, b) => (a.address < b.address ? -1 : 1));
 }
 
-// Summary: joinTargets shall return what the "Join" dialog shows for each LAN address, the recommended address first, then by kind.
-// Spec: IMPS-206, IMPS-207
-// Why: `caPort` is null without the CA port, and then `caUrl` is null. The recommended address is the one that the default route uses.
+// Summary: lanLinksOf shall return what the "Join" dialog shows for each LAN address, the recommended address first, then by kind.
+// Spec: IMPS-206, IMPS-207, FR-941, 5.14
+// Why: The Board Server sends the code `networkKind` and no screen text; the Page shows the text of its wording ID (5.14).
+// `caPort` is null without the CA port, and then the entry has no `caUrl`. The recommended address is the one that the
+// default route uses. The links use `--lan-port` (R-315).
 // @purity pure
-function joinTargets({ interfaces, port, caPort, token, routeAddress, boardId }) {
-  const targets = interfaces.map(({ address, name }) => {
-    // @purity pure
-    const kind = kindOf(name);
-    return {
-      url: boardLink(`https://${address}:${port}`, boardId, token),
-      caUrl: caPort ? `http://${address}:${caPort}/ca.crt` : null,
-      address,
-      name,
-      kind,
-      label: KIND_LABEL[kind],
-      recommended: address === routeAddress,
-    };
-  });
-  return targets.sort((a, b) => Number(b.recommended) - Number(a.recommended)
-    || KIND_ORDER.indexOf(a.kind) - KIND_ORDER.indexOf(b.kind) || (a.address < b.address ? -1 : 1));
+function lanLinksOf({ interfaces, lanPort, caPort, token, routeAddress, boardId }) {
+  const links = interfaces.map(({ address, name }) => ({
+    url: boardLink(`https://${address}:${lanPort}`, boardId, token),
+    ...(caPort ? { caUrl: `http://${address}:${caPort}/ca.crt` } : {}),
+    lanAddress: address,
+    interfaceName: name,
+    networkKind: kindOf(name),
+    isRecommended: address === routeAddress,
+  }));
+  return links.sort((a, b) => Number(b.isRecommended) - Number(a.isRecommended)
+    || KIND_ORDER.indexOf(a.networkKind) - KIND_ORDER.indexOf(b.networkKind) || (a.lanAddress < b.lanAddress ? -1 : 1));
 }
 
-module.exports = { lanAddresses, lanInterfaces, boardUrls, joinTargets, kindOf, maskedLink };
+module.exports = { isLanAddress, lanAddresses, lanInterfaces, boardUrls, lanLinksOf, kindOf, maskedLink };

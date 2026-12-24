@@ -6,60 +6,51 @@
 
 const http = require("http");
 const { AppError } = require("./app-error");
-const { isBoardId, isWatcherName } = require("./board-id");
+const { isBoardId, watcherNameOf, WATCHER_NAME_RULE } = require("./board-id");
+const { faultCodeOf } = require("./debug-log");
 const { SCHEMA_VERSION } = require("./event-sink");
 const { sendJson, readBody, parseJsonBody, refuse, listenOn, closeServer } = require("./http-util");
+const { isPoint, lineHeightOf, pointOf } = require("./request-rules");
 const { isUnderBoards, matchControl, splitTarget } = require("./route-table");
 
 const HOST = "127.0.0.1";
 // Spec: IMPS-342
 const CONTROL_API_VERSION = 2;
-// Why: `say` waits this long for the Leader; after that it answers 202 and the Answer stays queued.
-const SAY_WAIT_MS = 8000;
+// Why: An Answer waits this long for the Leader; after that the route replies 202 and the Answer stays queued.
+const ANSWER_WAIT_MS = 8000;
 const CLOSE_LIMIT_MS = 2000;
 const MAX_TITLE_CHARS = 80;
 const MAX_ANSWERED_ID_CHARS = 64;
+// Spec: IMPS-719, FR-1206
+// Why: One limit for the session of `open`, `watch`, and `activity`, so the end of a Watcher can drop the activity of each session.
 const MAX_SESSION_KEY_CHARS = 64;
-// Spec: FR-919
-const LINE_HEIGHT_MIN = 1;
-const LINE_HEIGHT_MAX = 3;
+// Spec: FR-869
+// Why: The reply of an error that is no AppError names no inner detail; debug.log holds its code and the route.
+const INTERNAL_PROBLEM_TEXT = "internal error; see debug.log";
 // Why: The PNG of a Screenshot may shrink (FR-123); the PNG of an export may grow (FR-275).
 const SHOT_SCALE = Object.freeze({ isInRange: (scale) => scale > 0 && scale <= 1, rule: "greater than 0 and at most 1" });
 const EXPORT_SCALE = Object.freeze({ isInRange: (scale) => scale >= 1 && scale <= 4, rule: "from 1 to 4" });
 
-// @purity pure
-function isPoint(value) {
-  return Boolean(value) && Number.isFinite(value.x) && Number.isFinite(value.y);
-}
-
-// Summary: pointOf shall return `at` as { x, y }, null when the body has none, and throw InvalidAt for any other value.
+// Summary: assertAnswerRequest shall throw InvalidText or InvalidAt for a bad body of an Answer, and return nothing for a good one.
 // Spec: IMPS-31
 // @purity pure
-function pointOf(at) {
-  if (at === undefined) return null;
-  if (!isPoint(at)) throw new AppError("InvalidAt", 400, "at must be {\"x\": number, \"y\": number}");
-  return { x: at.x, y: at.y };
-}
-
-// Spec: IMPS-31
-// @purity pure
-function validateAnswer(request, maxTextChars) {
+function assertAnswerRequest(request, maxTextChars) {
   const text = request && request.text;
   if (typeof text !== "string" || text.trim() === "" || text.length > maxTextChars) {
-    return new AppError("InvalidText", 400, `text must be 1 to ${maxTextChars} characters and not blank`);
+    throw new AppError("InvalidText", 400, `text must be 1 to ${maxTextChars} characters and not blank`);
   }
   if (request.at !== undefined && !isPoint(request.at)) {
-    return new AppError("InvalidAt", 400, "at must be {\"x\": number, \"y\": number}");
+    throw new AppError("InvalidAt", 400, "at must be {\"x\": number, \"y\": number}");
   }
-  return null;
 }
 
 // Why: Browsers send an Origin header; local tools do not. A web page must not use this API,
 // and a Host other than ours means DNS rebinding.
-// Spec: IMPS-425
+// Spec: IMPS-425, FR-864
 // @purity pure
 function isLocalTool(req, port) {
-  if (req.headers.origin !== undefined) return false;
+  // Why: A browser marks its requests with Origin or Sec-Fetch-Site; a local tool sends neither.
+  if (req.headers.origin !== undefined || req.headers["sec-fetch-site"] !== undefined) return false;
   const host = String(req.headers.host || "");
   return host === `${HOST}:${port}` || host === `localhost:${port}`;
 }
@@ -72,16 +63,6 @@ function scaleOf(value, range) {
     throw new AppError("InvalidScale", 400, `scale must be a number ${range.rule}`);
   }
   return scale;
-}
-
-// Spec: FR-919
-// @purity pure
-function lineHeightOf(value) {
-  if (value === undefined) return undefined;
-  if (typeof value !== "number" || !(value >= LINE_HEIGHT_MIN && value <= LINE_HEIGHT_MAX)) {
-    throw new AppError("InvalidLineHeight", 400, `lineHeight must be a number from ${LINE_HEIGHT_MIN} to ${LINE_HEIGHT_MAX}`);
-  }
-  return value;
 }
 
 // @purity pure
@@ -122,16 +103,17 @@ function countIn(query, name) {
   return Number(text);
 }
 
+// Summary: within shall resolve to { isTimedOut: false, value } when `promise` resolves in `timeoutMs`, else to { isTimedOut: true }.
 // @purity non-pure
-function within(promise, ms, clock) {
+function within(promise, timeoutMs, clock) {
   return new Promise((resolve, reject) => {
     // @purity non-pure
-    const timer = clock.setTimeout(() => resolve({ timedOut: true }), ms);
+    const timer = clock.setTimeout(() => resolve({ isTimedOut: true }), timeoutMs);
     promise.then(
       (value) => {
         // @purity non-pure
         clock.clearTimeout(timer);
-        resolve({ timedOut: false, value });
+        resolve({ isTimedOut: false, value });
       },
       (error) => {
         // @purity non-pure
@@ -154,7 +136,7 @@ function createControlApi({ host, config, clock, redact, debugLog, onStop }) {
   // Spec: IMPS-435
   // @purity semi-pure-mutable
   function refuseWhileStopping() {
-    if (host.isStopping) throw new AppError("ServerStopping", 503, "the Server is stopping");
+    if (host.isStoppingOrStopped) throw new AppError("ServerStopping", 503, "the Server is stopping");
   }
 
   // Why: A route that only reads works on an Unloaded Board too, from its files, and loads nothing (FR-245, FR-776).
@@ -165,38 +147,62 @@ function createControlApi({ host, config, clock, redact, debugLog, onStop }) {
 
   // Summary: openBoard shall load the Board for a session of the Agent.
   // Spec: IMPS-200, IMPS-63
+  // Why: `host.open` gives a Promise (ADR-013); the touch follows the load, with the ID of the reply.
   // @purity non-pure
-  function openBoard({ found, body, route }) {
+  async function openBoard({ found, body, route }) {
     const options = { sessionKey: sessionKeyOf(body.session), lineHeight: lineHeightOf(body.lineHeight) };
-    const reply = host.open(found.id, options);
-    if (route.isTouch) host.sessionFor(found.id).touch();
+    const reply = await host.open(found.id, options);
+    if (route.isTouch) host.sessionFor(reply.id).touch();
     return reply;
   }
 
   // Spec: IMPS-28, IMPS-29, IMPS-30, FR-254
   // @purity non-pure
-  async function say({ session, body }) {
-    const invalid = validateAnswer(body, config.maxTextChars);
-    if (invalid) throw invalid;
-    const queued = session.say({ text: body.text, at: pointOf(body.at), answeredId: answeredIdOf(body.answeredId) });
-    const result = await within(queued.done, SAY_WAIT_MS, clock);
-    if (!result.timedOut) return result.value;
-    return { queued: true, jobId: queued.jobId, pageCount: session.status().pageCount };
+  async function postAnswer({ session, body }) {
+    assertAnswerRequest(body, config.maxTextChars);
+    const queued = session.writeAnswer({ text: body.text, at: pointOf(body.at), answeredId: answeredIdOf(body.answeredId) });
+    const result = await within(queued.done, ANSWER_WAIT_MS, clock);
+    if (!result.isTimedOut) return result.value;
+    return { isQueued: true, jobId: queued.jobId, openPageCount: session.status().openPageCount };
+  }
+
+  // Summary: postActivity shall give the activity of one session to the BoardSignalStateMachine and reply the Signal after it.
+  // Spec: FR-417, FR-418, ADR-54, FR-1206, IMPS-719
+  // Why: The session refuses an activity other than `reading`, `working`, and `waiting` with InvalidActivity (FR-417).
+  // @purity non-pure
+  function postActivity({ session, body }) {
+    const sessionKey = sessionKeyOf(body.session);
+    if (sessionKey === null) throw new AppError("InvalidSession", 400, `session must be 1 to ${MAX_SESSION_KEY_CHARS} characters`);
+    return session.postActivity(sessionKey, body.activity);
   }
 
   // Spec: IMPS-337, IMPS-338
   // @purity semi-pure-mutable
   function readSends({ found, query }) {
-    const atMs = countIn(query, "atMs");
+    const sentAtMs = countIn(query, "sentAtMs");
     const since = countIn(query, "since") || 0;
-    return readerOf(found).sends(atMs === null ? { since } : { atMs });
+    return readerOf(found).sends(sentAtMs === null ? { since } : { sentAtMs });
+  }
+
+  // Summary: markSendsShown shall note which Sends a `read_messages` showed as a whole (`seqs`), and how many lost ones it told (`expiredSendCount`).
+  // Spec: FR-1102, IMPS-658
+  // Why: `GET .../sends` also serves the watch of client.js, which shows no text of a Send, so the read tells it by itself.
+  // @purity non-pure
+  function markSendsShown({ found, body }) {
+    const { seqs, expiredSendCount = 0 } = body;
+    const isCount = (value) => Number.isInteger(value) && value >= 0;
+    if (!Array.isArray(seqs) || !seqs.every(isCount) || !isCount(expiredSendCount)) {
+      throw new AppError("InvalidQuery", 400, "give seqs as a list of whole numbers, and expiredSendCount as a whole number");
+    }
+    readerOf(found).markSendsShown({ seqs, expiredSendCount });
+    return {};
   }
 
   // Spec: FR-206
   // @purity non-pure
   function renameBoard({ found, body }) {
     const change = {};
-    if (body.id !== undefined) change.id = checkedBoardId(body.id);
+    if (body.newBoardId !== undefined) change.id = checkedBoardId(body.newBoardId);
     if (body.title !== undefined) change.title = checkedTitle(body.title);
     return host.rename(found.id, change);
   }
@@ -204,40 +210,38 @@ function createControlApi({ host, config, clock, redact, debugLog, onStop }) {
   // Why: Routes of the Board as a whole; they work in any state of the Board, and the Host judges the state (7.2).
   const HOST_HANDLERS = Object.freeze({
     open: openBoard,
-    link: ({ found }) => host.linkOf(found.id),
+    url: ({ found }) => host.linkOf(found.id),
     close: ({ found }) => host.close(found.id, "request"),
     archive: ({ found }) => host.archive(found.id),
-    restore: ({ found }) => host.restore(found.id),
+    unarchive: ({ found }) => host.restore(found.id),
     rename: renameBoard,
-    remove: ({ found, body }) => host.remove(found.id, { confirm: body.confirm === true }),
-    status: ({ found }) => ({ lan: config.lan, ...readerOf(found).status() }),
+    remove: ({ found, body }) => host.remove(found.id, { isDeletionPermitted: body.isDeletionPermitted === true }),
+    status: ({ found }) => readerOf(found).status(),
     sends: readSends,
-    excalidraw: ({ found }) => ({ file: readerOf(found).excalidrawFile() }),
+    sendsShown: markSendsShown,
+    excalidraw: ({ found }) => ({ scene: readerOf(found).excalidrawFile() }),
   });
 
   // Why: Routes of one Loaded Board. An Operation checks its own body in the session.
   const SESSION_HANDLERS = Object.freeze({
-    items: ({ session }) => session.items(),
-    say,
-    // Spec: IMPS-59
-    // @purity non-pure
-    signal({ session, body }) {
-      session.setSignal(String(body.state || ""));
-      return { state: body.state };
-    },
+    board: ({ session }) => session.items(),
+    answer: postAnswer,
+    activity: postActivity,
     draw: ({ session, body }) => session.draw(body),
-    mermaid: ({ session, body }) => session.mermaid(body),
+    mermaid: ({ session, body }) => session.drawMermaid(body),
     edit: ({ session, body }) => session.edit(body),
-    delete: ({ session, body }) => session.deleteItems(body),
+    arrange: ({ session, body }) => session.arrange(body),
+    scroll: ({ session, body }) => session.scrollView(body),
+    deleteItems: ({ session, body }) => session.deleteItems(body),
     undo: ({ session, body }) => session.undo(body),
-    shot: ({ session, body }) => session.shot({ focusId: body.focusId, region: body.region, scale: scaleOf(body.scale, SHOT_SCALE) }),
+    screenshot: ({ session, body }) => session.takeScreenshot({ focusId: body.focusId, region: body.region, scale: scaleOf(body.scale, SHOT_SCALE) }),
     export: ({ session, body }) => session.exportArea({
-      format: body.format, region: body.region, figure: body.figure, exclude: body.exclude, scale: scaleOf(body.scale, EXPORT_SCALE),
+      format: body.format, region: body.region, figure: body.figure, excludedIds: body.excludedIds, scale: scaleOf(body.scale, EXPORT_SCALE),
     }),
-    import: ({ session, body }) => session.importImage({
-      mimeType: body.mimeType, dataUrl: body.dataUrl, at: pointOf(body.at), link: body.link,
+    importImage: ({ session, body }) => session.importImage({
+      mimeType: body.mimeType, dataUrl: body.dataUrl, at: pointOf(body.at), originalSvgFile: body.originalSvgFile,
     }),
-    load: ({ session, body }) => session.load({ file: body.file, at: pointOf(body.at) }),
+    loadExcalidraw: ({ session, body }) => session.loadExcalidraw({ scene: body.scene, at: pointOf(body.at) }),
   });
 
   // Summary: openWatch shall hold one stream of Event lines for a Watcher.
@@ -245,33 +249,33 @@ function createControlApi({ host, config, clock, redact, debugLog, onStop }) {
   // Why: The first line tells the name that the Server gave. It goes out before any line of the session.
   // @purity non-pure
   function openWatch(res, session, query) {
-    const wanted = query.get("as");
-    if (!isWatcherName(wanted)) throw new AppError("InvalidWatcherName", 400, "as must be 1 to 32 characters with no space and no >");
+    const wanted = watcherNameOf(query.get("watcherName"));
+    if (wanted === null) throw new AppError("InvalidWatcherName", 400, `watcherName must be ${WATCHER_NAME_RULE}`);
     let isOpen = true;
     let isEnding = false;
     // Why: The name comes back from the session, so a line that the session writes before that waits here.
-    let early = [];
+    const earlyLines = [];
+    let isStreamStarted = false;
     // @purity non-pure
     const writeLine = (line) => {
       if (!isOpen) return;
-      if (early !== null) early.push(line);
+      if (!isStreamStarted) earlyLines.push(line);
       else res.write(`${line}\n`);
     };
     // @purity non-pure
     const endStream = () => {
       isEnding = true;
-      if (!isOpen || early !== null) return;
+      if (!isOpen || !isStreamStarted) return;
       isOpen = false;
       openStreams.delete(endStream);
       res.end();
     };
     const watcher = session.openWatch(wanted, sessionKeyOf(query.get("session")), writeLine, endStream);
     res.writeHead(200, { "content-type": "application/x-ndjson; charset=utf-8", "cache-control": "no-store" });
-    const started = { v: SCHEMA_VERSION, event: "WatchStarted", board: session.id, as: watcher.name, atMs: clock.now() };
+    const started = { formatVersion: SCHEMA_VERSION, event: "WatchStarted", board: session.id, watcherName: watcher.name, atMs: clock.now() };
     res.write(`${JSON.stringify(started)}\n`);
-    const held = early;
-    early = null;
-    for (const line of held) writeLine(line);
+    isStreamStarted = true;
+    for (const line of earlyLines.splice(0, earlyLines.length)) writeLine(line);
     openStreams.add(endStream);
     res.on("close", () => {
       // @purity non-pure
@@ -283,14 +287,14 @@ function createControlApi({ host, config, clock, redact, debugLog, onStop }) {
   }
 
   // Summary: boardFields shall return the fields that every reply of a Board has, with the ID of now, also after a rename.
-  // Spec: IMPS-279, IMPS-340
+  // Spec: IMPS-279, IMPS-340, IMPS-656
   // Why: After a delete there is no Board to ask, so the reply keeps the values from before.
   // @purity semi-pure-mutable
   function boardFields(askedId, before) {
     const found = host.resolve(askedId);
     if (!found) return before;
-    const fields = { board: found.id, sendCount: host.sendCountOf(found.id) };
-    if (found.movedFrom) fields.movedFrom = found.movedFrom;
+    const fields = { board: found.id, ...host.sendStateOf(found.id) };
+    if (found.oldBoardId) fields.oldBoardId = found.oldBoardId;
     return fields;
   }
 
@@ -311,14 +315,23 @@ function createControlApi({ host, config, clock, redact, debugLog, onStop }) {
     return SESSION_HANDLERS[route.name]({ ...context, session });
   }
 
+  // Summary: knownErrorOf shall return an AppError as it is, and write any other error to debug.log and return 500 Internal.
+  // Spec: FR-869
+  // @purity non-pure
+  function knownErrorOf(error, routeName) {
+    if (error instanceof AppError) return error;
+    debugLog.write({ component: "ControlApi", event: "ErrorCaught", kind: routeName, errorCode: faultCodeOf(error) });
+    return new AppError("Internal", 500, INTERNAL_PROBLEM_TEXT);
+  }
+
   // Why: The body comes first, then the state of the Server and the Board, so no `await` lies between a check and its use.
   // @purity non-pure
-  async function answerBoard(req, res, route, query) {
+  async function serveBoardRequest(req, res, route, query) {
     const askedId = checkedBoardId(route.boardId);
     const body = await readRequestBody(req, route);
     refuseWhileStopping();
     const found = host.resolve(askedId);
-    if (!found) throw new AppError("NoSuchBoard", 404, `no board ${askedId}`);
+    if (!found) throw new AppError("UnknownBoard", 404, `no board ${askedId}`);
     const before = boardFields(askedId, {});
     try {
       if (route.name === "watch") {
@@ -326,30 +339,33 @@ function createControlApi({ host, config, clock, redact, debugLog, onStop }) {
         return;
       }
       const reply = await runBoardHandler({ route, found, body, query });
-      sendJson(res, reply.queued === true ? 202 : 200, { ...reply, ...boardFields(askedId, before) });
+      sendJson(res, reply.isQueued === true ? 202 : 200, { ...reply, ...boardFields(askedId, before) });
     } catch (error) {
       if (res.headersSent) throw error;
-      await refuse(req, res, error, { redact, clock, extra: boardFields(askedId, before) });
+      await refuse(req, res, knownErrorOf(error, route.name), { redact, clock, extra: boardFields(askedId, before) });
     }
   }
 
   // Spec: IMPS-355
-  // Why: The log filters the form of each field; `source` is ours, so a caller cannot write as the Page.
+  // Why: The log filters the form of each field; `component` is ours, so a caller cannot write as the Page.
   // @purity non-pure
   function logToolCall(body) {
     const board = isBoardId(body.board) ? body.board : undefined;
-    debugLog.write({ source: "mcp", tool: body.tool, code: body.code, durationMs: body.durationMs, count: body.count, board });
+    debugLog.write({
+      component: "mcp", tool: body.tool, errorCode: body.errorCode, durationMs: body.durationMs, toolItemCount: body.toolItemCount, board,
+    });
   }
 
+  // Spec: FR-990, IMPS-62
   // @purity non-pure
-  async function answer(req, res) {
+  async function serveRequest(req, res) {
     if (!isLocalTool(req, port)) throw new AppError("NotLocal", 403, "only local tools may use this API");
     const { path, query } = splitTarget(req.url);
     if (isUnderBoards(path)) refuseWhileStopping();
     const route = matchControl(req.method, path);
-    if (!route) throw new AppError("NotFound", 404, "no such path or method");
+    if (!route) throw new AppError("UnknownRoute", 404, "no such path or method");
     if (route.boardId !== null) {
-      await answerBoard(req, res, route, query);
+      await serveBoardRequest(req, res, route, query);
       return;
     }
     const body = await readRequestBody(req, route);
@@ -357,32 +373,37 @@ function createControlApi({ host, config, clock, redact, debugLog, onStop }) {
       case "serverStatus":
         sendJson(res, 200, { controlApiVersion: CONTROL_API_VERSION, ...host.status() });
         return;
+      // Spec: FR-1222, FR-1226, FR-1227, IMPS-553, IMPS-729, IMPS-732, IMPS-733
+      // Why: The reply waits for the LanModeStateMachine; the Host rejects with CertMissing, PortInUse, or ServerStopping.
+      case "startLanMode":
+        sendJson(res, 200, await host.startLanMode());
+        return;
       case "stop":
         sendJson(res, 202, {});
         clock.setTimeout(onStop, 0);
         return;
-      case "debug":
+      case "debugLog":
         logToolCall(body);
         sendJson(res, 200, {});
         return;
       case "listBoards":
-        sendJson(res, 200, { boards: host.list({ isArchivedToo: query.get("archived") === "1" }) });
+        sendJson(res, 200, { boards: host.list({ includesArchived: query.get("includesArchived") === "1" }) });
         return;
       case "createBoard":
         refuseWhileStopping();
         sendJson(res, 201, host.create({ id: checkedBoardId(body.id), title: checkedTitle(body.title) }));
         return;
     }
-    throw new AppError("NotFound", 404, "no such path or method");
+    throw new AppError("UnknownRoute", 404, "no such path or method");
   }
 
   const server = http.createServer(async (req, res) => {
     // @purity non-pure
     try {
-      await answer(req, res);
+      await serveRequest(req, res);
     } catch (error) {
       if (res.headersSent) res.end();
-      else await refuse(req, res, error, { redact, clock });
+      else await refuse(req, res, knownErrorOf(error, "request"), { redact, clock });
     }
   });
 
@@ -406,4 +427,4 @@ function createControlApi({ host, config, clock, redact, debugLog, onStop }) {
   });
 }
 
-module.exports = { CONTROL_API_VERSION, createControlApi, validateAnswer, isLocalTool };
+module.exports = { CONTROL_API_VERSION, createControlApi, assertAnswerRequest, isLocalTool };

@@ -14,7 +14,7 @@ const DECOY_SECRET = crypto.randomBytes(18).toString("base64url");
 function sendJson(res, status, body) {
   if (res.destroyed || res.headersSent) return;
   res.writeHead(status, { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" });
-  res.end(JSON.stringify({ v: SCHEMA_VERSION, ...body }));
+  res.end(JSON.stringify({ formatVersion: SCHEMA_VERSION, ...body }));
 }
 
 // @purity pure
@@ -23,7 +23,7 @@ function tooLarge(maxBytes) {
 }
 
 // Summary: readBody shall resolve to the body as text, or reject with TooLarge as soon as the body passes `maxBytes`.
-// Spec: IMPS-428
+// Spec: IMPS-428, FR-997, IMPS-552
 // Why: It only stops to keep the parts; `refuse` drops the rest before the reply.
 // @purity non-pure
 function readBody(req, maxBytes) {
@@ -58,8 +58,8 @@ function readBody(req, maxBytes) {
 
 // Spec: IMPS-31
 // @purity pure
-function parseJsonBody(text, allowEmpty) {
-  if (text.trim() === "" && allowEmpty) return {};
+function parseJsonBody(text, allowsEmpty) {
+  if (text.trim() === "" && allowsEmpty) return {};
   try {
     const value = JSON.parse(text);
     if (value === null || typeof value !== "object" || Array.isArray(value)) throw new Error("not an object");
@@ -82,12 +82,12 @@ function sameSecret(given, expected) {
 }
 
 // Summary: sendError shall send the status and the code of an AppError, and 500 `Internal` for any other error.
-// Why: `extra` holds fields for every reply of a Board (`board`, `sendCount`, `movedFrom`); the fields of the error win.
+// Why: `extra` holds fields for every reply of a Board (`board`, `sendCount`, `oldBoardId`); the fields of the error win.
 // @purity non-pure
 function sendError(res, error, redact, extra = {}) {
-  const message = redact(String(error && error.message));
-  if (error instanceof AppError) sendJson(res, error.status, { ...extra, ...(error.details || {}), error: error.code, message });
-  else sendJson(res, 500, { ...extra, error: "Internal", message });
+  const problemText = redact(String(error && error.message));
+  if (error instanceof AppError) sendJson(res, error.status, { ...extra, ...(error.details || {}), errorCode: error.code, problemText });
+  else sendJson(res, 500, { ...extra, errorCode: "Internal", problemText });
 }
 
 // Summary: listenOn shall resolve to the port when `server` listens, and reject when it cannot.

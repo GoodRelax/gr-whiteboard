@@ -6,6 +6,7 @@
 
 const fs = require("fs");
 const path = require("path");
+const { removeFile } = require("../../../debug-board-server/scripts/lib/file-tree");
 const { cut, quoted } = require("./brief");
 const { ToolError } = require("./control-client");
 
@@ -28,7 +29,7 @@ function realPathOf(field, filePath) {
   try {
     return fs.realpathSync(filePath);
   } catch (error) {
-    throw fileError("NotFound", field, filePath, `no such ${field}`);
+    throw fileError("UnknownRoute", field, filePath, `no such ${field}`);
   }
 }
 
@@ -76,7 +77,7 @@ function writeNewFile(folder, name, data) {
     fs.writeFileSync(handle, data);
   } catch (error) {
     fs.closeSync(handle);
-    fs.rmSync(full, { force: true });
+    removeFile(full);
     throw error;
   }
   fs.closeSync(handle);

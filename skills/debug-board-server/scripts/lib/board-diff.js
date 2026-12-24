@@ -2,12 +2,13 @@
 
 // Summary: BoardDiff (Entity) lists what changed on the Board since the Baseline, so no change gets past the Agent unseen.
 
-const { parseAddress } = require("./address");
-const { isFormKind, figureForm, formDifference, lifelineIdsOf, topOfLine } = require("./figure-form");
+const { parseMention } = require("./mention");
+const { isFormKind, figureForm, formDifference, labelTexts, lifelineIdsOf, topOfLine } = require("./figure-form");
 
 // Why: Smaller moves and size changes are noise (a click that nudges an item).
 const MOVE_MIN_PX = 3;
 const ANGLE_MIN_RAD = 0.01;
+// Spec: FR-928
 const STYLE_FIELDS = Object.freeze([
   "strokeColor", "backgroundColor", "fillStyle", "strokeWidth", "strokeStyle", "roughness", "opacity",
   "fontSize", "fontFamily", "textAlign", "fileId",
@@ -17,10 +18,12 @@ const KIND_ORDER = Object.freeze({ edited: 0, deletedText: 1, added: 2, changed:
 // Why: The order of a Send after `foldMoves`: texts first (FR-077), then what changes the meaning of a
 // figure, then the rest as `diffBoards` sorts it; a folded move stands just before the plain changes.
 const FOLDED_KIND_ORDER = Object.freeze({
-  edited: 0, deletedText: 1, mermaidChanged: 2, rewired: 3, reordered: 4, added: 5, movedTogether: 6, changed: 7, deleted: 8,
+  edited: 0, deletedText: 1, mermaidChanged: 2, rewired: 3, reordered: 4, pastedTogether: 5, added: 5, movedTogether: 6, changed: 7, deleted: 8,
 });
 const ANSWER_MARK = "answer";
 const CLAUDE_MARK = "claudeItem";
+// Spec: IMPS-711
+const FRAMEWORK_MARK = "framework";
 const LINEAR_TYPES = Object.freeze(["arrow", "line"]);
 // Spec: FR-302
 const MAX_FIRST_IDS = 5;
@@ -64,11 +67,11 @@ function summarize(element) {
     text: element.type === "text" && typeof element.text === "string" ? element.text : null,
     containerId: element.containerId || null,
     isAnswer: Boolean(element.customData && element.customData.grwbKind === ANSWER_MARK),
-    byClaude: Boolean(element.customData && [ANSWER_MARK, CLAUDE_MARK].includes(element.customData.grwbKind)),
+    isByClaude: Boolean(element.customData && [ANSWER_MARK, CLAUDE_MARK, FRAMEWORK_MARK].includes(element.customData.grwbKind)),
     style: Object.freeze(style),
-    shape: Array.isArray(element.points) ? element.points.map((p) => `${round(p[0])},${round(p[1])}`).join(" ") : "",
+    points: Array.isArray(element.points) ? element.points.map((p) => `${round(p[0])},${round(p[1])}`).join(" ") : "",
     figure: customValue(element, "grwbFigure"),
-    mermaid: customValue(element, "grwbMermaid"),
+    mermaidKind: customValue(element, "grwbMermaidKind"),
   };
   if (LINEAR_TYPES.includes(element.type)) {
     summary.startId = boundId(element.startBinding);
@@ -96,11 +99,11 @@ function isBlank(text) {
 
 // @purity pure
 function where(item) {
-  return { id: item.id, type: item.type, x: item.x, y: item.y, isAnswer: item.isAnswer, byClaude: Boolean(item.byClaude) };
+  return { id: item.id, type: item.type, x: item.x, y: item.y, isAnswer: item.isAnswer, isByClaude: Boolean(item.isByClaude) };
 }
 
 // Why: What changed in one Element that is on both Boards; an empty list means "nothing worth telling".
-// Spec: FR-075
+// Spec: FR-075, FR-927, FR-928
 // @purity pure
 function differences(before, now) {
   const what = [];
@@ -113,7 +116,7 @@ function differences(before, now) {
   if (Math.abs(now.angle - before.angle) >= ANGLE_MIN_RAD) what.push("rotated");
   const style = STYLE_FIELDS.filter((field) => now.style[field] !== before.style[field]);
   if (style.length > 0) what.push("restyled");
-  if (now.shape !== before.shape && !what.includes("resized")) what.push("reshaped");
+  if (now.points !== before.points && !what.includes("resized")) what.push("reshaped");
   return { what, style };
 }
 
@@ -122,7 +125,7 @@ function byPosition(a, b) {
   return a.y - b.y || a.x - b.x;
 }
 
-// Spec: FR-075, FR-077
+// Spec: FR-075, FR-077, FR-926, FR-927
 // Why: baseline, current: Map id -> summary. firstSeenMs: Map id -> when the Server first got the Element.
 // skipIds: Elements that someone is typing in now; they are left for later (FR-013).
 // Returns { messages, changes }: messages = added texts in the order they were written;
@@ -137,39 +140,39 @@ function diffBoards(baseline, current, firstSeenMs, skipIds) {
     const before = baseline.get(id);
     if (!before) {
       if (now.type === "text") {
-        if (!isBlank(now.text) && !now.byClaude) messages.push({ id, text: now.text, x: now.x, y: now.y, inShape: now.containerId !== null });
+        if (!isBlank(now.text) && !now.isByClaude) messages.push({ id, text: now.text, x: now.x, y: now.y, isInShape: now.containerId !== null });
       } else {
-        changes.push({ kind: "added", ...where(now), width: now.width, height: now.height });
+        changes.push({ changeKind: "added", ...where(now), width: now.width, height: now.height });
       }
       continue;
     }
     const { what, style } = differences(before, now);
     if (what.includes("moved")) movedIds.add(id);
-    const textChanged = now.text !== before.text;
-    if (!textChanged && what.length === 0) continue;
-    const entry = { kind: textChanged ? "edited" : "changed", ...where(now) };
+    const isTextChanged = now.text !== before.text;
+    if (!isTextChanged && what.length === 0) continue;
+    const entry = { changeKind: isTextChanged ? "edited" : "changed", ...where(now) };
     if (now.text !== null) entry.text = now.text;
-    if (textChanged) entry.oldText = before.text;
-    if (what.length > 0) entry.what = what;
-    if (what.includes("moved")) entry.from = { x: before.x, y: before.y };
-    if (style.length > 0) entry.style = style;
+    if (isTextChanged) entry.oldText = before.text;
+    if (what.length > 0) entry.changedAspects = what;
+    if (what.includes("moved")) entry.oldPosition = { x: before.x, y: before.y };
+    if (style.length > 0) entry.styleFields = style;
     changes.push(entry);
   }
   for (const [id, before] of baseline) {
     if (current.has(id) || skipIds.has(id)) continue;
-    const entry = { kind: "deleted", ...where(before) };
+    const entry = { changeKind: "deleted", ...where(before) };
     if (before.text !== null) entry.text = before.text;
     changes.push(entry);
   }
   // Why: A text inside a shape moves with the shape; say it once, for the shape.
   const kept = changes.filter((entry) => {
     // @purity pure
-    if (entry.kind !== "changed" || !entry.what || entry.what.join() !== "moved") return true;
+    if (entry.changeKind !== "changed" || !entry.changedAspects || entry.changedAspects.join() !== "moved") return true;
     const now = current.get(entry.id);
     return !(now && now.containerId && movedIds.has(now.containerId));
   });
   messages.sort((a, b) => (firstSeenMs.get(a.id) || 0) - (firstSeenMs.get(b.id) || 0) || byPosition(a, b));
-  const rank = (entry) => KIND_ORDER[entry.kind === "deleted" && entry.text !== undefined ? "deletedText" : entry.kind];
+  const rank = (entry) => KIND_ORDER[entry.changeKind === "deleted" && entry.text !== undefined ? "deletedText" : entry.changeKind];
   kept.sort((a, b) => rank(a) - rank(b) || byPosition(a, b));
   return { messages, changes: kept };
 }
@@ -180,37 +183,37 @@ function countOf(diff) {
 }
 
 // Spec: FR-737, FR-960
-// Why: Each message with an Address at its end gets `to`; a message with none has no `to`.
+// Why: Each message with a Mention at its end gets `to`; a message with none has no `to`.
 // @purity pure
 function toSentEvent(diff) {
   const messages = diff.messages.map((message) => {
     // @purity pure
-    const to = message && typeof message.text === "string" ? parseAddress(message.text).to : [];
+    const to = message && typeof message.text === "string" ? parseMention(message.text).to : [];
     return to.length > 0 ? { ...message, to: [...to] } : message;
   });
-  return Object.freeze({ event: "MessagesSent", messages, changes: diff.changes });
+  return Object.freeze({ event: "MessagesSent", messages, boardChanges: diff.changes });
 }
 
 // @purity pure
 function isPureMove(entry) {
-  return entry.kind === "changed" && Array.isArray(entry.what) && entry.what.length === 1 && entry.what[0] === "moved"
-    && Boolean(entry.from) && entry.style === undefined;
+  return entry.changeKind === "changed" && Array.isArray(entry.changedAspects) && entry.changedAspects.length === 1 && entry.changedAspects[0] === "moved"
+    && Boolean(entry.oldPosition) && entry.styleFields === undefined;
 }
 
 // @purity pure
 function isGeometryOnly(entry) {
-  return entry.kind === "changed" && Array.isArray(entry.what) && entry.what.length > 0
-    && entry.what.every((what) => GEOMETRY_ONLY.includes(what)) && entry.style === undefined;
+  return entry.changeKind === "changed" && Array.isArray(entry.changedAspects) && entry.changedAspects.length > 0
+    && entry.changedAspects.every((what) => GEOMETRY_ONLY.includes(what)) && entry.styleFields === undefined;
 }
 
 // @purity pure
 function moveOf(entry) {
-  return { dx: entry.x - entry.from.x, dy: entry.y - entry.from.y };
+  return { deltaXPx: entry.x - entry.oldPosition.x, deltaYPx: entry.y - entry.oldPosition.y };
 }
 
 // @purity pure
 function isSameMove(a, b) {
-  return Math.abs(a.dx - b.dx) < MOVE_MIN_PX && Math.abs(a.dy - b.dy) < MOVE_MIN_PX;
+  return Math.abs(a.deltaXPx - b.deltaXPx) < MOVE_MIN_PX && Math.abs(a.deltaYPx - b.deltaYPx) < MOVE_MIN_PX;
 }
 
 // Why: A bound text counts with its container, as delete counts it (FR-101).
@@ -277,40 +280,54 @@ function firstIdsOf(ids, board) {
 }
 
 // @purity pure
-function labelTextOf(board, id) {
+function labelTextOf(board, labels, id) {
   const target = board.get(id);
   if (!target) return null;
   if (target.type === "text") return target.text;
-  for (const summary of board.values()) {
-    if (summary.type === "text" && summary.containerId === id) return summary.text;
-  }
-  return null;
+  return labels.has(id) ? labels.get(id) : null;
 }
 
 // Spec: FR-443
 // Why: One end of a `rewired` change: the target id and the label text of the target.
 // @purity pure
-function endOf(board, id) {
-  return id ? Object.freeze({ id, text: labelTextOf(board, id) }) : null;
+function endOf(board, labels, id) {
+  return id ? Object.freeze({ id, text: labelTextOf(board, labels, id) }) : null;
 }
 
-// Why: The Items of a figure, plus a line or arrow of a Person bound to one of them.
-// Spec: IMPS-235
+// Summary: figureIndexOf shall return what the figures of a Board need, with one walk over its Items:
+// `members` (Map figure -> Map id -> summary), `kinds` (Map figure -> Mermaid kind), and `labels` (Map id -> label text).
+// Spec: IMPS-235, FR-302
+// Why: The members of a figure are its Items, then each line or arrow of a Person that is bound to one of its members.
+// Why: A tick comes several times a second, so a Board with many figures must not be read once for each figure.
 // @purity pure
-function figureMembers(board, figure) {
+function figureIndexOf(board) {
   const members = new Map();
-  for (const summary of board.values()) if (summary.figure === figure) members.set(summary.id, summary);
+  const kinds = new Map();
+  for (const summary of board.values()) {
+    if (!summary.figure) continue;
+    if (!members.has(summary.figure)) members.set(summary.figure, new Map());
+    members.get(summary.figure).set(summary.id, summary);
+    if (summary.mermaidKind && !kinds.has(summary.figure)) kinds.set(summary.figure, summary.mermaidKind);
+  }
+  const figuresOfLine = new Map();
+  // @purity pure
+  const figuresAt = (id) => {
+    const target = id ? board.get(id) : undefined;
+    if (!target) return [];
+    return target.figure ? [target.figure] : figuresOfLine.get(id) || [];
+  };
   for (const summary of board.values()) {
     if (summary.figure || !LINEAR_TYPES.includes(summary.type)) continue;
-    if ((summary.startId && members.has(summary.startId)) || (summary.endId && members.has(summary.endId))) members.set(summary.id, summary);
+    const figures = new Set([...figuresAt(summary.startId), ...figuresAt(summary.endId)]);
+    if (figures.size > 0) figuresOfLine.set(summary.id, figures);
+    for (const figure of figures) members.get(figure).set(summary.id, summary);
   }
-  return members;
+  return { members, kinds, labels: labelTexts(board) };
 }
 
 // @purity pure
-function figureKindOf(board, figure) {
-  for (const summary of board.values()) if (summary.figure === figure && summary.mermaid) return summary.mermaid;
-  return null;
+function membersOf(index, figure) {
+  return index.members.get(figure) || new Map();
 }
 
 // Why: An old Baseline (before 0.8.0) has no `startId` on its lines, so its form is unknown (4.7).
@@ -323,15 +340,15 @@ function hasBindingFields(members) {
 // Why: The form of one stamped figure at the Baseline and now; null when the figure follows FR-302
 // (a kind outside the 5, an old Baseline, a gone lifeline, or no line to read on either side).
 // @purity pure
-function figureFormChange(figure, baseline, current) {
-  const kind = figureKindOf(current, figure) || figureKindOf(baseline, figure);
+function figureFormChange(figure, { baseline, current, oldIndex, newIndex }) {
+  const kind = newIndex.kinds.get(figure) || oldIndex.kinds.get(figure);
   if (!isFormKind(kind)) return null;
-  const before = figureMembers(baseline, figure);
-  const now = figureMembers(current, figure);
+  const before = membersOf(oldIndex, figure);
+  const now = membersOf(newIndex, figure);
   if (!hasBindingFields(before)) return null;
   if (kind === "sequence" && lifelineIdsOf(before).some((id) => !current.has(id))) return null;
-  const formBefore = figureForm(before, kind, baseline);
-  const formNow = figureForm(now, kind, current);
+  const formBefore = figureForm(before, kind, baseline, oldIndex.labels);
+  const formNow = figureForm(now, kind, current, newIndex.labels);
   if (formBefore === null || formNow === null) return null;
   if (formBefore.length === 0 && formNow.length === 0) return null;
   return { kind, ...formDifference(formBefore, formNow) };
@@ -383,7 +400,7 @@ function clustersOf(entries) {
 // Spec: FR-302, FR-446, FR-447
 // Why: Pure moves by the same distance in one figure or joined set become one `movedTogether`, also the
 // one picture of a `pie` figure (SC-213). A single free Item stays a plain change. A part of a group that moved (an Item stayed, or another part moved
-// by another distance) is `partial` and asks for a shot; a whole move does not.
+// by another distance) has `isPartialMove` and asks for a Screenshot; a whole move does not.
 // @purity pure
 function movedTogetherEntries(entries, baseline, current) {
   const setKeys = joinedSetKeys(current);
@@ -399,49 +416,48 @@ function movedTogetherEntries(entries, baseline, current) {
   for (const [key, groupEntries] of groups) {
     const clusters = clustersOf(groupEntries);
     const ids = members.get(key) || [];
-    const hasStayed = ids.some((id) => baseline.has(id) && !movedIds.has(id));
+    const isAnyMemberStaying = ids.some((id) => baseline.has(id) && !movedIds.has(id));
     for (const cluster of clusters) {
       if (!key.startsWith("fig:") && cluster.entries.length < 2 && ids.length < 2) continue;
-      const partial = hasStayed || clusters.length > 1;
+      const isPartialMove = isAnyMemberStaying || clusters.length > 1;
       const entry = {
-        kind: "movedTogether",
+        changeKind: "movedTogether",
         figure: key.startsWith("fig:") ? key.slice(4) : null,
-        count: cluster.entries.length,
-        by: cluster.by,
+        movedItemCount: cluster.entries.length,
+        moveDistance: cluster.by,
         firstIds: firstIdsOf(cluster.entries.map((item) => item.id), current),
-        partial,
+        isPartialMove,
         folded: cluster.entries,
       };
-      if (partial) entry.shot = true;
+      if (isPartialMove) entry.isScreenshotNeeded = true;
       folded.push(entry);
     }
   }
   return folded;
 }
 
-// Spec: FR-947, IMPS-235
+// Spec: FR-947, IMPS-235, FR-1120, IMPS-686
 // Why: A stamped figure whose form stayed the same: its moves, and the lines that followed a moved box,
-// fold into one `movedTogether` with no shot, also for a part of the figure.
+// fold into one `movedTogether` with no shot, also for a part of the figure. `entries` are the changes of its own Items.
+// Why: `moveDistance` comes from the Items that moved, from their place at the Baseline to their place at the Send. A line
+// that followed a moved box changes its own x and y by another amount, so lines count only when no other Item moved.
 // @purity pure
-function formKeptEntry(figure, entries, baseline, current) {
-  const own = entries.filter((entry) => {
-    // @purity pure
-    const summary = current.get(entry.id);
-    return Boolean(summary && summary.figure === figure) && isGeometryOnly(entry);
-  });
+function formKeptEntry(figure, entries, { baseline, current, newIndex }) {
+  const own = entries.filter(isGeometryOnly);
   if (own.length === 0) return null;
-  const moves = own.filter((entry) => entry.what.includes("moved") && entry.from);
-  const clusters = clustersOf(moves).sort((a, b) => b.entries.length - a.entries.length);
+  const moves = own.filter((entry) => entry.changedAspects.includes("moved") && entry.oldPosition);
+  const placeMoves = moves.filter((entry) => !LINEAR_TYPES.includes(current.get(entry.id).type));
+  const clusters = clustersOf(placeMoves.length > 0 ? placeMoves : moves).sort((a, b) => b.entries.length - a.entries.length);
   const touched = new Set(own.map((entry) => entry.id));
-  const items = [...current.values()].filter((summary) => summary.figure === figure && !isBoundLabel(summary, current));
-  const partial = items.some((summary) => baseline.has(summary.id) && !touched.has(summary.id)) || clusters.length > 1;
+  const items = [...membersOf(newIndex, figure).values()].filter((summary) => summary.figure === figure && !isBoundLabel(summary, current));
+  const isPartialMove = items.some((summary) => baseline.has(summary.id) && !touched.has(summary.id)) || clusters.length > 1;
   return {
-    kind: "movedTogether",
+    changeKind: "movedTogether",
     figure,
-    count: own.length,
-    by: clusters.length > 0 ? clusters[0].by : null,
+    movedItemCount: own.length,
+    moveDistance: clusters.length > 0 ? clusters[0].by : null,
     firstIds: firstIdsOf(own.map((entry) => entry.id), current),
-    partial,
+    isPartialMove,
     folded: own,
   };
 }
@@ -455,7 +471,7 @@ function isLostEnd(oldId, newId, current) {
 // Spec: FR-443, IMPS-77, FR-446
 // Why: An arrow or line whose bound start or end changed. An old Baseline without `startId` gives nothing.
 // @purity pure
-function rewiredEntries(baseline, current, skipFigures) {
+function rewiredEntries({ baseline, current, oldIndex, newIndex }, skipFigures) {
   const out = [];
   for (const [id, now] of current) {
     if (!LINEAR_TYPES.includes(now.type) || (now.figure && skipFigures.has(now.figure))) continue;
@@ -465,14 +481,14 @@ function rewiredEntries(baseline, current, skipFigures) {
     const isEndChanged = before.endId !== now.endId && !isLostEnd(before.endId, now.endId, current);
     if (!isStartChanged && !isEndChanged) continue;
     out.push({
-      kind: "rewired",
+      changeKind: "rewired",
       ...where(now),
       figure: now.figure,
-      oldStart: endOf(baseline, before.startId),
-      newStart: endOf(current, now.startId),
-      oldEnd: endOf(baseline, before.endId),
-      newEnd: endOf(current, now.endId),
-      shot: true,
+      oldArrowStartItem: endOf(baseline, oldIndex.labels, before.startId),
+      newArrowStartItem: endOf(current, newIndex.labels, now.startId),
+      oldArrowEndItem: endOf(baseline, oldIndex.labels, before.endId),
+      newArrowEndItem: endOf(current, newIndex.labels, now.endId),
+      isScreenshotNeeded: true,
     });
   }
   return out.sort(byPosition);
@@ -505,14 +521,26 @@ function reorderedEntries(baseline, current, skipFigures) {
         }
       }
     }
-    if (swapped.size > 0) out.push({ kind: "reordered", figure, firstIds: firstIdsOf(swapped, current), shot: true });
+    if (swapped.size > 0) out.push({ changeKind: "reordered", figure, firstIds: firstIdsOf(swapped, current), isScreenshotNeeded: true });
+  }
+  return out;
+}
+
+// @purity pure
+function entriesByFigure(changes, current) {
+  const out = new Map();
+  for (const entry of changes) {
+    const summary = current.get(entry.id);
+    if (!summary || !summary.figure) continue;
+    if (!out.has(summary.figure)) out.set(summary.figure, []);
+    out.get(summary.figure).push(entry);
   }
   return out;
 }
 
 // @purity pure
 function foldedRank(entry) {
-  return FOLDED_KIND_ORDER[entry.kind === "deleted" && entry.text !== undefined ? "deletedText" : entry.kind];
+  return FOLDED_KIND_ORDER[entry.changeKind === "deleted" && entry.text !== undefined ? "deletedText" : entry.changeKind];
 }
 
 // @purity pure
@@ -531,20 +559,22 @@ function foldMoves(changes, baseline, current) {
   const consumed = new Set();
   const extra = [];
   const formFigures = new Set();
+  const boards = { baseline, current, oldIndex: figureIndexOf(baseline), newIndex: figureIndexOf(current) };
+  const ownEntries = entriesByFigure(changes, current);
   for (const figure of touchedFigures(changes, baseline, current)) {
-    const change = figureFormChange(figure, baseline, current);
+    const change = figureFormChange(figure, boards);
     if (change === null) continue;
     formFigures.add(figure);
     if (change.removed.length > 0 || change.added.length > 0) {
-      extra.push({ kind: "mermaidChanged", figure, diagram: change.kind, removed: change.removed, added: change.added, shot: true });
+      extra.push({ changeKind: "mermaidChanged", figure, mermaidKind: change.kind, removedLineTexts: change.removed, addedLineTexts: change.added, isScreenshotNeeded: true });
       continue;
     }
-    const kept = formKeptEntry(figure, changes.filter((entry) => !consumed.has(entry)), baseline, current);
+    const kept = formKeptEntry(figure, ownEntries.get(figure) || [], boards);
     if (kept === null) continue;
     for (const entry of kept.folded) consumed.add(entry);
     extra.push(kept);
   }
-  extra.push(...rewiredEntries(baseline, current, formFigures));
+  extra.push(...rewiredEntries(boards, formFigures));
   extra.push(...reorderedEntries(baseline, current, formFigures));
   const moves = changes.filter((entry) => !consumed.has(entry) && isPureMove(entry)
     && current.has(entry.id) && !isBoundLabel(current.get(entry.id), current));
@@ -556,4 +586,34 @@ function foldMoves(changes, baseline, current) {
   return out.sort((a, b) => foldedRank(a) - foldedRank(b));
 }
 
-module.exports = { summarize, summarizeBoard, diffBoards, countOf, toSentEvent, foldMoves, MOVE_MIN_PX };
+// Spec: FR-1122, FR-1123, IMPS-688
+// Why: `pastes` holds one Set of IDs for each paste of a Person since the Baseline. The added Items of a paste leave the
+// list and its texts leave the Messages; one `pastedTogether` stands for them. A label counts with its shape.
+// @purity pure
+function foldPastes(diff, pastes, current) {
+  if (pastes.length === 0) return diff;
+  const added = new Set(diff.messages.map((message) => message.id));
+  for (const entry of diff.changes) if (entry.changeKind === "added") added.add(entry.id);
+  const folded = new Set();
+  const entries = [];
+  for (const paste of pastes) {
+    const ids = [...paste].filter((id) => added.has(id) && current.has(id));
+    if (ids.length === 0) continue;
+    for (const id of ids) folded.add(id);
+    const items = ids.filter((id) => !isBoundLabel(current.get(id), current));
+    entries.push({
+      changeKind: "pastedTogether",
+      itemCount: items.length,
+      textCount: ids.filter((id) => current.get(id).type === "text").length,
+      firstIds: firstIdsOf(items.length > 0 ? items : ids, current),
+    });
+  }
+  if (entries.length === 0) return diff;
+  const changes = [...diff.changes.filter((entry) => !(entry.changeKind === "added" && folded.has(entry.id))), ...entries];
+  return {
+    messages: diff.messages.filter((message) => !folded.has(message.id)),
+    changes: changes.sort((a, b) => foldedRank(a) - foldedRank(b)),
+  };
+}
+
+module.exports = { summarize, summarizeBoard, diffBoards, countOf, toSentEvent, foldMoves, foldPastes, MOVE_MIN_PX };

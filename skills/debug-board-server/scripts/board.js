@@ -2,9 +2,9 @@
 "use strict";
 
 // Summary: board.js starts and stops the Board Server, the same way in bash, PowerShell, and cmd, and prints one JSON line.
-// Spec: IMPS-1, FR-002, IMPS-3, IMPS-256, FR-242, FR-266, FR-267, IMPS-270, FR-767, IMPS-341
-// Why: The commands are `start [--lan] [--board ID | --no-board]`, `status`, and `stop`.
-// Why: Other flags of `start` go on to server.js (`--port`, `--data`, ...). `--control-port N` (default 47831) also finds a running Server.
+// Spec: IMPS-1, FR-002, IMPS-256, FR-242, FR-266, FR-267, IMPS-270, FR-767, IMPS-341, FR-1235
+// Why: The commands are `start [--board ID | --no-board]`, `start-lan-mode [--board ID | --no-board]`, `status`, and `stop`.
+// Why: Other flags of `start` go on to server.js (`--port`, `--data-root`, ...). `--control-port N` (default 47831) also finds a running Server.
 // Why: A link shows `***` in place of the Token, because a link opens the Board; only `--show-link` prints it whole.
 // Why: The exit code is 0 if ok, 1 if not, 2 for a wrong call, and 7 when the migration failed.
 
@@ -13,15 +13,16 @@ const http = require("http");
 const path = require("path");
 const { spawn } = require("child_process");
 
-const { dataLayout } = require("./lib/board-folder");
 const { isBoardId } = require("./lib/board-id");
-const { readFlags, parseConfig } = require("./lib/config");
+const { DEFAULT_PORTS, parseConfig, parsedSetting, readFlags } = require("./lib/config");
+const { renameFormerCommand, renameFormerFlags } = require("./lib/former-names");
 const { maskedLink } = require("./lib/lan");
-const { DEFAULT_BOARD_ID, DEFAULT_BOARD_TITLE, migrateIfNeeded } = require("./lib/migration");
+const { migrateWithNoFormerServer } = require("./lib/former-server");
+const { DEFAULT_BOARD_ID, DEFAULT_BOARD_TITLE, heldLogText, keepForeignLog } = require("./lib/migration");
+const { takeServerLock } = require("./lib/server-lock");
 
 const SKILL_DIR = path.resolve(__dirname, "..");
 const SERVER = path.join(__dirname, "server.js");
-const DEFAULT_CONTROL_PORT = 47831;
 const START_TIMEOUT_MS = 15000;
 const STOP_TIMEOUT_MS = 10000;
 const POLL_MS = 200;
@@ -29,8 +30,20 @@ const REQUEST_TIMEOUT_MS = 3000;
 // Why: The load of a large Board blocks the Server for up to 2 s (NFR-020), and other Boards may load first.
 const OPEN_TIMEOUT_MS = 15000;
 const MIGRATION_EXIT_CODE = 7;
+// Spec: IMPS-617
+// Why: The exit codes of server.js (5.7 of the spec), for a Server that ended with no line in its log.
+const SERVER_EXIT_ERRORS = Object.freeze({ 2: "InvalidConfig", 4: "PortInUse", 5: "DataRootInUse", 7: "MigrationFailed" });
 // Why: The open of a Board names its session; board.js holds no Watcher, so one fixed key does.
 const SESSION_KEY = "board-js";
+// Spec: IMPS-602
+// Why: The version of the result line; 0.7.x wrote 1, with other names.
+const RESULT_VERSION = 2;
+
+// Why: Deadlines are durations, so they read the monotonic clock (R3 time).
+// @purity semi-pure-mutable
+function monoNowMs() {
+  return performance.now();
+}
 
 // @purity non-pure
 function delay(ms) {
@@ -38,14 +51,16 @@ function delay(ms) {
 }
 
 // @purity pure
-function failure(error, message, fields = {}) {
-  return { v: 1, ok: false, error, message, ...fields };
+function failure(errorCode, problemText, fields = {}) {
+  return { formatVersion: RESULT_VERSION, isOk: false, errorCode, problemText, ...fields };
 }
 
-// Summary: request shall resolve to { status, body }, or to null when nothing answers on the port.
+// Summary: request shall resolve to { status, body }, or to null when nothing listens on the port (ECONNREFUSED).
+// If the request fails in another way, then request shall reject with an error that names the code and the path.
+// Temporary: The summary has two sentences. Until: The spec names the faults of board.js.
 // @purity non-pure
 function request(port, method, urlPath, body, timeoutMs = REQUEST_TIMEOUT_MS) {
-  return new Promise((resolve) => {
+  return new Promise((resolve, reject) => {
     // @purity non-pure
     const data = body === undefined ? "" : JSON.stringify(body);
     const headers = { "content-type": "application/json; charset=utf-8", "content-length": Buffer.byteLength(data) };
@@ -53,37 +68,50 @@ function request(port, method, urlPath, body, timeoutMs = REQUEST_TIMEOUT_MS) {
       // @purity non-pure
       const chunks = [];
       res.on("data", (chunk) => chunks.push(chunk));
-      res.on("error", () => resolve(null));
+      res.on("error", (error) => reject(requestFault(error, method, urlPath)));
       res.on("end", () => {
         // @purity non-pure
         try {
           resolve({ status: res.statusCode, body: JSON.parse(Buffer.concat(chunks).toString("utf8")) });
         } catch (error) {
+          // Why: A body that is no JSON comes from another program on the port; readStatus tells it apart by the null body.
+          if (!(error instanceof SyntaxError)) throw error;
           resolve({ status: res.statusCode, body: null });
         }
       });
     });
-    req.on("timeout", () => req.destroy(new Error("timeout")));
-    req.on("error", () => resolve(null));
+    req.on("timeout", () => req.destroy(Object.assign(new Error(`no reply within ${timeoutMs} ms`), { code: "NoReply" })));
+    req.on("error", (error) => (error.code === "ECONNREFUSED" ? resolve(null) : reject(requestFault(error, method, urlPath))));
     req.end(data);
   });
+}
+
+// @purity pure
+function requestFault(error, method, urlPath) {
+  return Object.assign(new Error(`${method} ${urlPath} failed: ${error.code || "Error"} ${error.message}`), { code: "NoReply" });
 }
 
 // @purity non-pure
 async function readStatus(port) {
   const reply = await request(port, "GET", "/v1/status");
-  if (reply === null) return { running: false };
-  if (!reply.body || reply.status !== 200) return { running: false, otherProgram: true };
-  return { running: true, status: reply.body };
+  if (reply === null) return { isRunning: false };
+  if (!reply.body || reply.status !== 200) return { isRunning: false, isOtherProgram: true };
+  return { isRunning: true, status: reply.body };
 }
 
 // Summary: waitUntilStopped shall be true as soon as no Server answers on the port, and false after `limitMs`.
+// Spec: FR-006
+// Why: A Server that ends while it reads the status request resets the connection; that is a step of the stop, so the wait goes on.
 // @purity non-pure
 async function waitUntilStopped(port, limitMs) {
-  const deadline = Date.now() + limitMs;
-  while (Date.now() < deadline) {
+  const deadlineMs = monoNowMs() + limitMs;
+  while (monoNowMs() < deadlineMs) {
     await delay(POLL_MS);
-    if (!(await readStatus(port)).running) return true;
+    try {
+      if (!(await readStatus(port)).isRunning) return true;
+    } catch (error) {
+      if (error.code !== "NoReply") throw error;
+    }
   }
   return false;
 }
@@ -95,7 +123,9 @@ function failureInLog(logPath, sinceMs) {
   try {
     text = fs.readFileSync(logPath, "utf8");
   } catch (error) {
-    return null;
+    // Why: No log yet means no failure yet; any other error is a fault that the caller reports.
+    if (error.code === "ENOENT") return null;
+    throw error;
   }
   for (const line of text.split("\n").reverse()) {
     try {
@@ -140,77 +170,147 @@ function boardChoice(flags) {
 async function openBoard(port, boardId) {
   const openPath = `/v1/boards/${boardId}/open`;
   let reply = await request(port, "POST", openPath, { session: SESSION_KEY }, OPEN_TIMEOUT_MS);
-  if (reply && reply.body && reply.body.error === "NoSuchBoard") {
+  if (reply && reply.body && reply.body.errorCode === "UnknownBoard") {
     const title = boardId === DEFAULT_BOARD_ID ? DEFAULT_BOARD_TITLE : boardId;
     const made = await request(port, "POST", "/v1/boards", { id: boardId, title }, OPEN_TIMEOUT_MS);
-    if (made && made.body && made.status >= 400 && made.body.error !== "BoardExists") return { error: made.body };
+    if (made && made.body && made.status >= 400 && made.body.errorCode !== "BoardExists") return { error: made.body };
     reply = await request(port, "POST", openPath, { session: SESSION_KEY }, OPEN_TIMEOUT_MS);
   }
-  if (reply === null || !reply.body) return { error: { error: "NoReply", message: "the Server did not answer the open of the Board" } };
+  if (reply === null || !reply.body) return { error: { errorCode: "NoReply", problemText: "the Server did not answer the open of the Board" } };
   if (reply.status >= 400) return { error: reply.body };
   return { board: reply.body };
 }
 
-// Spec: FR-002, FR-374, FR-859
+// Spec: FR-002, FR-374, FR-859, IMPS-586, IMPS-631, IMPS-736
 // @purity non-pure
 async function startedResult(port, status, isAlreadyRunning, options) {
-  const base = { v: 1, ok: true, alreadyRunning: isAlreadyRunning, lan: status.lan, logPath: status.logPath, dataDir: status.dataDir };
+  const base = { formatVersion: RESULT_VERSION, isOk: true, isAlreadyRunning, isLanMode: status.isLanMode, logPath: status.logPath, dataRoot: status.dataRoot };
   if (options.boardId === null) return base;
   const opened = await openBoard(port, options.boardId);
-  if (opened.error) return failure(opened.error.error, opened.error.message, { alreadyRunning: isAlreadyRunning, lan: status.lan });
+  if (opened.error) return failure(opened.error.errorCode, opened.error.problemText, { isAlreadyRunning, isLanMode: status.isLanMode });
   const { board } = opened;
-  return withLinks({ ...base, board: board.id, title: board.title, url: board.url, lanUrls: board.lanUrls, pageCount: board.pageCount }, options.isLinkShown);
+  const told = { ...(board.keptFolder ? { keptFolder: board.keptFolder } : {}), ...(board.notices ? { notices: board.notices } : {}) };
+  return withLinks({ ...base, board: board.id, title: board.title, url: board.url, lanUrls: board.lanUrls, openPageCount: board.openPageCount, ...told }, options.isLinkShown);
 }
 
-// Spec: IMPS-1, IMPS-256, IMPS-2
+// Summary: prepareDataRoot shall take the lock of the Server once, then migrate the Data Root, and return a failure or null.
+// Spec: IMPS-256, IMPS-573, FR-1021, FR-1033, IMPS-570, IMPS-582, IMPS-616, IMPS-672, IMPS-673
+// Why: The lock shows here already that another Server runs or that the folder takes no write; server.js has no other way to tell it.
+// Why: A Server that just closed its ports may hold the lock for a moment; the lock waits for its end.
+// Why: It goes back before the migration, so a second start waits for the end of a long migration and is not refused as a second Server.
+// Why: The migration runs here too, before the Server, so a long copy does not meet the time limit of the start (ADR-023).
+// Why: A `server.log` of the user gets its other name here too, because the output of the Server reaches nobody (FR-1090, IMPS-672).
 // @purity non-pure
-async function spawnServer(argv, controlPort, isLan) {
+async function prepareDataRoot(dataRoot, controlPort, logPath) {
+  try {
+    takeServerLock(dataRoot).release();
+    await migrateWithNoFormerServer(dataRoot, controlPort);
+  } catch (error) {
+    return failure(error.code || "Internal", String(error.message));
+  }
+  try {
+    keepForeignLog(dataRoot, logPath);
+    return null;
+  } catch (error) {
+    return failure("Internal", heldLogText(path.basename(logPath), error));
+  }
+}
+
+// Spec: IMPS-1, IMPS-256, IMPS-2, FR-001, IMPS-617
+// @purity non-pure
+async function spawnServer(argv, controlPort) {
   const parsed = parseConfig(argv, "", SKILL_DIR);
-  if (!parsed.ok) return failure(parsed.reason, parsed.message);
+  if (!parsed.isValid) return failure(parsed.reason, parsed.message);
   const { dataRoot, logPath } = parsed.config;
-  // Why: The migration runs here too, before the Server, so a long copy does not meet the time limit of the start (ADR-023).
-  migrateIfNeeded(dataRoot);
-  const { cert, key } = dataLayout(dataRoot).lan;
-  if (isLan && !(fs.existsSync(cert) && fs.existsSync(key))) return failure("CertMissing", "run setup.js --lan first");
+  const unready = await prepareDataRoot(dataRoot, controlPort, logPath);
+  if (unready !== null) return { ...unready, logPath };
   const sinceMs = Date.now() - 1000;
   // Why: No shell, because the path of node may contain spaces. Detached, so the Server keeps running after this exits.
   const child = spawn(process.execPath, [SERVER, ...argv], {
     cwd: SKILL_DIR, detached: true, stdio: "ignore", windowsHide: true,
   });
+  let exitCode = null;
+  child.on("exit", (code) => {
+    // @purity non-pure
+    exitCode = code;
+  });
   child.unref();
-  const deadline = Date.now() + START_TIMEOUT_MS;
-  while (Date.now() < deadline) {
+  const deadlineMs = monoNowMs() + START_TIMEOUT_MS;
+  while (monoNowMs() < deadlineMs) {
+    const endedWith = exitCode;
     await delay(POLL_MS);
     const failed = failureInLog(logPath, sinceMs);
-    if (failed) return failure(failed.reason, failed.message, { logPath });
+    if (failed) return failure(failed.reason, failed.problemText, { logPath });
     const later = await readStatus(controlPort);
-    if (later.running) return { ok: true, status: later.status };
+    if (later.isRunning) return { isOk: true, status: later.status };
+    if (endedWith !== null) {
+      if (SERVER_EXIT_ERRORS[endedWith] === "DataRootInUse") {
+        return failure("DataRootInUse", "another Board Server took this data folder at the same time; stop it first, or try again", { logPath });
+      }
+      const text = `the Server ended at its start with exit code ${endedWith} and left no line in its log; check the rights and the free room of the data folder`;
+      return failure(SERVER_EXIT_ERRORS[endedWith] || "Internal", text, { logPath });
+    }
   }
   return failure("StartTimeout", "the Server did not start", { logPath });
 }
 
-// Spec: IMPS-1, FR-002, IMPS-3, FR-375, FR-376
+// Summary: joinedOrRefused shall return `{isOk: true, status, isAlreadyRunning: true}` for a Server that runs already, or refuse one of an
+// older version.
+// Spec: FR-002, FR-375
+// Why: The Board Server has no mode, so any running Server of this version is the wanted one (ADR-57).
+// @purity pure
+function joinedOrRefused(status) {
+  if (status.controlApiVersion === undefined) return failure("ServerOutdated", "an older Server is running; stop it first");
+  return { isOk: true, status, isAlreadyRunning: true };
+}
+
+// Summary: runningServer shall return `{isOk: true, status, isAlreadyRunning}` of a Server that runs on the control port, after it starts
+// one when none runs, or a failure.
+// Spec: IMPS-1, FR-002, FR-375, FR-1021, IMPS-664
+// Why: The data folder can be in use because another start on the same ports was faster. Its Server is the wanted one, so the status decides.
+// @purity non-pure
+async function runningServer(argv, controlPort) {
+  let now = await readStatus(controlPort);
+  if (now.isRunning && now.status.state === "Stopping") {
+    if (!(await waitUntilStopped(controlPort, STOP_TIMEOUT_MS))) return failure("StopTimeout", "the Server did not stop");
+    now = { isRunning: false };
+  }
+  if (now.isOtherProgram) return failure("PortInUse", `another program uses port ${controlPort}`);
+  if (now.isRunning) return joinedOrRefused(now.status);
+  const started = await spawnServer(argv, controlPort);
+  if (started.isOk) return { ...started, isAlreadyRunning: false };
+  const later = started.errorCode === "DataRootInUse" ? await readStatus(controlPort) : { isRunning: false };
+  return later.isRunning && later.status.state !== "Stopping" ? joinedOrRefused(later.status) : started;
+}
+
+// Spec: IMPS-1, FR-002, FR-375, FR-1021
 // @purity non-pure
 async function start(argv, flags, controlPort) {
-  const isLan = flags.get("--lan") === "true";
   const choice = boardChoice(flags);
   if (choice.error) return choice.error;
-  const options = { boardId: choice.boardId, isLinkShown: flags.has("--show-link") };
-  let now = await readStatus(controlPort);
-  if (now.running && now.status.state === "Stopping") {
-    if (!(await waitUntilStopped(controlPort, STOP_TIMEOUT_MS))) return failure("StopTimeout", "the Server did not stop");
-    now = { running: false };
+  const running = await runningServer(argv, controlPort);
+  if (!running.isOk) return running;
+  return startedResult(controlPort, running.status, running.isAlreadyRunning, { boardId: choice.boardId, isLinkShown: flags.has("--show-link") });
+}
+
+// Summary: startLanMode shall ask the Board Server for LAN mode, after a start of the Board Server when none runs, and print the result of
+// `start` with `isLanMode` and the LAN Board URLs, or the error of the refusal.
+// Spec: FR-1235, FR-1236, IMPS-736, FR-1227
+// Why: A refusal leaves the Board Server running with LAN mode off (FR-1227), so the failure says that a Server runs.
+// @purity non-pure
+async function startLanMode(argv, flags, controlPort) {
+  const choice = boardChoice(flags);
+  if (choice.error) return choice.error;
+  const running = await runningServer(argv, controlPort);
+  if (!running.isOk) return running;
+  const reply = await request(controlPort, "POST", "/v1/start-lan-mode", {}, OPEN_TIMEOUT_MS);
+  if (reply === null || !reply.body) return failure("NoReply", "the Server did not answer the request for LAN mode", { isAlreadyRunning: running.isAlreadyRunning });
+  if (reply.status >= 400) {
+    return failure(reply.body.errorCode, reply.body.problemText, { isAlreadyRunning: running.isAlreadyRunning, isLanMode: running.status.isLanMode === true });
   }
-  if (now.otherProgram) return failure("PortInUse", `another program uses port ${controlPort}`);
-  if (now.running) {
-    if (now.status.controlApiVersion === undefined) return failure("ServerOutdated", "an older Server is running; stop it first");
-    if (now.status.lan !== isLan) {
-      return failure("RunningInOtherMode", `the Server is running with lan=${now.status.lan}; stop it first`);
-    }
-    return startedResult(controlPort, now.status, true, options);
-  }
-  const started = await spawnServer(argv, controlPort, isLan);
-  return started.ok ? startedResult(controlPort, started.status, false, options) : started;
+  const later = await readStatus(controlPort);
+  const status = later.isRunning ? later.status : { ...running.status, isLanMode: true };
+  return startedResult(controlPort, status, running.isAlreadyRunning, { boardId: choice.boardId, isLinkShown: flags.has("--show-link") });
 }
 
 // Summary: status shall show the Server and each Loaded Board with its link.
@@ -218,44 +318,53 @@ async function start(argv, flags, controlPort) {
 // @purity non-pure
 async function status(flags, controlPort) {
   const now = await readStatus(controlPort);
-  if (!now.running) return failure("NotRunning", "no Server answers on the control port");
+  if (!now.isRunning) return failure("NotRunning", "no Server answers on the control port");
   const isLinkShown = flags.has("--show-link");
   const list = await request(controlPort, "GET", "/v1/boards");
   const stored = list && list.status === 200 && list.body && Array.isArray(list.body.boards) ? list.body.boards : [];
   const boards = [];
-  for (const { id, title, pageCount, watchers } of stored.filter((board) => board.loaded && isBoardId(board.id))) {
-    const reply = await request(controlPort, "GET", `/v1/boards/${id}/link`);
+  for (const { id, title, openPageCount, watchers } of stored.filter((board) => board.isLoaded && isBoardId(board.id))) {
+    const reply = await request(controlPort, "GET", `/v1/boards/${id}/url`);
     const link = reply && reply.status === 200 && reply.body ? { url: reply.body.url, lanUrls: reply.body.lanUrls } : {};
-    boards.push(withLinks({ id, title, pageCount, watchers, ...link }, isLinkShown));
+    boards.push(withLinks({ id, title, openPageCount, watchers, ...link }, isLinkShown));
   }
-  return { ...withLinks(now.status, isLinkShown), v: 1, ok: true, boards };
+  return { ...withLinks(now.status, isLinkShown), formatVersion: RESULT_VERSION, isOk: true, boards };
 }
 
 // Spec: FR-006
 // @purity non-pure
 async function stop(controlPort) {
   const reply = await request(controlPort, "POST", "/v1/stop");
-  if (reply === null) return { v: 1, ok: true, wasRunning: false };
-  if (await waitUntilStopped(controlPort, STOP_TIMEOUT_MS)) return { v: 1, ok: true, wasRunning: true };
+  if (reply === null) return { formatVersion: RESULT_VERSION, isOk: true, isRunningBeforeStop: false };
+  if (await waitUntilStopped(controlPort, STOP_TIMEOUT_MS)) return { formatVersion: RESULT_VERSION, isOk: true, isRunningBeforeStop: true };
   return failure("StopTimeout", "the Server did not stop");
 }
 
 // @purity non-pure
 async function main() {
-  const [command, ...argv] = process.argv.slice(2);
+  const [givenCommand, ...given] = process.argv.slice(2);
+  const former = renameFormerCommand("board.js", givenCommand, given);
+  const { command } = former;
+  const { argv, renamedLines } = renameFormerFlags("board.js", former.argv);
+  // Spec: IMPS-565
+  for (const line of [...former.renamedLines, ...renamedLines]) process.stderr.write(`${line}\n`);
   const flags = readFlags(argv);
-  const controlPort = Number(flags.get("--control-port") || DEFAULT_CONTROL_PORT);
+  // Spec: IMPS-14
+  const port = parsedSetting("controlPort", flags.get("--control-port"));
+  const controlPort = port.isValid ? port.value : DEFAULT_PORTS.controlPort;
   let result;
-  if (command === "start") result = await start(argv, flags, controlPort);
+  if (!port.isValid && ["start", "start-lan-mode", "status", "stop"].includes(command)) result = failure("InvalidConfig", port.message);
+  else if (command === "start") result = await start(argv, flags, controlPort);
+  else if (command === "start-lan-mode") result = await startLanMode(argv, flags, controlPort);
   else if (command === "status") result = await status(flags, controlPort);
   else if (command === "stop") result = await stop(controlPort);
   else {
-    process.stderr.write("usage: board.js start [--lan] [--board ID | --no-board] [--show-link] | status [--show-link] | stop   [--control-port N]\n");
+    process.stderr.write("usage: board.js start | start-lan-mode [--board ID | --no-board] [--show-link] | status [--show-link] | stop   [--control-port N]\n");
     process.exit(2);
   }
   process.stdout.write(JSON.stringify(result) + "\n");
-  if (result.ok) process.exit(0);
-  process.exit(result.error === "MigrationFailed" ? MIGRATION_EXIT_CODE : 1);
+  if (result.isOk) process.exit(0);
+  process.exit(result.errorCode === "MigrationFailed" ? MIGRATION_EXIT_CODE : 1);
 }
 
 main().catch((error) => {

@@ -1,29 +1,32 @@
 "use strict";
 
-// Summary: BoardFolder (Adapter) keeps the paths of the Data Root, the Board Folders, the forwards, and the catalog of stored Boards.
+// Summary: BoardFolder (Adapter) keeps the paths of the Data Root, the Board Folders, the Board ID Redirects, and the catalog of stored Boards.
 // Spec: IMPS-536, IMPS-538, IMPS-274, IMPS-279, FR-208, IMPS-332, IMPS-333, ADR-013, ADR-021
-// Why: `createBoardCatalog` is the one place that knows `meta.json` and `aliases.json`.
+// Why: `createBoardCatalog` is the one place that knows `meta.json` and `board-id-redirects.json`.
 // Why: Every step is synchronous and never awaits, so two lifecycle requests never interleave (ADR-013).
 
 const fs = require("fs");
 const path = require("path");
 const { AppError } = require("./app-error");
+const { isBoardId } = require("./board-id");
+const { isLineHeight } = require("./request-rules");
 const {
-  isUnsupportedVersion, keepBrokenFile, loadOrCreateToken, readVersionedJson, writeFileAtomic,
+  createToken, isUnreadableFile, isUnsupportedVersion, keepBrokenFile, loadOrCreateToken, pauseMs, readVersionedJson, writeFileAtomic,
 } = require("./data-files");
+const { removeTree } = require("./file-tree");
 
 const META_FILE_VERSION = 1;
-const ALIASES_FILE_VERSION = 1;
+const REDIRECTS_FILE_VERSION = 1;
 const DATA_VERSION = 2;
 // Spec: IMPS-279
-const FORWARD_LIFETIME_MS = 30 * 24 * 3600 * 1000;
+const REDIRECT_LIFETIME_MS = 30 * 24 * 3600 * 1000;
 // Why: In spike S7, a virus scanner held a file of the folder for up to 176 ms. Five tries cover 400 ms; three cover only 200 ms.
 // Spec: IMPS-277, ADR-013
 const FOLDER_MOVE_TRIES = 5;
 // Spec: IMPS-277
 const FOLDER_MOVE_GAP_MS = 100;
-const LINE_HEIGHT_MIN = 1;
-const LINE_HEIGHT_MAX = 3;
+// Why: A time in milliseconds has 13 digits until the year 2286, so a name with a year or a small number is of somebody else.
+const DELETING_NAME = /^(.+)-[0-9]{13}$/;
 
 // Summary: boardFolderPaths shall return every path inside one Board Folder.
 // Spec: FR-203
@@ -39,7 +42,7 @@ function boardFolderPaths(folder) {
     svgLinks: path.join(folder, "svg-links.json"),
     files: path.join(folder, "files"),
     snapshots: path.join(folder, "snapshots"),
-    exports: path.join(folder, "exports"),
+    unloadCopies: path.join(folder, "unload-copies"),
   });
 }
 
@@ -64,21 +67,23 @@ function dataLayout(dataRoot) {
   const root = path.resolve(dataRoot);
   const boards = path.join(root, "boards");
   const archive = path.join(root, "archive");
-  const trash = path.join(root, ".trash");
-  const migrating = path.join(root, "migrating");
+  const deleting = path.join(root, ".deleting");
+  // Why: The Data Root may be a folder of the user, so the working folder has a name and a mark that only this plugin gives.
+  const migrating = path.join(root, ".grwb-migrating");
   return Object.freeze({
     root,
     dataVersion: path.join(root, "data-version.json"),
     migrationLock: path.join(root, "migration.lock"),
     migrating,
+    migratingMark: path.join(migrating, "made-by-gr-whiteboard"),
     migratingReady: path.join(migrating, "ready.json"),
     migratingBoards: path.join(migrating, "boards"),
     migratingLan: path.join(migrating, "lan"),
-    trash,
+    deleting,
     serverLog: path.join(root, "server.log"),
     debugLog: path.join(root, "debug.log"),
     debugLogOld: path.join(root, "debug.1.log"),
-    aliases: path.join(root, "aliases.json"),
+    boardIdRedirects: path.join(root, "board-id-redirects.json"),
     lan: lanFolderPaths(path.join(root, "lan")),
     boards,
     archive,
@@ -93,21 +98,14 @@ function dataLayout(dataRoot) {
       return path.join(archive, id);
     },
     // @purity pure
-    trashFolder(id, nowMs) {
-      return path.join(trash, `${id}-${nowMs}`);
+    deletingFolder(id, nowMs) {
+      return path.join(deleting, `${id}-${nowMs}`);
     },
   });
 }
 
-// Summary: pauseMs shall block the thread for `ms` milliseconds with no busy loop.
-// Why: A lifecycle step never awaits (ADR-013), so a wait between rename tries must be synchronous.
-// @purity non-pure
-function pauseMs(ms) {
-  if (ms > 0) Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
-}
-
 // Summary: moveBoardFolder shall rename the folder `from` to `to`, with up to FOLDER_MOVE_TRIES tries, FOLDER_MOVE_GAP_MS apart.
-// Spec: IMPS-274, IMPS-277, ADR-013
+// Spec: IMPS-274, IMPS-277, ADR-013, FR-1003, FR-1004, IMPS-556
 // Why: A target that exists fails at once and is never overwritten; a missing source fails at once too.
 // Why: The error is `FolderMoveFailed`; the caller maps it to its own code (for example `RenameFailed`).
 // @purity non-pure
@@ -131,14 +129,21 @@ function moveBoardFolder(from, to, options = {}) {
   throw new AppError("FolderMoveFailed", 500, `the folder could not be moved (${lastError && lastError.code})`, { tries });
 }
 
-// Summary: removeFolderQuietly shall remove a folder and report false instead of throwing.
+// Summary: removeBoardFolder shall remove a Board Folder and return `{isRemoved: true}`, or `{isRemoved: false, errorCode}`
+// with the code of the error that stopped the removal; it never throws.
+// Spec: FR-712, FR-1085, IMPS-668
+// Why: `token.txt` goes last, so the rest of a removal that was cut still shows that it is of a Board, and the next
+// start removes the rest (IMPS-652); the caller tells the code of the cut.
 // @purity non-pure
-function removeFolderQuietly(folder) {
+function removeBoardFolder(folder) {
   try {
-    fs.rmSync(folder, { recursive: true, force: true });
-    return true;
+    const { token } = boardFolderPaths(folder);
+    const others = fs.existsSync(folder) ? fs.readdirSync(folder).map((name) => path.join(folder, name)).filter((each) => each !== token) : [];
+    for (const each of others) removeTree(each);
+    removeTree(folder);
+    return { isRemoved: true };
   } catch (error) {
-    return false;
+    return { isRemoved: false, errorCode: (error && error.code) || "Error" };
   }
 }
 
@@ -146,16 +151,9 @@ function removeFolderQuietly(folder) {
 // Spec: IMPS-536, IMPS-541
 // @purity pure
 function metaRecord(entry) {
-  const meta = { v: META_FILE_VERSION, id: entry.id, title: entry.title, createdMs: entry.createdMs, lastUsedMs: entry.lastUsedMs };
+  const meta = { formatVersion: META_FILE_VERSION, id: entry.id, title: entry.title, createdMs: entry.createdMs, lastUsedMs: entry.lastUsedMs };
   if (entry.lineHeight !== undefined) meta.lineHeight = entry.lineHeight;
   return meta;
-}
-
-// Summary: isLineHeight shall be true for a line height from 1.0 to 3.0.
-// Spec: FR-319
-// @purity pure
-function isLineHeight(value) {
-  return typeof value === "number" && Number.isFinite(value) && value >= LINE_HEIGHT_MIN && value <= LINE_HEIGHT_MAX;
 }
 
 // Summary: metaFields shall return the good fields of a parsed `meta.json`, with the folder name as a fallback.
@@ -172,43 +170,46 @@ function metaFields(data, id, nowMs) {
   return fields;
 }
 
-// Summary: liveForwards shall return the forwards whose 30 days have not ended.
+// Summary: liveRedirects shall return the redirects whose 30 days have not ended.
 // Spec: FR-678
 // @purity pure
-function liveForwards(forwards, nowMs) {
-  return forwards.filter((forward) => forward.expiresAtMs > nowMs);
+function liveRedirects(redirects, nowMs) {
+  return redirects.filter((redirect) => redirect.expiresAtMs > nowMs);
 }
 
-// Summary: forwardsAfterRename shall return the forwards after a rename from `oldId` to `newId`.
+// Summary: redirectsAfterRename shall return the redirects after a rename from `oldBoardId` to `newBoardId`.
 // Spec: IMPS-273, FR-681
-// Why: A chain a to b to c keeps only a to c, and a forward from the new ID goes, because the new ID is now a Board.
+// Why: A chain a to b to c keeps only a to c, and a redirect from the new ID goes, because the new ID is now a Board.
 // @purity pure
-function forwardsAfterRename(forwards, oldId, newId, nowMs) {
-  const kept = forwards
-    .filter((forward) => forward.oldId !== newId && forward.oldId !== oldId)
-    .map((forward) => (forward.newId === oldId ? { ...forward, newId } : forward));
-  kept.push({ oldId, newId, expiresAtMs: nowMs + FORWARD_LIFETIME_MS });
+function redirectsAfterRename(redirects, oldBoardId, newBoardId, nowMs) {
+  const kept = redirects
+    .filter((redirect) => redirect.oldBoardId !== newBoardId && redirect.oldBoardId !== oldBoardId)
+    .map((redirect) => (redirect.newBoardId === oldBoardId ? { ...redirect, newBoardId } : redirect));
+  kept.push({ oldBoardId, newBoardId, expiresAtMs: nowMs + REDIRECT_LIFETIME_MS });
   return kept;
 }
 
-// Summary: isForwardRecord shall be true for a forward with two ID texts and a time.
+// Summary: isRedirectRecord shall be true for a redirect with two ID texts and a time.
 // @purity pure
-function isForwardRecord(forward) {
-  return Boolean(forward) && typeof forward.oldId === "string" && typeof forward.newId === "string"
-    && Number.isFinite(forward.expiresAtMs);
+function isRedirectRecord(redirect) {
+  return Boolean(redirect) && typeof redirect.oldBoardId === "string" && typeof redirect.newBoardId === "string"
+    && Number.isFinite(redirect.expiresAtMs);
 }
 
-// Summary: listFolderNames shall return the names of the folders inside `parent`, or none when `parent` is missing.
+// Summary: listFolderNames shall return the names of the folders inside `parent`, none when `parent` is missing, and
+// throw FileUnreadable with the code of the error when `parent` is there but cannot be read.
+// Why: An unreadable `boards/` is not a Data Root with no Board (R3: only ENOENT means "missing").
 // @purity semi-pure-mutable
 function listFolderNames(parent) {
+  let entries;
   try {
-    return fs.readdirSync(parent, { withFileTypes: true })
-      .filter((entry) => entry.isDirectory() && !entry.name.startsWith("."))
-      .map((entry) => entry.name)
-      .sort();
+    entries = fs.readdirSync(parent, { withFileTypes: true });
   } catch (error) {
-    return [];
+    if (error.code === "ENOENT") return [];
+    const name = path.basename(parent);
+    throw new AppError("FileUnreadable", 500, `the folder ${name} is there but cannot be read (${error.code})`, { file: name });
   }
+  return entries.filter((entry) => entry.isDirectory() && !entry.name.startsWith(".")).map((entry) => entry.name).sort();
 }
 
 // Summary: createBoardCatalog shall keep the `meta.json` and the Token of every stored Board in memory from the start.
@@ -218,17 +219,28 @@ function listFolderNames(parent) {
 // @purity non-pure
 function createBoardCatalog(dataRoot, clock, options = {}) {
   const layout = dataLayout(dataRoot);
-  const moveOptions = options.moveOptions || {};
+  // Why: One try per call; the BoardLifecycleStateMachine counts the tries and waits with the FolderMoveRetryTimer (ADR-013).
+  const oneTry = { ...(options.moveOptions || {}), tries: 1 };
   const entries = new Map();
   const warnings = [];
-  let forwards = [];
+  let redirects = [];
+  // Why: True while `board-id-redirects.json` is there and cannot be read; a write would then lose the redirects in it.
+  let areRedirectsUnread = false;
+  // Why: The Boards whose `meta.json` named another ID: a person copied or renamed the folder by hand.
+  const handMadeIds = new Set();
 
-  // Spec: IMPS-538, IMPS-541
+  // Spec: IMPS-538, IMPS-541, FR-041
   // @purity non-pure
-  function writeForwards(next) {
+  function writeRedirects(wanted) {
+    let next = wanted;
+    if (areRedirectsUnread) {
+      const found = readRedirects();
+      if (areRedirectsUnread) throw new AppError("FileUnreadable", 500, "board-id-redirects.json cannot be read; nothing changed");
+      next = [...found.filter((redirect) => !wanted.some((each) => each.oldBoardId === redirect.oldBoardId)), ...wanted];
+    }
     fs.mkdirSync(layout.root, { recursive: true });
-    writeFileAtomic(layout.aliases, JSON.stringify({ v: ALIASES_FILE_VERSION, forwards: next }));
-    forwards = next;
+    writeFileAtomic(layout.boardIdRedirects, JSON.stringify({ formatVersion: REDIRECTS_FILE_VERSION, redirects: next }));
+    redirects = next;
   }
 
   // @purity non-pure
@@ -236,13 +248,17 @@ function createBoardCatalog(dataRoot, clock, options = {}) {
     writeFileAtomic(boardFolderPaths(folder).meta, JSON.stringify(metaRecord(entry)));
   }
 
-  // Spec: IMPS-345, IMPS-346
+  // Summary: readEntry shall return the entry of one Board Folder; it never throws, so one Board cannot stop the start.
+  // Spec: IMPS-345, IMPS-346, FR-041, FR-045, FR-1037, FR-1038
+  // Why: An entry with `isUnreadable` has no Token and its files stay as they are; `refresh` reads it again at the next open.
   // @purity non-pure
-  function readEntry(id, folder, archived) {
+  function readEntry(id, folder, isArchived) {
     const paths = boardFolderPaths(folder);
     const nowMs = clock();
     let data = null;
     let isUnsupported = false;
+    let isUnreadable = false;
+    let token = null;
     try {
       const read = readVersionedJson(paths.meta, META_FILE_VERSION);
       if (read.broken) {
@@ -251,61 +267,112 @@ function createBoardCatalog(dataRoot, clock, options = {}) {
       }
       data = read.data || null;
     } catch (error) {
-      if (!isUnsupportedVersion(error)) throw error;
-      isUnsupported = true;
-      warnings.push(`board ${id} comes from a newer version (${error.message})`);
+      isUnsupported = isUnsupportedVersion(error);
+      isUnreadable = !isUnsupported;
+      warnings.push(isUnsupported ? `board ${id} comes from a newer version (${error.message})` : `board ${id}: ${error.message}`);
     }
+    if (data !== null && data.id !== id) handMadeIds.add(id);
     const fields = metaFields(data, id, nowMs);
     const isMetaMissing = data === null && !fs.existsSync(paths.meta);
-    if (!isUnsupported && (isMetaMissing || (data !== null && data.id !== id))) {
+    if (!isUnsupported && !isUnreadable && (isMetaMissing || (data !== null && data.id !== id))) {
       try {
         writeMeta(folder, fields);
       } catch (error) {
         warnings.push(`meta.json of board ${id} could not be written (${error.code || "error"})`);
       }
     }
-    const token = loadOrCreateToken(paths.token);
-    return Object.freeze({ ...fields, token, archived, folder, isUnsupported });
+    try {
+      token = loadOrCreateToken(paths.token);
+    } catch (error) {
+      isUnreadable = true;
+      warnings.push(`token.txt of board ${id} could not be read (${error.code || "error"})`);
+    }
+    return Object.freeze({ ...fields, token, isArchived, folder, isUnsupported, isUnreadable });
+  }
+
+  // Summary: withOwnToken shall return the entry with a new Token when another Board has its Token already.
+  // Spec: FR-1069, FR-1070, IMPS-637
+  // Why: A copied folder has the Token of its original, so one link would open two Boards.
+  // Why: Without a new Token the Board stays closed, as a Board whose Token cannot be read.
+  // @purity non-pure
+  function withOwnToken(entry) {
+    const owner = entry.token === null ? undefined : [...entries.values()].find((each) => each.id !== entry.id && each.token === entry.token);
+    if (!owner) return entry;
+    try {
+      const token = createToken(boardFolderPaths(entry.folder).token);
+      warnings.push(`board ${entry.id} had the link of board ${owner.id}, as a copied folder has; board ${entry.id} has a link of its own now`);
+      return Object.freeze({ ...entry, token });
+    } catch (error) {
+      warnings.push(`board ${entry.id} has the link of board ${owner.id}, and no new token.txt could be written (${error.code || "error"})`);
+      return Object.freeze({ ...entry, token: null, isUnreadable: true });
+    }
   }
 
   // Spec: IMPS-282
   // @purity non-pure
-  function readForwards() {
-    const read = readVersionedJson(layout.aliases, ALIASES_FILE_VERSION);
-    if (read.broken) {
-      const keptAs = keepBrokenFile(layout.aliases, clock());
-      warnings.push(`aliases.json could not be read (${read.broken}); kept as ${keptAs}`);
+  function readRedirects() {
+    let read;
+    try {
+      read = readVersionedJson(layout.boardIdRedirects, REDIRECTS_FILE_VERSION);
+      if (read.broken) {
+        const keptAs = keepBrokenFile(layout.boardIdRedirects, clock());
+        warnings.push(`board-id-redirects.json could not be read (${read.broken}); kept as ${keptAs}`);
+      }
+      areRedirectsUnread = false;
+    } catch (error) {
+      if (!isUnreadableFile(error) && !isUnsupportedVersion(error)) throw error;
+      areRedirectsUnread = true;
+      warnings.push(error.message);
       return [];
     }
-    const list = read.data && Array.isArray(read.data.forwards) ? read.data.forwards : [];
-    return list.filter(isForwardRecord).map((forward) => ({
-      oldId: forward.oldId, newId: forward.newId, expiresAtMs: forward.expiresAtMs,
-    }));
+    const list = read.data && Array.isArray(read.data.redirects) ? read.data.redirects : [];
+    const good = list.filter(isRedirectRecord);
+    // Why: A redirect of a wrong form leads nowhere, so it is left out, and the warning tells it (R3: no silent drop).
+    if (good.length < list.length) {
+      warnings.push(`board-id-redirects.json had ${list.length - good.length} redirects of a wrong form; they were left out`);
+    }
+    return good.map((redirect) => ({ oldBoardId: redirect.oldBoardId, newBoardId: redirect.newBoardId, expiresAtMs: redirect.expiresAtMs }));
   }
 
-  // Summary: purgeTrash shall remove the `.trash` folders that a delete could not finish (4.4.5 of the spec).
+  // Summary: purgeDeleting shall remove the `.deleting` folders that a delete could not finish (4.4.5 of the spec).
+  // Spec: FR-1085, IMPS-652
+  // Why: Only a delete gives the name `<Board ID>-<ms>` to a folder with a file of a Board. Any other folder is of somebody else and stays.
+  // Why: The rest of a cut delete stays when the folder cannot be read or removed now; the warning tells the code.
   // @purity non-pure
-  function purgeTrash() {
-    for (const name of listFolderNames(layout.trash)) removeFolderQuietly(path.join(layout.trash, name));
+  function purgeDeleting() {
+    let names;
+    try {
+      names = listFolderNames(layout.deleting);
+    } catch (error) {
+      warnings.push(error.message);
+      return;
+    }
+    for (const name of names) {
+      const [, id] = DELETING_NAME.exec(name) || [];
+      const folder = path.join(layout.deleting, name);
+      if (!(isBoardId(id) && (isBoardFolder(folder) || isEmptyFolder(folder)))) continue;
+      const removal = removeBoardFolder(folder);
+      if (!removal.isRemoved) warnings.push(`the rest of the deleted board ${id} could not be removed (${removal.errorCode}); the next start tries again`);
+    }
   }
 
   // @purity semi-pure-mutable
-  function forwardOf(id, nowMs) {
-    return liveForwards(forwards, nowMs).find((forward) => forward.oldId === id) || null;
+  function redirectOf(id, nowMs) {
+    return liveRedirects(redirects, nowMs).find((redirect) => redirect.oldBoardId === id) || null;
   }
 
-  // Summary: clashOf shall return the BoardExists details for an ID that a Board, an archived Board, or a live forward uses.
+  // Summary: clashOf shall return the BoardExists details for an ID that a Board, an archived Board, or a live redirect uses.
   // Spec: FR-208, IMPS-283, FR-681
   // @purity semi-pure-mutable
   function clashOf(id, exceptBoardId) {
     const entry = entries.get(id);
     if (entry && entry.id !== exceptBoardId) {
-      return entry.archived ? { id, title: entry.title, archived: true } : { id, title: entry.title };
+      return entry.isArchived ? { id, title: entry.title, isArchived: true } : { id, title: entry.title };
     }
-    const forward = forwardOf(id, clock());
-    if (forward && forward.newId !== exceptBoardId) {
-      const target = entries.get(forward.newId);
-      return { id, title: target ? target.title : forward.newId };
+    const redirect = redirectOf(id, clock());
+    if (redirect && redirect.newBoardId !== exceptBoardId) {
+      const target = entries.get(redirect.newBoardId);
+      return { id, title: target ? target.title : redirect.newBoardId };
     }
     return null;
   }
@@ -319,42 +386,81 @@ function createBoardCatalog(dataRoot, clock, options = {}) {
   // @purity semi-pure-mutable
   function entryOrThrow(id) {
     const entry = entries.get(id);
-    if (!entry) throw new AppError("NoSuchBoard", 404, `no board ${id}`);
+    if (!entry) throw new AppError("UnknownBoard", 404, `no board ${id}`);
     return entry;
   }
 
+  // Spec: IMPS-636
   // @purity non-pure
   function loadAll() {
-    purgeTrash();
-    forwards = readForwards();
+    purgeDeleting();
+    redirects = readRedirects();
     try {
       dropExpired();
     } catch (error) {
-      forwards = liveForwards(forwards, clock());
-      warnings.push(`aliases.json could not be written (${error.code || "error"})`);
+      redirects = liveRedirects(redirects, clock());
+      warnings.push(`board-id-redirects.json could not be written (${error.code || "error"})`);
     }
-    for (const id of listFolderNames(layout.boards)) entries.set(id, readEntry(id, layout.boardFolder(id), false));
-    for (const id of listFolderNames(layout.archive)) {
-      if (!entries.has(id)) entries.set(id, readEntry(id, layout.archiveFolder(id), true));
+    const found = new Map();
+    for (const id of boardIdsIn(layout.boards)) found.set(id, readEntry(id, layout.boardFolder(id), false));
+    for (const id of boardIdsIn(layout.archive)) {
+      if (!found.has(id)) found.set(id, readEntry(id, layout.archiveFolder(id), true));
+    }
+    // Why: The originals come first, so the copy gets the new Token and the links of the original live on.
+    const originalsFirst = [...found.values()].sort((a, b) => Number(handMadeIds.has(a.id)) - Number(handMadeIds.has(b.id)));
+    for (const entry of originalsFirst) entries.set(entry.id, withOwnToken(entry));
+  }
+
+  // Summary: isBoardFolder shall be true for a folder with at least one file that only a Board has.
+  // Spec: FR-1093
+  // @purity semi-pure-mutable
+  function isBoardFolder(folder) {
+    const paths = boardFolderPaths(folder);
+    return [paths.meta, paths.token, paths.board].some((filePath) => fs.existsSync(filePath));
+  }
+
+  // @purity semi-pure-mutable
+  function isEmptyFolder(folder) {
+    try {
+      return fs.readdirSync(folder).length === 0;
+    } catch (error) {
+      return false;
     }
   }
 
-  // Summary: dropExpired shall remove the ended forwards from `aliases.json` (at the start and at each rename).
+  // Summary: boardIdsIn shall return the names of the Board Folders in `parent`, and warn of every other folder.
+  // Spec: FR-201, FR-1092, FR-1093, FR-1094, FR-1095
+  // Why: No tool can name a Board with another name, so a copied folder would fill a place of the 50 for ever.
+  // Why: A folder of the user in the same place gets no file of a Board, so no tool can delete it as a Board.
+  // Why: An empty folder is the rest of a cut, and the next Board with this ID takes it.
+  // @purity non-pure
+  function boardIdsIn(parent) {
+    return listFolderNames(parent).filter((name) => {
+      // @purity non-pure
+      const folder = path.join(parent, name);
+      if (isBoardId(name) && isBoardFolder(folder)) return true;
+      const reason = isBoardId(name) ? "holds no board" : "has no Board ID as its name";
+      if (!isEmptyFolder(folder)) warnings.push(`the folder ${JSON.stringify(name)} in ${path.basename(parent)} ${reason} and was left out`);
+      return false;
+    });
+  }
+
+  // Summary: dropExpired shall remove the ended redirects from `board-id-redirects.json` (at the start and at each rename).
   // Spec: IMPS-282
   // @purity non-pure
   function dropExpired() {
-    const live = liveForwards(forwards, clock());
-    if (live.length === forwards.length) return 0;
-    const dropped = forwards.length - live.length;
-    writeForwards(live);
+    const live = liveRedirects(redirects, clock());
+    if (live.length === redirects.length) return 0;
+    const dropped = redirects.length - live.length;
+    writeRedirects(live);
     return dropped;
   }
 
   loadAll();
 
-  return Object.freeze({
+  const catalog = Object.freeze({
     layout,
-    // Summary: list shall return every stored and archived Board, sorted by ID, each with `archived`.
+    // Summary: list shall return every stored and archived Board, sorted by ID, each with `isArchived`.
     // @purity semi-pure-mutable
     list() {
       return [...entries.values()].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
@@ -363,17 +469,25 @@ function createBoardCatalog(dataRoot, clock, options = {}) {
     get(id) {
       return entries.get(id) || null;
     },
-    // Summary: resolve shall return { entry, movedFrom } for an ID or a live forward, or null.
+    // Summary: refresh shall read an entry again that could not be read before, and return it.
+    // Spec: FR-041, FR-045
+    // @purity non-pure
+    refresh(id) {
+      const entry = entryOrThrow(id);
+      if (entry.isUnreadable) entries.set(id, withOwnToken(readEntry(id, entry.folder, entry.isArchived)));
+      return entries.get(id);
+    },
+    // Summary: resolve shall return { entry } for an ID, { entry, oldBoardId } for a live redirect, or null.
     // Spec: IMPS-279, FR-678
-    // Why: A forward to an archived Board resolves to nothing; the archived ID itself resolves with `archived`.
+    // Why: A redirect to an archived Board resolves to nothing; the archived ID itself resolves with `isArchived`.
     // @purity semi-pure-mutable
     resolve(id) {
       const entry = entries.get(id);
-      if (entry) return { entry, movedFrom: null };
-      const forward = forwardOf(id, clock());
-      const target = forward ? entries.get(forward.newId) : null;
-      if (!target || target.archived) return null;
-      return { entry: target, movedFrom: id };
+      if (entry) return { entry };
+      const redirect = redirectOf(id, clock());
+      const target = redirect ? entries.get(redirect.newBoardId) : null;
+      if (!target || target.isArchived) return null;
+      return { entry: target, oldBoardId: id };
     },
     // Summary: pathsOf shall return the current paths of the Board Folder of `id`.
     // Spec: ADR-013
@@ -382,8 +496,8 @@ function createBoardCatalog(dataRoot, clock, options = {}) {
       return boardFolderPaths(entryOrThrow(id).folder);
     },
     // Summary: add shall make the Board Folder, the Token, and `meta.json` of a new Board, and keep the entry in memory.
-    // Spec: FR-203, FR-208, IMPS-283
-    // Why: The folder is made with `mkdirSync` without `recursive`, so a clash fails at once (4.4.5 of the spec).
+    // Spec: FR-203, FR-208, IMPS-283, FR-1096, IMPS-653, IMPS-654
+    // Why: The folder is made with `mkdirSync` without `recursive`, so a clash fails at once (4.4.5 of the spec). An empty folder is no clash.
     // Why: The caller checks the ID rule (FR-201) and the limit of 50 stored Boards (FR-685).
     // @purity non-pure
     add(meta) {
@@ -392,16 +506,20 @@ function createBoardCatalog(dataRoot, clock, options = {}) {
       const nowMs = clock();
       const folder = layout.boardFolder(id);
       fs.mkdirSync(layout.boards, { recursive: true });
-      fs.mkdirSync(folder);
+      if (!isEmptyFolder(folder)) {
+        if (fs.existsSync(folder)) throw new AppError("BoardExists", 409, `a folder ${id} that holds no board is in the folder boards`, { id, title: id });
+        fs.mkdirSync(folder);
+      }
       try {
         const fields = metaFields({ title: meta.title, lineHeight: meta.lineHeight, createdMs: nowMs, lastUsedMs: nowMs }, id, nowMs);
         const token = loadOrCreateToken(boardFolderPaths(folder).token);
         writeMeta(folder, fields);
-        const entry = Object.freeze({ ...fields, token, archived: false, folder, isUnsupported: false });
+        const entry = Object.freeze({ ...fields, token, isArchived: false, folder, isUnsupported: false, isUnreadable: false });
         entries.set(id, entry);
         return entry;
       } catch (error) {
-        removeFolderQuietly(folder);
+        // Why: The error of the add is the one that the caller gets, so the result of this cleanup stays out of it.
+        removeBoardFolder(folder);
         throw error;
       }
     },
@@ -411,6 +529,7 @@ function createBoardCatalog(dataRoot, clock, options = {}) {
     update(id, patch) {
       const entry = entryOrThrow(id);
       if (entry.isUnsupported) throw new AppError("UnsupportedDataVersion", 500, `board ${id} comes from a newer version`);
+      if (entry.isUnreadable) throw new AppError("FileUnreadable", 500, `the files of board ${id} cannot be read; nothing changed`);
       const next = { ...entry };
       if (typeof patch.title === "string" && patch.title.length > 0) next.title = patch.title;
       if (Number.isFinite(patch.lastUsedMs)) next.lastUsedMs = patch.lastUsedMs;
@@ -420,117 +539,167 @@ function createBoardCatalog(dataRoot, clock, options = {}) {
       entries.set(id, frozen);
       return frozen;
     },
-    // Summary: rename shall add the forward, move the Board Folder, and write `meta.json`, in one synchronous step.
-    // Spec: IMPS-273, IMPS-274, FR-668, IMPS-277, FR-675, IMPS-278, FR-681, IMPS-345
-    // Why: The caller saves the Board first (FR-206); a failed move takes the forward back and replies RenameFailed.
+    // Summary: addRenameRedirect shall check a rename and add the redirect from `oldBoardId` to `newBoardId`; it returns the
+    // redirects from before, for `restoreRedirects`.
+    // Spec: IMPS-273, FR-681, IMPS-345
     // @purity non-pure
-    rename(oldId, newId) {
-      const entry = entryOrThrow(oldId);
-      if (entry.archived) throw new AppError("NoSuchBoard", 404, `board ${oldId} is archived`);
-      if (entry.isUnsupported) throw new AppError("UnsupportedDataVersion", 500, `board ${oldId} comes from a newer version`);
-      if (oldId === newId) return entry;
-      throwIfClash(newId, oldId);
-      const before = forwards;
+    addRenameRedirect(oldBoardId, newBoardId) {
+      const entry = entryOrThrow(oldBoardId);
+      if (entry.isArchived) throw new AppError("UnknownBoard", 404, `board ${oldBoardId} is archived`);
+      if (entry.isUnsupported) throw new AppError("UnsupportedDataVersion", 500, `board ${oldBoardId} comes from a newer version`);
+      if (entry.isUnreadable) throw new AppError("FileUnreadable", 500, `the files of board ${oldBoardId} cannot be read; nothing changed`);
+      throwIfClash(newBoardId, oldBoardId);
+      const before = redirects;
       const nowMs = clock();
-      writeForwards(forwardsAfterRename(liveForwards(forwards, nowMs), oldId, newId, nowMs));
-      const folder = layout.boardFolder(newId);
+      writeRedirects(redirectsAfterRename(liveRedirects(redirects, nowMs), oldBoardId, newBoardId, nowMs));
+      return before;
+    },
+    // Summary: moveRenamedFolder shall try once to move the Board Folder of `oldBoardId` to the folder of `newBoardId`, and
+    // keep the entry under the new ID; a failed try throws FolderMoveFailed and changes nothing.
+    // Spec: IMPS-274, FR-667, FR-675, ADR-013
+    // Why: The BoardLifecycleStateMachine counts the tries and waits between them with the FolderMoveRetryTimer (4.4.5).
+    // @purity non-pure
+    moveRenamedFolder(oldBoardId, newBoardId) {
+      const entry = entryOrThrow(oldBoardId);
+      const folder = layout.boardFolder(newBoardId);
+      moveBoardFolder(entry.folder, folder, oneTry);
+      entries.delete(oldBoardId);
+      entries.set(newBoardId, Object.freeze({ ...entry, id: newBoardId, folder }));
+    },
+    // Summary: writeRenamedMeta shall write `meta.json` with the new ID; a failed write becomes a warning, because the next start
+    // reads the ID from the folder name anyway (IMPS-345).
+    // Spec: IMPS-345
+    // @purity non-pure
+    writeRenamedMeta(id) {
+      const entry = entryOrThrow(id);
       try {
-        moveBoardFolder(entry.folder, folder, moveOptions);
+        writeMeta(entry.folder, entry);
       } catch (error) {
-        writeForwards(before);
+        warnings.push(`meta.json of board ${id} could not be written after the rename (${error.code || "error"}); the next start writes it`);
+      }
+    },
+    // Summary: restoreRedirects shall write the redirects from before a rename again (FR-675: the rename leaves nothing behind).
+    // Spec: IMPS-277
+    // @purity non-pure
+    restoreRedirects(before) {
+      writeRedirects(before);
+    },
+    // Summary: rename shall add the redirect, move the Board Folder with one try, and write `meta.json`, in one synchronous step.
+    // Spec: IMPS-273, IMPS-274, FR-668, IMPS-277, FR-675, IMPS-278, FR-681, IMPS-345
+    // Why: A failed move takes the redirect back and throws RenameFailed. The Host does not call it: the Host runs the steps one by
+    // one in the BoardLifecycleStateMachine, with the FolderMoveRetryTimer between two tries.
+    // @purity non-pure
+    rename(oldBoardId, newBoardId) {
+      if (oldBoardId === newBoardId) return entryOrThrow(oldBoardId);
+      const before = catalog.addRenameRedirect(oldBoardId, newBoardId);
+      try {
+        catalog.moveRenamedFolder(oldBoardId, newBoardId);
+      } catch (error) {
+        writeRedirects(before);
         throw new AppError("RenameFailed", 500, "the board folder could not be renamed; nothing changed", error.details);
       }
-      const next = Object.freeze({ ...entry, id: newId, folder });
-      try {
-        writeMeta(folder, next);
-      } catch (error) {
-        moveBoardFolder(folder, entry.folder, moveOptions);
-        writeForwards(before);
-        throw new AppError("RenameFailed", 500, "meta.json could not be written; nothing changed");
-      }
-      entries.delete(oldId);
-      entries.set(newId, next);
-      return next;
+      catalog.writeRenamedMeta(newBoardId);
+      return entries.get(newBoardId);
     },
-    // Summary: archive shall move the Board Folder to `<Data Root>/archive/<id>/`.
-    // Spec: FR-711
+    // Summary: archive shall try once to move the Board Folder to `<Data Root>/archive/<id>/`; a failed try throws FolderMoveFailed.
+    // Spec: FR-711, FR-1003, FR-1004
     // @purity non-pure
     archive(id) {
       const entry = entryOrThrow(id);
-      if (entry.archived) return entry;
+      if (entry.isArchived) return entry;
       const folder = layout.archiveFolder(id);
-      moveBoardFolder(entry.folder, folder, moveOptions);
-      const next = Object.freeze({ ...entry, archived: true, folder });
+      moveBoardFolder(entry.folder, folder, oneTry);
+      const next = Object.freeze({ ...entry, isArchived: true, folder });
       entries.set(id, next);
       return next;
     },
-    // Summary: restore shall move an archived Board Folder back to `<Data Root>/boards/<id>/`.
-    // Spec: FR-216
+    // Summary: restore shall try once to move an archived Board Folder back to `<Data Root>/boards/<id>/`.
+    // Spec: FR-216, FR-1003, FR-1004
     // Why: The caller checks the limit of 50 stored Boards (FR-685).
     // @purity non-pure
     restore(id) {
       const entry = entryOrThrow(id);
-      if (!entry.archived) throw new AppError("BoardExists", 409, `board ${id} is not archived`, { id, title: entry.title });
+      if (!entry.isArchived) throw new AppError("BoardExists", 409, `board ${id} is not archived`, { id, title: entry.title });
       const folder = layout.boardFolder(id);
-      moveBoardFolder(entry.folder, folder, moveOptions);
-      const next = Object.freeze({ ...entry, archived: false, folder });
+      moveBoardFolder(entry.folder, folder, oneTry);
+      const next = Object.freeze({ ...entry, isArchived: false, folder });
       entries.set(id, next);
       return next;
     },
-    // Summary: remove shall move the Board Folder to `.trash/`, remove it, and drop the forwards to the Board.
-    // Spec: IMPS-296, FR-712
+    // Summary: moveIntoDeleting shall try once to move the Board Folder to `.deleting/`; a failed try throws FolderMoveFailed.
+    // Spec: IMPS-296, FR-1003, FR-1004
     // Why: The move comes first, so a lock of another program leaves a whole Board, never a half-deleted one.
     // @purity non-pure
-    remove(id) {
+    moveIntoDeleting(id) {
       const entry = entryOrThrow(id);
-      const trashFolder = layout.trashFolder(id, clock());
-      moveBoardFolder(entry.folder, trashFolder, moveOptions);
+      const deletingFolder = layout.deletingFolder(id, clock());
+      moveBoardFolder(entry.folder, deletingFolder, oneTry);
+      entries.set(id, Object.freeze({ ...entry, folder: deletingFolder }));
+    },
+    // Summary: dropRemoved shall remove the folder that `moveIntoDeleting` moved, forget the Board, and drop its redirects.
+    // Spec: FR-712, IMPS-668
+    // @purity non-pure
+    dropRemoved(id) {
+      const { folder } = entryOrThrow(id);
       entries.delete(id);
-      const kept = forwards.filter((forward) => forward.newId !== id && forward.oldId !== id);
-      if (kept.length !== forwards.length) {
+      const kept = redirects.filter((redirect) => redirect.newBoardId !== id && redirect.oldBoardId !== id);
+      if (kept.length !== redirects.length) {
         try {
-          writeForwards(kept);
+          writeRedirects(kept);
         } catch (error) {
-          forwards = kept;
-          warnings.push(`aliases.json could not be written after the delete of ${id}`);
+          redirects = kept;
+          warnings.push(`board-id-redirects.json could not be written after the delete of ${id}`);
         }
       }
-      return { isRemovedNow: removeFolderQuietly(trashFolder) };
+      const removal = removeBoardFolder(folder);
+      if (!removal.isRemoved) warnings.push(`the folder of the deleted board ${id} could not be removed now (${removal.errorCode}); the next start removes it`);
+      return { isRemovedNow: removal.isRemoved };
     },
-    // Summary: addForward shall add a forward from `oldId` to `newId` for 30 days and write `aliases.json`.
+    // Summary: remove shall move the Board Folder to `.deleting/` with one try, remove it, and drop the redirects to the Board.
+    // Spec: IMPS-296, FR-712, FR-1003, FR-1004
+    // @purity non-pure
+    remove(id) {
+      catalog.moveIntoDeleting(id);
+      return catalog.dropRemoved(id);
+    },
+    // Summary: addRedirect shall add a redirect from `oldBoardId` to `newBoardId` for 30 days and write `board-id-redirects.json`.
     // Spec: IMPS-273, IMPS-538
     // @purity non-pure
-    addForward(oldId, newId) {
+    addRedirect(oldBoardId, newBoardId) {
       const nowMs = clock();
-      writeForwards(forwardsAfterRename(liveForwards(forwards, nowMs), oldId, newId, nowMs));
+      writeRedirects(redirectsAfterRename(liveRedirects(redirects, nowMs), oldBoardId, newBoardId, nowMs));
     },
-    // Summary: forwardsTo shall return the live forwards to `id`.
+    // Summary: redirectsTo shall return the live redirects to `id`.
     // @purity semi-pure-mutable
-    forwardsTo(id) {
-      return liveForwards(forwards, clock()).filter((forward) => forward.newId === id);
+    redirectsTo(id) {
+      return liveRedirects(redirects, clock()).filter((redirect) => redirect.newBoardId === id);
     },
     dropExpired,
+    // Summary: clashOf shall return the BoardExists details for an ID in use, or null for a free ID (the guards "free ID", "clash").
+    // Spec: FR-208, FR-681
+    clashOf,
     // Summary: takeWarnings shall return and clear the warnings of the files that could not be read.
-    // Why: The caller sends each one as BoardWarning (FR-855).
+    // Why: The caller sends each one as BoardFileSetAside (FR-855).
     // @purity non-pure
     takeWarnings() {
       return warnings.splice(0, warnings.length);
     },
   });
+  return catalog;
 }
 
 module.exports = {
   DATA_VERSION,
   FOLDER_MOVE_GAP_MS,
   FOLDER_MOVE_TRIES,
-  FORWARD_LIFETIME_MS,
+  REDIRECT_LIFETIME_MS,
   boardFolderPaths,
   createBoardCatalog,
   dataLayout,
-  forwardsAfterRename,
+  redirectsAfterRename,
   lanFolderPaths,
-  liveForwards,
+  liveRedirects,
   moveBoardFolder,
   pauseMs,
-  removeFolderQuietly,
+  removeBoardFolder,
 };

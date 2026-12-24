@@ -9,21 +9,24 @@
 //   say [--file PATH] [--at X,Y]             text from PATH, or from stdin
 //   shot [ITEM_ID] [--scale S]               S in (0, 1]: a smaller PNG (default 1)
 //   board [--fields id,type,...]             only these fields of each Item
-//   signal reading|working|waiting|none      shows what Claude does on every Page
+//   post-activity reading|working|waiting --session KEY   posts the activity of one session (the Signal follows it)
 //   draw, mermaid, edit [--file PATH] [--at X,Y]   from PATH, or from stdin; they wait up to --timeout-ms (default 65000)
-//   delete ID [ID ...] [--confirm]           --all in place of IDs: every Item
-//   undo [--force]                           takes back the last Operation of Claude
-//   sent [--at-ms N] [--brief]               one Send (default the last one); --brief: the chosen fields
-//   watch --as NAME --session KEY            prints the Events of the Board, one per line, until its stream ends
-//   wait [--timeout-ms N] [--log PATH]       waits for ServerReady or ServerFailed in the log
+//   delete ID [ID ...] [--deletion-permitted]      --deletes-all-items in place of IDs: every Item
+//   undo [--overrides-conflict]              takes back the last Operation of Claude
+//   sent [--sent-at-ms N] [--brief]          one Send (default the last one); --brief: the chosen fields
+//   watch --watcher-name NAME --session KEY  prints the Events of the Board, one per line, until its stream ends
+//   wait [--timeout-ms N] [--log PATH]       waits for ServerStarted or ServerFailed in the log
 //   stop                                     stops the Board Server with all its Boards
-// Why: --port N is the control port (default 47831). HTTP commands print the JSON reply and exit with 0 for HTTP
+// Why: --control-port N is the control port (default 47831). HTTP commands print the JSON reply and exit with 0 for HTTP
 // 2xx and with 1 otherwise.
 
 const fs = require("fs");
 const path = require("path");
 
 const { OPERATION_TIMEOUT_MS, openLineStream, request, requestJson } = require("./lib/control-client");
+const { renameFormerFlags } = require("../../debug-board-server/scripts/lib/former-names");
+const { SCHEMA_VERSION, eventLevelOf } = require("../../debug-board-server/scripts/lib/event-sink");
+const { createTimer, transitionOf } = require("../../debug-board-server/scripts/lib/timer-state-machine");
 const { briefSent, pickFields } = require("./lib/brief");
 
 const DEFAULT_PORT = 47831;
@@ -33,54 +36,79 @@ const DEFAULT_WAIT_MS = 90000;
 const POLL_MS = 300;
 // Why: An older log may still be there when `wait` starts; events older than this do not count.
 const WAIT_LOOKBACK_MS = 5000;
-// Spec: IMPS-306
-const RETRY_FOR_MS = 10000;
-const RETRY_GAP_MS = 1000;
+// Spec: 5.1 watchRetryWindowMs, IMPS-306
+const WATCH_RETRY_WINDOW_MS = 10000;
+// Spec: 5.1 watchRetryDelayMs, IMPS-306
+const WATCH_RETRY_DELAY_MS = 1000;
 // Why: Some editors on Windows put this mark at the start of UTF-8 files.
 const BYTE_ORDER_MARK = new RegExp("^" + String.fromCharCode(0xfeff));
 // Spec: FR-715
 // Why: The Monitor list of 5.6 of the spec; the stream can carry other Events too.
 const WATCH_EVENTS = Object.freeze(new Set([
-  "ServerReady", "MessagesSent", "MessageReceived", "MessageEdited", "DrawingAdded", "PageJoined", "PageLeft",
-  "AnswerFailed", "SaveFailed", "BoardWarning", "FileRejected", "ServerStopped", "ServerFailed",
-  "WatchStarted", "BoardRenamed", "BoardUnloaded", "WatchLost", "WatchReplaced",
+  "ServerStarted", "MessagesSent", "MessageReceived", "MessageEdited", "DrawingAdded", "PageJoined", "PageLeft",
+  "AnswerFailed", "SaveFailed", "BoardFileSetAside", "CaPortFailed", "FileRefused", "ServerStopped", "ServerFailed",
+  "WatchStarted", "BoardIdChanged", "BoardUnloaded", "WatchLost", "WatchReplaced",
 ]));
+// Spec: FR-299, IMPS-74
+// Why: With auto send, one kept Send goes to the stream as one Event for each Message, with the same `atMs`.
+const SEND_EVENTS = Object.freeze(new Set(["MessagesSent", "MessageReceived", "MessageEdited"]));
 // Spec: FR-219, FR-940
 const LAST_LINES = Object.freeze(new Set(["ServerStopped", "BoardUnloaded", "WatchReplaced"]));
 
-// Spec: FR-219, IMPS-305, IMPS-306, IMPS-307, IMPS-308
-// Why: WatchClientStateMachine as data (7.6 of the architecture): event -> state -> [next state, action].
-// `ignore` and `error` stay in the state; `error` means that the event cannot come there.
-const WATCH_MACHINE = Object.freeze({
-  StreamOpened: Object.freeze({ Connecting: ["Streaming", "none"], Streaming: ["Streaming", "error"], Retrying: ["Streaming", "stopTimer"] }),
-  LastLineReceived: Object.freeze({ Connecting: ["Connecting", "error"], Streaming: ["Ended", "exitOk"], Retrying: ["Retrying", "error"] }),
-  StreamBroken: Object.freeze({ Connecting: ["Retrying", "startTimer"], Streaming: ["Retrying", "startTimer"], Retrying: ["Retrying", "tryAgain"] }),
-  ConnectRefused: Object.freeze({ Connecting: ["Ended", "printRefusal"], Streaming: ["Streaming", "error"], Retrying: ["Ended", "printLost"] }),
-  RetryTimerExpired: Object.freeze({ Connecting: ["Connecting", "ignore"], Streaming: ["Streaming", "ignore"], Retrying: ["Ended", "printLost"] }),
+// Spec: FR-219, FR-723, IMPS-305, IMPS-306, IMPS-307, IMPS-308
+// Why: The table is the WatchClientStateMachine of `docs/data/state-machines.json` (4.4.9). `ignored` pairs change
+// nothing; `errors` are pairs that cannot come there, so they write a warning and change nothing.
+const WATCH_CLIENT_STATE_MACHINE = Object.freeze({
+  name: "WatchClientStateMachine",
+  initial: "Connecting",
+  transitions: Object.freeze([
+    Object.freeze({ source: "Connecting", trigger: "StreamOpened", target: "Streaming", effect: "printWatchStartedLine" }),
+    Object.freeze({ source: "Retrying", trigger: "StreamOpened", target: "Streaming", effect: "clearRetryTimer" }),
+    Object.freeze({ source: "Streaming", trigger: "LastLineReceived", target: "Ended", effect: "exitOk" }),
+    Object.freeze({ source: "Connecting", trigger: "StreamBroken", target: "Retrying", effect: "startBothTimers" }),
+    Object.freeze({ source: "Streaming", trigger: "StreamBroken", target: "Retrying", effect: "startBothTimers" }),
+    Object.freeze({ source: "Retrying", trigger: "StreamBroken", target: "Retrying", effect: "startDelayTimer" }),
+    Object.freeze({ source: "Connecting", trigger: "ConnectRefused", target: "Ended", effect: "printRefusal" }),
+    Object.freeze({ source: "Retrying", trigger: "ConnectRefused", target: "Ended", effect: "printLost" }),
+    Object.freeze({ source: "Retrying", trigger: "WatchRetryTimerExpired", target: "Ended", effect: "printLost" }),
+    Object.freeze({ source: "Retrying", trigger: "RetryDelayExpired", target: "Retrying", effect: "openStreamAgain" }),
+  ]),
+  ignored: Object.freeze([
+    Object.freeze({ source: "Connecting", trigger: "WatchRetryTimerExpired" }),
+    Object.freeze({ source: "Streaming", trigger: "WatchRetryTimerExpired" }),
+    Object.freeze({ source: "Connecting", trigger: "RetryDelayExpired" }),
+    Object.freeze({ source: "Streaming", trigger: "RetryDelayExpired" }),
+  ]),
+  errors: Object.freeze([
+    Object.freeze({ source: "Streaming", trigger: "StreamOpened" }),
+    Object.freeze({ source: "Connecting", trigger: "LastLineReceived" }),
+    Object.freeze({ source: "Retrying", trigger: "LastLineReceived" }),
+    Object.freeze({ source: "Streaming", trigger: "ConnectRefused" }),
+  ]),
 });
 
 // @purity pure
 function parseArgs(argv) {
   const args = {
-    command: argv[0], port: DEFAULT_PORT, board: DEFAULT_BOARD, as: "cli", session: "cli", log: DEFAULT_LOG, at: null, atMs: null, file: null,
-    timeoutMs: null, rest: [], confirm: false, force: false, all: false, brief: false, fields: null, scale: null,
+    command: argv[0], port: DEFAULT_PORT, board: DEFAULT_BOARD, watcherName: "cli", session: "cli", log: DEFAULT_LOG, at: null, sentAtMs: null, file: null,
+    timeoutMs: null, rest: [], isDeletionPermitted: false, overridesConflict: false, deletesAllItems: false, isBrief: false, fields: null, scale: null,
   };
   for (let i = 1; i < argv.length; i += 1) {
     const arg = argv[i];
-    if (arg === "--port") args.port = Number(argv[(i += 1)]);
+    if (arg === "--control-port") args.port = Number(argv[(i += 1)]);
     else if (arg === "--board") args.board = String(argv[(i += 1)]);
-    else if (arg === "--as") args.as = String(argv[(i += 1)]);
+    else if (arg === "--watcher-name") args.watcherName = String(argv[(i += 1)]);
     else if (arg === "--session") args.session = String(argv[(i += 1)]);
-    else if (arg === "--confirm") args.confirm = true;
-    else if (arg === "--force") args.force = true;
-    else if (arg === "--all") args.all = true;
-    else if (arg === "--brief") args.brief = true;
+    else if (arg === "--deletion-permitted") args.isDeletionPermitted = true;
+    else if (arg === "--overrides-conflict") args.overridesConflict = true;
+    else if (arg === "--deletes-all-items") args.deletesAllItems = true;
+    else if (arg === "--brief") args.isBrief = true;
     else if (arg === "--fields") args.fields = String(argv[(i += 1)]).split(",").map((f) => f.trim()).filter(Boolean);
     else if (arg === "--scale") args.scale = Number(argv[(i += 1)]);
     else if (arg === "--log") args.log = argv[(i += 1)];
     else if (arg === "--file") args.file = argv[(i += 1)];
     else if (arg === "--timeout-ms") args.timeoutMs = Number(argv[(i += 1)]);
-    else if (arg === "--at-ms") args.atMs = Number(argv[(i += 1)]);
+    else if (arg === "--sent-at-ms") args.sentAtMs = Number(argv[(i += 1)]);
     else if (arg === "--at") {
       const [x, y] = String(argv[(i += 1)]).split(",").map(Number);
       args.at = { x, y };
@@ -111,21 +139,23 @@ function listBody(raw, key) {
   return null;
 }
 
-// Summary: shortSent shall return the watch line of a Send, with the names of all its Addresses and the tool that reads it.
-// Spec: FR-078, FR-145, FR-737
+// Summary: shortSent shall return the watch line of a Send, with the names of all its Mentions and the tool that reads it.
+// Spec: FR-078, FR-145, FR-737, IMPS-602
 // Why: A Monitor cuts long lines, so the line holds no text of the Send.
 // @purity pure
 function shortSent(event, board) {
   const messages = Array.isArray(event.messages) ? event.messages : [];
   const names = [...new Set(messages.flatMap((message) => (Array.isArray(message.to) ? message.to : [])))];
   return JSON.stringify({
-    v: 1,
+    formatVersion: SCHEMA_VERSION,
     event: "MessagesSent",
+    board: event.board || board,
     atMs: event.atMs,
+    level: eventLevelOf("MessagesSent"),
     messageCount: messages.length,
-    changeCount: Array.isArray(event.changes) ? event.changes.length : 0,
+    changeCount: Array.isArray(event.boardChanges) ? event.boardChanges.length : 0,
+    nextCall: `read_messages sentAtMs=${event.atMs} board=${event.board || board}`,
     ...(names.length > 0 ? { to: names } : {}),
-    read: `read_messages atMs=${event.atMs} board=${event.board || board}`,
   });
 }
 
@@ -171,40 +201,41 @@ function readNew(filePath, offset, knownFirstLine) {
   try {
     whole = fs.readFileSync(filePath);
   } catch (error) {
-    return { offset: 0, text: "", firstLine: "", rewritten: offset > 0 };
+    return { offset: 0, text: "", firstLine: "", isRewritten: offset > 0 };
   }
   const head = firstLine(whole);
-  const rewritten = whole.length < offset || (knownFirstLine !== "" && head !== "" && head !== knownFirstLine);
-  const start = rewritten ? 0 : offset;
-  return { offset: whole.length, text: whole.subarray(start).toString("utf8"), firstLine: head, rewritten };
+  const isRewritten = whole.length < offset || (knownFirstLine !== "" && head !== "" && head !== knownFirstLine);
+  const start = isRewritten ? 0 : offset;
+  return { offset: whole.length, text: whole.subarray(start).toString("utf8"), firstLine: head, isRewritten };
 }
 
-// Summary: waitForReady shall print the ServerReady or ServerFailed of the log that came since the start of the wait.
+// Summary: waitForReady shall print the ServerStarted or ServerFailed of the log that came since the start of the wait.
 // Spec: FR-061, FR-890, FR-891
 // @purity non-pure
 async function waitForReady(args) {
+  // Why: `sinceMs` compares with the wall clock times of the log; the deadline is a duration, so it uses the monotonic clock.
   const sinceMs = Date.now() - WAIT_LOOKBACK_MS;
-  const deadlineMs = Date.now() + args.timeoutMs;
+  const deadlineMs = performance.now() + args.timeoutMs;
   let offset = 0;
   let knownFirstLine = "";
   let partial = "";
   for (;;) {
     const chunk = readNew(args.log, offset, knownFirstLine);
-    if (chunk.rewritten) partial = "";
+    if (chunk.isRewritten) partial = "";
     offset = chunk.offset;
     knownFirstLine = chunk.firstLine;
     const lines = (partial + chunk.text).split("\n");
     partial = lines.pop();
     for (const line of lines) {
       const event = parseEventLine(line);
-      if (!event || event.atMs < sinceMs || !["ServerReady", "ServerFailed"].includes(event.event)) continue;
+      if (!event || event.atMs < sinceMs || !["ServerStarted", "ServerFailed"].includes(event.event)) continue;
       process.stdout.write(`${line.trim()}\n`);
       process.exit(0);
     }
-    if (Date.now() >= deadlineMs) break;
+    if (performance.now() >= deadlineMs) break;
     await delay(POLL_MS);
   }
-  process.stdout.write(JSON.stringify({ v: 1, event: "WaitTimeout", message: `no ServerReady in ${args.log}` }) + "\n");
+  process.stdout.write(JSON.stringify({ formatVersion: SCHEMA_VERSION, event: "StartTimeout", problemText: `no ServerStarted in ${args.log}` }) + "\n");
   process.exit(1);
 }
 
@@ -212,85 +243,112 @@ async function waitForReady(args) {
 // @purity pure
 function refusalLine(refusal) {
   try {
-    const { error, message } = JSON.parse(refusal.text);
-    return JSON.stringify({ v: 1, error: String(error), message: String(message) });
+    const { errorCode, problemText } = JSON.parse(refusal.text);
+    return JSON.stringify({ formatVersion: SCHEMA_VERSION, errorCode: String(errorCode), problemText: String(problemText) });
   } catch (error) {
-    return JSON.stringify({ v: 1, error: `Http${refusal.status}` });
+    return JSON.stringify({ formatVersion: SCHEMA_VERSION, errorCode: `Http${refusal.status}` });
   }
 }
 
-// Summary: createWatchClient shall run one watch by WATCH_MACHINE and return { start, dispatch, state }.
-// Spec: FR-715, FR-716, FR-219, FR-940, IMPS-305, IMPS-306, IMPS-307, IMPS-308
+// Summary: createWatchClient shall run one watch by WATCH_CLIENT_STATE_MACHINE and return { start, dispatch, state }.
+// Spec: FR-715, FR-716, FR-219, FR-723, FR-940, IMPS-305, IMPS-306, IMPS-307, IMPS-308
 // Why: `openStream(handlers)` returns a close function; `print`, `exit`, and `clock` are ports, so a test needs no
-// Server and no time. The Server writes the line WatchStarted, because only it knows the name that it gave; after a
-// retry the same watch goes on, so a second WatchStarted stays out.
-// @purity pure
-function createWatchClient({ board, openStream, print, exit, warn, clock }) {
-  let state = "Connecting";
+// Board Server and no time. The Board Server writes the line WatchStarted, because only it knows the name that it gave,
+// and the client prints it as it comes (`takeLine`); after a retry the same watch goes on, so a second WatchStarted stays out.
+// Why: `readSends(board)` resolves to the kept Sends of the Board. A Send that came while the stream was broken is in no
+// stream, so after a retry the client prints the line of each such Send, or nobody would wake the Agent.
+// Why: The WatchRetryTimer and the RetryDelayTimer are TimerStateMachines (4.4.12) that raise their events here.
+// @purity non-pure
+function createWatchClient({ board, openStream, readSends, print, exit, warn, clock }) {
+  let currentWatchClientState = WATCH_CLIENT_STATE_MACHINE.initial;
   let boardId = board;
-  let hasStarted = false;
-  let retryTimer = null;
+  let isStarted = false;
+  // Why: The time of the last line of a Send, or of the start, by the clock of the Board Server; a later kept Send was never printed.
+  let coveredMs = 0;
   let closeStream = () => undefined;
-
-  // @purity non-pure
-  function stopTimer() {
-    if (retryTimer !== null) clock.clearTimeout(retryTimer);
-    retryTimer = null;
-  }
+  const watchRetryTimer = createTimer({ clock, durationMs: WATCH_RETRY_WINDOW_MS, onExpired: () => dispatch("WatchRetryTimerExpired") });
+  const retryDelayTimer = createTimer({ clock, durationMs: WATCH_RETRY_DELAY_MS, onExpired: () => dispatch("RetryDelayExpired") });
 
   // @purity non-pure
   function end(line, code) {
-    stopTimer();
+    watchRetryTimer.clear();
+    retryDelayTimer.clear();
     closeStream();
     if (line !== null) print(line);
     exit(code);
   }
 
-  // @purity non-pure
-  function tryAgain() {
-    clock.setTimeout(() => {
-      // @purity non-pure
-      if (state === "Retrying") connect();
-    }, RETRY_GAP_MS);
-  }
-
-  const actions = {
-    none: () => undefined,
-    ignore: () => undefined,
-    error: (event) => warn(`${event} in the state ${state}`),
-    stopTimer,
-    tryAgain,
+  const effects = Object.freeze({
+    printWatchStartedLine: () => undefined,
+    clearRetryTimer: () => watchRetryTimer.clear(),
     // @purity non-pure
-    startTimer() {
-      stopTimer();
-      retryTimer = clock.setTimeout(() => dispatch("RetryTimerExpired"), RETRY_FOR_MS);
-      tryAgain();
+    startBothTimers() {
+      watchRetryTimer.start();
+      retryDelayTimer.start();
     },
-    exitOk: (event, line) => end(line, 0),
-    printRefusal: (event, refusal) => end(refusalLine(refusal), 1),
-    printLost: () => end(JSON.stringify({ v: 1, event: "WatchLost", board: boardId }), 1),
-  };
+    startDelayTimer: () => retryDelayTimer.start(),
+    openStreamAgain: () => connect(),
+    exitOk: (line) => end(line, 0),
+    printRefusal: (refusal) => end(refusalLine(refusal), 1),
+    // @purity non-pure
+    printLost() {
+      const lost = { formatVersion: SCHEMA_VERSION, event: "WatchLost", board: boardId, atMs: clock.now(), level: eventLevelOf("WatchLost") };
+      end(JSON.stringify(lost), 1);
+    },
+  });
 
+  // Summary: dispatch shall move the watch by the table and run the effect of the transition after the state changed.
   // @purity non-pure
-  function dispatch(event, detail) {
-    if (state === "Ended") return;
-    const [next, action] = WATCH_MACHINE[event][state];
-    if (action === "error") return void actions.error(event);
-    state = next;
-    actions[action](event, detail);
+  function dispatch(eventName, detail) {
+    if (currentWatchClientState === "Ended") return;
+    const transition = transitionOf(WATCH_CLIENT_STATE_MACHINE, currentWatchClientState, eventName);
+    if (transition === null) {
+      const isError = WATCH_CLIENT_STATE_MACHINE.errors.some((each) => each.source === currentWatchClientState && each.trigger === eventName);
+      if (isError) warn(`${eventName} in the state ${currentWatchClientState}`);
+      return;
+    }
+    currentWatchClientState = transition.target;
+    effects[transition.effect](detail);
   }
 
+  // @purity non-pure
+  function printEvent(event, line) {
+    print(event.event === "MessagesSent" ? shortSent(event, boardId) : line);
+  }
+
+  // Summary: printMissedSends shall print the Sends after `fromMs` up to `untilMs`, the time at which the stream opened again.
+  // Spec: FR-715, FR-1030, IMPS-579
+  // @purity non-pure
+  async function printMissedSends(fromMs, untilMs) {
+    let records = [];
+    try {
+      records = await readSends(boardId);
+    } catch (error) {
+      warn(`the Sends of the broken time could not be read: ${error.message}`);
+    }
+    if (currentWatchClientState === "Ended") return;
+    for (const { atMs, sentContent } of records) {
+      if (atMs <= fromMs || atMs > untilMs) continue;
+      const event = { formatVersion: SCHEMA_VERSION, ...sentContent, atMs };
+      printEvent(event, JSON.stringify(event));
+    }
+  }
+
+  // Spec: IMPS-580
   // @purity non-pure
   function takeLine(line) {
     const event = parseEventLine(line);
     if (!event || !WATCH_EVENTS.has(event.event)) return;
     if (LAST_LINES.has(event.event)) return void dispatch("LastLineReceived", line);
     if (event.event === "WatchStarted") {
-      if (hasStarted) return;
-      hasStarted = true;
+      const fromMs = coveredMs;
+      coveredMs = Math.max(coveredMs, Number(event.atMs) || 0);
+      if (isStarted) return void printMissedSends(fromMs, coveredMs);
+      isStarted = true;
     }
-    if (event.event === "BoardRenamed" && typeof event.board === "string") boardId = event.board;
-    print(event.event === "MessagesSent" ? shortSent(event, boardId) : line);
+    if (SEND_EVENTS.has(event.event)) coveredMs = Math.max(coveredMs, Number(event.atMs) || 0);
+    if (event.event === "BoardIdChanged" && typeof event.board === "string") boardId = event.board;
+    printEvent(event, line);
   }
 
   // Why: A 5xx, also 503 ServerStopping, is a broken stream, so the client tries again for a while.
@@ -304,37 +362,42 @@ function createWatchClient({ board, openStream, print, exit, warn, clock }) {
     });
   }
 
-  return Object.freeze({ start: connect, dispatch, state: () => state });
+  return Object.freeze({ start: connect, dispatch, state: () => currentWatchClientState });
 }
 
 // Spec: IMPS-297
 // @purity non-pure
 function watchBoard(args) {
-  const query = new URLSearchParams({ as: args.as, session: args.session }).toString();
+  const query = new URLSearchParams({ watcherName: args.watcherName, session: args.session }).toString();
   createWatchClient({
     board: args.board,
     openStream: (board, handlers) => openLineStream(args.port, `${boardPath({ board }, "/watch")}?${query}`, handlers),
+    // @purity non-pure
+    async readSends(board) {
+      const { json } = await requestJson(args.port, "GET", boardPath({ board }, "/sends?since=0"));
+      return json && Array.isArray(json.sends) ? json.sends : [];
+    },
     print: (line) => process.stdout.write(`${line}\n`),
     // Why: A pipe can be slow on Windows, so the exit waits until the last line is out.
     exit: (code) => process.stdout.write("", () => process.exit(code)),
     warn: (text) => process.stderr.write(`${text}\n`),
-    clock: { setTimeout, clearTimeout },
+    clock: { now: Date.now, setTimeout, clearTimeout },
   }).start();
 }
 
-// Summary: printSent shall print one whole Send: the one with `--at-ms`, or the last one.
+// Summary: printSent shall print one whole Send: the one with `--sent-at-ms`, or the last one.
 // Spec: FR-892, IMPS-461, FR-121
 // @purity non-pure
 async function printSent(args) {
   const read = async (query) => (await requestJson(args.port, "GET", boardPath(args, `/sends?${query}`))).json || {};
-  const reply = await read(args.atMs === null ? "since=0" : `atMs=${args.atMs}`);
-  const record = args.atMs === null ? (reply.sends || []).pop() : reply;
-  if (!record || !record.sent) {
-    process.stdout.write(`${JSON.stringify({ v: 1, error: reply.error || "NoSent", message: reply.message || "no Send" })}\n`);
+  const reply = await read(args.sentAtMs === null ? "since=0" : `sentAtMs=${args.sentAtMs}`);
+  const record = args.sentAtMs === null ? (reply.sends || []).pop() : reply;
+  if (!record || !record.sentContent) {
+    process.stdout.write(`${JSON.stringify({ formatVersion: SCHEMA_VERSION, errorCode: reply.errorCode || "UnknownSend", problemText: reply.problemText || "no Send" })}\n`);
     process.exit(1);
   }
-  const event = { v: 1, ...record.sent, atMs: record.atMs };
-  process.stdout.write(`${JSON.stringify(args.brief ? briefSent(event) : event)}\n`);
+  const event = { formatVersion: SCHEMA_VERSION, ...record.sentContent, atMs: record.atMs };
+  process.stdout.write(`${JSON.stringify(args.isBrief ? briefSent(event) : event)}\n`);
   process.exit(0);
 }
 
@@ -348,7 +411,7 @@ async function readInput(args) {
 // Spec: IMPS-160, IMPS-161
 // @purity non-pure
 function failInvalidJson(what) {
-  process.stdout.write(JSON.stringify({ v: 1, error: "InvalidJson", message: `the input is not ${what}` }) + "\n");
+  process.stdout.write(JSON.stringify({ formatVersion: SCHEMA_VERSION, errorCode: "InvalidJson", problemText: `the input is not ${what}` }) + "\n");
   process.exit(1);
 }
 
@@ -377,41 +440,42 @@ async function sendHttp(args) {
       break;
     }
     case "delete": {
-      const body = args.all ? { all: true } : { ids: args.rest };
-      if (args.confirm) body.confirm = true;
-      reply = await request(args.port, "POST", boardPath(args, "/delete"), body);
+      const body = args.deletesAllItems ? { deletesAllItems: true } : { ids: args.rest };
+      if (args.isDeletionPermitted) body.isDeletionPermitted = true;
+      reply = await request(args.port, "POST", boardPath(args, "/delete-items"), body);
       break;
     }
     case "undo":
-      reply = await request(args.port, "POST", boardPath(args, "/undo"), args.force ? { force: true } : {});
+      reply = await request(args.port, "POST", boardPath(args, "/undo"), args.overridesConflict ? { overridesConflict: true } : {});
       break;
     case "say": {
       const raw = args.file ? fs.readFileSync(args.file, "utf8") : await readStdin();
       // Why: Editors and heredocs add one line break at the end.
       const text = raw.replace(BYTE_ORDER_MARK, "").replace(/\r?\n$/, "");
       const body = args.at ? { text, at: args.at } : { text };
-      reply = await request(args.port, "POST", boardPath(args, "/say"), body);
+      reply = await request(args.port, "POST", boardPath(args, "/answer"), body);
       break;
     }
     case "shot": {
       const body = args.rest[0] ? { focusId: args.rest[0] } : {};
       if (args.scale !== null) body.scale = args.scale;
-      reply = await request(args.port, "POST", boardPath(args, "/shot"), body);
+      reply = await request(args.port, "POST", boardPath(args, "/screenshot"), body);
       break;
     }
     case "board":
       reply = await request(args.port, "GET", boardPath(args, "/board"));
       if (args.fields && reply.status === 200) reply.text = JSON.stringify(pickFields(JSON.parse(reply.text), args.fields));
       break;
-    case "signal":
-      reply = await request(args.port, "POST", boardPath(args, "/signal"), { state: args.rest[0] || "" });
+    // Spec: FR-418 (5.10.5: the former subcommand signal is gone with no former name)
+    case "post-activity":
+      reply = await request(args.port, "POST", boardPath(args, "/activity"), { session: args.session, activity: args.rest[0] || "" });
       break;
     case "stop":
       reply = await request(args.port, "POST", "/v1/stop");
       break;
     default:
-      process.stderr.write("usage: client.js say|shot|board|signal|stop|wait|watch|sent|draw|mermaid|edit|delete|undo"
-        + " [--board ID] [--as NAME] [--session KEY] [--port N] [--log PATH] [--file PATH] [--at X,Y] [--at-ms N] [--timeout-ms N] [--confirm] [--all] [--force]"
+      process.stderr.write("usage: client.js say|shot|board|post-activity|stop|wait|watch|sent|draw|mermaid|edit|delete|undo"
+        + " [--board ID] [--watcher-name NAME] [--session KEY] [--control-port N] [--log PATH] [--file PATH] [--at X,Y] [--sent-at-ms N] [--timeout-ms N] [--deletion-permitted] [--deletes-all-items] [--overrides-conflict]"
         + " [--brief] [--fields F,...] [--scale S] [ID ...]\n");
       process.exit(2);
   }
@@ -421,7 +485,10 @@ async function sendHttp(args) {
 
 // @purity non-pure
 async function main() {
-  const args = parseArgs(process.argv.slice(2));
+  const { argv, renamedLines } = renameFormerFlags("client.js", process.argv.slice(2));
+  // Spec: IMPS-565
+  for (const line of renamedLines) process.stderr.write(`${line}\n`);
+  const args = parseArgs(argv);
   if (args.command === "wait") return waitForReady(args);
   if (args.command === "watch") return watchBoard(args);
   if (args.command === "sent") return printSent(args);
@@ -431,9 +498,9 @@ async function main() {
 if (require.main === module) {
   main().catch((error) => {
     // @purity non-pure
-    process.stdout.write(JSON.stringify({ v: 1, error: "ClientError", message: String(error && error.message) }) + "\n");
+    process.stdout.write(JSON.stringify({ formatVersion: SCHEMA_VERSION, errorCode: "ReplyTimeout", problemText: String(error && error.message) }) + "\n");
     process.exit(1);
   });
 }
 
-module.exports = { WATCH_MACHINE, createWatchClient, shortSent, parseArgs, boardPath };
+module.exports = { WATCH_CLIENT_STATE_MACHINE, createWatchClient, shortSent, parseArgs, boardPath };

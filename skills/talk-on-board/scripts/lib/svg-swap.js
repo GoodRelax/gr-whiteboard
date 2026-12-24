@@ -144,27 +144,27 @@ function attributeFault(tag, attribute, isRoot) {
   return null;
 }
 
-// Summary: checkExportSvg shall return { ok: true }, or { ok: false, reason } for an SVG that a tool must not write.
+// Summary: exportSvgSafety shall return { isSafe: true }, or { isSafe: false, reason } for an SVG that a tool must not write.
 // Spec: IMPS-430, IMPS-431, IMPS-432
 // Why: `reason` holds only names of elements and attributes, cut by the caller.
 // @purity pure
-function checkExportSvg(svg) {
-  if (typeof svg !== "string") return { ok: false, reason: "no text" };
+function exportSvgSafety(svg) {
+  if (typeof svg !== "string") return { isSafe: false, reason: "no text" };
   const { tags, error } = scanSvg(svg);
-  if (error) return { ok: false, reason: error };
-  if (tags[0].name !== "svg") return { ok: false, reason: "the root is no svg" };
+  if (error) return { isSafe: false, reason: error };
+  if (tags[0].name !== "svg") return { isSafe: false, reason: "the root is no svg" };
   for (const [position, tag] of tags.entries()) {
-    if (!ELEMENT_NAMES.has(tag.name)) return { ok: false, reason: `element ${tag.name}` };
+    if (!ELEMENT_NAMES.has(tag.name)) return { isSafe: false, reason: `element ${tag.name}` };
     for (const attribute of tag.attributes) {
       const fault = attributeFault(tag, attribute, position === 0);
-      if (fault) return { ok: false, reason: fault };
+      if (fault) return { isSafe: false, reason: fault };
     }
     if (tag.name === "style" && tag.kind === "open") {
       const isPlain = tags[position + 1].kind === "close" && !tag.text.includes("&") && isSafeCss(tag.text, FONT_URL);
-      if (!isPlain) return { ok: false, reason: "style" };
+      if (!isPlain) return { isSafe: false, reason: "style" };
     }
   }
-  return { ok: true };
+  return { isSafe: true };
 }
 
 // Spec: IMPS-411
@@ -189,7 +189,7 @@ function imageHrefs(tags) {
 // Summary: swapSvgImages shall return { svg, swapped }: the export with each original in the place of its PNG, and the file ids that it found.
 // Spec: IMPS-410, IMPS-411, IMPS-412, FR-285
 // Why: `originals` is a list of { fileId, base64 }. Only the `href` changes, so the place and the size stay, and
-// the original never becomes markup of the file (ADR-020). Call it only after `checkExportSvg`.
+// the original never becomes markup of the file (ADR-020). Call it only after `exportSvgSafety`.
 // @purity pure
 function swapSvgImages(svg, originals) {
   const byId = new Map(originals.map(({ fileId, base64 }) => [`image-${fileId}`, { fileId, base64 }]));
@@ -207,4 +207,4 @@ function swapSvgImages(svg, originals) {
   return { svg: parts.join(""), swapped: [...swapped] };
 }
 
-module.exports = { checkExportSvg, swapSvgImages };
+module.exports = { exportSvgSafety, swapSvgImages };

@@ -1,6 +1,6 @@
 "use strict";
 
-// Summary: RouteTable (Entity) names every route of the Board API and the Control API, with its body limit and its touch rule.
+// Summary: RouteTable (Adapter) names every route of the Board API and the Control API, with its body limit and its touch rule.
 // Spec: IMPS-200, IMPS-251, IMPS-252, IMPS-253, IMPS-254, IMPS-271, IMPS-428
 // Why: A path keeps the ID as the client wrote it (no percent-decoding, no `..` folding), so `isBoardId` judges the real text.
 
@@ -34,39 +34,45 @@ function routeRow(name, method, path, options = {}) {
 const CONTROL_ROOT_ROUTES = Object.freeze([
   routeRow("serverStatus", "GET", "/v1/status"),
   routeRow("stop", "POST", "/v1/stop"),
-  routeRow("debug", "POST", "/v1/debug", { body: "required" }),
+  // Spec: FR-1222, R-315
+  routeRow("startLanMode", "POST", "/v1/start-lan-mode", { body: "optional" }),
+  routeRow("debugLog", "POST", "/v1/debug-log", { body: "required" }),
   routeRow("listBoards", "GET", CONTROL_BOARDS),
   routeRow("createBoard", "POST", CONTROL_BOARDS, { body: "required" }),
 ]);
 
 // Spec: IMPS-200
-// Why: Only a request that changes the Board is a touch; reads, `signal`, and the watch stream are none.
+// Why: Only a request that changes the Board is a touch; reads, `activity`, and the watch stream are none.
 const CONTROL_BOARD_ROUTES = Object.freeze([
   routeRow("remove", "DELETE", "", { body: "optional" }),
   routeRow("open", "POST", "/open", { body: "optional", isTouch: true }),
-  routeRow("link", "GET", "/link"),
+  routeRow("url", "GET", "/url"),
   routeRow("close", "POST", "/close", { body: "optional" }),
   routeRow("archive", "POST", "/archive", { body: "optional" }),
-  routeRow("restore", "POST", "/restore", { body: "optional" }),
+  routeRow("unarchive", "POST", "/unarchive", { body: "optional" }),
   routeRow("rename", "POST", "/rename", { body: "required" }),
   routeRow("status", "GET", "/status"),
   routeRow("watch", "GET", "/watch"),
-  routeRow("items", "GET", "/board"),
+  routeRow("board", "GET", "/board"),
   routeRow("sends", "GET", "/sends"),
+  routeRow("sendsShown", "POST", "/sends/shown", { body: "required" }),
   routeRow("excalidraw", "GET", "/excalidraw"),
-  routeRow("say", "POST", "/say", { body: "required", isTouch: true }),
-  routeRow("signal", "POST", "/signal", { body: "required" }),
+  routeRow("answer", "POST", "/answer", { body: "required", isTouch: true }),
+  routeRow("activity", "POST", "/activity", { body: "required" }),
   routeRow("draw", "POST", "/draw", { body: "required", isTouch: true }),
   routeRow("mermaid", "POST", "/mermaid", { body: "required", isTouch: true }),
   routeRow("edit", "POST", "/edit", { body: "required", isTouch: true }),
-  routeRow("delete", "POST", "/delete", { body: "required", isTouch: true }),
+  routeRow("arrange", "POST", "/arrange", { body: "required", isTouch: true }),
+  routeRow("scroll", "POST", "/scroll", { body: "required" }),
+  routeRow("deleteItems", "POST", "/delete-items", { body: "required", isTouch: true }),
   routeRow("undo", "POST", "/undo", { body: "optional", isTouch: true }),
-  routeRow("shot", "POST", "/shot", { body: "optional" }),
+  routeRow("screenshot", "POST", "/screenshot", { body: "optional" }),
   routeRow("export", "POST", "/export", { body: "required" }),
-  routeRow("import", "POST", "/import", { body: "required", maxBodyBytes: IMPORT_BODY_BYTES, isTouch: true }),
-  routeRow("load", "POST", "/load", { body: "required", maxBodyBytes: LOAD_BODY_BYTES, isTouch: true }),
+  routeRow("importImage", "POST", "/import-image", { body: "required", maxBodyBytes: IMPORT_BODY_BYTES, isTouch: true }),
+  routeRow("loadExcalidraw", "POST", "/excalidraw", { body: "required", maxBodyBytes: LOAD_BODY_BYTES, isTouch: true }),
 ]);
 
+// Spec: FR-867, FR-990
 const PAGE_ROOT_ROUTES = Object.freeze([
   routeRow("home", "GET", "/"),
   routeRow("home", "GET", "/index.html"),
@@ -75,7 +81,7 @@ const PAGE_ROOT_ROUTES = Object.freeze([
   routeRow("caFile", "GET", "/ca.crt"),
 ]);
 
-// Spec: IMPS-200
+// Spec: IMPS-200, FR-867, FR-990, FR-997
 const PAGE_BOARD_ROUTES = Object.freeze([
   routeRow("page", "GET", "/"),
   routeRow("stream", "GET", "/api/stream", { isTouch: true }),

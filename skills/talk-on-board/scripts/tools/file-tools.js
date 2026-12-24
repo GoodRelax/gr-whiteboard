@@ -11,7 +11,7 @@ const { cut, drawnLine, quoted } = require("../lib/brief");
 const { OPERATION_TIMEOUT_MS, ToolError } = require("../lib/control-client");
 const { fileError, readUserFile, resolveUserFolder, writeNewFile } = require("../lib/file-rule");
 const { FIELDS, inputOf } = require("../lib/json-schema");
-const { checkExportSvg, swapSvgImages } = require("../lib/svg-swap");
+const { exportSvgSafety, swapSvgImages } = require("../lib/svg-swap");
 
 // Spec: FR-272
 const LOAD_MAX_BYTES = 32 * 1024 * 1024;
@@ -42,8 +42,8 @@ function sha256Of(bytes) {
 async function saveExcalidraw(args, context) {
   const folder = resolveUserFolder(args.folder);
   const { json } = await context.calls.call(args, "GET", "/excalidraw");
-  if (!json.file) throw new ToolError("JobFailed", "the server sent no file");
-  const data = typeof json.file === "string" ? json.file : JSON.stringify(json.file);
+  if (!json.scene) throw new ToolError("JobFailed", "the server sent no file");
+  const data = typeof json.scene === "string" ? json.scene : JSON.stringify(json.scene);
   return { text: `ok save path=${quoted(writeNewFile(folder, fileNameAt(context.clock.now(), ".excalidraw"), data))}` };
 }
 
@@ -52,24 +52,24 @@ async function saveExcalidraw(args, context) {
 // @purity non-pure
 async function loadExcalidraw(args, context) {
   const read = readUserFile(args.file, { types: [".excalidraw"], maxBytes: LOAD_MAX_BYTES, encoding: "utf8" });
-  let file;
+  let scene;
   try {
-    file = JSON.parse(read.data);
+    scene = JSON.parse(read.data);
   } catch (error) {
     throw fileError("InvalidSource", "file", args.file, "the file is no JSON", "use a .excalidraw file that Excalidraw saved");
   }
-  const body = { file };
+  const body = { scene };
   if (args.at) body.at = args.at;
-  const { json } = await context.calls.call(args, "POST", "/load", body, OPERATION_TIMEOUT_MS);
-  return { text: drawnLine("load", json, { hasIds: false, dropped: json.dropped }), count: json.count };
+  const { json } = await context.calls.call(args, "POST", "/excalidraw", body, OPERATION_TIMEOUT_MS);
+  return { text: drawnLine("load", json, { hasIds: false, droppedCount: json.droppedCount }), count: json.elementCount };
 }
 
 // Spec: FR-275
-// Why: The Server turns `region`, `figure`, and `exclude` into one area (4.5 of the architecture).
+// Why: The Server turns `region`, `figure`, and `excludedIds` into one area (4.5 of the architecture).
 // @purity pure
 function exportBody(format, args) {
   const body = { format };
-  for (const field of ["region", "figure", "exclude", "scale"]) if (args[field] !== undefined) body[field] = args[field];
+  for (const field of ["region", "figure", "excludedIds", "scale"]) if (args[field] !== undefined) body[field] = args[field];
   return body;
 }
 
@@ -81,7 +81,7 @@ async function exportPng(args, context) {
   const bytes = Buffer.from(String(json.png || ""), "base64");
   if (!isPng(bytes)) throw new ToolError("JobFailed", "the page sent no PNG");
   const full = writeNewFile(folder, fileNameAt(context.clock.now(), ".png"), bytes);
-  return { text: `ok export path=${quoted(full)} size=${bytes.readUInt32BE(16)}x${bytes.readUInt32BE(20)}` };
+  return { text: `ok export path=${quoted(full)} sizePx=${bytes.readUInt32BE(16)}x${bytes.readUInt32BE(20)}` };
 }
 
 // Summary: originalOf shall return { fileId, base64 } of a linked SVG that is still the same file, or { fileId, why }.
@@ -93,9 +93,9 @@ function originalOf(link) {
   try {
     ({ data } = readUserFile(link.path, { types: [".svg"] }));
   } catch (error) {
-    return { fileId: link.fileId, why: error.code === "NotFound" ? "missing" : "changed" };
+    return { fileId: link.fileId, why: error.code === "UnknownRoute" ? "missing" : "changed" };
   }
-  if (data.length !== link.size || sha256Of(data) !== link.sha256) return { fileId: link.fileId, why: "changed" };
+  if (data.length !== link.sizeBytes || sha256Of(data) !== link.sha256) return { fileId: link.fileId, why: "changed" };
   return { fileId: link.fileId, base64: data.toString("base64") };
 }
 
@@ -113,14 +113,14 @@ function keptLine(links, kept) {
 async function exportSvg(args, context) {
   const folder = resolveUserFolder(args.folder);
   const { json } = await context.calls.call(args, "POST", "/export", exportBody("svg", args), OPERATION_TIMEOUT_MS);
-  const checked = checkExportSvg(json.svg);
-  if (!checked.ok) throw new ToolError("UnsafeExport", `reason=${quoted(cut(checked.reason, 80))}`);
-  const links = Array.isArray(json.links) ? json.links : [];
+  const safety = exportSvgSafety(json.svg);
+  if (!safety.isSafe) throw new ToolError("UnsafeExport", `reason=${quoted(cut(safety.reason, 80))}`);
+  const links = Array.isArray(json.originalSvgFiles) ? json.originalSvgFiles : [];
   const originals = links.map(originalOf);
   const { svg, swapped } = swapSvgImages(json.svg, originals.filter((original) => original.base64 !== undefined));
   const full = writeNewFile(folder, fileNameAt(context.clock.now(), ".svg"), svg);
   const kept = originals.filter(({ fileId }) => !swapped.includes(fileId)).map(({ fileId, why }) => ({ fileId, why: why || "not in the export" }));
-  const line = `ok export path=${quoted(full)} svg_original=${swapped.length} png_kept=${kept.length}`;
+  const line = `ok export path=${quoted(full)} svgOriginalCount=${swapped.length} pngKeptCount=${kept.length}`;
   return { text: kept.length > 0 ? `${line}\n${keptLine(links, kept)}` : line };
 }
 
@@ -128,7 +128,7 @@ async function exportSvg(args, context) {
 // @purity non-pure
 async function importPicture(args, context, body) {
   const sent = args.at ? { ...body, at: args.at } : body;
-  const { json } = await context.calls.call(args, "POST", "/import", sent, OPERATION_TIMEOUT_MS);
+  const { json } = await context.calls.call(args, "POST", "/import-image", sent, OPERATION_TIMEOUT_MS);
   return { text: drawnLine("import", json, { hasIds: false, hasCount: false }), count: 1 };
 }
 
@@ -147,11 +147,11 @@ async function importSvg(args, context) {
   return importPicture(args, context, {
     mimeType: "image/svg+xml",
     dataUrl: `data:image/svg+xml;base64,${read.data.toString("base64")}`,
-    link: { path: read.path, sha256: sha256Of(read.data), size: read.data.length },
+    originalSvgFile: { path: read.path, sha256: sha256Of(read.data), sizeBytes: read.data.length },
   });
 }
 
-const EXPORT_FIELDS = Object.freeze({ folder: FIELDS.text, region: FIELDS.region, figure: FIELDS.text, exclude: FIELDS.ids });
+const EXPORT_FIELDS = Object.freeze({ folder: FIELDS.text, region: FIELDS.region, figure: FIELDS.text, excludedIds: FIELDS.ids });
 
 const TOOLS = Object.freeze([
   {
@@ -169,7 +169,7 @@ const TOOLS = Object.freeze([
   {
     name: "export_png",
     description: "Write the board, a region, or a figure as a new PNG file. No picture in the chat.",
-    inputSchema: inputOf({ ...EXPORT_FIELDS, scale: { type: "number", minimum: 1, maximum: 4 }, board: FIELDS.board }, ["folder"]),
+    inputSchema: inputOf({ ...EXPORT_FIELDS, scale: { type: "number", minimum: 1, maximum: 4, default: 1 }, board: FIELDS.board }, ["folder"]),
     run: exportPng,
   },
   {

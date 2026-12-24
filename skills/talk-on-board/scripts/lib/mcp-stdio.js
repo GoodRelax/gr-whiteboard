@@ -29,7 +29,7 @@ function serveStdio(server, io) {
   const pending = new Set();
 
   // @purity non-pure
-  async function handle(message) {
+  async function dispatchMessage(message) {
     if (!message || message.jsonrpc !== "2.0" || typeof message.method !== "string") {
       if (message && message.id !== undefined) fail(message.id, INVALID_REQUEST, "not a JSON-RPC 2.0 request");
       return;
@@ -85,7 +85,7 @@ function serveStdio(server, io) {
           fail(null, PARSE_ERROR, "the line is not JSON");
           continue;
         }
-        const job = handle(message).catch((error) => io.log(`internal error: ${error && error.message}`));
+        const job = dispatchMessage(message).catch((error) => io.log(`internal error: ${error && error.message}`));
         pending.add(job);
         job.finally(() => pending.delete(job));
       }

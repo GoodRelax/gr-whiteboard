@@ -18,7 +18,7 @@ client    = node "SKILL_DIR/scripts/client.js"
 lib       = <plugin cache>/goodrelax/gr-whiteboard/<version>/skills/debug-board-server/scripts/lib
 ```
 
-`client.js` takes the command first: `say|shot|board|signal|stop|wait|watch|sent|draw|mermaid|edit|delete|undo`. Each prints one line of JSON. It talks to the control port 47831 (`--control-port N` for another).
+`client.js` takes the command first: `say|shot|board|post-activity|stop|wait|watch|sent|draw|mermaid|edit|delete|undo`. Each prints one line of JSON. It talks to the control port 47831 (`--control-port N` for another) and to the board `default`: add `--board ID` for every other board.
 
 ## 1. Draw a large figure from a file
 
@@ -36,15 +36,15 @@ node "SKILL_DIR/scripts/client.js" draw --file figure.json --at 10800,8480
 
 A generator script that draws JSON or a tree in monospace:
 
-- Text: `fontFamily: 3` (monospace). At `fontSize` 15, one character is about 9 px wide and a line about 22 px high.
+- Text: `fontFamily: 3` (monospace). At `fontSize` 15, one character is about 9 px wide and a line about 24 px high (the line height of a board is 1.6).
 - Colors: `#1e1e1e` for text (it turns white in dark mode), `#868e96` for headings and frames. No fill, `roughness: 0`.
 - Frame each nested object in gray. Make the frame wide enough for its longest line (characters x 9 px, plus a margin), or the text runs out.
 - Bind arrows with `start: {id}` and `end: {id}`. Keep the points at 0 or above, with the smallest x and y at the origin.
-- There is no hollow triangle head (the heads are `arrow`, `bar`, `dot`, `triangle`). Draw a UML generalization as a closed `line`.
+- For the hollow head of a UML generalization, use the arrowhead `triangle_outline`; `diamond_outline` is the hollow diamond.
 
 ## 2. Read the board into a file
 
-`read_board` with a large `limit` puts hundreds of rows into the chat.
+`read_board` with a large `maxItemCount` puts hundreds of rows into the chat.
 
 ```bash
 node "SKILL_DIR/scripts/client.js" board --fields id,type,x,y,width,height,text,isByClaude,isAnswer,startId,endId,points > board.json

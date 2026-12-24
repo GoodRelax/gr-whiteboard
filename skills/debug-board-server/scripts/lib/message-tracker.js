@@ -1,7 +1,6 @@
 "use strict";
 
-// MessageTracker (Entity). Decides which Text Items are new or changed Messages.
-// See spec 3.4.2 (TrackedTextStateMachine).
+// Summary: MessageTracker (Entity) decides which Text Items are new or changed Messages (TrackedTextStateMachine, 3.4.2).
 
 const EVENT = Object.freeze({
   MESSAGE_RECEIVED: "MessageReceived",
@@ -14,14 +13,13 @@ function isBlank(text) {
   return typeof text !== "string" || text.trim() === "";
 }
 
-// A Drawing is every Item that is not text: pen lines, shapes, arrows, lines (FR-016).
 // Spec: FR-016
 // @purity pure
 function isDrawing(item) {
   return item.type !== "text";
 }
 
-// Counts Drawings that are not old (see notBeforeMs below).
+// Summary: countDrawings shall count the Drawings that changed at or after `notBeforeMs`.
 // Spec: IMPS-16
 // @purity pure
 function countDrawings(items, notBeforeMs) {
@@ -33,9 +31,9 @@ function freezeEntry(reportedText, pendingText, pendingSinceMs) {
   return Object.freeze({ reportedText, pendingText, pendingSinceMs });
 }
 
-// Marks every Text Item in `items` as already reported (FR-004).
-// A Text Item that first appears later but was last changed before `notBeforeMs` is also old (IMPS-16):
-// an open page can send its Board again after the Server restarts.
+// Summary: createTrackerState shall mark every Text Item in `items` as already reported.
+// Why: A Text Item that first appears later but changed last before `notBeforeMs` is old too (IMPS-16), because an
+// open Page can send its Board again after the Server restarts.
 // Spec: FR-004
 // @purity pure
 function createTrackerState(items, notBeforeMs = -Infinity) {
@@ -43,7 +41,7 @@ function createTrackerState(items, notBeforeMs = -Infinity) {
   for (const item of items) {
     if (item.type === "text") entries.set(item.id, freezeEntry(item.text, null, 0));
   }
-  return Object.freeze({ entries, drawingCount: countDrawings(items, notBeforeMs), notBeforeMs });
+  return Object.freeze({ entries, totalDrawingCount: countDrawings(items, notBeforeMs), notBeforeMs });
 }
 
 // @purity pure
@@ -54,11 +52,11 @@ function messageEvent(eventName, item) {
     text: item.text,
     x: Math.round(item.x),
     y: Math.round(item.y),
-    inShape: item.containerId !== null,
+    isInShape: Boolean(item.containerId),
   });
 }
 
-// Moves one entry through TextChanged / TextRestored (no Settled yet).
+// Summary: applyText shall move one entry through TextChanged and TextRestored; Settled comes later in trackMessages.
 // Spec: FR-011, FR-012, IMPS-16
 // @purity pure
 function applyText(entry, item, nowMs, notBeforeMs) {
@@ -76,10 +74,10 @@ function isSettled(entry, nowMs, settleMs) {
   return entry.pendingText !== null && nowMs - entry.pendingSinceMs >= settleMs;
 }
 
-// `snapshot.items` MUST NOT contain Answers; the caller removes them (FR-014).
-// `snapshot.editingIds` is a Set of the Text Items that someone is typing now (FR-013).
-// Returns a new state and the events to send. The old state is not changed.
-// Spec: FR-011, FR-012, FR-013, FR-015, FR-016, FR-912, FR-913, IMPS-528, IMPS-529
+// Summary: trackMessages shall return a new tracker state and the events to send, and leave the old state as it is.
+// Why: `snapshot.items` holds no Answers, because the caller removes them (FR-014); `snapshot.editingIds` is the Set of the
+// Text Items that someone types now (FR-013).
+// Spec: FR-011, FR-012, FR-013, FR-015, FR-016, FR-912, FR-913, IMPS-528, IMPS-529, FR-314
 // @purity pure
 function trackMessages(state, snapshot, nowMs, settleMs) {
   const entries = new Map();
@@ -95,15 +93,15 @@ function trackMessages(state, snapshot, nowMs, settleMs) {
     }
     entries.set(item.id, entry);
   }
-  const drawingCount = countDrawings(snapshot.items, state.notBeforeMs);
-  if (drawingCount > state.drawingCount) {
+  const totalDrawingCount = countDrawings(snapshot.items, state.notBeforeMs);
+  if (totalDrawingCount > state.totalDrawingCount) {
     messageEvents.push(Object.freeze({
       event: EVENT.DRAWING_ADDED,
-      drawingCount,
-      added: drawingCount - state.drawingCount,
+      totalDrawingCount,
+      addedDrawingCount: totalDrawingCount - state.totalDrawingCount,
     }));
   }
-  return { trackerState: Object.freeze({ entries, drawingCount, notBeforeMs: state.notBeforeMs }), messageEvents };
+  return { trackerState: Object.freeze({ entries, totalDrawingCount, notBeforeMs: state.notBeforeMs }), messageEvents };
 }
 
 // Summary: hasPendingMessages shall be true while a text with words waits to settle.
@@ -117,4 +115,15 @@ function hasPendingMessages(state) {
   return false;
 }
 
-module.exports = { EVENT, createTrackerState, trackMessages, hasPendingMessages };
+// Summary: pendingTexts shall return a Map id -> the text that was reported last, or null, for each text that waits to settle.
+// Spec: FR-011, FR-074
+// @purity pure
+function pendingTexts(state) {
+  const out = new Map();
+  for (const [id, entry] of state.entries) {
+    if (entry.pendingText !== null && !isBlank(entry.pendingText)) out.set(id, entry.reportedText);
+  }
+  return out;
+}
+
+module.exports = { EVENT, pendingTexts, createTrackerState, trackMessages, hasPendingMessages };

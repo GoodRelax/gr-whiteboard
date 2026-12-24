@@ -2,122 +2,139 @@
 "use strict";
 
 // Summary: server.js starts the Board Server: it reads the settings, migrates the Data Root, and wires the Host to the two HTTP APIs.
-// Spec: FR-005, FR-006, IMPS-12, IMPS-14, FR-044, IMPS-256, IMPS-270
+// Spec: FR-005, FR-006, IMPS-12, IMPS-14, FR-044, IMPS-256, IMPS-270, ADR-57
 // Why: board.js starts this file in the background. Events go to stdout and to `server.log`, one JSON line each (5.6).
 
-const crypto = require("crypto");
-const fs = require("fs");
 const os = require("os");
 const path = require("path");
 
 const { version: PACKAGE_VERSION } = require("../package.json");
 const { createBoardApi } = require("./lib/board-api");
-const { createBoardCatalog, dataLayout } = require("./lib/board-folder");
+const { createBoardCatalog } = require("./lib/board-folder");
 const { createBoardHost } = require("./lib/board-host");
-const { createCaHttpServer, defaultRouteAddress } = require("./lib/ca-http");
+const { defaultRouteAddress } = require("./lib/ca-http");
 const { parseConfig } = require("./lib/config");
 const { createControlApi } = require("./lib/control-api");
-const { createDebugLog } = require("./lib/debug-log");
+const { createDebugLog, faultCodeOf } = require("./lib/debug-log");
 const { createEventSink, redact } = require("./lib/event-sink");
-const { listenOn } = require("./lib/http-util");
+const { renameFormerFlags } = require("./lib/former-names");
 const { lanAddresses, lanInterfaces } = require("./lib/lan");
-const { migrateIfNeeded } = require("./lib/migration");
+const { migrateWithNoFormerServer } = require("./lib/former-server");
+const { forgetKeptFolder, readKeptFolder, readKeptFolderNotices, rememberNotices } = require("./lib/migration");
+const { logWriter, openServerLog, readLanStart, serverFailedLine } = require("./lib/server-start");
+const { takeServerLock } = require("./lib/server-lock");
 
 const SKILL_DIR = path.resolve(__dirname, "..");
 const PAGE_DIR = path.join(SKILL_DIR, "page");
-const EVERY_ADDRESS = "0.0.0.0";
-// Spec: IMPS-13, IMPS-15, IMPS-11, IMPS-270
-const EXIT_CODE = Object.freeze({ ok: 0, InvalidConfig: 2, CertMissing: 3, PortInUse: 4, Internal: 6, MigrationFailed: 7 });
-const clock = Object.freeze({ now: Date.now, setTimeout, clearTimeout, setInterval, clearInterval });
+// Spec: IMPS-13, IMPS-15, IMPS-11, IMPS-270, IMPS-572
+// Why: The code 3 stays unused: a missing certificate ends no start, because LAN mode starts later on request (FR-1227, 5.7).
+const EXIT_CODE = Object.freeze({ ok: 0, InvalidConfig: 2, PortInUse: 4, DataRootInUse: 5, Internal: 6, MigrationFailed: 7 });
+// Why: `now` is the wall clock for times that are saved or exchanged; `monoNowMs` is the monotonic clock for durations (R3 time).
+const clock = Object.freeze({ now: Date.now, monoNowMs: () => performance.now(), setTimeout, clearTimeout, setInterval, clearInterval });
 
-// Summary: readOrNull shall return what `read` gives, or null when a file is missing or wrong.
-// @purity semi-pure-mutable
-function readOrNull(read) {
+// Summary: readStart shall read the flags of the start and return the parsed settings and the Data Root.
+// @purity non-pure
+function readStart() {
+  const { argv, renamedLines } = renameFormerFlags("server.js", process.argv.slice(2));
+  // Spec: IMPS-565
+  for (const line of renamedLines) process.stderr.write(`${line}\n`);
+  const parsed = parseConfig(argv, os.tmpdir(), SKILL_DIR);
+  const logPath = parsed.isValid ? parsed.config.logPath : parsed.logPath;
+  // Why: A closed pipe at the output is no reason to end the Server.
+  process.stdout.on("error", () => undefined);
+  return { parsed, logPath, dataRoot: path.dirname(logPath) };
+}
+
+// Summary: lockDataRoot shall take `server.lock` and free it at the exit, or write ServerFailed, exit, and return false.
+// Spec: IMPS-569, IMPS-571, IMPS-572, IMPS-574
+// Why: The lock comes before every read and before the log is emptied, so a second start never touches the files of a running Server.
+// @purity non-pure
+function lockDataRoot(dataRoot) {
   try {
-    return read();
+    const lock = takeServerLock(dataRoot);
+    process.on("exit", () => lock.release());
+    return true;
   } catch (error) {
-    return null;
+    const reason = error.code === "DataRootInUse" ? error.code : "Internal";
+    process.stdout.write(serverFailedLine(reason, error.message, clock.now()), () => process.exit(EXIT_CODE[reason]));
+    return false;
   }
 }
 
-// Summary: serveCaFile shall serve the CA file over http on its own port and return the port, or null when it cannot.
-// Spec: IMPS-208, FR-578, FR-579
+// Summary: migrateDataRoot shall migrate the Data Root of good settings and return `{migrationError, migrationResult}`.
+// Spec: IMPS-256, IMPS-619
 // @purity non-pure
-async function serveCaFile(caDer, config, warn) {
-  if (!caDer) return null;
+async function migrateDataRoot({ parsed, dataRoot }) {
+  if (!parsed.isValid) return { migrationError: null, migrationResult: {} };
   try {
-    await listenOn(createCaHttpServer(caDer), config.caPort, EVERY_ADDRESS);
-    return config.caPort;
+    return { migrationError: null, migrationResult: await migrateWithNoFormerServer(dataRoot, parsed.config.controlPort) };
   } catch (error) {
-    warn(`cannot serve the CA file on port ${config.caPort}: ${error && error.message}`);
-    return null;
+    return { migrationError: error, migrationResult: {} };
   }
 }
 
-// Summary: main shall migrate first, then open the log, then start the Server.
-// Spec: IMPS-256, IMPS-270, FR-889
-// Why: `server.log` is under the Data Root, so nothing opens it before the migration ended.
+// Summary: createServerEvents shall return the EventSink of the Server, `hide` for its secrets, and `fail` that ends the start.
+// Spec: IMPS-270
+// Why: The sink adds every Token to `secrets`, and `hide` reads the same list.
 // @purity non-pure
-async function main() {
-  const parsed = parseConfig(process.argv.slice(2), os.tmpdir(), SKILL_DIR);
-  const logPath = parsed.ok ? parsed.config.logPath : parsed.logPath;
-  const dataRoot = path.dirname(logPath);
-  let migrationError = null;
-  try {
-    migrateIfNeeded(dataRoot);
-  } catch (error) {
-    migrationError = error;
-  }
-  fs.mkdirSync(dataRoot, { recursive: true });
-  // Why: The Server writes the log itself, so it is UTF-8 in every shell (PowerShell redirection is not).
-  const logFd = fs.openSync(logPath, "w");
-  // Why: The sink adds every Token to this list, and `hide` reads the same list.
+function createServerEvents(logFd) {
   const secrets = [];
   const hide = (text) => redact(text, secrets);
+  const events = createEventSink({ write: logWriter(logFd), nowMs: clock.now, secrets });
   // @purity non-pure
-  const write = (line) => {
-    process.stdout.write(line);
-    fs.writeSync(logFd, line);
-  };
-  const events = createEventSink({ write, nowMs: clock.now, secrets });
-
-  // @purity non-pure
-  function fail(reason, message) {
-    events.emit({ event: "ServerFailed", reason, message: hide(message) });
+  const fail = (reason, message) => {
+    events.emit({ event: "ServerFailed", reason, problemText: hide(message) });
     process.exit(EXIT_CODE[reason]);
-  }
-
-  if (!parsed.ok) fail(parsed.reason, parsed.message);
-  if (migrationError) fail("MigrationFailed", String(migrationError.message));
-  const { config } = parsed;
-  const lanPaths = dataLayout(dataRoot).lan;
-  const tls = config.lan ? readOrNull(() => ({ cert: fs.readFileSync(lanPaths.cert), key: fs.readFileSync(lanPaths.key) })) : null;
-  const caDer = config.lan ? readOrNull(() => new crypto.X509Certificate(fs.readFileSync(lanPaths.ca)).raw) : null;
-  if (config.lan && !tls) fail("CertMissing", "no certificate; run setup.js --lan first");
-
-  const network = {
-    addresses: config.lan ? lanAddresses(os.networkInterfaces()) : [],
-    interfaces: config.lan ? lanInterfaces(os.networkInterfaces()) : [],
-    caPort: null,
-    routeAddress: null,
   };
-  const debugLog = createDebugLog(dataRoot, clock.now);
+  return { events, hide, fail };
+}
+
+// Summary: checkStart shall end the start for bad settings, a failed migration, or a held log.
+// Spec: IMPS-270
+// @purity non-pure
+function checkStart({ parsed }, { migrationError }, { heldServerLogText }, fail) {
+  if (!parsed.isValid) fail(parsed.reason, parsed.message);
+  if (migrationError) fail(migrationError.code === "PortInUse" ? "PortInUse" : "MigrationFailed", String(migrationError.message));
+  if (heldServerLogText !== null) fail("Internal", heldServerLogText);
+}
+
+// Summary: lanPortsOf shall return `{open, close}` of LAN mode for the Host: `open()` reads the certificate files at the time of the
+// clock, binds the ports of LAN mode, and resolves to the listen result; it rejects with CertMissing or PortInUse.
+// Spec: FR-046, FR-166, FR-998, FR-1218, FR-1227, IMPS-206, IMPS-208
+// Why: The CA port and the address of the default route are known before LAN mode is on, so no Page or Agent sees a link with no
+// CA address in between (R4 glitch).
+// @purity non-pure
+function lanPortsOf({ dataRoot, events, hide, boardApiOf }) {
+  return Object.freeze({
+    // @purity non-pure
+    async open() {
+      const { tls, caDer, isDeprecated } = readLanStart(dataRoot, clock.now());
+      const { caPort, caProblemText } = await boardApiOf().listenLan({ tls, caDer });
+      if (caProblemText) events.emit({ event: "CaPortFailed", problemText: hide(caProblemText) });
+      const interfaces = os.networkInterfaces();
+      return { caPort, addresses: lanAddresses(interfaces), interfaces: lanInterfaces(interfaces), routeAddress: await defaultRouteAddress(), isDeprecated };
+    },
+    // @purity non-pure
+    close: () => boardApiOf().closeLan(),
+  });
+}
+
+// Summary: createServer shall wire the Host and the two APIs, and return them; a signal or an empty Host stops the Server.
+// @purity non-pure
+function createServer({ config, dataRoot, events, hide, debugLog, startNotices }) {
+  let isStopStarted = false;
+  const keptFolder = readKeptFolder(dataRoot);
   const host = createBoardHost({
-    catalog: createBoardCatalog(dataRoot, clock.now),
-    config,
-    events,
-    clock,
-    debugLog,
-    networkOf: () => network,
+    catalog: createBoardCatalog(dataRoot, clock.now), config, events, clock, debugLog, keptFolder,
+    lanPorts: lanPortsOf({ dataRoot, events, hide, boardApiOf: () => boardApi }),
+    startNotices, onKeptFolderTold: (leftTexts) => forgetKeptFolder(dataRoot, leftTexts), onNoticesLeft: (texts) => rememberNotices(dataRoot, texts),
     // Why: The reply of the request that closed the last Board goes out first.
     onEmpty: (reason) => setImmediate(stop, reason),
   });
-  const boardApi = createBoardApi({ host, config, clock, tls, caDer, pageDir: PAGE_DIR, redact: hide, debugLog });
+  const boardApi = createBoardApi({ host, config, clock, pageDir: PAGE_DIR, redact: hide, debugLog });
   const controlApi = createControlApi({ host, config, clock, redact: hide, debugLog, onStop: () => stop("request") });
 
-  let isStopStarted = false;
-
-  // Summary: stop shall save and say goodbye in one step, then close the ports, then exit with 0.
+  // Summary: stop shall save and close the streams in one step, then close the ports, then exit with 0.
   // Spec: FR-006, FR-007, IMPS-10, IMPS-11
   // @purity non-pure
   async function stop(reason) {
@@ -129,9 +146,19 @@ async function main() {
     process.exit(EXIT_CODE.ok);
   }
 
+  // Spec: FR-1053, IMPS-600
+  // Why: The last net: an error in one callback belongs to one Board or one Page, and the other Boards have to live on.
+  process.on("uncaughtException", (error) => debugLog.write({ component: "server", event: "ErrorCaught", errorCode: faultCodeOf(error) }));
   process.on("SIGINT", () => stop("request"));
   process.on("SIGTERM", () => stop("request"));
+  return { host, boardApi, controlApi };
+}
 
+// Summary: startApis shall open both ports, start the Host, and send ServerStarted and the notices of the start.
+// Spec: FR-005, FR-044
+// Why: LAN mode is off at the start; it starts later on request (4.4.14, ADR-57).
+// @purity non-pure
+async function startApis({ config, events, fail, startNotices }, { host, boardApi, controlApi }) {
   try {
     await boardApi.listen();
     await controlApi.listen();
@@ -140,19 +167,39 @@ async function main() {
   }
   // Why: No `await` stands between the open Control port and this line, so no request finds the Host before its start.
   host.start();
-  events.emit({
-    event: "ServerReady", version: PACKAGE_VERSION, lan: config.lan, port: config.port, controlPort: config.controlPort,
-    itemCount: 0, lanAddressCount: network.addresses.length,
-  });
-  if (config.lan) {
-    network.caPort = await serveCaFile(caDer, config, (message) => events.emit({ event: "BoardWarning", message: hide(message) }));
-    network.routeAddress = await defaultRouteAddress();
-  }
+  events.emit({ event: "ServerStarted", version: PACKAGE_VERSION, port: config.port, controlPort: config.controlPort });
+  // Spec: FR-1036, FR-1068, FR-1091, FR-1107, FR-1108, FR-1112
+  for (const problemText of startNotices) events.emit({ event: "BoardFileSetAside", problemText });
+}
+
+// Summary: main shall lock and migrate the Data Root, then open the log, then start the Server.
+// Spec: IMPS-256, IMPS-270, FR-889, IMPS-569, IMPS-571, IMPS-572, IMPS-574, IMPS-619
+// @purity non-pure
+async function main() {
+  const start = readStart();
+  if (!lockDataRoot(start.dataRoot)) return;
+  const migration = await migrateDataRoot(start);
+  const { dataRoot, logPath } = start;
+  const log = openServerLog({ isConfigValid: start.parsed.isValid, dataRoot, logPath, migrationError: migration.migrationError });
+  const { events, hide, fail } = createServerEvents(log.logFd);
+  checkStart(start, migration, log, fail);
+  const { config } = start.parsed;
+  const debugLog = createDebugLog(dataRoot, clock.now, { isOff: log.heldDebugLogText !== null });
+  const startNotices = startNoticesOf(dataRoot, migration.migrationResult, log.heldDebugLogText);
+  const server = createServer({ config, dataRoot, events, hide, debugLog, startNotices });
+  await startApis({ config, events, fail, startNotices }, server);
+}
+
+// Summary: startNoticesOf shall return the sentences for the user from the start, each once.
+// Spec: FR-1036, FR-1068, FR-1112
+// Why: The sentence of a held debug log can be there from the start before.
+// @purity semi-pure-mutable
+function startNoticesOf(dataRoot, migrationResult, heldDebugLogText) {
+  return [...new Set([...readKeptFolderNotices(dataRoot), migrationResult.problemText, heldDebugLogText].filter(Boolean))];
 }
 
 main().catch((error) => {
   // @purity non-pure
-  const line = JSON.stringify({ v: 1, event: "ServerFailed", reason: "Internal", message: String(error && error.stack), atMs: Date.now() });
-  process.stdout.write(line + "\n");
+  process.stdout.write(serverFailedLine("Internal", String(error && error.stack), clock.now()));
   process.exit(EXIT_CODE.Internal);
 });

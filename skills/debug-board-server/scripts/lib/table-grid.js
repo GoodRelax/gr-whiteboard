@@ -2,7 +2,7 @@
 
 // Summary: TableGrid (Entity) reads the tables of lines on a Board, finds their cells, and plans how a table grows.
 
-const { boundsOf, bump, toItems, MAX_SIZE } = require("./board-store");
+const { boundsOf, bumpedElement, toItems, MAX_SIZE_PX } = require("./board-store");
 
 // Spec: FR-182, IMPS-216
 // Why: The table builder puts a cell text at the top left of the cell plus this padding, at 20 px, and
@@ -42,12 +42,55 @@ function isRunFromZero(indexes) {
   return sorted.every((index, position) => index === position);
 }
 
-// Spec: FR-181, FR-189, IMPS-225
-// Why: One grid per prefix that has at least two horizontal and two vertical `line` Items. The lines are
-// sorted by their position, not by their ids, so `xs` and `ys` are the edges of the columns and rows from
-// left to right and from top to bottom. `box` is the box of all the lines (the outer lines of the table).
-// `isComplete` is false when an index is missing (a deleted line): such a table counts by the lines that
-// remain, and it gets no growth.
+// Spec: FR-1134, IMPS-694
+// Why: A table without outer lines (FR-1133) has its outer edges at the ends of the lines across it: the
+// edges of the lines on the axis, plus the first and the last end when no line of the axis stands there.
+const EDGE_TOLERANCE_PX = 1;
+
+// Spec: FR-1134, IMPS-694
+// @purity pure
+function edgesWithEnds(positions, firstEnd, lastEnd) {
+  const edges = [...positions];
+  if (edges.length === 0 || edges[0] - firstEnd > EDGE_TOLERANCE_PX) edges.unshift(firstEnd);
+  if (lastEnd - edges[edges.length - 1] > EDGE_TOLERANCE_PX) edges.push(lastEnd);
+  return edges;
+}
+
+// Why: The id of the line at each edge, or null at an edge from the ends of the lines (no line stands
+// there), so the position of an id in the list is the number of its edge.
+// @purity pure
+function idsAtEdges(lines, edges) {
+  return edges.map((edge) => {
+    // @purity pure
+    const found = lines.find((line) => line.at === edge);
+    return found ? found.id : null;
+  });
+}
+
+// Why: The indexes of the lines and the numbers of the edges without a line together run from 0 with no
+// gap, so no line is missing between the outer edges (a deleted inner line leaves a gap).
+// @purity pure
+function isRunWithEnds(lines, edges) {
+  const lineAts = new Set(lines.map((line) => line.at));
+  const endNumbers = edges.map((edge, number) => (lineAts.has(edge) ? -1 : number)).filter((number) => number >= 0);
+  return isRunFromZero([...lines.map((line) => line.index), ...endNumbers]);
+}
+
+// Why: An axis of a table has two lines or more, or one inner line strictly between the ends of the lines
+// across it (a table of two rows or columns without outer lines); one line at an end is a loose line.
+// @purity pure
+function isAxisOfTable(lines, firstEnd, lastEnd) {
+  if (lines.length >= 2) return true;
+  return lines[0].at - firstEnd > EDGE_TOLERANCE_PX && lastEnd - lines[0].at > EDGE_TOLERANCE_PX;
+}
+
+// Spec: FR-181, FR-189, IMPS-225, FR-1134, FR-1139, IMPS-694
+// Why: One grid per prefix that has horizontal and vertical `line` Items. The lines are sorted by their
+// position, not by their ids, so `xs` and `ys` are the edges of the columns and rows from left to right and
+// from top to bottom; a table without outer lines takes its outer edges from the ends of the lines (FR-1134).
+// `box` is the box of all the lines. `isComplete` is false when an index is missing (a deleted line): such a
+// table counts by the lines that remain, and it gets no growth.
+// `isFirstRowMerged` is true when every inner vertical line starts at the second edge (FR-1139).
 // @purity pure
 function tableGrids(items) {
   const byPrefix = new Map();
@@ -62,7 +105,7 @@ function tableGrids(items) {
   }
   const grids = [];
   for (const [prefix, lines] of byPrefix) {
-    if (lines.h.length < 2 || lines.v.length < 2) continue;
+    if (lines.h.length === 0 || lines.v.length === 0) continue;
     lines.h.sort((a, b) => a.at - b.at);
     lines.v.sort((a, b) => a.at - b.at);
     const all = [...lines.h, ...lines.v].map((line) => line.box);
@@ -70,14 +113,19 @@ function tableGrids(items) {
     const top = Math.min(...all.map((box) => box.y));
     const right = Math.max(...all.map((box) => box.x + box.width));
     const bottom = Math.max(...all.map((box) => box.y + box.height));
+    const xs = edgesWithEnds(lines.v.map((line) => line.at), left, right);
+    const ys = edgesWithEnds(lines.h.map((line) => line.at), top, bottom);
+    if (!isAxisOfTable(lines.v, left, right) || !isAxisOfTable(lines.h, top, bottom)) continue;
+    const innerVs = lines.v.filter((line) => line.at > xs[0] && line.at < xs[xs.length - 1]);
     grids.push(Object.freeze({
       prefix,
-      xs: Object.freeze(lines.v.map((line) => line.at)),
-      ys: Object.freeze(lines.h.map((line) => line.at)),
-      vIds: Object.freeze(lines.v.map((line) => line.id)),
-      hIds: Object.freeze(lines.h.map((line) => line.id)),
+      xs: Object.freeze(xs),
+      ys: Object.freeze(ys),
+      vIds: Object.freeze(idsAtEdges(lines.v, xs)),
+      hIds: Object.freeze(idsAtEdges(lines.h, ys)),
       box: Object.freeze({ x: left, y: top, width: right - left, height: bottom - top }),
-      isComplete: isRunFromZero(lines.h.map((line) => line.index)) && isRunFromZero(lines.v.map((line) => line.index)),
+      isComplete: isRunWithEnds(lines.h, ys) && isRunWithEnds(lines.v, xs),
+      isFirstRowMerged: ys.length > 2 && innerVs.length > 0 && innerVs.every((line) => line.box.y >= ys[1] - EDGE_TOLERANCE_PX),
     }));
   }
   return grids.sort((a, b) => (a.prefix < b.prefix ? -1 : a.prefix > b.prefix ? 1 : 0));
@@ -117,7 +165,7 @@ function isPointInBox(x, y, box) {
 // Spec: FR-603, FR-604, FR-605, FR-606, IMPS-218
 // Why: Half-open: a point on a line belongs to the cell to the right of the line or below it; a point on
 // the last line is outside. When tables overlap, the smallest table that holds the point wins. Returns
-// `{cell, table, row, col, filled, box}`, or null when no table holds the point.
+// `{cell, table, row, col, hasTextItem, box}`, or null when no table holds the point.
 // @purity pure
 function locateCell(items, x, y) {
   const hits = tableGrids(items).filter((grid) => isInsideGrid(grid, x, y));
@@ -125,12 +173,19 @@ function locateCell(items, x, y) {
   const area = (grid) => (grid.xs[grid.xs.length - 1] - grid.xs[0]) * (grid.ys[grid.ys.length - 1] - grid.ys[0]);
   const grid = hits.reduce((best, next) => (area(next) < area(best) ? next : best));
   const row = bandNumber(grid.ys, y);
-  const col = bandNumber(grid.xs, x);
+  // Spec: FR-1140
+  // Why: A merged first row is one cell across all columns: its cell is the cell of the first column, and the
+  // result holds `isMergedCell: true` and no column.
+  const isMergedCell = grid.isFirstRowMerged && row === 1;
+  const col = isMergedCell ? 1 : bandNumber(grid.xs, x);
   const cell = cellIdOf(grid.prefix, row, col);
-  const box = cellBox(grid, row, col);
-  const filled = items.some((item) => item.id === cell
+  const box = isMergedCell
+    ? Object.freeze({ x: grid.xs[0], y: grid.ys[0], width: grid.xs[grid.xs.length - 1] - grid.xs[0], height: grid.ys[1] - grid.ys[0] })
+    : cellBox(grid, row, col);
+  const hasTextItem = items.some((item) => item.id === cell
     || (item.type === "text" && isPointInBox(item.x + item.width / 2, item.y + item.height / 2, box)));
-  return Object.freeze({ cell, table: grid.prefix, row, col, filled, box });
+  if (isMergedCell) return Object.freeze({ cell, table: grid.prefix, row, isMergedCell, hasTextItem, box });
+  return Object.freeze({ cell, table: grid.prefix, row, col, hasTextItem, box });
 }
 
 // Spec: IMPS-216
@@ -317,7 +372,7 @@ function growthPatch(element, grid, growth) {
 // Why: Plans the growth of each table once, for all its changed cells. `elements` is the Board (Map id ->
 // Element); `textBoxes` maps each changed cell id to the measured box of its text (`{width, height}`), as a
 // Map or a plain object; `stamp` is `{nowMs, nonce}` as for `planDelete`. A table with a missing line, or
-// one that would pass MAX_SIZE, gets no growth and a reason (`missingLine`, `tooLarge`). A column or row
+// one that would pass MAX_SIZE_PX, gets no growth and a reason (`missingLine`, `tooLarge`). A column or row
 // never shrinks, and Items without the prefix of the table stay in place. Returns
 // `{changed, grown, skipped}`: the bumped Elements, the prefixes that grew, and `[{table, reason}]`.
 // @purity pure
@@ -343,14 +398,14 @@ function planTableGrowth(elements, textBoxes, stamp) {
     const widthAdded = sumOf(growth.addCol, 1, growth.addCol.length - 1);
     const heightAdded = sumOf(growth.addRow, 1, growth.addRow.length - 1);
     if (widthAdded === 0 && heightAdded === 0) continue;
-    if (grid.box.width + widthAdded > MAX_SIZE || grid.box.height + heightAdded > MAX_SIZE) {
+    if (grid.box.width + widthAdded > MAX_SIZE_PX || grid.box.height + heightAdded > MAX_SIZE_PX) {
       skipped.push(Object.freeze({ table: grid.prefix, reason: "tooLarge" }));
       continue;
     }
     for (const element of elements.values()) {
       if (element.isDeleted || !element.id.startsWith(`${grid.prefix}-`)) continue;
       const patch = growthPatch(element, grid, growth);
-      if (patch && Object.keys(patch).length > 0) changed.push(bump(element, patch, stamp.nowMs, stamp.nonce()));
+      if (patch && Object.keys(patch).length > 0) changed.push(bumpedElement(element, patch, stamp.nowMs, stamp.nonce()));
     }
     grown.push(grid.prefix);
   }

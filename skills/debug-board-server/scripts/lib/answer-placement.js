@@ -2,16 +2,16 @@
 
 // Summary: AnswerPlacement (Entity) finds the Board Point of an Answer.
 
-const { boundsOf } = require("./board-store");
+const { boundsOf, FIGURE_KEY, FRAMEWORK_MARK } = require("./board-store");
 const { tableGrids } = require("./table-grid");
 
 // Why: Extra space around an Item, so an Answer does not touch it.
 const CLEAR_MARGIN_PX = 10;
 const MAX_MOVES = 1000;
-// Spec: FR-254
-// Why: The default of `answerStepPx`, a value that the owner sees at the UAT (9.4); the caller passes the setting.
+// Spec: FR-254 (5.1 answerStepPx, R-303)
+// Why: The default of `answerStepPx`; the caller passes the setting.
 const ANSWER_STEP_PX = 40;
-// Spec: FR-422
+// Spec: FR-422 (5.1 maxAnswerDropPx, R-303)
 const TALK_COLUMN_DROP_PX = 600;
 // Spec: IMPS-64
 // Why: The line height of Excalidraw texts before 0.8.0; a caller without a Board line height gets it.
@@ -126,7 +126,7 @@ function clearOfItems(point, items, gapPx, size = NO_SIZE, answeredIds = NO_IDS)
 // Why: A talk text is a free text of a Person or an Answer; the rest of the Board is drawings.
 // @purity pure
 function isTalkText(item) {
-  return item.type === "text" && !item.containerId && (item.isAnswer || !item.byClaude);
+  return item.type === "text" && !item.containerId && (item.isAnswer || !item.isByClaude);
 }
 
 // Why: The box of the text that an Answer answers; a text inside a shape counts as its shape.
@@ -136,9 +136,32 @@ function answeredBox(items, answered) {
   return boundsOf(container || answered);
 }
 
+// Spec: FR-1116, IMPS-681
+// Why: One box per figure of a framework frame: the box around the live Elements of the figure that carry the mark.
+// @purity pure
+function frameworkBoxesOf(elements) {
+  const boxes = new Map();
+  for (const element of elements) {
+    if (!element || element.isDeleted || !element.customData || element.customData.grwbKind !== FRAMEWORK_MARK) continue;
+    const figure = element.customData[FIGURE_KEY];
+    const box = boundsOf(element);
+    const held = boxes.get(figure);
+    if (!held) {
+      boxes.set(figure, box);
+      continue;
+    }
+    const right = Math.max(held.x + held.width, box.x + box.width);
+    const bottom = Math.max(held.y + held.height, box.y + box.height);
+    const x = Math.min(held.x, box.x);
+    const y = Math.min(held.y, box.y);
+    boxes.set(figure, { x, y, width: right - x, height: bottom - y });
+  }
+  return [...boxes.values()];
+}
+
 // Spec: FR-422, FR-255
 // Why: The talk runs down the left of the drawings: the talk column is the talk texts that lie wholly left
-// of the leftmost drawing. The Answer goes one step right of the leftmost text of a Person in the column,
+// of the leftmost drawing. The Answer goes one step left of the newest text of a Person in the column,
 // under the lowest Item of the column, and stays left of the drawings. With no talk column, the Answer goes
 // just left of the drawings, at the height of the answered text.
 // @purity pure
@@ -150,34 +173,38 @@ function talkColumnPoint(items, answered, gapPx, size, stepPx) {
   const column = items.filter((item) => isTalkText(item) && boundsOf(item).x + boundsOf(item).width <= drawingsLeft);
   const anchor = answeredBox(items, answered);
   if (column.length === 0) {
-    const x = Number.isFinite(drawingsLeft) ? rightmostX : anchor.x + stepPx;
+    const x = Number.isFinite(drawingsLeft) ? rightmostX : anchor.x - stepPx;
     return { x, y: anchor.y };
   }
   const persons = column.filter((item) => !item.isAnswer);
-  const left = Math.min(...(persons.length > 0 ? persons : column).map((item) => boundsOf(item).x));
+  const newestText = newest(persons.length > 0 ? persons : column);
   const lowest = Math.max(...column.map((item) => boundsOf(item).y + boundsOf(item).height));
-  const x = Math.min(left + stepPx, rightmostX);
+  const x = Math.min(boundsOf(newestText).x - stepPx, rightmostX);
   return { x, y: lowest + gapPx };
 }
 
-// Spec: FR-029, FR-254, FR-420, FR-421, FR-422
-// Why: Just below the answered text and one step to the right; if taken, down to the first free spot at
-// the same x; if that lies more than 600 px below, in the talk column.
+// Spec: FR-029, FR-254, FR-420, FR-421, FR-422, FR-1116
+// Why: Just below the answered text and one step to the left, or below the last Answer for a text inside a framework
+// frame; if taken, down to the first free spot at the same x; if that lies more than 600 px below, in the talk column.
 // @purity pure
-function belowAnsweredPoint(items, answered, gapPx, size, stepPx) {
+function belowAnsweredPoint(items, answered, gapPx, size, stepPx, frameworkBoxes) {
   const answeredIds = [answered.id, answered.containerId];
   const anchor = answeredBox(items, answered);
-  const wanted = { x: anchor.x + stepPx, y: anchor.y + anchor.height + gapPx };
+  const lastAnswer = newest(items.filter((item) => item.isAnswer));
+  const isInFramework = frameworkBoxes.some((box) => isInsideBox(anchor, box));
+  const wanted = isInFramework && lastAnswer
+    ? { x: lastAnswer.x, y: lastAnswer.y + lastAnswer.height + gapPx }
+    : { x: anchor.x - stepPx, y: anchor.y + anchor.height + gapPx };
   const spot = clearOfItems(wanted, items, gapPx, size, answeredIds);
   if (spot.y - wanted.y <= TALK_COLUMN_DROP_PX) return spot;
   return clearOfItems(talkColumnPoint(items, answered, gapPx, size, stepPx), items, gapPx, size, answeredIds);
 }
 
-// Spec: FR-254
-// Why: `options.answeredId` is the newest Message of the last Send that `read_messages` showed, and
-// `options.stepPx` is `answerStepPx`. Without an answered text on the Board, the rule of 5.5 holds: like a
-// chat on a phone, right below the newest Message, `indentPx` to the left; later Answers to the same
-// Message go below the earlier ones.
+// Spec: FR-254, FR-1117, FR-1118, FR-030
+// Why: `options.answeredId` is the text that the Answer answers, `options.stepPx` is `answerStepPx`, and
+// `options.frameworkBoxes` are the boxes of `frameworkBoxesOf`. Without an answered text on the Board, the rule of
+// 5.5 holds: right below the newest Message, `indentPx` to the left; later Answers to the same Message go below the
+// earlier ones.
 // @purity pure
 function placeAnswer(items, ownIds, gapPx, indentPx = 0, size = NO_SIZE, options = {}) {
   if (items.length === 0) return Object.freeze({ x: 0, y: 0 });
@@ -186,7 +213,7 @@ function placeAnswer(items, ownIds, gapPx, indentPx = 0, size = NO_SIZE, options
     : null;
   if (answered) {
     const stepPx = Number.isFinite(options.stepPx) ? options.stepPx : ANSWER_STEP_PX;
-    return belowAnsweredPoint(items, answered, gapPx, size, stepPx);
+    return belowAnsweredPoint(items, answered, gapPx, size, stepPx, options.frameworkBoxes || NO_IDS);
   }
   const start = anchorPoint(items, ownIds, gapPx, indentPx);
   return clearOfItems(start, items, gapPx, size);
@@ -232,4 +259,4 @@ function estimateSize(text, fontSizePx, lineHeight = DEFAULT_LINE_HEIGHT) {
   return Object.freeze({ width: Math.ceil(longest * fontSizePx), height: Math.ceil(lines.length * fontSizePx * lineHeight) });
 }
 
-module.exports = { ANSWER_STEP_PX, placeAnswer, anchorPoint, clearOfItems, obstacleBoxes, estimateSize, lineEm };
+module.exports = { ANSWER_STEP_PX, frameworkBoxesOf, placeAnswer, anchorPoint, clearOfItems, obstacleBoxes, estimateSize, lineEm };
