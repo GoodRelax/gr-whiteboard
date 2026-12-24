@@ -191,6 +191,18 @@
       "standsFor": "Change Request",
       "meaning": "A request to change the spec",
       "section": "Records of the project outside the repository (provisional: OPI-4)"
+    },
+    {
+      "prefix": "TRM",
+      "standsFor": "Term",
+      "meaning": "The wording ID of one row of the glossary (docs/data/glossary.json)",
+      "section": "1.11"
+    },
+    {
+      "prefix": "TXT",
+      "standsFor": "Text",
+      "meaning": "The wording ID of one row of the UI text (page/ui-text.json)",
+      "section": "5.14"
     }
   ]
 }

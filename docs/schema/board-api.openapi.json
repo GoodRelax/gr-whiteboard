@@ -3,7 +3,7 @@
   "info": {
     "title": "gr-whiteboard Board API",
     "version": "0.8.0",
-    "description": "The API of the Board Server for the Pages. A request for an unknown path gets 404 `NotFound`. A wrong Board Token gets the same 403 `BadToken`, with the same status, headers, and body, for a Loaded Board, an Unloaded Board, an archived Board, and an unknown Board ID. While the Server is stopping, a request with the Board Token gets 409 `BoardNotLoaded`. traces: FR-200, FR-754",
+    "description": "The API of the Board Server for the Pages. A request for an unknown path gets 404 `UnknownRoute`. A wrong Board Token gets the same 403 `InvalidToken`, with the same status, headers, and body, for a Loaded Board, an Unloaded Board, an archived Board, and an unknown Board ID. While the Server is stopping, a request with the Board Token gets 409 `BoardNotLoaded`. traces: FR-200, FR-754",
     "license": {
       "name": "Apache-2.0",
       "identifier": "Apache-2.0"
@@ -60,11 +60,11 @@
             }
           },
           "403": {
-            "description": "An error reply with the code `BadOrigin`. traces: FR-205, FR-048",
+            "description": "An error reply with the code `InvalidOrigin`. traces: FR-205, FR-048",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "error-reply.schema.json#/$defs/BadOrigin"
+                  "$ref": "error-reply.schema.json#/$defs/InvalidOrigin"
                 }
               }
             }
@@ -90,11 +90,11 @@
             }
           },
           "403": {
-            "description": "An error reply with the code `BadOrigin`. traces: FR-205, FR-048",
+            "description": "An error reply with the code `InvalidOrigin`. traces: FR-205, FR-048",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "error-reply.schema.json#/$defs/BadOrigin"
+                  "$ref": "error-reply.schema.json#/$defs/InvalidOrigin"
                 }
               }
             }
@@ -119,11 +119,11 @@
             }
           },
           "403": {
-            "description": "An error reply with the code `BadOrigin`. traces: FR-200, FR-048",
+            "description": "An error reply with the code `InvalidOrigin`. traces: FR-200, FR-048",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "error-reply.schema.json#/$defs/BadOrigin"
+                  "$ref": "error-reply.schema.json#/$defs/InvalidOrigin"
                 }
               }
             }
@@ -169,21 +169,21 @@
             }
           },
           "403": {
-            "description": "An error reply with the code `BadOrigin`. traces: FR-200, FR-048",
+            "description": "An error reply with the code `InvalidOrigin`. traces: FR-200, FR-048",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "error-reply.schema.json#/$defs/BadOrigin"
+                  "$ref": "error-reply.schema.json#/$defs/InvalidOrigin"
                 }
               }
             }
           },
           "404": {
-            "description": "An error reply with the code `NotFound`. traces: FR-990",
+            "description": "An error reply with the code `UnknownRoute`. traces: FR-990",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "error-reply.schema.json#/$defs/NotFound"
+                  "$ref": "error-reply.schema.json#/$defs/UnknownRoute"
                 }
               }
             }
@@ -221,11 +221,11 @@
             }
           },
           "403": {
-            "description": "An error reply with the code `BadOrigin`. traces: FR-174, FR-048",
+            "description": "An error reply with the code `InvalidOrigin`. traces: FR-174, FR-048",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "error-reply.schema.json#/$defs/BadOrigin"
+                  "$ref": "error-reply.schema.json#/$defs/InvalidOrigin"
                 }
               }
             }
@@ -256,21 +256,21 @@
             }
           },
           "403": {
-            "description": "An error reply with the code `BadOrigin`. traces: FR-560, FR-048",
+            "description": "An error reply with the code `InvalidOrigin`. traces: FR-560, FR-048",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "error-reply.schema.json#/$defs/BadOrigin"
+                  "$ref": "error-reply.schema.json#/$defs/InvalidOrigin"
                 }
               }
             }
           },
           "404": {
-            "description": "An error reply with the code `NotFound`. traces: FR-561",
+            "description": "An error reply with the code `UnknownRoute`. traces: FR-561",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "error-reply.schema.json#/$defs/NotFound"
+                  "$ref": "error-reply.schema.json#/$defs/UnknownRoute"
                 }
               }
             }
@@ -298,11 +298,11 @@
             "description": "No content. traces: FR-200"
           },
           "403": {
-            "description": "An error reply with the code `BadOrigin`. traces: FR-200, FR-048",
+            "description": "An error reply with the code `InvalidOrigin`. traces: FR-200, FR-048",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "error-reply.schema.json#/$defs/BadOrigin"
+                  "$ref": "error-reply.schema.json#/$defs/InvalidOrigin"
                 }
               }
             }
@@ -352,11 +352,11 @@
             }
           },
           "403": {
-            "description": "An error reply with the code `BadOrigin`. traces: FR-200, FR-048",
+            "description": "An error reply with the code `InvalidOrigin`. traces: FR-200, FR-048",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "error-reply.schema.json#/$defs/BadOrigin"
+                  "$ref": "error-reply.schema.json#/$defs/InvalidOrigin"
                 }
               }
             }
@@ -422,13 +422,13 @@
             }
           },
           "400": {
-            "description": "An error reply with the code `BadPageId` or `InvalidBoardId`. traces: FR-857",
+            "description": "An error reply with the code `InvalidPageId` or `InvalidBoardId`. traces: FR-857",
             "content": {
               "application/json": {
                 "schema": {
                   "oneOf": [
                     {
-                      "$ref": "error-reply.schema.json#/$defs/BadPageId"
+                      "$ref": "error-reply.schema.json#/$defs/InvalidPageId"
                     },
                     {
                       "$ref": "error-reply.schema.json#/$defs/InvalidBoardId"
@@ -439,16 +439,16 @@
             }
           },
           "403": {
-            "description": "An error reply with the code `BadOrigin` or `BadToken`. traces: FR-857",
+            "description": "An error reply with the code `InvalidOrigin` or `InvalidToken`. traces: FR-857",
             "content": {
               "application/json": {
                 "schema": {
                   "oneOf": [
                     {
-                      "$ref": "error-reply.schema.json#/$defs/BadOrigin"
+                      "$ref": "error-reply.schema.json#/$defs/InvalidOrigin"
                     },
                     {
-                      "$ref": "error-reply.schema.json#/$defs/BadToken"
+                      "$ref": "error-reply.schema.json#/$defs/InvalidToken"
                     }
                   ]
                 }
@@ -510,13 +510,13 @@
             }
           },
           "400": {
-            "description": "An error reply with the code `BadPageId` or `InvalidJson` or `InvalidBoardId`. traces: FR-020, FR-857",
+            "description": "An error reply with the code `InvalidPageId` or `InvalidJson` or `InvalidBoardId`. traces: FR-020, FR-857",
             "content": {
               "application/json": {
                 "schema": {
                   "oneOf": [
                     {
-                      "$ref": "error-reply.schema.json#/$defs/BadPageId"
+                      "$ref": "error-reply.schema.json#/$defs/InvalidPageId"
                     },
                     {
                       "$ref": "error-reply.schema.json#/$defs/InvalidJson"
@@ -530,16 +530,16 @@
             }
           },
           "403": {
-            "description": "An error reply with the code `BadOrigin` or `BadToken`. traces: FR-020, FR-857",
+            "description": "An error reply with the code `InvalidOrigin` or `InvalidToken`. traces: FR-020, FR-857",
             "content": {
               "application/json": {
                 "schema": {
                   "oneOf": [
                     {
-                      "$ref": "error-reply.schema.json#/$defs/BadOrigin"
+                      "$ref": "error-reply.schema.json#/$defs/InvalidOrigin"
                     },
                     {
-                      "$ref": "error-reply.schema.json#/$defs/BadToken"
+                      "$ref": "error-reply.schema.json#/$defs/InvalidToken"
                     }
                   ]
                 }
@@ -567,11 +567,11 @@
             }
           },
           "415": {
-            "description": "An error reply with the code `BadContentType`. traces: FR-020, FR-857",
+            "description": "An error reply with the code `InvalidContentType`. traces: FR-020, FR-857",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "error-reply.schema.json#/$defs/BadContentType"
+                  "$ref": "error-reply.schema.json#/$defs/InvalidContentType"
                 }
               }
             }
@@ -621,13 +621,13 @@
             }
           },
           "400": {
-            "description": "An error reply with the code `BadPageId` or `InvalidJson` or `InvalidBoardId`. traces: FR-857",
+            "description": "An error reply with the code `InvalidPageId` or `InvalidJson` or `InvalidBoardId`. traces: FR-857",
             "content": {
               "application/json": {
                 "schema": {
                   "oneOf": [
                     {
-                      "$ref": "error-reply.schema.json#/$defs/BadPageId"
+                      "$ref": "error-reply.schema.json#/$defs/InvalidPageId"
                     },
                     {
                       "$ref": "error-reply.schema.json#/$defs/InvalidJson"
@@ -641,16 +641,16 @@
             }
           },
           "403": {
-            "description": "An error reply with the code `BadOrigin` or `BadToken`. traces: FR-857",
+            "description": "An error reply with the code `InvalidOrigin` or `InvalidToken`. traces: FR-857",
             "content": {
               "application/json": {
                 "schema": {
                   "oneOf": [
                     {
-                      "$ref": "error-reply.schema.json#/$defs/BadOrigin"
+                      "$ref": "error-reply.schema.json#/$defs/InvalidOrigin"
                     },
                     {
-                      "$ref": "error-reply.schema.json#/$defs/BadToken"
+                      "$ref": "error-reply.schema.json#/$defs/InvalidToken"
                     }
                   ]
                 }
@@ -678,11 +678,11 @@
             }
           },
           "415": {
-            "description": "An error reply with the code `BadContentType`. traces: FR-857",
+            "description": "An error reply with the code `InvalidContentType`. traces: FR-857",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "error-reply.schema.json#/$defs/BadContentType"
+                  "$ref": "error-reply.schema.json#/$defs/InvalidContentType"
                 }
               }
             }
@@ -732,13 +732,13 @@
             }
           },
           "400": {
-            "description": "An error reply with the code `BadPageId` or `InvalidJson` or `InvalidBoardId`. traces: FR-074, FR-857",
+            "description": "An error reply with the code `InvalidPageId` or `InvalidJson` or `InvalidBoardId`. traces: FR-074, FR-857",
             "content": {
               "application/json": {
                 "schema": {
                   "oneOf": [
                     {
-                      "$ref": "error-reply.schema.json#/$defs/BadPageId"
+                      "$ref": "error-reply.schema.json#/$defs/InvalidPageId"
                     },
                     {
                       "$ref": "error-reply.schema.json#/$defs/InvalidJson"
@@ -752,16 +752,16 @@
             }
           },
           "403": {
-            "description": "An error reply with the code `BadOrigin` or `BadToken`. traces: FR-074, FR-857",
+            "description": "An error reply with the code `InvalidOrigin` or `InvalidToken`. traces: FR-074, FR-857",
             "content": {
               "application/json": {
                 "schema": {
                   "oneOf": [
                     {
-                      "$ref": "error-reply.schema.json#/$defs/BadOrigin"
+                      "$ref": "error-reply.schema.json#/$defs/InvalidOrigin"
                     },
                     {
-                      "$ref": "error-reply.schema.json#/$defs/BadToken"
+                      "$ref": "error-reply.schema.json#/$defs/InvalidToken"
                     }
                   ]
                 }
@@ -789,11 +789,11 @@
             }
           },
           "415": {
-            "description": "An error reply with the code `BadContentType`. traces: FR-074, FR-857",
+            "description": "An error reply with the code `InvalidContentType`. traces: FR-074, FR-857",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "error-reply.schema.json#/$defs/BadContentType"
+                  "$ref": "error-reply.schema.json#/$defs/InvalidContentType"
                 }
               }
             }
@@ -843,13 +843,13 @@
             }
           },
           "400": {
-            "description": "An error reply with the code `BadPageId` or `InvalidJson` or `InvalidBoardId`. traces: FR-857",
+            "description": "An error reply with the code `InvalidPageId` or `InvalidJson` or `InvalidBoardId`. traces: FR-857",
             "content": {
               "application/json": {
                 "schema": {
                   "oneOf": [
                     {
-                      "$ref": "error-reply.schema.json#/$defs/BadPageId"
+                      "$ref": "error-reply.schema.json#/$defs/InvalidPageId"
                     },
                     {
                       "$ref": "error-reply.schema.json#/$defs/InvalidJson"
@@ -863,16 +863,16 @@
             }
           },
           "403": {
-            "description": "An error reply with the code `BadOrigin` or `BadToken`. traces: FR-857",
+            "description": "An error reply with the code `InvalidOrigin` or `InvalidToken`. traces: FR-857",
             "content": {
               "application/json": {
                 "schema": {
                   "oneOf": [
                     {
-                      "$ref": "error-reply.schema.json#/$defs/BadOrigin"
+                      "$ref": "error-reply.schema.json#/$defs/InvalidOrigin"
                     },
                     {
-                      "$ref": "error-reply.schema.json#/$defs/BadToken"
+                      "$ref": "error-reply.schema.json#/$defs/InvalidToken"
                     }
                   ]
                 }
@@ -900,11 +900,11 @@
             }
           },
           "415": {
-            "description": "An error reply with the code `BadContentType`. traces: FR-857",
+            "description": "An error reply with the code `InvalidContentType`. traces: FR-857",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "error-reply.schema.json#/$defs/BadContentType"
+                  "$ref": "error-reply.schema.json#/$defs/InvalidContentType"
                 }
               }
             }
@@ -954,13 +954,13 @@
             }
           },
           "400": {
-            "description": "An error reply with the code `BadPageId` or `InvalidJson` or `InvalidBoardId`. traces: FR-857",
+            "description": "An error reply with the code `InvalidPageId` or `InvalidJson` or `InvalidBoardId`. traces: FR-857",
             "content": {
               "application/json": {
                 "schema": {
                   "oneOf": [
                     {
-                      "$ref": "error-reply.schema.json#/$defs/BadPageId"
+                      "$ref": "error-reply.schema.json#/$defs/InvalidPageId"
                     },
                     {
                       "$ref": "error-reply.schema.json#/$defs/InvalidJson"
@@ -974,16 +974,16 @@
             }
           },
           "403": {
-            "description": "An error reply with the code `BadOrigin` or `BadToken`. traces: FR-857",
+            "description": "An error reply with the code `InvalidOrigin` or `InvalidToken`. traces: FR-857",
             "content": {
               "application/json": {
                 "schema": {
                   "oneOf": [
                     {
-                      "$ref": "error-reply.schema.json#/$defs/BadOrigin"
+                      "$ref": "error-reply.schema.json#/$defs/InvalidOrigin"
                     },
                     {
-                      "$ref": "error-reply.schema.json#/$defs/BadToken"
+                      "$ref": "error-reply.schema.json#/$defs/InvalidToken"
                     }
                   ]
                 }
@@ -1011,11 +1011,11 @@
             }
           },
           "415": {
-            "description": "An error reply with the code `BadContentType`. traces: FR-857",
+            "description": "An error reply with the code `InvalidContentType`. traces: FR-857",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "error-reply.schema.json#/$defs/BadContentType"
+                  "$ref": "error-reply.schema.json#/$defs/InvalidContentType"
                 }
               }
             }
@@ -1065,13 +1065,13 @@
             }
           },
           "400": {
-            "description": "An error reply with the code `BadPageId` or `InvalidJson` or `InvalidBoardId`. traces: FR-857",
+            "description": "An error reply with the code `InvalidPageId` or `InvalidJson` or `InvalidBoardId`. traces: FR-857",
             "content": {
               "application/json": {
                 "schema": {
                   "oneOf": [
                     {
-                      "$ref": "error-reply.schema.json#/$defs/BadPageId"
+                      "$ref": "error-reply.schema.json#/$defs/InvalidPageId"
                     },
                     {
                       "$ref": "error-reply.schema.json#/$defs/InvalidJson"
@@ -1085,16 +1085,16 @@
             }
           },
           "403": {
-            "description": "An error reply with the code `BadOrigin` or `BadToken`. traces: FR-857",
+            "description": "An error reply with the code `InvalidOrigin` or `InvalidToken`. traces: FR-857",
             "content": {
               "application/json": {
                 "schema": {
                   "oneOf": [
                     {
-                      "$ref": "error-reply.schema.json#/$defs/BadOrigin"
+                      "$ref": "error-reply.schema.json#/$defs/InvalidOrigin"
                     },
                     {
-                      "$ref": "error-reply.schema.json#/$defs/BadToken"
+                      "$ref": "error-reply.schema.json#/$defs/InvalidToken"
                     }
                   ]
                 }
@@ -1122,11 +1122,11 @@
             }
           },
           "415": {
-            "description": "An error reply with the code `BadContentType`. traces: FR-857",
+            "description": "An error reply with the code `InvalidContentType`. traces: FR-857",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "error-reply.schema.json#/$defs/BadContentType"
+                  "$ref": "error-reply.schema.json#/$defs/InvalidContentType"
                 }
               }
             }
@@ -1176,13 +1176,13 @@
             }
           },
           "400": {
-            "description": "An error reply with the code `BadPageId` or `InvalidJson` or `InvalidBoardId`. traces: FR-415, FR-857",
+            "description": "An error reply with the code `InvalidPageId` or `InvalidJson` or `InvalidBoardId`. traces: FR-415, FR-857",
             "content": {
               "application/json": {
                 "schema": {
                   "oneOf": [
                     {
-                      "$ref": "error-reply.schema.json#/$defs/BadPageId"
+                      "$ref": "error-reply.schema.json#/$defs/InvalidPageId"
                     },
                     {
                       "$ref": "error-reply.schema.json#/$defs/InvalidJson"
@@ -1196,16 +1196,16 @@
             }
           },
           "403": {
-            "description": "An error reply with the code `BadOrigin` or `BadToken`. traces: FR-415, FR-857",
+            "description": "An error reply with the code `InvalidOrigin` or `InvalidToken`. traces: FR-415, FR-857",
             "content": {
               "application/json": {
                 "schema": {
                   "oneOf": [
                     {
-                      "$ref": "error-reply.schema.json#/$defs/BadOrigin"
+                      "$ref": "error-reply.schema.json#/$defs/InvalidOrigin"
                     },
                     {
-                      "$ref": "error-reply.schema.json#/$defs/BadToken"
+                      "$ref": "error-reply.schema.json#/$defs/InvalidToken"
                     }
                   ]
                 }
@@ -1249,11 +1249,11 @@
             }
           },
           "415": {
-            "description": "An error reply with the code `BadContentType`. traces: FR-415, FR-857",
+            "description": "An error reply with the code `InvalidContentType`. traces: FR-415, FR-857",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "error-reply.schema.json#/$defs/BadContentType"
+                  "$ref": "error-reply.schema.json#/$defs/InvalidContentType"
                 }
               }
             }
@@ -1300,13 +1300,13 @@
     },
     "schemas": {
       "emptyReply": {
-        "description": "A reply with no other field than `v`. traces: NFR-006",
+        "description": "A reply with no other field than `formatVersion`. traces: NFR-006",
         "type": "object",
         "required": [
-          "v"
+          "formatVersion"
         ],
         "properties": {
-          "v": {
+          "formatVersion": {
             "$ref": "common.schema.json#/$defs/formatVersion2"
           }
         },
@@ -1330,14 +1330,7 @@
             }
           },
           "editingId": {
-            "anyOf": [
-              {
-                "$ref": "common.schema.json#/$defs/elementId"
-              },
-              {
-                "type": "null"
-              }
-            ]
+            "$ref": "common.schema.json#/$defs/elementId"
           },
           "debugEvents": {
             "description": "The newest events of the Page for the debug log. traces: FR-287",
@@ -1346,24 +1339,61 @@
               "$ref": "common.schema.json#/$defs/debugEvent"
             },
             "maxItems": 50
+          },
+          "isPasted": {
+            "description": "True when the Elements of the request come from one paste or one drop of a figure (IMPS-688); the Board Server keeps the IDs as one paste until the next Send. traces: FR-1122, FR-1123, IMPS-688",
+            "const": true
           }
         },
         "additionalProperties": false
       },
       "elementsReply": {
-        "description": "The number of Elements which changed the Board. traces: FR-020",
+        "description": "The number of Elements which changed the Board, and the Elements which the Server left out. traces: FR-020, FR-1045, FR-1048, FR-1049, FR-1050",
         "type": "object",
         "required": [
-          "v",
+          "formatVersion",
           "changedElementCount"
         ],
         "properties": {
-          "v": {
+          "formatVersion": {
             "$ref": "common.schema.json#/$defs/formatVersion2"
           },
           "changedElementCount": {
             "type": "integer",
             "minimum": 0
+          },
+          "refusedElements": {
+            "description": "Each Element which the Board Server left out: `reason` is the code of the refusal, `fieldName` names the first field which breaks the shape of the Element (only with `invalidField`), and `id` is absent for an Element with no string `id` (OKPN, OMPV). The Page shows the text of the wording ID of the code (5.14). traces: FR-1045, FR-1048, FR-1049, FR-1050",
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 50,
+            "items": {
+              "type": "object",
+              "required": [
+                "reason"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "maxLength": 64
+                },
+                "reason": {
+                  "enum": [
+                    "invalidField",
+                    "notAnElement",
+                    "typeNotAllowed",
+                    "staleVersion",
+                    "boardFull"
+                  ]
+                },
+                "fieldName": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 64
+                }
+              },
+              "additionalProperties": false
+            }
           }
         },
         "additionalProperties": false
@@ -1390,19 +1420,23 @@
         "additionalProperties": false
       },
       "sendReply": {
-        "description": "The number of lines, Messages and changes, in the Send (5.9). traces: FR-072, FR-428, FR-433",
+        "description": "The number of lines, Messages and changes, in the Send (5.9), and whether the Send and the Board are on the disk. traces: FR-072, FR-428, FR-433, FR-1109",
         "type": "object",
         "required": [
-          "v",
-          "sentCount"
+          "formatVersion",
+          "sentCount",
+          "isSaved"
         ],
         "properties": {
-          "v": {
+          "formatVersion": {
             "$ref": "common.schema.json#/$defs/formatVersion2"
           },
           "sentCount": {
             "type": "integer",
             "minimum": 0
+          },
+          "isSaved": {
+            "type": "boolean"
           }
         },
         "additionalProperties": false
@@ -1428,11 +1462,11 @@
         "description": "The setting of automatic sending. traces: FR-074, FR-438",
         "type": "object",
         "required": [
-          "v",
+          "formatVersion",
           "isAutoSendOn"
         ],
         "properties": {
-          "v": {
+          "formatVersion": {
             "$ref": "common.schema.json#/$defs/formatVersion2"
           },
           "isAutoSendOn": {
@@ -1503,19 +1537,19 @@
         "description": "The number of new files and the files which the Server refused. traces: FR-453",
         "type": "object",
         "required": [
-          "v",
+          "formatVersion",
           "addedFileCount",
-          "rejectedFiles"
+          "refusedFiles"
         ],
         "properties": {
-          "v": {
+          "formatVersion": {
             "$ref": "common.schema.json#/$defs/formatVersion2"
           },
           "addedFileCount": {
             "type": "integer",
             "minimum": 0
           },
-          "rejectedFiles": {
+          "refusedFiles": {
             "type": "array",
             "items": {
               "type": "object",
@@ -1528,7 +1562,13 @@
                   "type": "string"
                 },
                 "reason": {
-                  "type": "string"
+                  "description": "The code of the refusal; the Page shows the text of the wording ID of the code (5.14). traces: FR-083, FR-1078",
+                  "enum": [
+                    "typeNotAllowed",
+                    "tooLarge",
+                    "noRoom",
+                    "broken"
+                  ]
                 }
               },
               "additionalProperties": false
@@ -1585,6 +1625,14 @@
             "items": {
               "$ref": "common.schema.json#/$defs/imageFile"
             }
+          },
+          "isShiftedToFreeSpace": {
+            "description": "True when the Leader Page moved the drawing down to free space (FR-1135); the key is absent otherwise. traces: FR-1135, IMPS-695",
+            "const": true
+          },
+          "drawingStartPoint": {
+            "description": "The start point after the move of FR-1135; only with `isShiftedToFreeSpace`. traces: FR-1135, IMPS-695",
+            "$ref": "common.schema.json#/$defs/point"
           }
         },
         "additionalProperties": false

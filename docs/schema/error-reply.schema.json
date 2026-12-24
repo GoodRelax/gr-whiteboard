@@ -13,7 +13,10 @@
       "$ref": "#/$defs/InvalidAt"
     },
     {
-      "$ref": "#/$defs/InvalidSignal"
+      "$ref": "#/$defs/InvalidActivity"
+    },
+    {
+      "$ref": "#/$defs/InvalidSession"
     },
     {
       "$ref": "#/$defs/InvalidScale"
@@ -40,7 +43,7 @@
       "$ref": "#/$defs/InvalidFormat"
     },
     {
-      "$ref": "#/$defs/BadPageId"
+      "$ref": "#/$defs/InvalidPageId"
     },
     {
       "$ref": "#/$defs/InvalidElements"
@@ -55,19 +58,19 @@
       "$ref": "#/$defs/InvalidSource"
     },
     {
-      "$ref": "#/$defs/BadToken"
+      "$ref": "#/$defs/InvalidToken"
     },
     {
-      "$ref": "#/$defs/BadOrigin"
+      "$ref": "#/$defs/InvalidOrigin"
     },
     {
       "$ref": "#/$defs/NotLocal"
     },
     {
-      "$ref": "#/$defs/NotFound"
+      "$ref": "#/$defs/UnknownRoute"
     },
     {
-      "$ref": "#/$defs/NoSuchBoard"
+      "$ref": "#/$defs/UnknownBoard"
     },
     {
       "$ref": "#/$defs/UnknownSend"
@@ -112,7 +115,7 @@
       "$ref": "#/$defs/TooLarge"
     },
     {
-      "$ref": "#/$defs/BadContentType"
+      "$ref": "#/$defs/InvalidContentType"
     },
     {
       "$ref": "#/$defs/MermaidError"
@@ -139,6 +142,9 @@
       "$ref": "#/$defs/UnsupportedDataVersion"
     },
     {
+      "$ref": "#/$defs/FileUnreadable"
+    },
+    {
       "$ref": "#/$defs/Internal"
     },
     {
@@ -151,20 +157,32 @@
       "$ref": "#/$defs/ServerStopping"
     },
     {
+      "$ref": "#/$defs/CertMissing"
+    },
+    {
+      "$ref": "#/$defs/PortInUse"
+    },
+    {
       "$ref": "#/$defs/JobTimeout"
+    },
+    {
+      "$ref": "#/$defs/InvalidScrollTarget"
+    },
+    {
+      "$ref": "#/$defs/InvalidAspectRatio"
     }
   ],
   "$defs": {
     "errorBase": {
-      "description": "The fields of every error reply. The fields `board`, `sendCount`, and `oldBoardId` stand in a reply of the Control API for one Board. traces: NFR-006, FR-140",
+      "description": "The fields of every error reply. The fields `board`, `sendCount`, `unreadStartPoint`, and `oldBoardId` stand in a reply of the Control API for one Board. traces: NFR-006, FR-140",
       "type": "object",
       "required": [
-        "v",
+        "formatVersion",
         "errorCode",
         "problemText"
       ],
       "properties": {
-        "v": {
+        "formatVersion": {
           "$ref": "common.schema.json#/$defs/formatVersion2"
         },
         "errorCode": {
@@ -177,11 +195,17 @@
           "$ref": "common.schema.json#/$defs/boardId"
         },
         "sendCount": {
-          "type": "integer",
+          "type": [
+            "integer",
+            "null"
+          ],
           "minimum": 0
         },
         "oldBoardId": {
           "$ref": "common.schema.json#/$defs/boardId"
+        },
+        "unreadStartPoint": {
+          "$ref": "common.schema.json#/$defs/unreadStartPoint"
         }
       }
     },
@@ -239,8 +263,8 @@
       },
       "unevaluatedProperties": false
     },
-    "InvalidSignal": {
-      "description": "HTTP 400. The Signal is not one of the four states. traces: FR-417",
+    "InvalidActivity": {
+      "description": "HTTP 400. The activity is not `reading`, `working`, or `waiting`. traces: FR-417",
       "allOf": [
         {
           "$ref": "#/$defs/errorBase"
@@ -252,7 +276,25 @@
       ],
       "properties": {
         "errorCode": {
-          "const": "InvalidSignal"
+          "const": "InvalidActivity"
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "InvalidSession": {
+      "description": "HTTP 400. The body of `activity` has no `session`, or a `session` outside 1 to 64 characters. traces: FR-1206, IMPS-719",
+      "allOf": [
+        {
+          "$ref": "#/$defs/errorBase"
+        }
+      ],
+      "type": "object",
+      "required": [
+        "errorCode"
+      ],
+      "properties": {
+        "errorCode": {
+          "const": "InvalidSession"
         }
       },
       "unevaluatedProperties": false
@@ -366,7 +408,7 @@
       "unevaluatedProperties": false
     },
     "InvalidQuery": {
-      "description": "HTTP 400. `since` or `sentAtMs` is not a whole number. traces: FR-757, FR-762",
+      "description": "HTTP 400. `since` or `sentAtMs` of `sends` is not a whole number, or the body of `sends/shown` has no `seqs` or has a number which is not a whole number. traces: FR-757, FR-762, FR-1102",
       "allOf": [
         {
           "$ref": "#/$defs/errorBase"
@@ -401,7 +443,7 @@
       },
       "unevaluatedProperties": false
     },
-    "BadPageId": {
+    "InvalidPageId": {
       "description": "HTTP 400. The Page ID is missing or wrong. traces: FR-022",
       "allOf": [
         {
@@ -414,7 +456,7 @@
       ],
       "properties": {
         "errorCode": {
-          "const": "BadPageId"
+          "const": "InvalidPageId"
         }
       },
       "unevaluatedProperties": false
@@ -518,7 +560,7 @@
       },
       "unevaluatedProperties": false
     },
-    "BadToken": {
+    "InvalidToken": {
       "description": "HTTP 403. The Board Token is missing or wrong. traces: FR-857, FR-754",
       "allOf": [
         {
@@ -531,12 +573,12 @@
       ],
       "properties": {
         "errorCode": {
-          "const": "BadToken"
+          "const": "InvalidToken"
         }
       },
       "unevaluatedProperties": false
     },
-    "BadOrigin": {
+    "InvalidOrigin": {
       "description": "HTTP 403. The request comes from another web site. traces: FR-048",
       "allOf": [
         {
@@ -549,7 +591,7 @@
       ],
       "properties": {
         "errorCode": {
-          "const": "BadOrigin"
+          "const": "InvalidOrigin"
         }
       },
       "unevaluatedProperties": false
@@ -572,7 +614,7 @@
       },
       "unevaluatedProperties": false
     },
-    "NotFound": {
+    "UnknownRoute": {
       "description": "HTTP 404. The path or the method is unknown. traces: FR-990",
       "allOf": [
         {
@@ -585,12 +627,12 @@
       ],
       "properties": {
         "errorCode": {
-          "const": "NotFound"
+          "const": "UnknownRoute"
         }
       },
       "unevaluatedProperties": false
     },
-    "NoSuchBoard": {
+    "UnknownBoard": {
       "description": "HTTP 404. The Board does not exist. traces: FR-704, FR-678",
       "allOf": [
         {
@@ -603,7 +645,7 @@
       ],
       "properties": {
         "errorCode": {
-          "const": "NoSuchBoard"
+          "const": "UnknownBoard"
         }
       },
       "unevaluatedProperties": false
@@ -915,7 +957,7 @@
       },
       "unevaluatedProperties": false
     },
-    "BadContentType": {
+    "InvalidContentType": {
       "description": "HTTP 415. A POST has no `application/json`. traces: FR-048",
       "allOf": [
         {
@@ -928,7 +970,7 @@
       ],
       "properties": {
         "errorCode": {
-          "const": "BadContentType"
+          "const": "InvalidContentType"
         }
       },
       "unevaluatedProperties": false
@@ -1068,7 +1110,7 @@
       "unevaluatedProperties": false
     },
     "UnsupportedDataVersion": {
-      "description": "HTTP 500. A data file of the Board has a `v` above the `v` which the Server knows. traces: FR-772",
+      "description": "HTTP 500. A data file of the Board has a `formatVersion` above the `formatVersion` which the Server knows. traces: FR-772",
       "allOf": [
         {
           "$ref": "#/$defs/errorBase"
@@ -1092,6 +1134,27 @@
         "knownVersion": {
           "type": "integer",
           "minimum": 0
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "FileUnreadable": {
+      "description": "HTTP 500. A data file of the Board exists, and the Server cannot open the file. `file` is the name of the file. traces: FR-1037",
+      "allOf": [
+        {
+          "$ref": "#/$defs/errorBase"
+        }
+      ],
+      "type": "object",
+      "required": [
+        "errorCode"
+      ],
+      "properties": {
+        "errorCode": {
+          "const": "FileUnreadable"
+        },
+        "file": {
+          "type": "string"
         }
       },
       "unevaluatedProperties": false
@@ -1150,6 +1213,42 @@
       },
       "unevaluatedProperties": false
     },
+    "CertMissing": {
+      "description": "HTTP 409. `POST /v1/start-lan-mode` found no certificate which LAN mode may use, also after `caNotAfter`; the Board Server serves the local address on. traces: FR-998, FR-1218",
+      "allOf": [
+        {
+          "$ref": "#/$defs/errorBase"
+        }
+      ],
+      "type": "object",
+      "required": [
+        "errorCode"
+      ],
+      "properties": {
+        "errorCode": {
+          "const": "CertMissing"
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "PortInUse": {
+      "description": "HTTP 409. `POST /v1/start-lan-mode` could not listen on `--lan-port`; the Board Server serves the local address on. traces: FR-1227",
+      "allOf": [
+        {
+          "$ref": "#/$defs/errorBase"
+        }
+      ],
+      "type": "object",
+      "required": [
+        "errorCode"
+      ],
+      "properties": {
+        "errorCode": {
+          "const": "PortInUse"
+        }
+      },
+      "unevaluatedProperties": false
+    },
     "ServerStopping": {
       "description": "HTTP 503. The Server is stopping, and refuses a request or rejected a waiting Job. traces: FR-298, FR-377",
       "allOf": [
@@ -1182,6 +1281,42 @@
       "properties": {
         "errorCode": {
           "const": "JobTimeout"
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "InvalidScrollTarget": {
+      "description": "HTTP 400. `/scroll` has none or more than one of `focusId`, `figure`, and `region`. traces: FR-1144",
+      "allOf": [
+        {
+          "$ref": "#/$defs/errorBase"
+        }
+      ],
+      "type": "object",
+      "required": [
+        "errorCode"
+      ],
+      "properties": {
+        "errorCode": {
+          "const": "InvalidScrollTarget"
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "InvalidAspectRatio": {
+      "description": "HTTP 400. `aspectRatio` of `/arrange` is not `W:H` with two whole numbers from 1 to 9999. traces: FR-1127",
+      "allOf": [
+        {
+          "$ref": "#/$defs/errorBase"
+        }
+      ],
+      "type": "object",
+      "required": [
+        "errorCode"
+      ],
+      "properties": {
+        "errorCode": {
+          "const": "InvalidAspectRatio"
         }
       },
       "unevaluatedProperties": false

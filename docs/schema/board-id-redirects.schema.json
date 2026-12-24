@@ -4,11 +4,11 @@
   "description": "The Board ID Redirects from old Board IDs to new Board IDs, in `<Data Root>/board-id-redirects.json`. traces: FR-207",
   "type": "object",
   "required": [
-    "v",
+    "formatVersion",
     "redirects"
   ],
   "properties": {
-    "v": {
+    "formatVersion": {
       "$ref": "common.schema.json#/$defs/formatVersion1"
     },
     "redirects": {

@@ -1,15 +1,15 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "sends.json",
-  "description": "The last 20 Sends of one Board, in `<Board Folder>/sends.json`. traces: FR-240, NFR-006",
+  "description": "The last 20 Sends of one Board, in `<Board Folder>/sends.json`. traces: FR-240, FR-1102, NFR-006",
   "type": "object",
   "required": [
-    "v",
+    "formatVersion",
     "sendCount",
     "sends"
   ],
   "properties": {
-    "v": {
+    "formatVersion": {
       "$ref": "common.schema.json#/$defs/formatVersion1"
     },
     "sendCount": {
@@ -19,15 +19,20 @@
     "sends": {
       "type": "array",
       "items": {
-        "$ref": "#/$defs/sendRecord"
+        "$ref": "#/$defs/storedSend"
       },
       "maxItems": 20
+    },
+    "unshownExpiredCount": {
+      "description": "The number of the Sends which left the file unread and whose loss no reply has told. traces: FR-759, FR-1102",
+      "type": "integer",
+      "minimum": 1
     }
   },
   "additionalProperties": false,
   "$defs": {
     "sendRecord": {
-      "description": "One Send. `seq` equals the `sendCount` of the Send. traces: FR-240",
+      "description": "One Send in a reply of the Control API. `seq` equals the `sendCount` of the Send. traces: FR-240",
       "type": "object",
       "required": [
         "seq",
@@ -44,6 +49,31 @@
         },
         "sentContent": {
           "$ref": "send-content.schema.json"
+        }
+      },
+      "additionalProperties": false
+    },
+    "storedSend": {
+      "description": "One Send as the file holds the Send. `isShown` tells whether a `read_messages` of any session has shown the whole Send; a Send without `isShown` counts as shown. traces: FR-240, FR-1102, FR-1105",
+      "type": "object",
+      "required": [
+        "seq",
+        "atMs",
+        "sentContent"
+      ],
+      "properties": {
+        "seq": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "atMs": {
+          "$ref": "common.schema.json#/$defs/epochMs"
+        },
+        "sentContent": {
+          "$ref": "send-content.schema.json"
+        },
+        "isShown": {
+          "type": "boolean"
         }
       },
       "additionalProperties": false

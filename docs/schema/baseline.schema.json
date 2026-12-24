@@ -4,11 +4,11 @@
   "description": "The Board at the last Send, as summaries, in `<Board Folder>/baseline.json`. traces: FR-076, NFR-006",
   "type": "object",
   "required": [
-    "v",
+    "formatVersion",
     "items"
   ],
   "properties": {
-    "v": {
+    "formatVersion": {
       "$ref": "common.schema.json#/$defs/formatVersion2"
     },
     "items": {

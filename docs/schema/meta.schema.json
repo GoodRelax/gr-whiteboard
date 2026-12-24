@@ -4,14 +4,14 @@
   "description": "The name and the times of one Board, in `<Board Folder>/meta.json`. `token.txt` beside `meta.json` is plain text: the Board Token and a line break. traces: FR-203, FR-319",
   "type": "object",
   "required": [
-    "v",
+    "formatVersion",
     "id",
     "title",
     "createdMs",
     "lastUsedMs"
   ],
   "properties": {
-    "v": {
+    "formatVersion": {
       "$ref": "common.schema.json#/$defs/formatVersion1"
     },
     "id": {

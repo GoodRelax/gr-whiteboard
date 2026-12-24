@@ -4,11 +4,11 @@
   "description": "The whole Board, with deleted Elements, in `<Board Folder>/board.json`. traces: FR-040, NFR-006",
   "type": "object",
   "required": [
-    "v",
+    "formatVersion",
     "elements"
   ],
   "properties": {
-    "v": {
+    "formatVersion": {
       "$ref": "common.schema.json#/$defs/formatVersion1"
     },
     "elements": {

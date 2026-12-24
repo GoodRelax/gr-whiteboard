@@ -3,7 +3,7 @@
   "info": {
     "title": "gr-whiteboard Control API",
     "version": "0.8.0",
-    "description": "The local API of the Board Server for Claude Code. The Server listens on 127.0.0.1 only and refuses a request with an `Origin` header. A request for an unknown path gets 404 `NotFound`. traces: FR-049, FR-864",
+    "description": "The local API of the Board Server for Claude Code. The Server listens on 127.0.0.1 only and refuses a request with an `Origin` header. A request for an unknown path gets 404 `UnknownRoute`. traces: FR-049, FR-864",
     "license": {
       "name": "Apache-2.0",
       "identifier": "Apache-2.0"
@@ -54,6 +54,83 @@
               "application/json": {
                 "schema": {
                   "$ref": "error-reply.schema.json#/$defs/Internal"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/start-lan-mode": {
+      "post": {
+        "operationId": "startLanMode",
+        "description": "Starts LAN mode beside the local address, with no restart of the Server (4.4.14). A second request while LAN mode is on changes nothing. traces: FR-1222, FR-1226",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {},
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "LAN mode is on. traces: FR-1222, FR-1226, IMPS-732",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/lanModeReply"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "An error reply with the code `NotLocal`. traces: FR-1222, FR-140",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "error-reply.schema.json#/$defs/NotLocal"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "An error reply with the code `CertMissing` or `PortInUse`; LAN mode stays off. traces: FR-998, FR-1218, FR-1227",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "error-reply.schema.json#/$defs/CertMissing"
+                    },
+                    {
+                      "$ref": "error-reply.schema.json#/$defs/PortInUse"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "An error reply with the code `Internal`. traces: FR-1222, FR-140",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "error-reply.schema.json#/$defs/Internal"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "An error reply with the code `ServerStopping`. traces: FR-1222, FR-298",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "error-reply.schema.json#/$defs/ServerStopping"
                 }
               }
             }
@@ -399,11 +476,11 @@
             }
           },
           "404": {
-            "description": "An error reply with the code `NoSuchBoard`. traces: FR-712, FR-140",
+            "description": "An error reply with the code `UnknownBoard`. traces: FR-712, FR-140",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "error-reply.schema.json#/$defs/NoSuchBoard"
+                  "$ref": "error-reply.schema.json#/$defs/UnknownBoard"
                 }
               }
             }
@@ -523,11 +600,11 @@
             }
           },
           "404": {
-            "description": "An error reply with the code `NoSuchBoard`. traces: FR-212, FR-140",
+            "description": "An error reply with the code `UnknownBoard`. traces: FR-212, FR-140",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "error-reply.schema.json#/$defs/NoSuchBoard"
+                  "$ref": "error-reply.schema.json#/$defs/UnknownBoard"
                 }
               }
             }
@@ -553,7 +630,7 @@
             }
           },
           "500": {
-            "description": "An error reply with the code `Internal` or `UnsupportedDataVersion` or `SaveFailed`. traces: FR-212, FR-140",
+            "description": "An error reply with the code `Internal` or `UnsupportedDataVersion` or `SaveFailed` or `FileUnreadable`. traces: FR-212, FR-1037, FR-140",
             "content": {
               "application/json": {
                 "schema": {
@@ -566,6 +643,9 @@
                     },
                     {
                       "$ref": "error-reply.schema.json#/$defs/SaveFailed"
+                    },
+                    {
+                      "$ref": "error-reply.schema.json#/$defs/FileUnreadable"
                     }
                   ]
                 }
@@ -626,11 +706,11 @@
             }
           },
           "404": {
-            "description": "An error reply with the code `NoSuchBoard`. traces: FR-140",
+            "description": "An error reply with the code `UnknownBoard`. traces: FR-140",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "error-reply.schema.json#/$defs/NoSuchBoard"
+                  "$ref": "error-reply.schema.json#/$defs/UnknownBoard"
                 }
               }
             }
@@ -699,11 +779,11 @@
             }
           },
           "404": {
-            "description": "An error reply with the code `NoSuchBoard`. traces: FR-162, FR-140",
+            "description": "An error reply with the code `UnknownBoard`. traces: FR-162, FR-140",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "error-reply.schema.json#/$defs/NoSuchBoard"
+                  "$ref": "error-reply.schema.json#/$defs/UnknownBoard"
                 }
               }
             }
@@ -779,11 +859,11 @@
             }
           },
           "404": {
-            "description": "An error reply with the code `NoSuchBoard`. traces: FR-710, FR-140",
+            "description": "An error reply with the code `UnknownBoard`. traces: FR-710, FR-140",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "error-reply.schema.json#/$defs/NoSuchBoard"
+                  "$ref": "error-reply.schema.json#/$defs/UnknownBoard"
                 }
               }
             }
@@ -862,11 +942,11 @@
             }
           },
           "404": {
-            "description": "An error reply with the code `NoSuchBoard`. traces: FR-216, FR-140",
+            "description": "An error reply with the code `UnknownBoard`. traces: FR-216, FR-140",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "error-reply.schema.json#/$defs/NoSuchBoard"
+                  "$ref": "error-reply.schema.json#/$defs/UnknownBoard"
                 }
               }
             }
@@ -980,11 +1060,11 @@
             }
           },
           "404": {
-            "description": "An error reply with the code `NoSuchBoard`. traces: FR-206, FR-140",
+            "description": "An error reply with the code `UnknownBoard`. traces: FR-206, FR-140",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "error-reply.schema.json#/$defs/NoSuchBoard"
+                  "$ref": "error-reply.schema.json#/$defs/UnknownBoard"
                 }
               }
             }
@@ -1010,7 +1090,7 @@
             }
           },
           "500": {
-            "description": "An error reply with the code `Internal` or `RenameFailed` or `SaveFailed` or `UnsupportedDataVersion`. traces: FR-206, FR-140",
+            "description": "An error reply with the code `Internal` or `RenameFailed` or `SaveFailed` or `UnsupportedDataVersion` or `FileUnreadable`. traces: FR-206, FR-1037, FR-140",
             "content": {
               "application/json": {
                 "schema": {
@@ -1026,6 +1106,9 @@
                     },
                     {
                       "$ref": "error-reply.schema.json#/$defs/UnsupportedDataVersion"
+                    },
+                    {
+                      "$ref": "error-reply.schema.json#/$defs/FileUnreadable"
                     }
                   ]
                 }
@@ -1086,21 +1169,31 @@
             }
           },
           "404": {
-            "description": "An error reply with the code `NoSuchBoard`. traces: FR-726, FR-140",
+            "description": "An error reply with the code `UnknownBoard`. traces: FR-726, FR-140",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "error-reply.schema.json#/$defs/NoSuchBoard"
+                  "$ref": "error-reply.schema.json#/$defs/UnknownBoard"
                 }
               }
             }
           },
           "500": {
-            "description": "An error reply with the code `Internal`. traces: FR-726, FR-140",
+            "description": "An error reply with the code `Internal` or `UnsupportedDataVersion` or `FileUnreadable`. traces: FR-726, FR-1037, FR-140",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "error-reply.schema.json#/$defs/Internal"
+                  "oneOf": [
+                    {
+                      "$ref": "error-reply.schema.json#/$defs/Internal"
+                    },
+                    {
+                      "$ref": "error-reply.schema.json#/$defs/UnsupportedDataVersion"
+                    },
+                    {
+                      "$ref": "error-reply.schema.json#/$defs/FileUnreadable"
+                    }
+                  ]
                 }
               }
             }
@@ -1187,11 +1280,11 @@
             }
           },
           "404": {
-            "description": "An error reply with the code `NoSuchBoard`. traces: FR-140",
+            "description": "An error reply with the code `UnknownBoard`. traces: FR-140",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "error-reply.schema.json#/$defs/NoSuchBoard"
+                  "$ref": "error-reply.schema.json#/$defs/UnknownBoard"
                 }
               }
             }
@@ -1270,11 +1363,11 @@
             }
           },
           "404": {
-            "description": "An error reply with the code `NoSuchBoard`. traces: FR-036, FR-140",
+            "description": "An error reply with the code `UnknownBoard`. traces: FR-036, FR-140",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "error-reply.schema.json#/$defs/NoSuchBoard"
+                  "$ref": "error-reply.schema.json#/$defs/UnknownBoard"
                 }
               }
             }
@@ -1386,13 +1479,13 @@
             }
           },
           "404": {
-            "description": "An error reply with the code `NoSuchBoard` or `UnknownSend`. traces: FR-240, FR-140",
+            "description": "An error reply with the code `UnknownBoard` or `UnknownSend`. traces: FR-240, FR-140",
             "content": {
               "application/json": {
                 "schema": {
                   "oneOf": [
                     {
-                      "$ref": "error-reply.schema.json#/$defs/NoSuchBoard"
+                      "$ref": "error-reply.schema.json#/$defs/UnknownBoard"
                     },
                     {
                       "$ref": "error-reply.schema.json#/$defs/UnknownSend"
@@ -1403,17 +1496,141 @@
             }
           },
           "500": {
-            "description": "An error reply with the code `Internal`. traces: FR-240, FR-140",
+            "description": "An error reply with the code `Internal` or `UnsupportedDataVersion` or `FileUnreadable`. traces: FR-240, FR-1037, FR-140",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "error-reply.schema.json#/$defs/Internal"
+                  "oneOf": [
+                    {
+                      "$ref": "error-reply.schema.json#/$defs/Internal"
+                    },
+                    {
+                      "$ref": "error-reply.schema.json#/$defs/UnsupportedDataVersion"
+                    },
+                    {
+                      "$ref": "error-reply.schema.json#/$defs/FileUnreadable"
+                    }
+                  ]
                 }
               }
             }
           },
           "503": {
             "description": "An error reply with the code `ServerStopping`. traces: FR-240, FR-140",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "error-reply.schema.json#/$defs/ServerStopping"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/boards/{id}/sends/shown": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/boardIdInPath"
+        }
+      ],
+      "post": {
+        "operationId": "markSendsShown",
+        "description": "Notes which Sends a `read_messages` has shown. The request loads no Board. traces: FR-1102, FR-1103",
+        "requestBody": {
+          "description": "The body, of at most 1 MB. traces: FR-1102",
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/sendsShownRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The reply. traces: FR-1102",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/emptyBoardReply"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "An error reply with the code `InvalidJson` or `InvalidBoardId` or `InvalidQuery`. traces: FR-1102, FR-140",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "error-reply.schema.json#/$defs/InvalidJson"
+                    },
+                    {
+                      "$ref": "error-reply.schema.json#/$defs/InvalidBoardId"
+                    },
+                    {
+                      "$ref": "error-reply.schema.json#/$defs/InvalidQuery"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "An error reply with the code `NotLocal`. traces: FR-140",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "error-reply.schema.json#/$defs/NotLocal"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "An error reply with the code `UnknownBoard`. traces: FR-140",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "error-reply.schema.json#/$defs/UnknownBoard"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "An error reply with the code `TooLarge`. traces: FR-140",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "error-reply.schema.json#/$defs/TooLarge"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "An error reply with the code `Internal` or `UnsupportedDataVersion` or `FileUnreadable`. traces: FR-240, FR-1037, FR-140",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "error-reply.schema.json#/$defs/Internal"
+                    },
+                    {
+                      "$ref": "error-reply.schema.json#/$defs/UnsupportedDataVersion"
+                    },
+                    {
+                      "$ref": "error-reply.schema.json#/$defs/FileUnreadable"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "An error reply with the code `ServerStopping`. traces: FR-140",
             "content": {
               "application/json": {
                 "schema": {
@@ -1466,21 +1683,31 @@
             }
           },
           "404": {
-            "description": "An error reply with the code `NoSuchBoard`. traces: FR-273, FR-140",
+            "description": "An error reply with the code `UnknownBoard`. traces: FR-273, FR-140",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "error-reply.schema.json#/$defs/NoSuchBoard"
+                  "$ref": "error-reply.schema.json#/$defs/UnknownBoard"
                 }
               }
             }
           },
           "500": {
-            "description": "An error reply with the code `Internal`. traces: FR-273, FR-140",
+            "description": "An error reply with the code `Internal` or `UnsupportedDataVersion` or `FileUnreadable`. traces: FR-273, FR-1037, FR-140",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "error-reply.schema.json#/$defs/Internal"
+                  "oneOf": [
+                    {
+                      "$ref": "error-reply.schema.json#/$defs/Internal"
+                    },
+                    {
+                      "$ref": "error-reply.schema.json#/$defs/UnsupportedDataVersion"
+                    },
+                    {
+                      "$ref": "error-reply.schema.json#/$defs/FileUnreadable"
+                    }
+                  ]
                 }
               }
             }
@@ -1556,11 +1783,11 @@
             }
           },
           "404": {
-            "description": "An error reply with the code `NoSuchBoard`. traces: FR-274, FR-140",
+            "description": "An error reply with the code `UnknownBoard`. traces: FR-274, FR-140",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "error-reply.schema.json#/$defs/NoSuchBoard"
+                  "$ref": "error-reply.schema.json#/$defs/UnknownBoard"
                 }
               }
             }
@@ -1680,11 +1907,11 @@
             }
           },
           "404": {
-            "description": "An error reply with the code `NoSuchBoard`. traces: FR-140",
+            "description": "An error reply with the code `UnknownBoard`. traces: FR-140",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "error-reply.schema.json#/$defs/NoSuchBoard"
+                  "$ref": "error-reply.schema.json#/$defs/UnknownBoard"
                 }
               }
             }
@@ -1841,11 +2068,11 @@
             }
           },
           "404": {
-            "description": "An error reply with the code `NoSuchBoard`. traces: FR-140",
+            "description": "An error reply with the code `UnknownBoard`. traces: FR-140",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "error-reply.schema.json#/$defs/NoSuchBoard"
+                  "$ref": "error-reply.schema.json#/$defs/UnknownBoard"
                 }
               }
             }
@@ -2009,11 +2236,11 @@
             }
           },
           "404": {
-            "description": "An error reply with the code `NoSuchBoard`. traces: FR-140",
+            "description": "An error reply with the code `UnknownBoard`. traces: FR-140",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "error-reply.schema.json#/$defs/NoSuchBoard"
+                  "$ref": "error-reply.schema.json#/$defs/UnknownBoard"
                 }
               }
             }
@@ -2173,11 +2400,11 @@
             }
           },
           "404": {
-            "description": "An error reply with the code `NoSuchBoard`. traces: FR-100, FR-140",
+            "description": "An error reply with the code `UnknownBoard`. traces: FR-100, FR-140",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "error-reply.schema.json#/$defs/NoSuchBoard"
+                  "$ref": "error-reply.schema.json#/$defs/UnknownBoard"
                 }
               }
             }
@@ -2307,11 +2534,11 @@
             }
           },
           "404": {
-            "description": "An error reply with the code `NoSuchBoard`. traces: FR-103, FR-140",
+            "description": "An error reply with the code `UnknownBoard`. traces: FR-103, FR-140",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "error-reply.schema.json#/$defs/NoSuchBoard"
+                  "$ref": "error-reply.schema.json#/$defs/UnknownBoard"
                 }
               }
             }
@@ -2362,6 +2589,331 @@
               "application/json": {
                 "schema": {
                   "$ref": "error-reply.schema.json#/$defs/ServerStopping"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/boards/{id}/scroll": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/boardIdInPath"
+        }
+      ],
+      "post": {
+        "operationId": "scrollPages",
+        "description": "Scrolls every Page of the Board to an Item, a figure, or a Region. traces: FR-1143, FR-1144, FR-1145",
+        "requestBody": {
+          "description": "The body, of at most 1 MB. traces: FR-484, FR-278, FR-274",
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/scrollRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The reply. traces: FR-1143, FR-1144, FR-1145",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/scrollReply"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "An error reply with the code `InvalidJson` or `InvalidBoardId` or `InvalidScrollTarget`. traces: FR-140",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "error-reply.schema.json#/$defs/InvalidJson"
+                    },
+                    {
+                      "$ref": "error-reply.schema.json#/$defs/InvalidBoardId"
+                    },
+                    {
+                      "$ref": "error-reply.schema.json#/$defs/InvalidScrollTarget"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "An error reply with the code `NotLocal`. traces: FR-140",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "error-reply.schema.json#/$defs/NotLocal"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "An error reply with the code `UnknownBoard`. traces: FR-140",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "error-reply.schema.json#/$defs/UnknownBoard"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "An error reply with the code `BoardNotLoaded` or `UnknownItem` or `UnknownFigure`. traces: FR-140, FR-1144",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "error-reply.schema.json#/$defs/BoardNotLoaded"
+                    },
+                    {
+                      "$ref": "error-reply.schema.json#/$defs/UnknownItem"
+                    },
+                    {
+                      "$ref": "error-reply.schema.json#/$defs/UnknownFigure"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "An error reply with the code `TooLarge`. traces: FR-140",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "error-reply.schema.json#/$defs/TooLarge"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "An error reply with the code `Internal` or `SnapshotFailed`. traces: FR-140",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "error-reply.schema.json#/$defs/Internal"
+                    },
+                    {
+                      "$ref": "error-reply.schema.json#/$defs/SnapshotFailed"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "An error reply with the code `JobFailed`. traces: FR-140",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "error-reply.schema.json#/$defs/JobFailed"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "An error reply with the code `ServerStopping` or `NoPage`. traces: FR-140",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "error-reply.schema.json#/$defs/ServerStopping"
+                    },
+                    {
+                      "$ref": "error-reply.schema.json#/$defs/NoPage"
+                    },
+                    {
+                      "$ref": "error-reply.schema.json#/$defs/ServerStopping"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "An error reply with the code `JobTimeout`. traces: FR-140",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "error-reply.schema.json#/$defs/JobTimeout"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/boards/{id}/arrange": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/boardIdInPath"
+        }
+      ],
+      "post": {
+        "operationId": "arrangeFigures",
+        "description": "Moves whole figures into rows that fit a width-to-height ratio, as one Operation. traces: FR-1127, FR-1128, FR-1168",
+        "requestBody": {
+          "description": "The body, of at most 1 MB. traces: FR-484, FR-278, FR-274",
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/arrangeRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The reply. traces: FR-1127, FR-1128, FR-1168",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/editReply"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "An error reply with the code `InvalidJson` or `InvalidBoardId` or `InvalidAspectRatio`. traces: FR-140",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "error-reply.schema.json#/$defs/InvalidJson"
+                    },
+                    {
+                      "$ref": "error-reply.schema.json#/$defs/InvalidBoardId"
+                    },
+                    {
+                      "$ref": "error-reply.schema.json#/$defs/InvalidAspectRatio"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "An error reply with the code `NotLocal`. traces: FR-140",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "error-reply.schema.json#/$defs/NotLocal"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "An error reply with the code `UnknownBoard`. traces: FR-140",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "error-reply.schema.json#/$defs/UnknownBoard"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "An error reply with the code `BoardNotLoaded` or `UnknownItem` or `UnknownFigure` or `ItemBusy`. traces: FR-140",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "error-reply.schema.json#/$defs/BoardNotLoaded"
+                    },
+                    {
+                      "$ref": "error-reply.schema.json#/$defs/UnknownItem"
+                    },
+                    {
+                      "$ref": "error-reply.schema.json#/$defs/UnknownFigure"
+                    },
+                    {
+                      "$ref": "error-reply.schema.json#/$defs/ItemBusy"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "An error reply with the code `TooLarge`. traces: FR-140",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "error-reply.schema.json#/$defs/TooLarge"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "An error reply with the code `Internal` or `SnapshotFailed`. traces: FR-140",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "error-reply.schema.json#/$defs/Internal"
+                    },
+                    {
+                      "$ref": "error-reply.schema.json#/$defs/SnapshotFailed"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "An error reply with the code `JobFailed`. traces: FR-140",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "error-reply.schema.json#/$defs/JobFailed"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "An error reply with the code `ServerStopping` or `NoPage`. traces: FR-140",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "error-reply.schema.json#/$defs/ServerStopping"
+                    },
+                    {
+                      "$ref": "error-reply.schema.json#/$defs/NoPage"
+                    },
+                    {
+                      "$ref": "error-reply.schema.json#/$defs/ServerStopping"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "An error reply with the code `JobTimeout`. traces: FR-140",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "error-reply.schema.json#/$defs/JobTimeout"
                 }
               }
             }
@@ -2444,11 +2996,11 @@
             }
           },
           "404": {
-            "description": "An error reply with the code `NoSuchBoard`. traces: FR-140",
+            "description": "An error reply with the code `UnknownBoard`. traces: FR-140",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "error-reply.schema.json#/$defs/NoSuchBoard"
+                  "$ref": "error-reply.schema.json#/$defs/UnknownBoard"
                 }
               }
             }
@@ -2523,22 +3075,22 @@
         }
       }
     },
-    "/v1/boards/{id}/signal": {
+    "/v1/boards/{id}/activity": {
       "parameters": [
         {
           "$ref": "#/components/parameters/boardIdInPath"
         }
       ],
       "post": {
-        "operationId": "setSignal",
-        "description": "Sets the Signal. traces: FR-417",
+        "operationId": "postActivity",
+        "description": "Posts the activity of one session of the Agent; the BoardSignalStateMachine derives the Signal (4.4.11). traces: FR-418",
         "requestBody": {
           "description": "The body, of at most 1 MB. traces: FR-418, FR-278, FR-274",
           "required": true,
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/signalMessage"
+                "$ref": "#/components/schemas/activityMessage"
               }
             }
           }
@@ -2555,7 +3107,7 @@
             }
           },
           "400": {
-            "description": "An error reply with the code `InvalidJson` or `InvalidBoardId` or `InvalidSignal`. traces: FR-140",
+            "description": "An error reply with the code `InvalidJson` or `InvalidBoardId` or `InvalidActivity` or `InvalidSession`. traces: FR-140, FR-1206",
             "content": {
               "application/json": {
                 "schema": {
@@ -2567,7 +3119,10 @@
                       "$ref": "error-reply.schema.json#/$defs/InvalidBoardId"
                     },
                     {
-                      "$ref": "error-reply.schema.json#/$defs/InvalidSignal"
+                      "$ref": "error-reply.schema.json#/$defs/InvalidActivity"
+                    },
+                    {
+                      "$ref": "error-reply.schema.json#/$defs/InvalidSession"
                     }
                   ]
                 }
@@ -2585,11 +3140,11 @@
             }
           },
           "404": {
-            "description": "An error reply with the code `NoSuchBoard`. traces: FR-140",
+            "description": "An error reply with the code `UnknownBoard`. traces: FR-140",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "error-reply.schema.json#/$defs/NoSuchBoard"
+                  "$ref": "error-reply.schema.json#/$defs/UnknownBoard"
                 }
               }
             }
@@ -2702,11 +3257,11 @@
             }
           },
           "404": {
-            "description": "An error reply with the code `NoSuchBoard`. traces: FR-140",
+            "description": "An error reply with the code `UnknownBoard`. traces: FR-140",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "error-reply.schema.json#/$defs/NoSuchBoard"
+                  "$ref": "error-reply.schema.json#/$defs/UnknownBoard"
                 }
               }
             }
@@ -2859,11 +3414,11 @@
             }
           },
           "404": {
-            "description": "An error reply with the code `NoSuchBoard`. traces: FR-275, FR-140",
+            "description": "An error reply with the code `UnknownBoard`. traces: FR-275, FR-140",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "error-reply.schema.json#/$defs/NoSuchBoard"
+                  "$ref": "error-reply.schema.json#/$defs/UnknownBoard"
                 }
               }
             }
@@ -3010,11 +3565,11 @@
             }
           },
           "404": {
-            "description": "An error reply with the code `NoSuchBoard`. traces: FR-278, FR-140",
+            "description": "An error reply with the code `UnknownBoard`. traces: FR-278, FR-140",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "error-reply.schema.json#/$defs/NoSuchBoard"
+                  "$ref": "error-reply.schema.json#/$defs/UnknownBoard"
                 }
               }
             }
@@ -3124,15 +3679,14 @@
     },
     "schemas": {
       "boardReply": {
-        "description": "The fields of every reply for one Board. `oldBoardId` holds the old Board ID after a Board ID Redirect. traces: FR-207, NFR-006",
+        "description": "The fields of every reply for one Board. `oldBoardId` holds the old Board ID after a Board ID Redirect. `sendCount` is absent and `isSendLogUnreadable` is true when the Board Server cannot open `sends.json`. `unreadStartPoint` stands while a Send is unread by every session. traces: FR-207, NFR-006, FR-221, FR-727",
         "type": "object",
         "required": [
-          "v",
-          "board",
-          "sendCount"
+          "formatVersion",
+          "board"
         ],
         "properties": {
-          "v": {
+          "formatVersion": {
             "$ref": "common.schema.json#/$defs/formatVersion2"
           },
           "board": {
@@ -3144,17 +3698,24 @@
           },
           "oldBoardId": {
             "$ref": "common.schema.json#/$defs/boardId"
+          },
+          "unreadStartPoint": {
+            "$ref": "common.schema.json#/$defs/unreadStartPoint"
+          },
+          "isSendLogUnreadable": {
+            "description": "True when the Board Server cannot open `sends.json`; `sendCount` is then absent (OMPV). traces: FR-221",
+            "const": true
           }
         }
       },
       "emptyReply": {
-        "description": "A reply with no other field than `v`. traces: NFR-006",
+        "description": "A reply with no other field than `formatVersion`. traces: NFR-006",
         "type": "object",
         "required": [
-          "v"
+          "formatVersion"
         ],
         "properties": {
-          "v": {
+          "formatVersion": {
             "$ref": "common.schema.json#/$defs/formatVersion2"
           }
         },
@@ -3171,11 +3732,42 @@
         "properties": {},
         "unevaluatedProperties": false
       },
+      "lanModeReply": {
+        "description": "The reply of `POST /v1/start-lan-mode`. `caPort` stands only while `--ca-port` serves. traces: FR-1222, FR-1226, IMPS-732",
+        "type": "object",
+        "required": [
+          "formatVersion",
+          "isLanMode",
+          "lanPort",
+          "lanAddressCount"
+        ],
+        "properties": {
+          "formatVersion": {
+            "$ref": "common.schema.json#/$defs/formatVersion2"
+          },
+          "isLanMode": {
+            "const": true
+          },
+          "lanPort": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "caPort": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "lanAddressCount": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "additionalProperties": false
+      },
       "serverStatus": {
         "description": "The state of the Server. `loadedCount` and `storedCount` count the Boards. traces: FR-876, NFR-007",
         "type": "object",
         "required": [
-          "v",
+          "formatVersion",
           "state",
           "version",
           "controlApiVersion",
@@ -3189,7 +3781,7 @@
           "screenshotDir"
         ],
         "properties": {
-          "v": {
+          "formatVersion": {
             "$ref": "common.schema.json#/$defs/formatVersion2"
           },
           "state": {
@@ -3210,6 +3802,11 @@
             "type": "boolean"
           },
           "port": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "lanPort": {
+            "description": "The port `--lan-port`; stands only while LAN mode is on. traces: FR-1226",
             "type": "integer",
             "minimum": 0
           },
@@ -3243,8 +3840,7 @@
         "required": [
           "tool",
           "errorCode",
-          "durationMs",
-          "toolItemCount"
+          "durationMs"
         ],
         "properties": {
           "tool": {
@@ -3257,7 +3853,9 @@
             "type": "number"
           },
           "toolItemCount": {
-            "type": "number"
+            "description": "The number of Items of the tool call; the key is absent when the tool does not count Items (OMPV). traces: FR-289",
+            "type": "integer",
+            "minimum": 0
           },
           "board": {
             "$ref": "common.schema.json#/$defs/boardId"
@@ -3307,11 +3905,11 @@
         "description": "The stored Boards. traces: FR-215",
         "type": "object",
         "required": [
-          "v",
+          "formatVersion",
           "boards"
         ],
         "properties": {
-          "v": {
+          "formatVersion": {
             "$ref": "common.schema.json#/$defs/formatVersion2"
           },
           "boards": {
@@ -3344,12 +3942,12 @@
         "description": "The new Board. traces: FR-214",
         "type": "object",
         "required": [
-          "v",
+          "formatVersion",
           "id",
           "title"
         ],
         "properties": {
-          "v": {
+          "formatVersion": {
             "$ref": "common.schema.json#/$defs/formatVersion2"
           },
           "id": {
@@ -3379,7 +3977,7 @@
         "additionalProperties": false
       },
       "openReply": {
-        "description": "The Loaded Board. `url` and `lanUrls` hold the Board Token and never enter a tool result. traces: FR-213, FR-425, FR-148, NFR-005",
+        "description": "The Loaded Board. `url` and `lanUrls` hold the Board Token and never enter a tool result. `keptFolder` stands only in the first reply after a migration of FR-1034 or an import of FR-1059. `notices` holds at most 3 texts for the user, each text in one reply only. traces: FR-213, FR-425, FR-148, NFR-005, FR-1035, FR-1064, FR-1071, FR-1073",
         "allOf": [
           {
             "$ref": "#/components/schemas/boardReply"
@@ -3412,14 +4010,7 @@
             "$ref": "common.schema.json#/$defs/watchers"
           },
           "watcherName": {
-            "anyOf": [
-              {
-                "$ref": "common.schema.json#/$defs/watcherName"
-              },
-              {
-                "type": "null"
-              }
-            ]
+            "$ref": "common.schema.json#/$defs/watcherName"
           },
           "isLoadedBeforeOpen": {
             "type": "boolean"
@@ -3437,6 +4028,17 @@
               "type": "string",
               "format": "uri"
             }
+          },
+          "keptFolder": {
+            "$ref": "common.schema.json#/$defs/keptFolderName"
+          },
+          "notices": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 3
           }
         },
         "unevaluatedProperties": false
@@ -3673,6 +4275,27 @@
         },
         "unevaluatedProperties": false
       },
+      "sendsShownRequest": {
+        "description": "What a part of `read_messages` has shown: the `seq` of each whole Send, and the number of the lost Sends which the part told. traces: FR-1102, FR-759",
+        "type": "object",
+        "required": [
+          "seqs"
+        ],
+        "properties": {
+          "seqs": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "expiredSendCount": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "additionalProperties": false
+      },
       "excalidrawReply": {
         "description": "The Board as an Excalidraw file. traces: FR-273",
         "allOf": [
@@ -3692,7 +4315,7 @@
         "unevaluatedProperties": false
       },
       "drawRequest": {
-        "description": "The Skeletons to draw. `isTable` keeps the line height of a table. traces: FR-089, FR-426",
+        "description": "The Skeletons to draw. `isTable` keeps the line height of a table; `isFramework` marks the frame of a Framework. traces: FR-089, FR-426, FR-1161",
         "type": "object",
         "required": [
           "elements"
@@ -3706,12 +4329,16 @@
           },
           "isTable": {
             "type": "boolean"
+          },
+          "isFramework": {
+            "description": "True for the frame of a Framework of `draw_framework`: the Board Server stamps `customData.grwbKind` `framework` (IMPS-711). traces: FR-1161, IMPS-711",
+            "type": "boolean"
           }
         },
         "additionalProperties": false
       },
       "drawReply": {
-        "description": "The drawing: one ID per Skeleton in order, the number of all Elements, and the box. traces: FR-454, FR-625",
+        "description": "The drawing: one ID per Skeleton in order, the number of all Elements, and the box. `opId` is absent when nothing changed. traces: FR-454, FR-625",
         "allOf": [
           {
             "$ref": "#/components/schemas/boardReply"
@@ -3719,7 +4346,6 @@
         ],
         "type": "object",
         "required": [
-          "opId",
           "jobId",
           "figure",
           "ids",
@@ -3768,12 +4394,20 @@
               "$ref": "common.schema.json#/$defs/elementId"
             },
             "minItems": 1
+          },
+          "isShiftedToFreeSpace": {
+            "description": "True when the Leader Page moved the drawing down to free space (FR-1135); the key is absent otherwise. traces: FR-1135, FR-1136",
+            "const": true
+          },
+          "requestedPoint": {
+            "description": "The point of `at`; only with `isShiftedToFreeSpace`. traces: FR-1136",
+            "$ref": "common.schema.json#/$defs/point"
           }
         },
         "unevaluatedProperties": false
       },
       "mermaidRequest": {
-        "description": "The Mermaid source to draw. traces: FR-089",
+        "description": "The Mermaid source to draw, with the drawing style. traces: FR-089, FR-264",
         "type": "object",
         "required": [
           "source"
@@ -3787,12 +4421,25 @@
           },
           "at": {
             "$ref": "common.schema.json#/$defs/point"
+          },
+          "drawStyle": {
+            "enum": [
+              "clean"
+            ]
+          },
+          "font": {
+            "description": "The font of the texts; without the key, FR-1142 decides. traces: FR-1141, FR-1142",
+            "enum": [
+              "handDrawn",
+              "normal",
+              "code"
+            ]
           }
         },
         "additionalProperties": false
       },
       "mermaidReply": {
-        "description": "The drawing: the IDs of all Elements and the box. `isImage` is true when the diagram became a picture. traces: FR-095, FR-625",
+        "description": "The drawing: the IDs of all Elements and the box. `isImage` is true when the diagram became a picture. `opId` is absent when nothing changed. traces: FR-095, FR-625",
         "allOf": [
           {
             "$ref": "#/components/schemas/boardReply"
@@ -3800,7 +4447,6 @@
         ],
         "type": "object",
         "required": [
-          "opId",
           "jobId",
           "figure",
           "ids",
@@ -3853,6 +4499,14 @@
               "$ref": "common.schema.json#/$defs/elementId"
             },
             "minItems": 1
+          },
+          "isShiftedToFreeSpace": {
+            "description": "True when the Leader Page moved the drawing down to free space (FR-1135); the key is absent otherwise. traces: FR-1135, FR-1136",
+            "const": true
+          },
+          "requestedPoint": {
+            "description": "The point of `at`; only with `isShiftedToFreeSpace`. traces: FR-1136",
+            "$ref": "common.schema.json#/$defs/point"
           }
         },
         "unevaluatedProperties": false
@@ -3888,11 +4542,50 @@
               }
             },
             "additionalProperties": false
+          },
+          {
+            "description": "The short form: one change for many Items, as one Operation; `ids` holds at most the IDs of the short form of 5.10.3. traces: FR-1129, FR-1130",
+            "type": "object",
+            "required": [
+              "ids"
+            ],
+            "properties": {
+              "ids": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 64
+                },
+                "minItems": 1,
+                "maxItems": 2000,
+                "uniqueItems": true
+              },
+              "color": {
+                "type": "string"
+              },
+              "backgroundColor": {
+                "type": "string"
+              },
+              "text": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 2000
+              },
+              "deltaXPx": {
+                "type": "number"
+              },
+              "deltaYPx": {
+                "type": "number"
+              }
+            },
+            "additionalProperties": false,
+            "minProperties": 2
           }
         ]
       },
       "editReply": {
-        "description": "The IDs of every Element which changed. `opId` is null when nothing changed. traces: FR-484, FR-614",
+        "description": "The IDs of every Element which changed. `opId` is absent when nothing changed. traces: FR-484, FR-614",
         "allOf": [
           {
             "$ref": "#/components/schemas/boardReply"
@@ -3900,20 +4593,12 @@
         ],
         "type": "object",
         "required": [
-          "opId",
           "jobId",
           "ids"
         ],
         "properties": {
           "opId": {
-            "anyOf": [
-              {
-                "$ref": "common.schema.json#/$defs/opId"
-              },
-              {
-                "type": "null"
-              }
-            ]
+            "$ref": "common.schema.json#/$defs/opId"
           },
           "jobId": {
             "$ref": "common.schema.json#/$defs/jobId"
@@ -3976,7 +4661,7 @@
         ]
       },
       "deleteReply": {
-        "description": "Every deleted Element, labels too, and the number of Items with no label counted. `opId` is null when nothing changed. traces: FR-498, FR-101",
+        "description": "Every deleted Element, labels too, and the number of Items with no label counted. `opId` is absent when nothing changed. traces: FR-498, FR-101",
         "allOf": [
           {
             "$ref": "#/components/schemas/boardReply"
@@ -3984,20 +4669,12 @@
         ],
         "type": "object",
         "required": [
-          "opId",
           "ids",
           "deletedCount"
         ],
         "properties": {
           "opId": {
-            "anyOf": [
-              {
-                "$ref": "common.schema.json#/$defs/opId"
-              },
-              {
-                "type": "null"
-              }
-            ]
+            "$ref": "common.schema.json#/$defs/opId"
           },
           "ids": {
             "type": "array",
@@ -4033,7 +4710,9 @@
         "required": [
           "opId",
           "opKind",
-          "restoredCount"
+          "restoredCount",
+          "ids",
+          "labelCount"
         ],
         "properties": {
           "opId": {
@@ -4043,6 +4722,26 @@
             "$ref": "common.schema.json#/$defs/operationKind"
           },
           "restoredCount": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "ids": {
+            "description": "The IDs of the Items which came back, at most `undoReplyMaxIdCount` (5.1). traces: FR-1131",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "maxItems": 10
+          },
+          "unlistedItemCount": {
+            "description": "The number of Items which came back and which `ids` does not list; the key is absent when `ids` lists every Item (R-311). traces: FR-1131",
+            "type": "integer",
+            "minimum": 1
+          },
+          "labelCount": {
+            "description": "The number of labels among the Items which came back. traces: FR-1132",
             "type": "integer",
             "minimum": 0
           }
@@ -4141,19 +4840,6 @@
           }
         },
         "unevaluatedProperties": false
-      },
-      "signalMessage": {
-        "description": "The new Signal. traces: FR-418",
-        "type": "object",
-        "required": [
-          "signal"
-        ],
-        "properties": {
-          "signal": {
-            "$ref": "common.schema.json#/$defs/signal"
-          }
-        },
-        "additionalProperties": false
       },
       "signalReply": {
         "description": "The Signal of the Board. traces: FR-418",
@@ -4384,7 +5070,7 @@
         ]
       },
       "importReply": {
-        "description": "The placed image. traces: FR-625, FR-832",
+        "description": "The placed image. `opId` is absent when nothing changed. traces: FR-625, FR-832",
         "allOf": [
           {
             "$ref": "#/components/schemas/boardReply"
@@ -4392,7 +5078,6 @@
         ],
         "type": "object",
         "required": [
-          "opId",
           "figure",
           "ids",
           "x",
@@ -4445,7 +5130,7 @@
         "additionalProperties": false
       },
       "sceneReply": {
-        "description": "The added Elements and the number of what the Server left out. `opId` and `figure` are null when no Element is left. traces: FR-274, FR-821, FR-625",
+        "description": "The added Elements and the number of what the Server left out. `opId` and `figure` are absent when no Element is left. traces: FR-274, FR-821, FR-625",
         "allOf": [
           {
             "$ref": "#/components/schemas/boardReply"
@@ -4453,8 +5138,6 @@
         ],
         "type": "object",
         "required": [
-          "opId",
-          "figure",
           "elementCount",
           "droppedCount",
           "x",
@@ -4464,24 +5147,10 @@
         ],
         "properties": {
           "opId": {
-            "anyOf": [
-              {
-                "$ref": "common.schema.json#/$defs/opId"
-              },
-              {
-                "type": "null"
-              }
-            ]
+            "$ref": "common.schema.json#/$defs/opId"
           },
           "figure": {
-            "anyOf": [
-              {
-                "$ref": "common.schema.json#/$defs/figureId"
-              },
-              {
-                "type": "null"
-              }
-            ]
+            "$ref": "common.schema.json#/$defs/figureId"
           },
           "elementCount": {
             "type": "integer",
@@ -4505,6 +5174,108 @@
           }
         },
         "unevaluatedProperties": false
+      },
+      "activityMessage": {
+        "description": "The activity of one session. A missing `session`, or a `session` outside 1 to 64 characters, gets 400 `InvalidSession`. traces: FR-418, FR-1206, IMPS-719",
+        "type": "object",
+        "required": [
+          "session",
+          "activity"
+        ],
+        "properties": {
+          "session": {
+            "$ref": "common.schema.json#/$defs/session"
+          },
+          "activity": {
+            "$ref": "common.schema.json#/$defs/activity"
+          }
+        },
+        "additionalProperties": false
+      },
+      "scrollRequest": {
+        "description": "Exactly one of `focusId`, `figure`, and `region`. traces: FR-1143, FR-1144",
+        "type": "object",
+        "properties": {
+          "focusId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "figure": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "region": {
+            "$ref": "common.schema.json#/$defs/region"
+          }
+        },
+        "oneOf": [
+          {
+            "required": [
+              "focusId"
+            ]
+          },
+          {
+            "required": [
+              "figure"
+            ]
+          },
+          {
+            "required": [
+              "region"
+            ]
+          }
+        ],
+        "additionalProperties": false
+      },
+      "scrollReply": {
+        "description": "The number of Pages which got `scrollRequested`. traces: FR-1143",
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/boardReply"
+          }
+        ],
+        "type": "object",
+        "required": [
+          "openPageCount"
+        ],
+        "properties": {
+          "openPageCount": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "unevaluatedProperties": false
+      },
+      "arrangeRequest": {
+        "description": "The width-to-height ratio of the arrangement, the figures, and the gap. traces: FR-1127, FR-1128",
+        "type": "object",
+        "required": [
+          "aspectRatio"
+        ],
+        "properties": {
+          "aspectRatio": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]{0,3}:[1-9][0-9]{0,3}$"
+          },
+          "figures": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "minItems": 1,
+            "uniqueItems": true
+          },
+          "gapPx": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 2000
+          }
+        },
+        "additionalProperties": false
       }
     }
   }

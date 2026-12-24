@@ -82,12 +82,8 @@
                   "error"
                 ]
               },
-              "xEffect": {
-                "type": "string",
-                "minLength": 1
-              },
-              "xGuard": {
-                "description": "The condition under which the pair has no transition. traces: APR-7",
+              "guard": {
+                "description": "The guard under which the pair has no transition (A.6). traces: APR-7",
                 "type": "string",
                 "minLength": 1
               }

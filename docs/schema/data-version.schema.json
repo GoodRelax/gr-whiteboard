@@ -1,14 +1,49 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "data-version.json",
-  "description": "The version of the layout of the Data Root, in `<Data Root>/data-version.json`. traces: FR-203, NFR-006",
+  "description": "The version of the layout of the Data Root, in `<Data Root>/data-version.json`. `keptFolder` names a folder with work of 0.7.x, and `importedBoards` names each Board which the system made from later work of 0.7.x; both stand until a reply has named the folder. `lastImportId` names the last complete import and stays. `untoldNotices` holds the texts for the user which no reply has held yet. traces: FR-203, NFR-006, FR-1035, FR-1064, FR-1100",
   "type": "object",
   "required": [
-    "v"
+    "formatVersion"
   ],
   "properties": {
-    "v": {
+    "formatVersion": {
       "const": 2
+    },
+    "keptFolder": {
+      "$ref": "common.schema.json#/$defs/keptFolderName"
+    },
+    "importedBoards": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "folder"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "common.schema.json#/$defs/boardId"
+          },
+          "folder": {
+            "$ref": "common.schema.json#/$defs/keptFolderName"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "lastImportId": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{16}$"
+    },
+    "untoldNotices": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 20,
+      "items": {
+        "type": "string"
+      }
     }
   },
   "additionalProperties": false

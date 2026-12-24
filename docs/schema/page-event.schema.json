@@ -171,6 +171,38 @@
       ],
       "properties": {
         "event": {
+          "const": "titleChanged"
+        },
+        "data": {
+          "$ref": "#/$defs/titleChanged"
+        }
+      },
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "required": [
+        "event",
+        "data"
+      ],
+      "properties": {
+        "event": {
+          "const": "lanLinksChanged"
+        },
+        "data": {
+          "$ref": "#/$defs/lanLinksChanged"
+        }
+      },
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "required": [
+        "event",
+        "data"
+      ],
+      "properties": {
+        "event": {
           "const": "mentionUnmatched"
         },
         "data": {
@@ -239,11 +271,9 @@
       "type": "object",
       "required": [
         "url",
-        "caUrl",
         "lanAddress",
         "interfaceName",
         "networkKind",
-        "label",
         "isRecommended"
       ],
       "properties": {
@@ -252,11 +282,9 @@
           "format": "uri"
         },
         "caUrl": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "format": "uri"
+          "type": "string",
+          "format": "uri",
+          "description": "The link of the CA file; the key is absent while the CA port does not serve (FR-941). traces: FR-941"
         },
         "lanAddress": {
           "type": "string",
@@ -271,10 +299,8 @@
             "wired",
             "other",
             "virtual"
-          ]
-        },
-        "label": {
-          "type": "string"
+          ],
+          "description": "The kind of the network; the Page shows the text of the wording ID of the kind (5.14). traces: IMPS-206"
         },
         "isRecommended": {
           "type": "boolean"
@@ -298,7 +324,7 @@
           "$ref": "#/$defs/editJob"
         },
         {
-          "$ref": "#/$defs/shotJob"
+          "$ref": "#/$defs/screenshotJob"
         },
         {
           "$ref": "#/$defs/exportJob"
@@ -395,12 +421,16 @@
             "type": "integer",
             "minimum": 0
           }
+        },
+        "requestedPoint": {
+          "description": "The point of `at` of the call; the Leader Page moves the drawing down to free space from the point (FR-1135). The key is absent without `at`. traces: FR-1135, IMPS-695",
+          "$ref": "common.schema.json#/$defs/point"
         }
       },
       "additionalProperties": false
     },
     "mermaidJob": {
-      "description": "The Job `mermaid`. traces: FR-260",
+      "description": "The Job `mermaid`. `drawStyle` stands when the call has a drawing style. traces: FR-260, FR-264",
       "type": "object",
       "required": [
         "jobId",
@@ -434,6 +464,23 @@
         },
         "y": {
           "type": "number"
+        },
+        "drawStyle": {
+          "enum": [
+            "clean"
+          ]
+        },
+        "requestedPoint": {
+          "description": "The point of `at` of the call; the Leader Page moves the drawing down to free space from the point (FR-1135). The key is absent without `at`. traces: FR-1135, IMPS-695",
+          "$ref": "common.schema.json#/$defs/point"
+        },
+        "font": {
+          "description": "The font of the texts; without the key, the Page decides by FR-1142. traces: FR-1141, FR-1142",
+          "enum": [
+            "handDrawn",
+            "normal",
+            "code"
+          ]
         }
       },
       "additionalProperties": false
@@ -467,13 +514,12 @@
       },
       "additionalProperties": false
     },
-    "shotJob": {
-      "description": "The Job `shot`. traces: FR-403, FR-619, FR-123",
+    "screenshotJob": {
+      "description": "The Job `screenshot`. `region` is absent for the whole Board. traces: FR-403, FR-619, FR-123",
       "type": "object",
       "required": [
         "jobId",
         "jobKind",
-        "region",
         "scale"
       ],
       "properties": {
@@ -481,17 +527,10 @@
           "$ref": "common.schema.json#/$defs/jobId"
         },
         "jobKind": {
-          "const": "shot"
+          "const": "screenshot"
         },
         "region": {
-          "anyOf": [
-            {
-              "$ref": "common.schema.json#/$defs/region"
-            },
-            {
-              "type": "null"
-            }
-          ]
+          "$ref": "common.schema.json#/$defs/region"
         },
         "scale": {
           "type": "number",
@@ -502,13 +541,12 @@
       "additionalProperties": false
     },
     "exportJob": {
-      "description": "The Job `export`. traces: FR-275, FR-825",
+      "description": "The Job `export`. `region` is absent for the whole Board. traces: FR-275, FR-825",
       "type": "object",
       "required": [
         "jobId",
         "jobKind",
         "format",
-        "region",
         "elementIds",
         "scale"
       ],
@@ -526,14 +564,7 @@
           ]
         },
         "region": {
-          "anyOf": [
-            {
-              "$ref": "common.schema.json#/$defs/region"
-            },
-            {
-              "type": "null"
-            }
-          ]
+          "$ref": "common.schema.json#/$defs/region"
         },
         "elementIds": {
           "type": "array",
@@ -601,7 +632,7 @@
         "elements",
         "files",
         "lanLinks",
-        "unloadAtMs"
+        "autoSendSettleMs"
       ],
       "properties": {
         "pageId": {
@@ -647,14 +678,13 @@
           }
         },
         "unloadAtMs": {
-          "anyOf": [
-            {
-              "$ref": "common.schema.json#/$defs/epochMs"
-            },
-            {
-              "type": "null"
-            }
-          ]
+          "$ref": "common.schema.json#/$defs/epochMs",
+          "description": "The stop time of the idle unload; the key is absent while no warning shows (OMPV). traces: FR-568, FR-569"
+        },
+        "autoSendSettleMs": {
+          "description": "The time after the last key of a text before Auto send sends the text (`--settle-ms`); the Page shows the time in the texts of Auto send. traces: FR-299, FR-174",
+          "type": "integer",
+          "minimum": 0
         }
       },
       "additionalProperties": false
@@ -738,19 +768,11 @@
     "unloadScheduled": {
       "description": "The data of the event `unloadScheduled`. traces: FR-160, FR-569",
       "type": "object",
-      "required": [
-        "unloadAtMs"
-      ],
+      "required": [],
       "properties": {
         "unloadAtMs": {
-          "anyOf": [
-            {
-              "$ref": "common.schema.json#/$defs/epochMs"
-            },
-            {
-              "type": "null"
-            }
-          ]
+          "$ref": "common.schema.json#/$defs/epochMs",
+          "description": "The stop time of the idle unload; the key is absent while no warning shows (OMPV). traces: FR-568, FR-569"
         }
       },
       "additionalProperties": false
@@ -781,6 +803,19 @@
       "properties": {
         "newBoardId": {
           "$ref": "common.schema.json#/$defs/boardId"
+        }
+      },
+      "additionalProperties": false
+    },
+    "titleChanged": {
+      "description": "The data of the event `titleChanged`. After a change of the ID and of the title, `boardIdChanged` comes first. traces: FR-202",
+      "type": "object",
+      "required": [
+        "title"
+      ],
+      "properties": {
+        "title": {
+          "$ref": "common.schema.json#/$defs/boardTitle"
         }
       },
       "additionalProperties": false
@@ -824,6 +859,35 @@
               "$ref": "common.schema.json#/$defs/unloadReason"
             }
           ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "lanLinksChanged": {
+      "description": "The data of the stream event `lanLinksChanged`: the `lanLinks` of the Board of the Page after the start of LAN mode (FR-1224). traces: FR-1224, IMPS-731",
+      "type": "object",
+      "required": [
+        "lanLinks"
+      ],
+      "properties": {
+        "lanLinks": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/lanLink"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "scrollRequested": {
+      "description": "The data of the stream event `scrollRequested`: the Region to which each Page scrolls (FR-317), or for which the Page shows the \"new answer\" button (FR-250). traces: FR-1143, FR-1145, IMPS-700",
+      "type": "object",
+      "required": [
+        "region"
+      ],
+      "properties": {
+        "region": {
+          "$ref": "common.schema.json#/$defs/region"
         }
       },
       "additionalProperties": false

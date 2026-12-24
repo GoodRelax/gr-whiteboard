@@ -7,6 +7,12 @@
       "$ref": "#/$defs/ServerStarted"
     },
     {
+      "$ref": "#/$defs/LanModeStarted"
+    },
+    {
+      "$ref": "#/$defs/LanModeFailed"
+    },
+    {
       "$ref": "#/$defs/ServerStopped"
     },
     {
@@ -46,7 +52,7 @@
       "$ref": "#/$defs/SaveFailed"
     },
     {
-      "$ref": "#/$defs/FileRejected"
+      "$ref": "#/$defs/FileRefused"
     },
     {
       "$ref": "#/$defs/JobRetried"
@@ -89,6 +95,9 @@
     },
     {
       "$ref": "#/$defs/WatchReplaced"
+    },
+    {
+      "$ref": "#/$defs/AliveCheckRequested"
     }
   ],
   "$defs": {
@@ -96,12 +105,13 @@
       "description": "The fields of every Event. traces: NFR-006, FR-060",
       "type": "object",
       "required": [
-        "v",
+        "formatVersion",
         "event",
-        "atMs"
+        "atMs",
+        "level"
       ],
       "properties": {
-        "v": {
+        "formatVersion": {
           "$ref": "common.schema.json#/$defs/formatVersion2"
         },
         "event": {
@@ -109,6 +119,9 @@
         },
         "atMs": {
           "$ref": "common.schema.json#/$defs/epochMs"
+        },
+        "level": {
+          "$ref": "#/$defs/level"
         }
       }
     },
@@ -139,10 +152,8 @@
       "required": [
         "event",
         "version",
-        "isLanMode",
         "port",
-        "controlPort",
-        "lanAddressCount"
+        "controlPort"
       ],
       "properties": {
         "event": {
@@ -151,9 +162,6 @@
         "version": {
           "type": "string"
         },
-        "isLanMode": {
-          "type": "boolean"
-        },
         "port": {
           "type": "integer",
           "minimum": 0
@@ -161,10 +169,67 @@
         "controlPort": {
           "type": "integer",
           "minimum": 0
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "LanModeStarted": {
+      "description": "The Event `LanModeStarted`: the Board Server serves the LAN on `--lan-port` beside the local address. `caPort` stands only while `--ca-port` serves. traces: FR-1225",
+      "allOf": [
+        {
+          "$ref": "#/$defs/eventBase"
+        }
+      ],
+      "type": "object",
+      "required": [
+        "event",
+        "lanPort",
+        "lanAddressCount"
+      ],
+      "properties": {
+        "event": {
+          "const": "LanModeStarted"
+        },
+        "lanPort": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "caPort": {
+          "type": "integer",
+          "minimum": 0
         },
         "lanAddressCount": {
           "type": "integer",
           "minimum": 0
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "LanModeFailed": {
+      "description": "The Event `LanModeFailed`: the Board Server could not start LAN mode and serves the local address on. traces: FR-1228",
+      "allOf": [
+        {
+          "$ref": "#/$defs/eventBase"
+        }
+      ],
+      "type": "object",
+      "required": [
+        "event",
+        "reason",
+        "problemText"
+      ],
+      "properties": {
+        "event": {
+          "const": "LanModeFailed"
+        },
+        "reason": {
+          "enum": [
+            "CertMissing",
+            "PortInUse"
+          ]
+        },
+        "problemText": {
+          "type": "string"
         }
       },
       "unevaluatedProperties": false
@@ -196,7 +261,7 @@
       "unevaluatedProperties": false
     },
     "ServerFailed": {
-      "description": "The Event `ServerFailed`. traces: FR-665",
+      "description": "The Event `ServerFailed`. With the reason `DataRootInUse`, the Event stands only in the output, not in `server.log`. traces: FR-665, FR-1021",
       "allOf": [
         {
           "$ref": "#/$defs/eventBase"
@@ -215,8 +280,8 @@
         "reason": {
           "enum": [
             "InvalidConfig",
-            "CertMissing",
             "PortInUse",
+            "DataRootInUse",
             "Internal",
             "MigrationFailed"
           ]
@@ -546,7 +611,7 @@
       "unevaluatedProperties": false
     },
     "SaveFailed": {
-      "description": "The Event `SaveFailed`. traces: FR-040, FR-688",
+      "description": "The Event `SaveFailed`. traces: FR-040, FR-688, FR-1075, FR-1076",
       "allOf": [
         {
           "$ref": "#/$defs/boardEventBase"
@@ -567,8 +632,8 @@
       },
       "unevaluatedProperties": false
     },
-    "FileRejected": {
-      "description": "The Event `FileRejected`. traces: FR-083, FR-453",
+    "FileRefused": {
+      "description": "The Event `FileRefused`. traces: FR-083, FR-453",
       "allOf": [
         {
           "$ref": "#/$defs/boardEventBase"
@@ -582,7 +647,7 @@
       ],
       "properties": {
         "event": {
-          "const": "FileRejected"
+          "const": "FileRefused"
         },
         "fileId": {
           "type": "string"
@@ -651,7 +716,7 @@
       "unevaluatedProperties": false
     },
     "OperationFailed": {
-      "description": "The Event `OperationFailed`. traces: FR-518",
+      "description": "The Event `OperationFailed`. `jobId` is absent when no Job ran (`delete`, `load`). traces: FR-518",
       "allOf": [
         {
           "$ref": "#/$defs/boardEventBase"
@@ -661,7 +726,6 @@
       "required": [
         "event",
         "opKind",
-        "jobId",
         "errorCode",
         "problemText"
       ],
@@ -673,14 +737,7 @@
           "$ref": "common.schema.json#/$defs/operationKind"
         },
         "jobId": {
-          "anyOf": [
-            {
-              "$ref": "common.schema.json#/$defs/jobId"
-            },
-            {
-              "type": "null"
-            }
-          ]
+          "$ref": "common.schema.json#/$defs/jobId"
         },
         "errorCode": {
           "$ref": "common.schema.json#/$defs/errorCode"
@@ -727,7 +784,7 @@
       "unevaluatedProperties": false
     },
     "BoardFileSetAside": {
-      "description": "The Event `BoardFileSetAside`. traces: FR-855, FR-516",
+      "description": "The Event `BoardFileSetAside`. The Event has no `board` for a file of the Data Root, for work of 0.7.x, for a copied Board Folder, and for a folder which is no Board Folder. traces: FR-855, FR-516, FR-1036, FR-1068, FR-1070, FR-1091, FR-1095",
       "allOf": [
         {
           "$ref": "#/$defs/eventBase"
@@ -998,7 +1055,7 @@
           "$ref": "#/$defs/SaveFailed"
         },
         {
-          "$ref": "#/$defs/FileRejected"
+          "$ref": "#/$defs/FileRefused"
         },
         {
           "$ref": "#/$defs/BoardFileSetAside"
@@ -1020,8 +1077,38 @@
         },
         {
           "$ref": "#/$defs/WatchReplaced"
+        },
+        {
+          "$ref": "#/$defs/AliveCheckRequested"
         }
       ]
+    },
+    "level": {
+      "description": "The level of an Event or of a line of the debug log: `error` (the Board Server or a Board lost a function), `warn` (a request or a file failed and the Board Server goes on), `info` (a normal change of state), or `debug` (a detail for a person who looks for a fault). 5.6 gives the level of each Event. traces: NFR-006, FR-287",
+      "enum": [
+        "error",
+        "warn",
+        "info",
+        "debug"
+      ]
+    },
+    "AliveCheckRequested": {
+      "description": "The Event `AliveCheckRequested`: the alive check of one session, only on the watch streams of the session (IMPS-724). traces: FR-1208, FR-1209",
+      "allOf": [
+        {
+          "$ref": "#/$defs/boardEventBase"
+        }
+      ],
+      "type": "object",
+      "required": [
+        "event"
+      ],
+      "properties": {
+        "event": {
+          "const": "AliveCheckRequested"
+        }
+      },
+      "unevaluatedProperties": false
     }
   }
 }

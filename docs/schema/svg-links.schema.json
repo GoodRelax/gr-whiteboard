@@ -4,11 +4,11 @@
   "description": "The original SVG files of the image files (SVG 1.1 Second Edition), in `<Board Folder>/svg-links.json`. Each key of `originalSvgFiles` is the file ID of an image. traces: FR-849",
   "type": "object",
   "required": [
-    "v",
+    "formatVersion",
     "originalSvgFiles"
   ],
   "properties": {
-    "v": {
+    "formatVersion": {
       "$ref": "common.schema.json#/$defs/formatVersion1"
     },
     "originalSvgFiles": {

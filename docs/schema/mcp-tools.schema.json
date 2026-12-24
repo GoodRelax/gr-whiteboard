@@ -434,6 +434,54 @@
         }
       },
       "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "required": [
+        "name",
+        "arguments"
+      ],
+      "properties": {
+        "name": {
+          "const": "draw_framework"
+        },
+        "arguments": {
+          "$ref": "#/$defs/draw_framework"
+        }
+      },
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "required": [
+        "name",
+        "arguments"
+      ],
+      "properties": {
+        "name": {
+          "const": "scroll_view"
+        },
+        "arguments": {
+          "$ref": "#/$defs/scroll_view"
+        }
+      },
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "required": [
+        "name",
+        "arguments"
+      ],
+      "properties": {
+        "name": {
+          "const": "arrange_figures"
+        },
+        "arguments": {
+          "$ref": "#/$defs/arrange_figures"
+        }
+      },
+      "additionalProperties": false
     }
   ],
   "$defs": {
@@ -484,7 +532,7 @@
       "additionalProperties": false
     },
     "toolErrorCode": {
-      "description": "The codes of a tool error which no HTTP reply has. traces: FR-140, FR-141, FR-258, FR-540, FR-702, FR-813, FR-875",
+      "description": "The codes of a tool error which no HTTP reply has. `UnknownFramework` and `FrameworkNeedsSkill` come from `draw_framework` (FR-1164, FR-1165); `NetworkFailed` is a network error other than a refused connection (5.11.5); `InvalidConfig` is a wrong port setting of the MCP Server (FR-1204). traces: FR-140, FR-1204, FR-1164, FR-1165",
       "enum": [
         "NoServer",
         "NoCurrentBoard",
@@ -493,9 +541,12 @@
         "FileExists",
         "UnsafeExport",
         "ServerOutdated",
-        "RunningInOtherMode",
         "LanSetupFailed",
-        "UnknownTool"
+        "UnknownTool",
+        "UnknownFramework",
+        "FrameworkNeedsSkill",
+        "NetworkFailed",
+        "InvalidConfig"
       ]
     },
     "open_board": {
@@ -509,7 +560,8 @@
           "$ref": "#/$defs/board"
         },
         "isLanMode": {
-          "type": "boolean"
+          "description": "The request to start LAN mode beside the local address; only `true` (ADR-57, R-315). Without the key, LAN mode of a running Board Server stays as LAN mode is. traces: FR-698, FR-1230",
+          "const": true
         },
         "watcherName": {
           "$ref": "common.schema.json#/$defs/watcherName"
@@ -535,7 +587,8 @@
           "$ref": "common.schema.json#/$defs/boardTitle"
         },
         "isLanMode": {
-          "type": "boolean"
+          "description": "The request to start LAN mode beside the local address; only `true` (ADR-57, R-315). Without the key, LAN mode of a running Board Server stays as LAN mode is. traces: FR-698, FR-1230",
+          "const": true
         },
         "watcherName": {
           "$ref": "common.schema.json#/$defs/watcherName"
@@ -669,7 +722,7 @@
       "additionalProperties": false
     },
     "read_board": {
-      "description": "Lists Items. traces: FR-256, FR-258, FR-313, FR-389",
+      "description": "Lists Items. `includesWholeTexts` and `textMaxChars` never come together. traces: FR-256, FR-258, FR-313, FR-389",
       "type": "object",
       "properties": {
         "fields": {
@@ -713,15 +766,18 @@
         "includesAnswers": {
           "type": "boolean"
         },
-        "limit": {
+        "maxItemCount": {
           "type": "integer",
           "minimum": 1,
           "maximum": 200
         },
-        "textMax": {
+        "textMaxChars": {
           "type": "integer",
-          "minimum": 0,
+          "minimum": 1,
           "maximum": 500
+        },
+        "includesWholeTexts": {
+          "type": "boolean"
         },
         "figure": {
           "type": "string",
@@ -735,7 +791,13 @@
           "$ref": "#/$defs/board"
         }
       },
-      "additionalProperties": false
+      "additionalProperties": false,
+      "not": {
+        "required": [
+          "textMaxChars",
+          "includesWholeTexts"
+        ]
+      }
     },
     "find_cell_at": {
       "description": "Finds the table cell at a point. traces: FR-185, FR-603",
@@ -758,7 +820,7 @@
       "additionalProperties": false
     },
     "write_answer": {
-      "description": "Writes an Answer. traces: FR-120, FR-133",
+      "description": "Writes an Answer. traces: FR-120, FR-133, FR-1117, FR-1118",
       "type": "object",
       "required": [
         "text"
@@ -774,19 +836,25 @@
         },
         "board": {
           "$ref": "#/$defs/board"
+        },
+        "answeredId": {
+          "description": "The ID of the text of the Person which the Answer answers (FR-1117, FR-1118).",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
         }
       },
       "additionalProperties": false
     },
     "show_activity": {
-      "description": "Shows on every Page what the Agent does. traces: FR-418",
+      "description": "Posts the activity of the session of the Agent on a Board (4.4.10, 4.4.11). traces: FR-418",
       "type": "object",
       "required": [
-        "signal"
+        "activity"
       ],
       "properties": {
-        "signal": {
-          "$ref": "common.schema.json#/$defs/signal"
+        "activity": {
+          "$ref": "common.schema.json#/$defs/activity"
         },
         "board": {
           "$ref": "#/$defs/board"
@@ -795,7 +863,7 @@
       "additionalProperties": false
     },
     "draw_mermaid": {
-      "description": "Draws a Mermaid diagram from `source` or from a file. traces: FR-137, FR-138, FR-139, FR-264",
+      "description": "Draws a Mermaid diagram from `source` or from a file. traces: FR-137, FR-138, FR-139, FR-264, FR-1141, FR-1142",
       "type": "object",
       "properties": {
         "source": {
@@ -829,6 +897,14 @@
         },
         "board": {
           "$ref": "#/$defs/board"
+        },
+        "font": {
+          "description": "The font of the texts: handDrawn (Excalifont), normal (Nunito), code (Comic Shanns); without the field, normal for every diagram, and code with drawStyle clean (FR-1142, R-307).",
+          "enum": [
+            "handDrawn",
+            "normal",
+            "code"
+          ]
         }
       },
       "additionalProperties": false,
@@ -846,7 +922,7 @@
       ]
     },
     "draw_table": {
-      "description": "Draws a table from `rows` or from a file. traces: FR-134, FR-135, FR-137",
+      "description": "Draws a table from `rows` or from a file. traces: FR-134, FR-135, FR-137, FR-1133, FR-1139",
       "type": "object",
       "properties": {
         "rows": {
@@ -879,7 +955,7 @@
           "minLength": 1,
           "maxLength": 200
         },
-        "colWidths": {
+        "columnWidthsPx": {
           "type": "array",
           "items": {
             "type": "number",
@@ -907,6 +983,14 @@
         },
         "board": {
           "$ref": "#/$defs/board"
+        },
+        "drawsOuterFrame": {
+          "description": "Draw the outer lines; without the field, true (R-202, FR-1133).",
+          "type": "boolean"
+        },
+        "mergesFirstRowCells": {
+          "description": "Draw the first row as one cell across all columns (FR-1139).",
+          "type": "boolean"
         }
       },
       "additionalProperties": false,
@@ -1001,7 +1085,7 @@
             "transparent"
           ]
         },
-        "bg": {
+        "backgroundColor": {
           "enum": [
             "blue",
             "red",
@@ -1009,7 +1093,6 @@
             "orange",
             "gray",
             "black",
-            "none",
             "transparent"
           ]
         },
@@ -1018,10 +1101,10 @@
           "minLength": 1,
           "maxLength": 2000
         },
-        "dx": {
+        "deltaXPx": {
           "type": "number"
         },
-        "dy": {
+        "deltaYPx": {
           "type": "number"
         },
         "board": {
@@ -1272,6 +1355,139 @@
         },
         "at": {
           "$ref": "#/$defs/at"
+        },
+        "board": {
+          "$ref": "#/$defs/board"
+        }
+      },
+      "additionalProperties": false
+    },
+    "draw_framework": {
+      "description": "Draws the frame of one framework of frameworks.json. traces: FR-1161 to FR-1166, FR-1200, FR-1201",
+      "type": "object",
+      "required": [
+        "framework"
+      ],
+      "properties": {
+        "framework": {
+          "type": "string",
+          "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+        },
+        "subject": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "language": {
+          "description": "Without the field, en.",
+          "enum": [
+            "en",
+            "ja"
+          ]
+        },
+        "at": {
+          "$ref": "#/$defs/at"
+        },
+        "examples": {
+          "description": "The gray examples of the Slots: `slotNumber` from 1 in the order of FR-345, and the text in the language of `language`; a `slotNumber` which the frame does not have gets `InvalidArguments` (FR-1205). traces: FR-1200, FR-336, FR-1205",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "slotNumber",
+              "text"
+            ],
+            "properties": {
+              "slotNumber": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 200
+              },
+              "text": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              }
+            },
+            "additionalProperties": false
+          },
+          "maxItems": 200
+        },
+        "idPrefix": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_]{1,12}$",
+          "description": "Without the key, `frameN` (FR-1201)."
+        },
+        "board": {
+          "$ref": "#/$defs/board"
+        }
+      },
+      "additionalProperties": false
+    },
+    "scroll_view": {
+      "description": "Scrolls every Page of the Board to an Item, a Figure, or a Region. traces: FR-1143, FR-1144, FR-1145",
+      "type": "object",
+      "properties": {
+        "focusId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "figure": {
+          "type": "string",
+          "pattern": "^fig-[0-9]+$"
+        },
+        "region": {
+          "$ref": "#/$defs/region"
+        },
+        "board": {
+          "$ref": "#/$defs/board"
+        }
+      },
+      "additionalProperties": false,
+      "oneOf": [
+        {
+          "required": [
+            "focusId"
+          ]
+        },
+        {
+          "required": [
+            "figure"
+          ]
+        },
+        {
+          "required": [
+            "region"
+          ]
+        }
+      ]
+    },
+    "arrange_figures": {
+      "description": "Moves whole Figures and groups of free texts into rows to fit a width-to-height ratio (R-306). traces: FR-1127, FR-1128",
+      "type": "object",
+      "required": [
+        "aspectRatio"
+      ],
+      "properties": {
+        "aspectRatio": {
+          "type": "string",
+          "pattern": "^[1-9][0-9]{0,2}:[1-9][0-9]{0,2}$"
+        },
+        "figures": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^fig-[0-9]+$"
+          },
+          "minItems": 1,
+          "maxItems": 200
+        },
+        "gapPx": {
+          "description": "Without the field, 80.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 2000
         },
         "board": {
           "$ref": "#/$defs/board"

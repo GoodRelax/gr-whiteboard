@@ -1,6 +1,7 @@
 {
   "terms": [
     {
+      "id": "TRM-1",
       "key": "agent",
       "label": {
         "en": "Agent",
@@ -9,20 +10,26 @@
       "definition": {
         "en": "Claude Code, which follows a Skill."
       },
-      "checkedBasis": "R-292"
+      "checkedBasis": "R-292",
+      "avoid": [
+        "Claude (for the Agent)",
+        "Claude Code (for the Agent)"
+      ]
     },
     {
+      "id": "TRM-2",
       "key": "system",
       "label": {
         "en": "System",
         "ja": "システム"
       },
       "definition": {
-        "en": "The product gr-whiteboard, without the Agent and without the people who use the product. The parts of the system are the Server, the Page, the MCP Server, the Skills, the command-line tools (`board.js`, `client.js`, `setup.js`, and `frame.js`), and the README."
+        "en": "The product gr-whiteboard, without the Agent and without the people who use the product. The parts of the system are the Board Server, the Page, the MCP Server, the Skills, the command-line tools (`board.js`, `client.js`, `setup.js`, and `frame.js`), and the README."
       },
       "checkedBasis": "R-292"
     },
     {
+      "id": "TRM-3",
       "key": "permission",
       "label": {
         "en": "Permission",
@@ -34,6 +41,7 @@
       "checkedBasis": "R-290"
     },
     {
+      "id": "TRM-4",
       "key": "thinkingFramework",
       "label": {
         "en": "Thinking Framework",
@@ -45,6 +53,7 @@
       "checkedBasis": "R-289"
     },
     {
+      "id": "TRM-5",
       "key": "skill",
       "label": {
         "en": "Skill",
@@ -56,24 +65,41 @@
       "checkedBasis": "R-292"
     },
     {
+      "id": "TRM-6",
       "key": "server",
       "label": {
-        "en": "Server",
-        "ja": "サーバー"
+        "en": "Board Server",
+        "ja": "ボードサーバー"
       },
       "definition": {
-        "en": "The Node.js program `server.js`. The Server serves the Page, keeps the Boards, and has two HTTP APIs."
+        "en": "The Node.js program `server.js`. The Board Server serves the Page, keeps the Boards, and has two HTTP APIs."
       },
-      "checkedBasis": "R-292"
+      "avoid": [
+        "Server (alone, for the Board Server)",
+        "Whiteboard Server",
+        "board server"
+      ],
+      "renames": [
+        {
+          "from": "Server",
+          "version": "20261223T145736Z",
+          "reason": {
+            "en": "R-302: the Skills and the README called the program by five names; one name tells the Board Server from the MCP Server."
+          },
+          "basis": "R-302"
+        }
+      ],
+      "checkedBasis": "R-291"
     },
     {
+      "id": "TRM-7",
       "key": "board",
       "label": {
         "en": "Board",
         "ja": "ボード"
       },
       "definition": {
-        "en": "One named set of Excalidraw Elements, also deleted Elements, with a Board Token, a Baseline, Snapshots, and a Leader Page of the Board's own. The Server keeps the main copy and holds many Boards. As an identifier (`--board`, the tool input, body, and Event field `board`), the name holds the Board ID of a Board."
+        "en": "One named set of Excalidraw Elements, also deleted Elements, with a Board Token, a Baseline, Snapshots, and a Leader Page of the Board's own. The Board Server keeps the main copy and holds many Boards. As an identifier (`--board`, the tool input, body, and Event field `board`), the name holds the Board ID of a Board."
       },
       "xForms": [
         "--board",
@@ -89,6 +115,7 @@
       "checkedBasis": "R-292"
     },
     {
+      "id": "TRM-8",
       "key": "boardId",
       "label": {
         "en": "Board ID",
@@ -100,6 +127,7 @@
       "checkedBasis": "R-292"
     },
     {
+      "id": "TRM-9",
       "key": "boardTitle",
       "label": {
         "en": "Board title",
@@ -111,6 +139,7 @@
       "checkedBasis": "R-292"
     },
     {
+      "id": "TRM-10",
       "key": "dataRoot",
       "label": {
         "en": "Data Root",
@@ -150,6 +179,7 @@
       "checkedBasis": "R-292"
     },
     {
+      "id": "TRM-11",
       "key": "boardFolder",
       "label": {
         "en": "Board Folder",
@@ -161,17 +191,19 @@
       "checkedBasis": "R-292"
     },
     {
+      "id": "TRM-12",
       "key": "loadedBoard",
       "label": {
         "en": "Loaded Board",
         "ja": "読み込み済みのボード"
       },
       "definition": {
-        "en": "A Board in the memory of the Server."
+        "en": "A Board in the memory of the Board Server."
       },
       "checkedBasis": "R-292"
     },
     {
+      "id": "TRM-13",
       "key": "unloadedBoard",
       "label": {
         "en": "Unloaded Board",
@@ -183,17 +215,19 @@
       "checkedBasis": "R-292"
     },
     {
+      "id": "TRM-14",
       "key": "stoppedBoard",
       "label": {
         "en": "Stopped Board",
         "ja": "停止中のボード"
       },
       "definition": {
-        "en": "A Board which a Page cannot reach: the Server is not running, or the Board is Unloaded."
+        "en": "A Board which a Page cannot reach: the Board Server is not running, or the Board is Unloaded."
       },
       "checkedBasis": "R-292"
     },
     {
+      "id": "TRM-15",
       "key": "currentBoard",
       "label": {
         "en": "Current Board",
@@ -205,6 +239,7 @@
       "checkedBasis": "R-292"
     },
     {
+      "id": "TRM-16",
       "key": "watcher",
       "label": {
         "en": "Watcher",
@@ -216,13 +251,14 @@
       "checkedBasis": "R-292"
     },
     {
+      "id": "TRM-17",
       "key": "watcherName",
       "label": {
         "en": "Watcher name",
         "ja": "ウォッチャー名"
       },
       "definition": {
-        "en": "The name which a session gives the session on a Board (`--watcher-name`): 1 to 32 characters, without white space, control characters, `>`, or U+FF1E. As an identifier, `watcherName` holds the asked name in a tool input and in a query, the name of the stream in an Event, and in the reply of `open_board` the name under which the session already watches the Board."
+        "en": "The name which a session gives the session on a Board (`--watcher-name`): 1 to 32 characters in the Unicode form NFC. Each character is a letter (Unicode L), a mark (Unicode M), or a number (Unicode N) of any script, `_`, `-`, or `.`, and the first character is no mark. The rule leaves out U+02B0 to U+02FF, U+0374, U+07F4, U+07F5, U+A78B, U+A78C, and each character with the Unicode property Default_Ignorable_Code_Point. As an identifier, `watcherName` holds the asked name in a tool input and in a query, the name of the stream in an Event, and in the reply of `open_board` the name under which the session already watches the Board."
       },
       "renames": [
         {
@@ -265,17 +301,26 @@
       "checkedBasis": "R-292"
     },
     {
+      "id": "TRM-18",
       "key": "answeredId",
       "label": {
         "en": "Answered Message ID",
         "ja": "答える先のメッセージの ID"
       },
       "definition": {
-        "en": "The ID of the Message which an Answer answers; `write_answer` hands the ID to the Server (FR-254)."
+        "en": "The ID of the Message which an Answer answers; `write_answer` hands the ID to the Board Server (FR-254)."
       },
-      "checkedBasis": "R-292"
+      "checkedBasis": "R-292",
+      "xForms": [
+        "answeredId"
+      ],
+      "xKinds": [
+        "toolInput",
+        "controlApiField"
+      ]
     },
     {
+      "id": "TRM-19",
       "key": "isTable",
       "label": {
         "en": "Table mark of a drawing",
@@ -287,6 +332,7 @@
       "checkedBasis": "R-292"
     },
     {
+      "id": "TRM-20",
       "key": "topIndex",
       "label": {
         "en": "Highest layer index",
@@ -298,13 +344,14 @@
       "checkedBasis": "R-292"
     },
     {
+      "id": "TRM-21",
       "key": "mention",
       "label": {
         "en": "Mention",
         "ja": "宛名"
       },
       "definition": {
-        "en": "The end of a Message which names who answers: `> name`, one or more times."
+        "en": "The end of a Message which names who answers: `> name`, one or more times. A name in a Mention has 1 to 32 characters without white space, control characters, `>`, and U+FF1E, so a Mention can hold a name which no Watcher can have."
       },
       "renames": [
         {
@@ -319,6 +366,7 @@
       "checkedBasis": "R-292"
     },
     {
+      "id": "TRM-22",
       "key": "statusMark",
       "label": {
         "en": "Status mark",
@@ -330,6 +378,7 @@
       "checkedBasis": "R-292"
     },
     {
+      "id": "TRM-23",
       "key": "figure",
       "label": {
         "en": "Figure",
@@ -349,6 +398,7 @@
       "checkedBasis": "R-292"
     },
     {
+      "id": "TRM-24",
       "key": "region",
       "label": {
         "en": "Region",
@@ -367,6 +417,7 @@
       "checkedBasis": "R-292"
     },
     {
+      "id": "TRM-25",
       "key": "svgLink",
       "label": {
         "en": "Link (SVG)",
@@ -378,6 +429,7 @@
       "checkedBasis": "R-292"
     },
     {
+      "id": "TRM-26",
       "key": "element",
       "label": {
         "en": "Element",
@@ -389,6 +441,7 @@
       "checkedBasis": "R-292"
     },
     {
+      "id": "TRM-27",
       "key": "item",
       "label": {
         "en": "Item",
@@ -400,6 +453,7 @@
       "checkedBasis": "R-292"
     },
     {
+      "id": "TRM-28",
       "key": "textItem",
       "label": {
         "en": "Text Item",
@@ -411,6 +465,7 @@
       "checkedBasis": "R-292"
     },
     {
+      "id": "TRM-29",
       "key": "drawing",
       "label": {
         "en": "Drawing",
@@ -422,6 +477,7 @@
       "checkedBasis": "R-292"
     },
     {
+      "id": "TRM-30",
       "key": "page",
       "label": {
         "en": "Page",
@@ -433,6 +489,7 @@
       "checkedBasis": "R-292"
     },
     {
+      "id": "TRM-31",
       "key": "pageId",
       "label": {
         "en": "pageId"
@@ -461,6 +518,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-32",
       "key": "partNumber",
       "label": {
         "en": "partNumber"
@@ -488,6 +546,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-33",
       "key": "leaderPage",
       "label": {
         "en": "Leader Page",
@@ -509,6 +568,7 @@
       "checkedBasis": "R-292"
     },
     {
+      "id": "TRM-34",
       "key": "isLeader",
       "label": {
         "en": "isLeader"
@@ -535,6 +595,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-35",
       "key": "leaderChanged",
       "label": {
         "en": "leaderChanged"
@@ -561,6 +622,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-36",
       "key": "person",
       "label": {
         "en": "Person",
@@ -572,6 +634,7 @@
       "checkedBasis": "R-292"
     },
     {
+      "id": "TRM-37",
       "key": "message",
       "label": {
         "en": "Message",
@@ -583,6 +646,7 @@
       "checkedBasis": "R-292"
     },
     {
+      "id": "TRM-38",
       "key": "problemText",
       "label": {
         "en": "problemText"
@@ -612,6 +676,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-39",
       "key": "answer",
       "label": {
         "en": "Answer",
@@ -623,17 +688,19 @@
       "checkedBasis": "R-292"
     },
     {
+      "id": "TRM-40",
       "key": "claudeItem",
       "label": {
         "en": "Claude Item",
         "ja": "Claude の描いたアイテム"
       },
       "definition": {
-        "en": "An Item which an Operation `draw`, `mermaid`, `import`, or `load` of the Agent put on the Board. A Claude Item has `customData.grwbKind = \"claudeItem\"`. Answers and Claude Items together are \"by Claude\" (`isByClaude: true`)."
+        "en": "An Item which an Operation `draw`, `mermaid`, `import`, or `load` of the Agent put on the Board. A Claude Item has `customData.grwbKind` `claudeItem`, or `framework` for the frame of `draw_framework` (IMPS-711). Answers and Claude Items together are \"by Claude\" (`isByClaude: true`)."
       },
       "checkedBasis": "R-292"
     },
     {
+      "id": "TRM-41",
       "key": "operation",
       "label": {
         "en": "Operation",
@@ -645,6 +712,7 @@
       "checkedBasis": "R-292"
     },
     {
+      "id": "TRM-42",
       "key": "skeleton",
       "label": {
         "en": "Skeleton",
@@ -656,17 +724,19 @@
       "checkedBasis": "R-292"
     },
     {
+      "id": "TRM-43",
       "key": "snapshot",
       "label": {
         "en": "Snapshot",
         "ja": "スナップショット"
       },
       "definition": {
-        "en": "A copy of the whole Board which the Server saves before the Server applies an Operation (FR-102)."
+        "en": "A copy of the whole Board which the Board Server saves before the Board Server applies an Operation (FR-102)."
       },
       "checkedBasis": "R-292"
     },
     {
+      "id": "TRM-44",
       "key": "drawingStartPoint",
       "label": {
         "en": "Drawing Start Point",
@@ -688,6 +758,7 @@
       "checkedBasis": "R-292"
     },
     {
+      "id": "TRM-45",
       "key": "job",
       "label": {
         "en": "Job",
@@ -699,6 +770,7 @@
       "checkedBasis": "R-292"
     },
     {
+      "id": "TRM-46",
       "key": "jobAssigned",
       "label": {
         "en": "jobAssigned"
@@ -725,13 +797,14 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-47",
       "key": "event",
       "label": {
         "en": "Event",
         "ja": "イベント"
       },
       "definition": {
-        "en": "One JSON line which the Server writes to the output and the log file of the Server. As an identifier, `event` is the field of an Event which holds the name of the Event."
+        "en": "One JSON line which the Board Server writes to the output and the log file of the Board Server. As an identifier, `event` is the field of an Event which holds the name of the Event."
       },
       "xForms": [
         "event"
@@ -742,6 +815,7 @@
       "checkedBasis": "R-292"
     },
     {
+      "id": "TRM-48",
       "key": "boardToken",
       "label": {
         "en": "Board Token",
@@ -777,6 +851,7 @@
       "checkedBasis": "R-292"
     },
     {
+      "id": "TRM-49",
       "key": "boardUrl",
       "label": {
         "en": "Board URL",
@@ -788,6 +863,7 @@
       "checkedBasis": "R-292"
     },
     {
+      "id": "TRM-50",
       "key": "settled",
       "label": {
         "en": "Settled",
@@ -799,17 +875,19 @@
       "checkedBasis": "R-292"
     },
     {
+      "id": "TRM-51",
       "key": "lanMode",
       "label": {
         "en": "LAN mode",
         "ja": "LAN モード"
       },
       "definition": {
-        "en": "The mode in which the Server listens on all network addresses with https."
+        "en": "The state of the Board Server in which the Board Server also serves the Board API and the Page with https on all network addresses on `--lan-port`, beside the local address (http on 127.0.0.1). LAN mode starts on request with no restart of the Board Server and ends with the Board Server."
       },
-      "checkedBasis": "R-292"
+      "checkedBasis": "R-315"
     },
     {
+      "id": "TRM-52",
       "key": "send",
       "label": {
         "en": "Send",
@@ -821,17 +899,19 @@
       "checkedBasis": "R-292"
     },
     {
+      "id": "TRM-53",
       "key": "baseline",
       "label": {
         "en": "Baseline",
         "ja": "ベースライン"
       },
       "definition": {
-        "en": "The summaries of the Items of a Board at the last Send, which the Server keeps in `baseline.json` (5.9)."
+        "en": "The summaries of the Items of a Board at the last Send, which the Board Server keeps in `baseline.json` (5.9)."
       },
       "checkedBasis": "R-292"
     },
     {
+      "id": "TRM-54",
       "key": "screenshot",
       "label": {
         "en": "Screenshot",
@@ -843,6 +923,7 @@
       "checkedBasis": "R-292"
     },
     {
+      "id": "TRM-55",
       "key": "boardPoint",
       "label": {
         "en": "Board Point",
@@ -854,6 +935,7 @@
       "checkedBasis": "R-292"
     },
     {
+      "id": "TRM-56",
       "key": "boardIdRedirect",
       "label": {
         "en": "Board ID Redirect",
@@ -865,6 +947,7 @@
       "checkedBasis": "R-292"
     },
     {
+      "id": "TRM-57",
       "key": "mcpServer",
       "label": {
         "en": "MCP Server",
@@ -876,35 +959,38 @@
       "checkedBasis": "R-292"
     },
     {
+      "id": "TRM-58",
       "key": "controlApi",
       "label": {
         "en": "Control API",
         "ja": "Control API"
       },
       "definition": {
-        "en": "The HTTP API of the Server on 127.0.0.1 for the MCP Server and the command-line tools (5.3)."
+        "en": "The HTTP API of the Board Server on 127.0.0.1 for the MCP Server and the command-line tools (5.3)."
       },
       "checkedBasis": "R-292"
     },
     {
+      "id": "TRM-59",
       "key": "boardApi",
       "label": {
         "en": "Board API",
         "ja": "Board API"
       },
       "definition": {
-        "en": "The HTTP API of the Server for the Pages (5.2)."
+        "en": "The HTTP API of the Board Server for the Pages (5.2)."
       },
       "checkedBasis": "R-292"
     },
     {
+      "id": "TRM-60",
       "key": "signal",
       "label": {
         "en": "Signal",
         "ja": "合図"
       },
       "definition": {
-        "en": "The state of the work of Claude on a Board, which the Status mark shows: `reading`, `working`, `waiting`, or `none`. As an identifier, `signal` holds the Signal in a tool input, a request, a reply, and the data of a stream event."
+        "en": "The state of the work of the Agent on a Board, which the Status mark shows: `unwatched`, `waiting`, `reading`, `working`, or `unresponsive` (a session gave no answer to the alive check, FR-1210). The BoardSignalStateMachine (4.4.11) is the one owner of the Signal. As an identifier, `signal` holds the Signal in a reply and in the data of a stream event. The value `unwatched` was `none` before R-302."
       },
       "renames": [
         {
@@ -922,12 +1008,67 @@
       "xKinds": [
         "controlApiField",
         "streamEventField",
-        "toolInput",
         "toolReplyKey"
       ],
-      "checkedBasis": "R-292"
+      "checkedBasis": "R-291"
     },
     {
+      "id": "TRM-61",
+      "key": "activity",
+      "label": {
+        "en": "activity"
+      },
+      "definition": {
+        "en": "What one session of the Agent does on a Board: `reading`, `working`, or `waiting`. The MCP Server posts the activity of the session (`POST /v1/boards/<id>/activity`), and `show_activity` posts the activity which the Agent names. As an identifier, `activity` holds the activity in a tool input and in a Control API request."
+      },
+      "xForms": [
+        "activity"
+      ],
+      "xKinds": [
+        "controlApiField",
+        "toolInput"
+      ],
+      "renames": [
+        {
+          "from": "signal",
+          "version": "20261223T145736Z",
+          "reason": {
+            "en": "R-302: a session posts the activity of the session; the Board Server derives the one Signal of the Board (R4, one owner)."
+          },
+          "basis": "R-302"
+        }
+      ],
+      "checkedBasis": "R-291"
+    },
+    {
+      "id": "TRM-62",
+      "key": "v1BoardsActivity",
+      "label": {
+        "en": "POST /v1/boards/<id>/activity"
+      },
+      "definition": {
+        "en": "The Control API route by which a session posts the activity of the session."
+      },
+      "xForms": [
+        "/v1/boards/<id>/activity"
+      ],
+      "xKinds": [
+        "controlApiPath"
+      ],
+      "renames": [
+        {
+          "from": "/v1/boards/<id>/signal",
+          "version": "20261223T145736Z",
+          "reason": {
+            "en": "R-302: the route carries the activity of one session, not the Signal of the Board."
+          },
+          "basis": "R-302"
+        }
+      ],
+      "checkedBasis": "R-291"
+    },
+    {
+      "id": "TRM-63",
       "key": "signalChanged",
       "label": {
         "en": "signalChanged"
@@ -954,12 +1095,13 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-64",
       "key": "lan",
       "label": {
         "en": "--lan"
       },
       "definition": {
-        "en": "The flag of `setup.js` which makes the computer ready for LAN mode. `server.js` and `board.js start` take `--mode lan`. ADR-50 accepts the form of the name."
+        "en": "The flag of `setup.js` which makes the computer ready for LAN mode. `server.js` and `board.js start` take no flag of LAN mode; `board.js start-lan-mode` starts LAN mode. ADR-50 accepts the form of the name."
       },
       "xForms": [
         "--lan"
@@ -970,12 +1112,13 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-65",
       "key": "isLanMode",
       "label": {
         "en": "isLanMode"
       },
       "definition": {
-        "en": "In a tool input, the request for LAN mode; in a reply or an Event, the mark that the Server runs in LAN mode."
+        "en": "In a tool input, the request to start LAN mode (only `true`); in a reply, a status, or an Event, the mark that LAN mode is on."
       },
       "renames": [
         {
@@ -999,32 +1142,7 @@
       "checkedBasis": "R-297"
     },
     {
-      "key": "mode",
-      "label": {
-        "en": "--mode"
-      },
-      "definition": {
-        "en": "The mode of the Server: `local` (the default) or `lan` (LAN mode)."
-      },
-      "renames": [
-        {
-          "from": "lan",
-          "version": "20261220T131515Z",
-          "reason": {
-            "en": "The former name had more than one meaning; the new name has one meaning."
-          },
-          "basis": "R-297"
-        }
-      ],
-      "xForms": [
-        "--mode"
-      ],
-      "xKinds": [
-        "flag"
-      ],
-      "checkedBasis": "R-297"
-    },
-    {
+      "id": "TRM-67",
       "key": "port",
       "label": {
         "en": "--port, port"
@@ -1044,12 +1162,13 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-68",
       "key": "controlPort",
       "label": {
         "en": "--control-port, controlPort, GRWB_CONTROL_PORT"
       },
       "definition": {
-        "en": "The port of the Control API, which only the computer of the Server can reach. `server.js`, `board.js`, `mcp.js`, and `client.js` take the flag `--control-port`."
+        "en": "The port of the Control API, which only the computer of the Board Server can reach. `server.js`, `board.js`, `mcp.js`, and `client.js` take the flag `--control-port`."
       },
       "renames": [
         {
@@ -1075,6 +1194,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-69",
       "key": "boardPort",
       "label": {
         "en": "--board-port, GRWB_BOARD_PORT"
@@ -1093,12 +1213,13 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-70",
       "key": "tickMs",
       "label": {
         "en": "--tick-ms"
       },
       "definition": {
-        "en": "How often the Server checks the Board for changed texts, in milliseconds."
+        "en": "How often the Board Server checks the Board for changed texts, in milliseconds."
       },
       "xForms": [
         "--tick-ms"
@@ -1109,6 +1230,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-71",
       "key": "settleMs",
       "label": {
         "en": "--settle-ms"
@@ -1125,6 +1247,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-72",
       "key": "saveMs",
       "label": {
         "en": "--save-ms"
@@ -1141,6 +1264,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-73",
       "key": "jobTimeoutMs",
       "label": {
         "en": "--job-timeout-ms"
@@ -1157,6 +1281,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-74",
       "key": "maxTextChars",
       "label": {
         "en": "--max-text-chars"
@@ -1173,6 +1298,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-75",
       "key": "answerGapPx",
       "label": {
         "en": "--answer-gap-px"
@@ -1189,6 +1315,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-76",
       "key": "answerOutdentPx",
       "label": {
         "en": "--answer-outdent-px"
@@ -1215,6 +1342,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-77",
       "key": "screenshotDir",
       "label": {
         "en": "--screenshot-dir, screenshotDir"
@@ -1243,6 +1371,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-78",
       "key": "undoDepth",
       "label": {
         "en": "--undo-depth"
@@ -1259,12 +1388,13 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-79",
       "key": "caPort",
       "label": {
         "en": "--ca-port"
       },
       "definition": {
-        "en": "The port of the plain http server which serves only `GET /ca.crt` in LAN mode."
+        "en": "The port of the plain http server which serves only `GET /ca.crt` while LAN mode is on."
       },
       "xForms": [
         "--ca-port"
@@ -1275,40 +1405,13 @@
       "checkedBasis": "R-297"
     },
     {
-      "key": "idleUnloadMin",
-      "label": {
-        "en": "--idle-unload-min, GRWB_IDLE_UNLOAD_MIN"
-      },
-      "definition": {
-        "en": "The minutes without a touch before the Server unloads a Board; 0 means never."
-      },
-      "renames": [
-        {
-          "from": "idleStopMin",
-          "version": "20261220T131515Z",
-          "reason": {
-            "en": "The name gate: a reader with no context reads the meaning from the new name."
-          },
-          "basis": "R-297"
-        }
-      ],
-      "xForms": [
-        "--idle-unload-min",
-        "GRWB_IDLE_UNLOAD_MIN"
-      ],
-      "xKinds": [
-        "env",
-        "flag"
-      ],
-      "checkedBasis": "R-297"
-    },
-    {
+      "id": "TRM-80",
       "key": "idleUnloadMs",
       "label": {
         "en": "--idle-unload-ms, GRWB_IDLE_UNLOAD_MS"
       },
       "definition": {
-        "en": "The milliseconds without a touch before the Server unloads a Board, for tests; a value above 0 wins over `--idle-unload-min`."
+        "en": "The milliseconds without a touch before the Board Server unloads a Board (FR-159)."
       },
       "renames": [
         {
@@ -1318,6 +1421,22 @@
             "en": "The name gate: a reader with no context reads the meaning from the new name."
           },
           "basis": "R-297"
+        },
+        {
+          "from": "idleStopMin",
+          "version": "20261220T131515Z",
+          "reason": {
+            "en": "The name gate: a reader with no context reads the meaning from the new name."
+          },
+          "basis": "R-297"
+        },
+        {
+          "from": "idleUnloadMin",
+          "version": "20261223T145736Z",
+          "reason": {
+            "en": "R-302: one setting had two names and the value 0 meant \"never\" (OMPV, OKPN)."
+          },
+          "basis": "R-302"
         }
       ],
       "xForms": [
@@ -1328,15 +1447,35 @@
         "env",
         "flag"
       ],
-      "checkedBasis": "R-297"
+      "checkedBasis": "R-291"
     },
     {
+      "id": "TRM-81",
+      "key": "idleUnload",
+      "label": {
+        "en": "--idle-unload, GRWB_IDLE_UNLOAD"
+      },
+      "definition": {
+        "en": "Whether the Board Server unloads a Board after `--idle-unload-ms` without a touch: `on` (the default) or `off`."
+      },
+      "xForms": [
+        "--idle-unload",
+        "GRWB_IDLE_UNLOAD"
+      ],
+      "xKinds": [
+        "env",
+        "flag"
+      ],
+      "checkedBasis": "R-291"
+    },
+    {
+      "id": "TRM-82",
       "key": "emptyStopMs",
       "label": {
         "en": "--empty-stop-ms"
       },
       "definition": {
-        "en": "How long the Server stays with no Loaded Board before the Server stops, in milliseconds."
+        "en": "How long the Board Server stays with no Loaded Board before the Board Server stops, in milliseconds."
       },
       "xForms": [
         "--empty-stop-ms"
@@ -1347,6 +1486,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-83",
       "key": "lineHeight",
       "label": {
         "en": "--line-height, lineHeight"
@@ -1379,6 +1519,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-84",
       "key": "lineHeightChanged",
       "label": {
         "en": "lineHeightChanged"
@@ -1405,6 +1546,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-85",
       "key": "replyForm",
       "label": {
         "en": "replyForm"
@@ -1431,12 +1573,13 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-86",
       "key": "session",
       "label": {
         "en": "--session, session"
       },
       "definition": {
-        "en": "The random key which one MCP Server process makes for one Claude Code session (IMPS-298). The key tells which session opens a Board or a watch stream."
+        "en": "The random key which one MCP Server process makes for one Claude Code session (IMPS-298), of 1 to 64 characters. The key tells which session opens a Board, a watch stream, or an activity."
       },
       "xForms": [
         "--session",
@@ -1450,6 +1593,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-87",
       "key": "isDeletionPermitted",
       "label": {
         "en": "--deletion-permitted, isDeletionPermitted"
@@ -1479,6 +1623,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-88",
       "key": "overridesConflict",
       "label": {
         "en": "--overrides-conflict, overridesConflict"
@@ -1508,12 +1653,13 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-89",
       "key": "log",
       "label": {
         "en": "--log"
       },
       "definition": {
-        "en": "The log file of the Server which `client.js wait` reads while the command waits."
+        "en": "The log file of the Board Server which `client.js wait` reads while the command waits."
       },
       "xForms": [
         "--log"
@@ -1524,6 +1670,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-90",
       "key": "deletesAllItems",
       "label": {
         "en": "--deletes-all-items, deletesAllItems"
@@ -1553,6 +1700,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-91",
       "key": "openBrowser",
       "label": {
         "en": "GRWB_OPEN_BROWSER"
@@ -1569,6 +1717,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-92",
       "key": "root",
       "label": {
         "en": "GET /"
@@ -1585,12 +1734,13 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-93",
       "key": "indexHtml",
       "label": {
         "en": "GET /index.html"
       },
       "definition": {
-        "en": "The same redirect as `GET /` at the top: the Server sends the browser to `/b/default/`."
+        "en": "The same redirect as `GET /` at the top: the Board Server sends the browser to `/b/default/`."
       },
       "xForms": [
         "GET /index.html"
@@ -1601,6 +1751,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-94",
       "key": "b",
       "label": {
         "en": "/b/<id>"
@@ -1617,6 +1768,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-95",
       "key": "appJs",
       "label": {
         "en": "GET /app.js"
@@ -1633,6 +1785,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-96",
       "key": "pageMjs",
       "label": {
         "en": "GET /page/<name>.mjs"
@@ -1649,6 +1802,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-97",
       "key": "caCrt",
       "label": {
         "en": "GET /ca.crt"
@@ -1665,6 +1819,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-98",
       "key": "faviconIco",
       "label": {
         "en": "GET /favicon.ico"
@@ -1681,6 +1836,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-99",
       "key": "apiStream",
       "label": {
         "en": "GET /api/stream"
@@ -1697,12 +1853,13 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-100",
       "key": "apiElements",
       "label": {
         "en": "POST /api/elements"
       },
       "definition": {
-        "en": "The request with which a Page sends changed Elements to the Server."
+        "en": "The request with which a Page sends changed Elements to the Board Server."
       },
       "xForms": [
         "POST /api/elements"
@@ -1713,6 +1870,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-101",
       "key": "apiSend",
       "label": {
         "en": "POST /api/send"
@@ -1729,6 +1887,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-102",
       "key": "apiAutoSend",
       "label": {
         "en": "POST /api/auto-send"
@@ -1745,6 +1904,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-103",
       "key": "apiVisibility",
       "label": {
         "en": "POST /api/visibility"
@@ -1761,6 +1921,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-104",
       "key": "apiActivity",
       "label": {
         "en": "POST /api/activity"
@@ -1777,6 +1938,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-105",
       "key": "apiFiles",
       "label": {
         "en": "POST /api/files"
@@ -1793,6 +1955,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-106",
       "key": "apiJob",
       "label": {
         "en": "POST /api/job"
@@ -1809,12 +1972,13 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-107",
       "key": "v1Status",
       "label": {
         "en": "GET /v1/status"
       },
       "definition": {
-        "en": "The request for the state of the Server."
+        "en": "The request for the state of the Board Server."
       },
       "xForms": [
         "GET /v1/status"
@@ -1825,12 +1989,13 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-108",
       "key": "v1Stop",
       "label": {
         "en": "POST /v1/stop"
       },
       "definition": {
-        "en": "The request to stop the Server."
+        "en": "The request to stop the Board Server."
       },
       "xForms": [
         "POST /v1/stop"
@@ -1841,6 +2006,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-109",
       "key": "v1DebugLog",
       "label": {
         "en": "POST /v1/debug-log"
@@ -1867,6 +2033,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-110",
       "key": "v1Boards",
       "label": {
         "en": "GET /v1/boards, POST /v1/boards, DELETE /v1/boards/<id>"
@@ -1885,6 +2052,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-111",
       "key": "v1BoardsOpen",
       "label": {
         "en": "POST /v1/boards/<id>/open"
@@ -1901,6 +2069,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-112",
       "key": "v1BoardsUrl",
       "label": {
         "en": "GET /v1/boards/<id>/url"
@@ -1927,6 +2096,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-113",
       "key": "v1BoardsClose",
       "label": {
         "en": "POST /v1/boards/<id>/close"
@@ -1943,6 +2113,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-114",
       "key": "v1BoardsArchive",
       "label": {
         "en": "POST /v1/boards/<id>/archive"
@@ -1959,6 +2130,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-115",
       "key": "v1BoardsUnarchive",
       "label": {
         "en": "/unarchive"
@@ -1985,6 +2157,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-116",
       "key": "v1BoardsRename",
       "label": {
         "en": "POST /v1/boards/<id>/rename"
@@ -2001,6 +2174,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-117",
       "key": "v1BoardsStatus",
       "label": {
         "en": "GET /v1/boards/<id>/status"
@@ -2017,6 +2191,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-118",
       "key": "v1BoardsWatch",
       "label": {
         "en": "GET /v1/boards/<id>/watch"
@@ -2033,6 +2208,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-119",
       "key": "v1BoardsBoard",
       "label": {
         "en": "GET /v1/boards/<id>/board"
@@ -2049,6 +2225,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-120",
       "key": "v1BoardsSends",
       "label": {
         "en": "GET /v1/boards/<id>/sends"
@@ -2065,6 +2242,24 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-121",
+      "key": "v1BoardsSendsShown",
+      "label": {
+        "en": "/sends/shown"
+      },
+      "definition": {
+        "en": "The request `POST /v1/boards/<id>/sends/shown` to note which Sends a `read_messages` has shown (FR-1102)."
+      },
+      "xForms": [
+        "/sends/shown"
+      ],
+      "xKinds": [
+        "controlApiPath"
+      ],
+      "checkedBasis": "R-291"
+    },
+    {
+      "id": "TRM-122",
       "key": "v1BoardsExcalidraw",
       "label": {
         "en": "GET /v1/boards/<id>/excalidraw, POST /v1/boards/<id>/excalidraw"
@@ -2092,6 +2287,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-123",
       "key": "v1BoardsDraw",
       "label": {
         "en": "POST /v1/boards/<id>/draw"
@@ -2108,6 +2304,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-124",
       "key": "v1BoardsMermaid",
       "label": {
         "en": "/mermaid"
@@ -2124,6 +2321,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-125",
       "key": "v1BoardsEdit",
       "label": {
         "en": "POST /v1/boards/<id>/edit"
@@ -2140,6 +2338,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-126",
       "key": "v1BoardsDeleteItems",
       "label": {
         "en": "POST /v1/boards/<id>/delete-items"
@@ -2166,6 +2365,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-127",
       "key": "v1BoardsUndo",
       "label": {
         "en": "POST /v1/boards/<id>/undo"
@@ -2182,6 +2382,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-128",
       "key": "v1BoardsAnswer",
       "label": {
         "en": "POST /v1/boards/<id>/answer"
@@ -2208,6 +2409,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-129",
       "key": "v1BoardsSignal",
       "label": {
         "en": "/signal"
@@ -2224,6 +2426,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-130",
       "key": "v1BoardsScreenshot",
       "label": {
         "en": "POST /v1/boards/<id>/screenshot"
@@ -2250,6 +2453,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-131",
       "key": "v1BoardsExport",
       "label": {
         "en": "POST /v1/boards/<id>/export"
@@ -2266,6 +2470,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-132",
       "key": "v1BoardsImportImage",
       "label": {
         "en": "POST /v1/boards/<id>/import-image"
@@ -2292,6 +2497,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-133",
       "key": "streamOpened",
       "label": {
         "en": "streamOpened"
@@ -2318,6 +2524,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-134",
       "key": "watchers",
       "label": {
         "en": "watchers"
@@ -2335,6 +2542,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-135",
       "key": "watchersChanged",
       "label": {
         "en": "watchersChanged"
@@ -2361,6 +2569,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-136",
       "key": "watcherCount",
       "label": {
         "en": "watcherCount"
@@ -2387,6 +2596,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-137",
       "key": "isShiftedToFreeSpace",
       "label": {
         "en": "isShiftedToFreeSpace"
@@ -2415,6 +2625,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-138",
       "key": "isScrolled",
       "label": {
         "en": "isScrolled"
@@ -2442,6 +2653,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-139",
       "key": "mentionUnmatched",
       "label": {
         "en": "mentionUnmatched"
@@ -2468,12 +2680,13 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-140",
       "key": "streamClosing",
       "label": {
         "en": "streamClosing"
       },
       "definition": {
-        "en": "The last stream event to a Page before the Server closes the stream (IMPS-324). ADR-50 accepts the form of the name: the event comes before the close."
+        "en": "The last stream event to a Page before the Board Server closes the stream (IMPS-324). ADR-50 accepts the form of the name: the event comes before the close."
       },
       "renames": [
         {
@@ -2494,30 +2707,42 @@
       "checkedBasis": "R-297"
     },
     {
-      "key": "v",
+      "id": "TRM-141",
+      "key": "formatVersion",
       "label": {
-        "en": "v"
+        "en": "formatVersion"
       },
       "definition": {
-        "en": "The version of the format of a reply, an Event, or a stored file."
+        "en": "The version of the format of a reply, an Event, or a stored file. The migration reads the former key `v` of a 0.7.x file as `formatVersion` (5.13)."
       },
       "xForms": [
-        "v"
+        "formatVersion"
       ],
       "xKinds": [
         "boardApiField",
         "controlApiField",
         "dataKey"
       ],
-      "checkedBasis": "R-297"
+      "renames": [
+        {
+          "from": "v",
+          "version": "20261223T145736Z",
+          "reason": {
+            "en": "R-302: the NDD review of 0.8.0 (NEIM, OKPN, OMPV) found the former name unclear."
+          },
+          "basis": "R-302"
+        }
+      ],
+      "checkedBasis": "R-291"
     },
     {
+      "id": "TRM-142",
       "key": "addedFileCount",
       "label": {
         "en": "addedFileCount"
       },
       "definition": {
-        "en": "The number of new files which the Server took (`POST /api/files`)."
+        "en": "The number of new files which the Board Server took (`POST /api/files`)."
       },
       "renames": [
         {
@@ -2538,6 +2763,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-143",
       "key": "addedDrawingCount",
       "label": {
         "en": "addedDrawingCount"
@@ -2564,6 +2790,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-144",
       "key": "addedLineTexts",
       "label": {
         "en": "addedLineTexts"
@@ -2590,12 +2817,13 @@
       "checkedBasis": "R-297"
     },
     {
-      "key": "rejectedFiles",
+      "id": "TRM-145",
+      "key": "refusedFiles",
       "label": {
-        "en": "rejectedFiles"
+        "en": "refusedFiles"
       },
       "definition": {
-        "en": "The files which the Server refused (`POST /api/files`), each with `fileId` and `reason`."
+        "en": "The files which the Board Server refused (`POST /api/files`), each with `fileId` and the code `reason`: `typeNotAllowed`, `tooLarge`, `noRoom`, or `broken` (FR-083, 5.14). The Page shows the text of the wording ID of the code."
       },
       "renames": [
         {
@@ -2605,17 +2833,43 @@
             "en": "The name gate: a reader with no context reads the meaning from the new name."
           },
           "basis": "R-297"
+        },
+        {
+          "from": "rejectedFiles",
+          "version": "20261223T145736Z",
+          "reason": {
+            "en": "R-302: one verb (refuse) for what the Board Server leaves out, as `refusedElements` (NEIM, glossary)."
+          },
+          "basis": "R-302"
         }
       ],
       "xForms": [
-        "rejectedFiles"
+        "refusedFiles"
       ],
       "xKinds": [
         "boardApiField"
       ],
-      "checkedBasis": "R-297"
+      "checkedBasis": "R-291"
     },
     {
+      "id": "TRM-146",
+      "key": "refusedElements",
+      "label": {
+        "en": "refusedElements"
+      },
+      "definition": {
+        "en": "The Elements of one `POST /api/elements` which the Board Server left out of the Board, each with the code `reason` (`invalidField`, `notAnElement`, `typeNotAllowed`, `staleVersion`, or `boardFull`), `fieldName` with `invalidField`, and `id` when the Element has a string `id` (IMPS-596)."
+      },
+      "xForms": [
+        "refusedElements"
+      ],
+      "xKinds": [
+        "boardApiField"
+      ],
+      "checkedBasis": "R-291"
+    },
+    {
+      "id": "TRM-147",
       "key": "changedElementCount",
       "label": {
         "en": "changedElementCount"
@@ -2642,6 +2896,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-148",
       "key": "changedElements",
       "label": {
         "en": "changedElements"
@@ -2668,6 +2923,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-149",
       "key": "elements",
       "label": {
         "en": "elements"
@@ -2688,6 +2944,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-150",
       "key": "elementsChanged",
       "label": {
         "en": "elementsChanged"
@@ -2714,6 +2971,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-151",
       "key": "editingId",
       "label": {
         "en": "editingId"
@@ -2730,6 +2988,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-152",
       "key": "debugEvents",
       "label": {
         "en": "debugEvents"
@@ -2756,6 +3015,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-153",
       "key": "sentContent",
       "label": {
         "en": "sentContent"
@@ -2783,6 +3043,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-154",
       "key": "sentCount",
       "label": {
         "en": "sentCount"
@@ -2809,6 +3070,24 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-155",
+      "key": "isSaved",
+      "label": {
+        "en": "isSaved"
+      },
+      "definition": {
+        "en": "Whether a Send and the Board of the Send are on the disk (IMPS-669)."
+      },
+      "xForms": [
+        "isSaved"
+      ],
+      "xKinds": [
+        "boardApiField"
+      ],
+      "checkedBasis": "R-291"
+    },
+    {
+      "id": "TRM-156",
       "key": "isAutoSendOn",
       "label": {
         "en": "isAutoSendOn"
@@ -2845,6 +3124,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-157",
       "key": "isPageVisible",
       "label": {
         "en": "isPageVisible"
@@ -2872,6 +3152,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-158",
       "key": "files",
       "label": {
         "en": "files"
@@ -2889,6 +3170,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-159",
       "key": "filesAdded",
       "label": {
         "en": "filesAdded"
@@ -2915,6 +3197,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-160",
       "key": "jobId",
       "label": {
         "en": "jobId"
@@ -2932,6 +3215,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-161",
       "key": "isOk",
       "label": {
         "en": "isOk"
@@ -2958,6 +3242,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-162",
       "key": "png",
       "label": {
         "en": "png"
@@ -2975,6 +3260,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-163",
       "key": "svg",
       "label": {
         "en": "svg"
@@ -2992,6 +3278,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-164",
       "key": "names",
       "label": {
         "en": "names"
@@ -3009,6 +3296,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-165",
       "key": "watcherNames",
       "label": {
         "en": "watcherNames"
@@ -3035,12 +3323,13 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-166",
       "key": "reason",
       "label": {
         "en": "reason"
       },
       "definition": {
-        "en": "The cause of a stop of the Server, an unload of a Board, a refused file, or the end of a stream."
+        "en": "The cause of a stop of the Board Server, an unload of a Board, a refused file, or the end of a stream."
       },
       "xForms": [
         "reason"
@@ -3053,6 +3342,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-167",
       "key": "count",
       "label": {
         "en": "count"
@@ -3072,6 +3362,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-168",
       "key": "elementCount",
       "label": {
         "en": "elementCount"
@@ -3108,6 +3399,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-169",
       "key": "deletedCount",
       "label": {
         "en": "deletedCount"
@@ -3135,6 +3427,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-170",
       "key": "movedItemCount",
       "label": {
         "en": "movedItemCount"
@@ -3162,6 +3455,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-171",
       "key": "toolItemCount",
       "label": {
         "en": "toolItemCount"
@@ -3189,6 +3483,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-172",
       "key": "itemsToDeleteCount",
       "label": {
         "en": "itemsToDeleteCount"
@@ -3216,6 +3511,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-173",
       "key": "id",
       "label": {
         "en": "id"
@@ -3237,12 +3533,13 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-174",
       "key": "state",
       "label": {
         "en": "state"
       },
       "definition": {
-        "en": "The state of the Server (`GET /v1/status`): `Waiting`, `Serving`, or `Stopping`."
+        "en": "The state of the Board Server (`GET /v1/status`): `Waiting`, `Serving`, or `Stopping`."
       },
       "xForms": [
         "state"
@@ -3253,6 +3550,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-175",
       "key": "boardState",
       "label": {
         "en": "boardState"
@@ -3279,6 +3577,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-176",
       "key": "version",
       "label": {
         "en": "version"
@@ -3297,6 +3596,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-177",
       "key": "controlApiVersion",
       "label": {
         "en": "controlApiVersion"
@@ -3313,6 +3613,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-178",
       "key": "isLoaded",
       "label": {
         "en": "isLoaded"
@@ -3340,6 +3641,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-179",
       "key": "loadedCount",
       "label": {
         "en": "loadedCount"
@@ -3366,6 +3668,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-180",
       "key": "storedCount",
       "label": {
         "en": "storedCount"
@@ -3392,6 +3695,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-181",
       "key": "logPath",
       "label": {
         "en": "logPath"
@@ -3408,6 +3712,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-182",
       "key": "tool",
       "label": {
         "en": "tool"
@@ -3424,6 +3729,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-183",
       "key": "durationMs",
       "label": {
         "en": "durationMs"
@@ -3440,6 +3746,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-184",
       "key": "includesArchived",
       "label": {
         "en": "includesArchived"
@@ -3467,6 +3774,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-185",
       "key": "isArchived",
       "label": {
         "en": "isArchived"
@@ -3493,6 +3801,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-186",
       "key": "title",
       "label": {
         "en": "title"
@@ -3514,6 +3823,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-187",
       "key": "tableTitle",
       "label": {
         "en": "tableTitle"
@@ -3540,6 +3850,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-188",
       "key": "boards",
       "label": {
         "en": "boards"
@@ -3556,6 +3867,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-189",
       "key": "openPageCount",
       "label": {
         "en": "openPageCount"
@@ -3592,6 +3904,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-190",
       "key": "lastUsedMs",
       "label": {
         "en": "lastUsedMs"
@@ -3609,6 +3922,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-191",
       "key": "isLoadedBeforeOpen",
       "label": {
         "en": "isLoadedBeforeOpen"
@@ -3635,6 +3949,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-192",
       "key": "isLoadedBeforeClose",
       "label": {
         "en": "isLoadedBeforeClose"
@@ -3662,6 +3977,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-193",
       "key": "url",
       "label": {
         "en": "url"
@@ -3678,6 +3994,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-194",
       "key": "lanUrls",
       "label": {
         "en": "lanUrls"
@@ -3694,12 +4011,13 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-195",
       "key": "serverStopping",
       "label": {
         "en": "ServerStopping"
       },
       "definition": {
-        "en": "The error code when the Server is in the state `Stopping`: the Server refuses a request under `/v1/boards` (FR-298) or rejects a waiting Job (FR-377)."
+        "en": "The error code when the Board Server is in the state `Stopping`: the Board Server refuses a request under `/v1/boards` (FR-298) or rejects a waiting Job (FR-377)."
       },
       "renames": [
         {
@@ -3720,12 +4038,13 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-196",
       "key": "isServerStopping",
       "label": {
         "en": "isServerStopping"
       },
       "definition": {
-        "en": "The mark that the Server stops after the close, because the closed Board was the last Loaded Board."
+        "en": "The mark that the Board Server stops after the close, because the closed Board was the last Loaded Board."
       },
       "renames": [
         {
@@ -3755,12 +4074,13 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-197",
       "key": "serverStopped",
       "label": {
         "en": "ServerStopped"
       },
       "definition": {
-        "en": "The Event when the Server stopped (`reason`: `request`, `lastBoard`, or `noBoard`)."
+        "en": "The Event when the Board Server stopped (`reason`: `request`, `lastBoard`, or `noBoard`)."
       },
       "xForms": [
         "ServerStopped"
@@ -3771,6 +4091,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-198",
       "key": "queueLength",
       "label": {
         "en": "queueLength"
@@ -3788,6 +4109,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-199",
       "key": "unsentChangeCount",
       "label": {
         "en": "unsentChangeCount"
@@ -3816,6 +4138,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-200",
       "key": "itemCount",
       "label": {
         "en": "itemCount"
@@ -3843,6 +4166,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-201",
       "key": "undoCount",
       "label": {
         "en": "undoCount"
@@ -3860,6 +4184,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-202",
       "key": "items",
       "label": {
         "en": "items"
@@ -3877,6 +4202,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-203",
       "key": "sends",
       "label": {
         "en": "sends"
@@ -3894,6 +4220,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-204",
       "key": "includedSendCount",
       "label": {
         "en": "includedSendCount"
@@ -3920,6 +4247,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-205",
       "key": "sendCount",
       "label": {
         "en": "sendCount"
@@ -3936,6 +4264,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-206",
       "key": "seq",
       "label": {
         "en": "seq"
@@ -3953,6 +4282,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-207",
       "key": "since",
       "label": {
         "en": "since"
@@ -3969,6 +4299,119 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-208",
+      "key": "seqs",
+      "label": {
+        "en": "seqs"
+      },
+      "definition": {
+        "en": "In `/sends/shown`, the list of the `seq` of each Send which a `read_messages` has shown as a whole (IMPS-657)."
+      },
+      "xForms": [
+        "seqs"
+      ],
+      "xKinds": [
+        "controlApiField"
+      ],
+      "checkedBasis": "R-291"
+    },
+    {
+      "id": "TRM-209",
+      "key": "isShown",
+      "label": {
+        "en": "isShown"
+      },
+      "definition": {
+        "en": "Whether a `read_messages` of any session has shown the whole Send (FR-1102), in `sends.json`."
+      },
+      "xForms": [
+        "isShown"
+      ],
+      "xKinds": [
+        "dataKey"
+      ],
+      "checkedBasis": "R-291"
+    },
+    {
+      "id": "TRM-210",
+      "key": "unshownExpiredCount",
+      "label": {
+        "en": "unshownExpiredCount"
+      },
+      "definition": {
+        "en": "The number of the Sends which left `sends.json` before any read and whose loss no reply has told (IMPS-660)."
+      },
+      "xForms": [
+        "unshownExpiredCount"
+      ],
+      "xKinds": [
+        "dataKey"
+      ],
+      "checkedBasis": "R-291"
+    },
+    {
+      "id": "TRM-211",
+      "key": "unreadStartPoint",
+      "label": {
+        "en": "unreadStartPoint"
+      },
+      "definition": {
+        "en": "The point from which the Sends of a Board are unread for a new session: `{seenCount, shownSeqs}` (IMPS-656)."
+      },
+      "xForms": [
+        "unreadStartPoint"
+      ],
+      "xKinds": [
+        "controlApiField"
+      ],
+      "renames": [
+        {
+          "from": "unreadStart",
+          "version": "20261223T145736Z",
+          "reason": {
+            "en": "R-302: the NDD review of 0.8.0 (NEIM, OKPN, OMPV) found the former name unclear."
+          },
+          "basis": "R-302"
+        }
+      ],
+      "checkedBasis": "R-291"
+    },
+    {
+      "id": "TRM-212",
+      "key": "seenCount",
+      "label": {
+        "en": "seenCount"
+      },
+      "definition": {
+        "en": "In `unreadStart`, the highest number below which no Send is unread."
+      },
+      "xForms": [
+        "seenCount"
+      ],
+      "xKinds": [
+        "controlApiField"
+      ],
+      "checkedBasis": "R-291"
+    },
+    {
+      "id": "TRM-213",
+      "key": "shownSeqs",
+      "label": {
+        "en": "shownSeqs"
+      },
+      "definition": {
+        "en": "In `unreadStart`, the numbers above `seenCount` of the Sends which a session has read."
+      },
+      "xForms": [
+        "shownSeqs"
+      ],
+      "xKinds": [
+        "controlApiField"
+      ],
+      "checkedBasis": "R-291"
+    },
+    {
+      "id": "TRM-214",
       "key": "atMs",
       "label": {
         "en": "atMs"
@@ -3988,6 +4431,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-215",
       "key": "sentAtMs",
       "label": {
         "en": "--sent-at-ms, sentAtMs"
@@ -4017,12 +4461,13 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-216",
       "key": "expiredSendCount",
       "label": {
         "en": "expiredSendCount"
       },
       "definition": {
-        "en": "The number of asked Sends which `sends.json` no longer holds."
+        "en": "The number of asked Sends which `sends.json` no longer holds. In `/sends/shown`, the number of such Sends which a reply has told."
       },
       "renames": [
         {
@@ -4044,6 +4489,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-217",
       "key": "file",
       "label": {
         "en": "file"
@@ -4061,6 +4507,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-218",
       "key": "scene",
       "label": {
         "en": "scene"
@@ -4087,6 +4534,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-219",
       "key": "change",
       "label": {
         "en": "change"
@@ -4103,6 +4551,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-220",
       "key": "changes",
       "label": {
         "en": "changes"
@@ -4120,6 +4569,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-221",
       "key": "boardChanges",
       "label": {
         "en": "boardChanges"
@@ -4146,6 +4596,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-222",
       "key": "changeCount",
       "label": {
         "en": "changeCount"
@@ -4173,6 +4624,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-223",
       "key": "ids",
       "label": {
         "en": "ids"
@@ -4202,6 +4654,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-224",
       "key": "editedCount",
       "label": {
         "en": "editedCount"
@@ -4228,6 +4681,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-225",
       "key": "focusId",
       "label": {
         "en": "focusId"
@@ -4245,6 +4699,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-226",
       "key": "scale",
       "label": {
         "en": "scale"
@@ -4262,6 +4717,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-227",
       "key": "path",
       "label": {
         "en": "path"
@@ -4280,6 +4736,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-228",
       "key": "format",
       "label": {
         "en": "format"
@@ -4296,6 +4753,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-229",
       "key": "excludedIds",
       "label": {
         "en": "excludedIds"
@@ -4323,6 +4781,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-230",
       "key": "width",
       "label": {
         "en": "width"
@@ -4339,6 +4798,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-231",
       "key": "height",
       "label": {
         "en": "height"
@@ -4355,6 +4815,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-232",
       "key": "x",
       "label": {
         "en": "x"
@@ -4373,6 +4834,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-233",
       "key": "y",
       "label": {
         "en": "y"
@@ -4391,6 +4853,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-234",
       "key": "originalSvgFiles",
       "label": {
         "en": "originalSvgFiles"
@@ -4418,6 +4881,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-235",
       "key": "fileId",
       "label": {
         "en": "fileId"
@@ -4447,6 +4911,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-236",
       "key": "sha256",
       "label": {
         "en": "sha256"
@@ -4464,6 +4929,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-237",
       "key": "sizeBytes",
       "label": {
         "en": "sizeBytes"
@@ -4491,6 +4957,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-238",
       "key": "sizePx",
       "label": {
         "en": "sizePx"
@@ -4517,6 +4984,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-239",
       "key": "mimeType",
       "label": {
         "en": "mimeType"
@@ -4534,6 +5002,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-240",
       "key": "dataUrl",
       "label": {
         "en": "dataUrl"
@@ -4550,6 +5019,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-241",
       "key": "at",
       "label": {
         "en": "at"
@@ -4568,6 +5038,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-242",
       "key": "originalSvgFile",
       "label": {
         "en": "originalSvgFile"
@@ -4594,6 +5065,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-243",
       "key": "opId",
       "label": {
         "en": "opId"
@@ -4624,6 +5096,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-244",
       "key": "droppedCount",
       "label": {
         "en": "droppedCount"
@@ -4651,6 +5124,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-245",
       "key": "oldBoardId",
       "label": {
         "en": "oldBoardId"
@@ -4696,12 +5170,331 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-246",
+      "key": "keptFolder",
+      "label": {
+        "en": "keptFolder"
+      },
+      "definition": {
+        "en": "The name of a folder in the Data Root with work of 0.7.x which the system keeps: the folder of earlier work which no Board shows (FR-1035), or the folder of the originals of a new Board (FR-1064). The next reply which opens a Board holds the name once. In `.grwb-migrating/ready.json`, the folder for the originals."
+      },
+      "xForms": [
+        "keptFolder"
+      ],
+      "xKinds": [
+        "controlApiField",
+        "dataKey",
+        "toolReplyKey"
+      ],
+      "checkedBasis": "R-291"
+    },
+    {
+      "id": "TRM-247",
+      "key": "notices",
+      "label": {
+        "en": "notices"
+      },
+      "definition": {
+        "en": "At most 3 texts for the user in the reply which opens a Board: about files which the Board Server kept under another name or left out, about work of 0.7.x, and about files and folders of the user in the Data Root. Each text stands in one reply only (FR-1071, FR-1073)."
+      },
+      "xForms": [
+        "notices"
+      ],
+      "xKinds": [
+        "controlApiField"
+      ],
+      "checkedBasis": "R-291"
+    },
+    {
+      "id": "TRM-248",
+      "key": "noticeLine",
+      "label": {
+        "en": "notice"
+      },
+      "definition": {
+        "en": "A line of the reply of `open_board` or `create_board` with one text of `notices`, for the user (IMPS-632)."
+      },
+      "xForms": [
+        "notice"
+      ],
+      "xKinds": [
+        "toolReplyKey"
+      ],
+      "checkedBasis": "R-291"
+    },
+    {
+      "id": "TRM-249",
+      "key": "laterWorkBoardId",
+      "label": {
+        "en": "from-0-7"
+      },
+      "definition": {
+        "en": "The ID of the Board which the system makes from work of 0.7.x after the migration (FR-1060)."
+      },
+      "xForms": [
+        "from-0-7"
+      ],
+      "xKinds": [
+        "specText"
+      ],
+      "checkedBasis": "R-291"
+    },
+    {
+      "id": "TRM-250",
+      "key": "importedBoards",
+      "label": {
+        "en": "importedBoards"
+      },
+      "definition": {
+        "en": "The Boards which the system made from work of 0.7.x after the migration and has not named to the caller, each with `id` and `folder` (IMPS-621)."
+      },
+      "xForms": [
+        "importedBoards"
+      ],
+      "xKinds": [
+        "dataKey"
+      ],
+      "checkedBasis": "R-291"
+    },
+    {
+      "id": "TRM-251",
+      "key": "lastImportId",
+      "label": {
+        "en": "lastImportId"
+      },
+      "definition": {
+        "en": "The `importId` of the last complete import of work of 0.7.x (IMPS-622)."
+      },
+      "xForms": [
+        "lastImportId"
+      ],
+      "xKinds": [
+        "dataKey"
+      ],
+      "checkedBasis": "R-291"
+    },
+    {
+      "id": "TRM-252",
+      "key": "untoldNotices",
+      "label": {
+        "en": "untoldNotices"
+      },
+      "definition": {
+        "en": "The texts for the user which no reply has held yet (IMPS-655)."
+      },
+      "xForms": [
+        "untoldNotices"
+      ],
+      "xKinds": [
+        "dataKey"
+      ],
+      "checkedBasis": "R-291"
+    },
+    {
+      "id": "TRM-253",
+      "key": "importId",
+      "label": {
+        "en": "importId"
+      },
+      "definition": {
+        "en": "The random ID of one run of the migration, in `.grwb-migrating/ready.json` (IMPS-622)."
+      },
+      "xForms": [
+        "importId"
+      ],
+      "xKinds": [
+        "dataKey"
+      ],
+      "checkedBasis": "R-291"
+    },
+    {
+      "id": "TRM-254",
+      "key": "isLater",
+      "label": {
+        "en": "isLater"
+      },
+      "definition": {
+        "en": "Whether a run of the migration imports work of 0.7.x after the first migration (FR-1059), in `.grwb-migrating/ready.json`."
+      },
+      "xForms": [
+        "isLater"
+      ],
+      "xKinds": [
+        "dataKey"
+      ],
+      "checkedBasis": "R-311"
+    },
+    {
+      "id": "TRM-255",
+      "key": "planBoardId",
+      "label": {
+        "en": "boardId"
+      },
+      "definition": {
+        "en": "The ID of the Board which a run of the migration makes, or null for data with no work (FR-1086), in `.grwb-migrating/ready.json`."
+      },
+      "xForms": [
+        "boardId"
+      ],
+      "xKinds": [
+        "dataKey"
+      ],
+      "checkedBasis": "R-291"
+    },
+    {
+      "id": "TRM-256",
+      "key": "olderFolder",
+      "label": {
+        "en": "olderFolder"
+      },
+      "definition": {
+        "en": "The newest earlier folder with a `board.json` of 0.7.x (FR-1035), or null, in `.grwb-migrating/ready.json`."
+      },
+      "xForms": [
+        "olderFolder"
+      ],
+      "xKinds": [
+        "dataKey"
+      ],
+      "checkedBasis": "R-291"
+    },
+    {
+      "id": "TRM-257",
+      "key": "planEntries",
+      "label": {
+        "en": "entries"
+      },
+      "definition": {
+        "en": "The names which a run of the migration moves out of the Data Root (IMPS-612), in `.grwb-migrating/ready.json`."
+      },
+      "xForms": [
+        "entries"
+      ],
+      "xKinds": [
+        "dataKey"
+      ],
+      "checkedBasis": "R-291"
+    },
+    {
+      "id": "TRM-258",
+      "key": "leftOutLinkNames",
+      "label": {
+        "en": "leftOutLinkNames"
+      },
+      "definition": {
+        "en": "The names of the links of FR-1088, in `.grwb-migrating/ready.json`."
+      },
+      "xForms": [
+        "leftOutLinkNames"
+      ],
+      "xKinds": [
+        "dataKey"
+      ],
+      "renames": [
+        {
+          "from": "leftOutLinks",
+          "version": "20261223T215100Z",
+          "reason": {
+            "en": "The blind test of R-302 left unclear what a link is; the key holds the names of the links (R-311)."
+          },
+          "basis": "R-311"
+        }
+      ],
+      "checkedBasis": "R-311"
+    },
+    {
+      "id": "TRM-259",
+      "key": "isBoardsFolderMade",
+      "label": {
+        "en": "isBoardsFolderMade"
+      },
+      "definition": {
+        "en": "Whether the run of the migration made the folder `boards/` (IMPS-648), in `.grwb-migrating/ready.json`."
+      },
+      "xForms": [
+        "isBoardsFolderMade"
+      ],
+      "xKinds": [
+        "dataKey"
+      ],
+      "checkedBasis": "R-291"
+    },
+    {
+      "id": "TRM-260",
+      "key": "hasForeignFiles",
+      "label": {
+        "en": "hasForeignFiles"
+      },
+      "definition": {
+        "en": "Whether files which 0.7.x did not write move with the originals (FR-1108), in `.grwb-migrating/ready.json`."
+      },
+      "xForms": [
+        "hasForeignFiles"
+      ],
+      "xKinds": [
+        "dataKey"
+      ],
+      "checkedBasis": "R-291"
+    },
+    {
+      "id": "TRM-261",
+      "key": "isCaKept",
+      "label": {
+        "en": "isCaKept"
+      },
+      "definition": {
+        "en": "Whether the CA of 0.7.x stays with the originals (FR-1108), in `.grwb-migrating/ready.json`."
+      },
+      "xForms": [
+        "isCaKept"
+      ],
+      "xKinds": [
+        "dataKey"
+      ],
+      "checkedBasis": "R-291"
+    },
+    {
+      "id": "TRM-262",
+      "key": "workingFolder",
+      "label": {
+        "en": ".grwb-migrating/"
+      },
+      "definition": {
+        "en": "The working folder of a migration in the Data Root (IMPS-258)."
+      },
+      "xForms": [
+        ".grwb-migrating/"
+      ],
+      "xKinds": [
+        "dataFile"
+      ],
+      "checkedBasis": "R-291"
+    },
+    {
+      "id": "TRM-263",
+      "key": "workingFolderMark",
+      "label": {
+        "en": "made-by-gr-whiteboard"
+      },
+      "definition": {
+        "en": "The file which marks the working folder of a migration as a folder of the system (IMPS-647)."
+      },
+      "xForms": [
+        "made-by-gr-whiteboard"
+      ],
+      "xKinds": [
+        "dataFile"
+      ],
+      "checkedBasis": "R-291"
+    },
+    {
+      "id": "TRM-264",
       "key": "pid",
       "label": {
         "en": "pid"
       },
       "definition": {
-        "en": "The process ID of the Server which runs a migration (`migration.lock`)."
+        "en": "The process ID of the process which holds a lock file (`migration.lock` or `server.lock`)."
       },
       "xForms": [
         "pid"
@@ -4712,12 +5505,13 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-265",
       "key": "startedMs",
       "label": {
         "en": "startedMs"
       },
       "definition": {
-        "en": "The start time of a migration, in milliseconds since 1970."
+        "en": "The time when a process made a lock file (`migration.lock` or `server.lock`), in milliseconds since 1970."
       },
       "xForms": [
         "startedMs"
@@ -4728,6 +5522,24 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-266",
+      "key": "processMark",
+      "label": {
+        "en": "processMark"
+      },
+      "definition": {
+        "en": "A text in a lock file which only one run of one process has: the start ticks of the process and the boot ID of the computer. Only Linux gives the text (IMPS-264)."
+      },
+      "xForms": [
+        "processMark"
+      ],
+      "xKinds": [
+        "dataKey"
+      ],
+      "checkedBasis": "R-291"
+    },
+    {
+      "id": "TRM-267",
       "key": "redirects",
       "label": {
         "en": "redirects"
@@ -4754,6 +5566,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-268",
       "key": "newBoardId",
       "label": {
         "en": "newBoardId"
@@ -4791,6 +5604,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-269",
       "key": "expiresAtMs",
       "label": {
         "en": "expiresAtMs"
@@ -4807,12 +5621,13 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-270",
       "key": "createdMs",
       "label": {
         "en": "createdMs"
       },
       "definition": {
-        "en": "The time when the Server made the record, in milliseconds since 1970."
+        "en": "The time when the Board Server made the record, in milliseconds since 1970."
       },
       "xForms": [
         "createdMs"
@@ -4823,6 +5638,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-271",
       "key": "lanAddressCount",
       "label": {
         "en": "lanAddressCount"
@@ -4839,12 +5655,13 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-272",
       "key": "unloadAtMs",
       "label": {
         "en": "unloadAtMs"
       },
       "definition": {
-        "en": "The time when the Server will unload the idle Board, in milliseconds since 1970."
+        "en": "The time when the Board Server will unload the idle Board, in milliseconds since 1970."
       },
       "renames": [
         {
@@ -4874,6 +5691,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-273",
       "key": "messages",
       "label": {
         "en": "messages"
@@ -4890,6 +5708,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-274",
       "key": "messageCount",
       "label": {
         "en": "messageCount"
@@ -4917,6 +5736,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-275",
       "key": "text",
       "label": {
         "en": "text"
@@ -4934,6 +5754,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-276",
       "key": "isInShape",
       "label": {
         "en": "isInShape"
@@ -4960,12 +5781,13 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-277",
       "key": "to",
       "label": {
         "en": "to"
       },
       "definition": {
-        "en": "The Watcher names of the Mention of a Message, joined with commas in a text reply."
+        "en": "The names in the Mention of a Message, in the Unicode form NFC, joined with commas in a text reply."
       },
       "xForms": [
         "to"
@@ -4977,6 +5799,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-278",
       "key": "kind",
       "label": {
         "en": "kind"
@@ -4994,6 +5817,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-279",
       "key": "opKind",
       "label": {
         "en": "opKind"
@@ -5023,12 +5847,13 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-280",
       "key": "jobKind",
       "label": {
         "en": "jobKind"
       },
       "definition": {
-        "en": "The kind of a Job: `answer`, `shot`, `draw`, `mermaid`, `edit`, `import`, or `export`."
+        "en": "The kind of a Job: `answer`, `screenshot`, `draw`, `mermaid`, `edit`, `import`, or `export`. The value `screenshot` was `shot` before R-302."
       },
       "renames": [
         {
@@ -5050,6 +5875,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-281",
       "key": "changeKind",
       "label": {
         "en": "changeKind"
@@ -5076,12 +5902,13 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-282",
       "key": "networkKind",
       "label": {
         "en": "networkKind"
       },
       "definition": {
-        "en": "The kind of the network of a LAN address: `wifi`, `wired`, `other`, or `virtual`."
+        "en": "The kind of the network of a LAN address: `wifi`, `wired`, `other`, or `virtual`. The Page shows the text of the wording ID of the kind in the Join dialog; the Board Server sends no screen text."
       },
       "renames": [
         {
@@ -5102,6 +5929,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-283",
       "key": "type",
       "label": {
         "en": "type"
@@ -5119,6 +5947,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-284",
       "key": "isAnswer",
       "label": {
         "en": "isAnswer"
@@ -5135,6 +5964,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-285",
       "key": "totalDrawingCount",
       "label": {
         "en": "totalDrawingCount"
@@ -5161,6 +5991,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-286",
       "key": "errorCode",
       "label": {
         "en": "errorCode"
@@ -5198,6 +6029,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-287",
       "key": "failureText",
       "label": {
         "en": "failureText"
@@ -5224,6 +6056,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-288",
       "key": "restoredCount",
       "label": {
         "en": "restoredCount"
@@ -5252,6 +6085,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-289",
       "key": "isConflictOverridden",
       "label": {
         "en": "isConflictOverridden"
@@ -5278,6 +6112,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-290",
       "key": "idleMinutes",
       "label": {
         "en": "idleMinutes"
@@ -5294,12 +6129,13 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-291",
       "key": "exportPath",
       "label": {
         "en": "exportPath"
       },
       "definition": {
-        "en": "The path of the `.excalidraw` copy which an idle unload wrote (FR-161)."
+        "en": "The path of the `.excalidraw` copy of the Board at an idle unload: the new copy, or the newest copy when the Board has not changed (FR-161)."
       },
       "xForms": [
         "exportPath"
@@ -5310,6 +6146,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-292",
       "key": "oldText",
       "label": {
         "en": "oldText"
@@ -5326,6 +6163,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-293",
       "key": "changedAspects",
       "label": {
         "en": "changedAspects"
@@ -5352,6 +6190,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-294",
       "key": "oldPosition",
       "label": {
         "en": "oldPosition"
@@ -5378,6 +6217,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-295",
       "key": "style",
       "label": {
         "en": "style"
@@ -5394,12 +6234,13 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-296",
       "key": "drawStyle",
       "label": {
         "en": "drawStyle"
       },
       "definition": {
-        "en": "The drawing style of `draw_mermaid`: `clean`."
+        "en": "The drawing style of `draw_mermaid`, of the body of `POST /v1/boards/<id>/mermaid`, and of the `mermaid` Job: `clean`."
       },
       "renames": [
         {
@@ -5415,11 +6256,14 @@
         "drawStyle"
       ],
       "xKinds": [
+        "controlApiField",
+        "streamEventField",
         "toolInput"
       ],
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-297",
       "key": "styleFields",
       "label": {
         "en": "styleFields"
@@ -5455,6 +6299,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-298",
       "key": "points",
       "label": {
         "en": "points"
@@ -5481,6 +6326,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-299",
       "key": "isByClaude",
       "label": {
         "en": "isByClaude"
@@ -5511,6 +6357,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-300",
       "key": "includesAnswers",
       "label": {
         "en": "includesAnswers"
@@ -5537,22 +6384,34 @@
       "checkedBasis": "R-297"
     },
     {
-      "key": "bg",
+      "id": "TRM-301",
+      "key": "backgroundColor",
       "label": {
-        "en": "bg"
+        "en": "backgroundColor"
       },
       "definition": {
-        "en": "The background color name of `edit_items`."
+        "en": "The fill color of the Items of `edit_items`, as `backgroundColor` of an Excalidraw element."
       },
       "xForms": [
-        "bg"
+        "backgroundColor"
       ],
       "xKinds": [
         "toolInput"
       ],
-      "checkedBasis": "R-297"
+      "renames": [
+        {
+          "from": "bg",
+          "version": "20261223T145736Z",
+          "reason": {
+            "en": "R-302: the NDD review of 0.8.0 (NEIM, OKPN, OMPV) found the former name unclear."
+          },
+          "basis": "R-302"
+        }
+      ],
+      "checkedBasis": "R-291"
     },
     {
+      "id": "TRM-302",
       "key": "color",
       "label": {
         "en": "color"
@@ -5569,6 +6428,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-303",
       "key": "blockNumber",
       "label": {
         "en": "blockNumber"
@@ -5595,6 +6455,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-304",
       "key": "heading",
       "label": {
         "en": "heading"
@@ -5611,22 +6472,7 @@
       "checkedBasis": "R-297"
     },
     {
-      "key": "colWidths",
-      "label": {
-        "en": "colWidths"
-      },
-      "definition": {
-        "en": "The widths of the columns of `draw_table`."
-      },
-      "xForms": [
-        "colWidths"
-      ],
-      "xKinds": [
-        "toolInput"
-      ],
-      "checkedBasis": "R-297"
-    },
-    {
+      "id": "TRM-305",
       "key": "fields",
       "label": {
         "en": "fields"
@@ -5643,22 +6489,25 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-306",
       "key": "folder",
       "label": {
         "en": "folder"
       },
       "definition": {
-        "en": "The folder where a save or an export writes the file."
+        "en": "The folder where a save or an export writes the file. In `importedBoards`, the name of the folder which keeps the originals of the Board."
       },
       "xForms": [
         "folder"
       ],
       "xKinds": [
+        "dataKey",
         "toolInput"
       ],
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-307",
       "key": "fullTextId",
       "label": {
         "en": "fullTextId"
@@ -5685,6 +6534,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-308",
       "key": "usesHeaderRow",
       "label": {
         "en": "usesHeaderRow"
@@ -5711,22 +6561,34 @@
       "checkedBasis": "R-297"
     },
     {
-      "key": "limit",
+      "id": "TRM-309",
+      "key": "maxItemCount",
       "label": {
-        "en": "limit"
+        "en": "maxItemCount"
       },
       "definition": {
-        "en": "The largest number of rows of one `read_board` reply."
+        "en": "The largest number of Item rows of one `read_board` reply, from 1 to 200."
       },
       "xForms": [
-        "limit"
+        "maxItemCount"
       ],
       "xKinds": [
         "toolInput"
       ],
-      "checkedBasis": "R-297"
+      "renames": [
+        {
+          "from": "limit",
+          "version": "20261223T145736Z",
+          "reason": {
+            "en": "R-302: the NDD review of 0.8.0 (NEIM, OKPN, OMPV) found the former name unclear."
+          },
+          "basis": "R-302"
+        }
+      ],
+      "checkedBasis": "R-291"
     },
     {
+      "id": "TRM-310",
       "key": "near",
       "label": {
         "en": "near"
@@ -5743,6 +6605,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-311",
       "key": "idPrefix",
       "label": {
         "en": "idPrefix"
@@ -5770,6 +6633,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-312",
       "key": "rows",
       "label": {
         "en": "rows"
@@ -5786,30 +6650,33 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-313",
       "key": "source",
       "label": {
         "en": "source"
       },
       "definition": {
-        "en": "The Mermaid source text."
+        "en": "The Mermaid source text. In `.grwb-migrating/ready.json`, the place of the data of 0.7.x: `board` (the folder `board/`) or `root` (the top folder of the Data Root)."
       },
       "xForms": [
         "source"
       ],
       "xKinds": [
         "controlApiField",
+        "dataKey",
         "streamEventField",
         "toolInput"
       ],
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-314",
       "key": "component",
       "label": {
         "en": "component"
       },
       "definition": {
-        "en": "The part of the product which wrote a debug line, for example `mcp`."
+        "en": "The part of the product which wrote a debug line, for example `mcp`, or the state machine which got an event which the state never expects."
       },
       "renames": [
         {
@@ -5830,6 +6697,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-315",
       "key": "stripsStyles",
       "label": {
         "en": "stripsStyles"
@@ -5856,54 +6724,105 @@
       "checkedBasis": "R-297"
     },
     {
-      "key": "textMax",
+      "id": "TRM-316",
+      "key": "textMaxChars",
       "label": {
-        "en": "textMax"
+        "en": "textMaxChars"
       },
       "definition": {
-        "en": "The largest number of characters of a text in a `read_board` row; 0 sends whole texts."
+        "en": "The largest number of characters of a text in a `read_board` row, from 1 to 500. A text longer than `textMaxChars` ends with the cut mark of FR-389."
       },
       "xForms": [
-        "textMax"
+        "textMaxChars"
       ],
       "xKinds": [
         "toolInput"
       ],
-      "checkedBasis": "R-297"
+      "renames": [
+        {
+          "from": "textMax",
+          "version": "20261223T145736Z",
+          "reason": {
+            "en": "R-302: the NDD review of 0.8.0 (NEIM, OKPN, OMPV) found the former name unclear."
+          },
+          "basis": "R-302"
+        }
+      ],
+      "checkedBasis": "R-291"
     },
     {
-      "key": "dx",
+      "id": "TRM-317",
+      "key": "includesWholeTexts",
       "label": {
-        "en": "dx"
+        "en": "includesWholeTexts"
       },
       "definition": {
-        "en": "The move along x, in pixels."
+        "en": "The flag argument of `read_board` which asks for each text whole, with no cut (FR-389). `includesWholeTexts: true` and `textMaxChars` never come together."
       },
       "xForms": [
-        "dx"
+        "includesWholeTexts"
       ],
       "xKinds": [
         "toolInput"
       ],
-      "checkedBasis": "R-297"
+      "checkedBasis": "R-291"
     },
     {
-      "key": "dy",
+      "id": "TRM-318",
+      "key": "deltaXPx",
       "label": {
-        "en": "dy"
+        "en": "deltaXPx"
       },
       "definition": {
-        "en": "The move along y, in pixels."
+        "en": "The move of the Items along x, in scene pixels (`edit_items`, a Change)."
       },
       "xForms": [
-        "dy"
+        "deltaXPx"
       ],
       "xKinds": [
         "toolInput"
       ],
-      "checkedBasis": "R-297"
+      "renames": [
+        {
+          "from": "dx",
+          "version": "20261223T145736Z",
+          "reason": {
+            "en": "R-302: the NDD review of 0.8.0 (NEIM, OKPN, OMPV) found the former name unclear."
+          },
+          "basis": "R-302"
+        }
+      ],
+      "checkedBasis": "R-291"
     },
     {
+      "id": "TRM-319",
+      "key": "deltaYPx",
+      "label": {
+        "en": "deltaYPx"
+      },
+      "definition": {
+        "en": "The move of the Items along y, in scene pixels (`edit_items`, a Change)."
+      },
+      "xForms": [
+        "deltaYPx"
+      ],
+      "xKinds": [
+        "toolInput"
+      ],
+      "renames": [
+        {
+          "from": "dy",
+          "version": "20261223T145736Z",
+          "reason": {
+            "en": "R-302: the NDD review of 0.8.0 (NEIM, OKPN, OMPV) found the former name unclear."
+          },
+          "basis": "R-302"
+        }
+      ],
+      "checkedBasis": "R-291"
+    },
+    {
+      "id": "TRM-320",
       "key": "isQueued",
       "label": {
         "en": "isQueued"
@@ -5930,6 +6849,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-321",
       "key": "isUntrusted",
       "label": {
         "en": "isUntrusted"
@@ -5956,12 +6876,13 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-322",
       "key": "isAlreadyRunning",
       "label": {
         "en": "isAlreadyRunning"
       },
       "definition": {
-        "en": "The mark that `board.js start` found the Server already running."
+        "en": "The mark that `board.js start` found the Board Server already running."
       },
       "renames": [
         {
@@ -5979,6 +6900,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-323",
       "key": "askedCount",
       "label": {
         "en": "askedCount"
@@ -6005,6 +6927,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-324",
       "key": "box",
       "label": {
         "en": "box"
@@ -6021,6 +6944,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-325",
       "key": "browser",
       "label": {
         "en": "browser"
@@ -6037,6 +6961,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-326",
       "key": "cell",
       "label": {
         "en": "cell"
@@ -6053,22 +6978,43 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-327",
       "key": "table",
       "label": {
         "en": "table"
       },
       "definition": {
-        "en": "The prefix of the table of a cell."
+        "en": "A table of lines. As the key of a reply of `find_cell_at`, `table` holds the prefix of the table of a cell. As a value of `shape` in `frameworks.json`, `table` is a frame of rows and columns with column headings and no outer frame (R-302)."
       },
       "xForms": [
         "table"
       ],
       "xKinds": [
-        "toolReplyKey"
+        "toolReplyKey",
+        "dataKey"
       ],
-      "checkedBasis": "R-297"
+      "renames": [
+        {
+          "from": "contrast",
+          "version": "20261223T141742Z",
+          "reason": {
+            "en": "R-302: a contrast frame is a table of two or three columns; one shape covers both."
+          },
+          "basis": "R-302"
+        },
+        {
+          "from": "grid",
+          "version": "20261223T141742Z",
+          "reason": {
+            "en": "R-302: the tables of frameworks.json take the value table; grid is not used again."
+          },
+          "basis": "R-302"
+        }
+      ],
+      "checkedBasis": "R-291"
     },
     {
+      "id": "TRM-328",
       "key": "row",
       "label": {
         "en": "row"
@@ -6085,22 +7031,34 @@
       "checkedBasis": "R-297"
     },
     {
-      "key": "col",
+      "id": "TRM-329",
+      "key": "column",
       "label": {
-        "en": "col"
+        "en": "column"
       },
       "definition": {
-        "en": "The column number of a cell."
+        "en": "The column number of a cell, from 1 (the reply of `find_cell_at`)."
       },
       "xForms": [
-        "col"
+        "column"
       ],
       "xKinds": [
         "toolReplyKey"
       ],
-      "checkedBasis": "R-297"
+      "renames": [
+        {
+          "from": "col",
+          "version": "20261223T145736Z",
+          "reason": {
+            "en": "R-302: the NDD review of 0.8.0 (NEIM, OKPN, OMPV) found the former name unclear."
+          },
+          "basis": "R-302"
+        }
+      ],
+      "checkedBasis": "R-291"
     },
     {
+      "id": "TRM-330",
       "key": "isCreated",
       "label": {
         "en": "isCreated"
@@ -6127,6 +7085,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-331",
       "key": "hasTextItem",
       "label": {
         "en": "hasTextItem"
@@ -6153,6 +7112,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-332",
       "key": "isImage",
       "label": {
         "en": "isImage"
@@ -6180,6 +7140,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-333",
       "key": "pluginVersion",
       "label": {
         "en": "pluginVersion"
@@ -6196,12 +7157,13 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-334",
       "key": "serverVersion",
       "label": {
         "en": "serverVersion"
       },
       "definition": {
-        "en": "The version of the running Server."
+        "en": "The version of the running Board Server."
       },
       "xForms": [
         "serverVersion"
@@ -6212,6 +7174,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-335",
       "key": "isSessionRestartNeeded",
       "label": {
         "en": "isSessionRestartNeeded"
@@ -6238,6 +7201,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-336",
       "key": "pngKeptCount",
       "label": {
         "en": "pngKeptCount"
@@ -6264,6 +7228,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-337",
       "key": "svgOriginalCount",
       "label": {
         "en": "svgOriginalCount"
@@ -6290,6 +7255,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-338",
       "key": "convertedSignCount",
       "label": {
         "en": "convertedSignCount"
@@ -6316,6 +7282,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-339",
       "key": "requestedPoint",
       "label": {
         "en": "requestedPoint"
@@ -6344,6 +7311,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-340",
       "key": "strippedStyleCount",
       "label": {
         "en": "strippedStyleCount"
@@ -6370,6 +7338,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-341",
       "key": "tableResizeSkipReason",
       "label": {
         "en": "tableResizeSkipReason"
@@ -6397,12 +7366,13 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-342",
       "key": "labelCount",
       "label": {
         "en": "labelCount"
       },
       "definition": {
-        "en": "The number of bound texts which a deletion took with the shapes."
+        "en": "The number of bound texts which a deletion took, or an undo brought back, with the shapes."
       },
       "renames": [
         {
@@ -6423,6 +7393,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-343",
       "key": "openBoard",
       "label": {
         "en": "open_board"
@@ -6439,6 +7410,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-344",
       "key": "createBoard",
       "label": {
         "en": "create_board"
@@ -6455,6 +7427,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-345",
       "key": "listBoards",
       "label": {
         "en": "list_boards"
@@ -6471,6 +7444,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-346",
       "key": "renameBoard",
       "label": {
         "en": "rename_board"
@@ -6487,6 +7461,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-347",
       "key": "archiveBoard",
       "label": {
         "en": "archive_board"
@@ -6503,6 +7478,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-348",
       "key": "unarchiveBoard",
       "label": {
         "en": "unarchive_board"
@@ -6529,6 +7505,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-349",
       "key": "deleteBoard",
       "label": {
         "en": "delete_board"
@@ -6545,12 +7522,13 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-350",
       "key": "closeBoard",
       "label": {
         "en": "close_board"
       },
       "definition": {
-        "en": "The MCP tool which unloads a Board, and stops the Server after the last Board."
+        "en": "The MCP tool which unloads a Board, and stops the Board Server after the last Board."
       },
       "xForms": [
         "close_board"
@@ -6561,12 +7539,13 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-351",
       "key": "readStatus",
       "label": {
         "en": "read_status"
       },
       "definition": {
-        "en": "The MCP tool which reads the state of the Server and of a Board."
+        "en": "The MCP tool which reads the state of the Board Server and of a Board."
       },
       "xForms": [
         "read_status"
@@ -6577,6 +7556,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-352",
       "key": "readMessages",
       "label": {
         "en": "read_messages"
@@ -6593,6 +7573,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-353",
       "key": "readBoard",
       "label": {
         "en": "read_board"
@@ -6609,6 +7590,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-354",
       "key": "findCellAt",
       "label": {
         "en": "find_cell_at"
@@ -6635,6 +7617,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-355",
       "key": "writeAnswer",
       "label": {
         "en": "write_answer"
@@ -6651,12 +7634,13 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-356",
       "key": "showActivity",
       "label": {
         "en": "show_activity"
       },
       "definition": {
-        "en": "The MCP tool which shows on every Page what Claude does now: `reading`, `working`, `waiting`, or `none`."
+        "en": "The MCP tool which shows on every Page what Claude does now: `reading`, `working`, or `waiting`; the Agent also answers the alive check with the tool (FR-1211)."
       },
       "xForms": [
         "show_activity"
@@ -6667,6 +7651,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-357",
       "key": "drawMermaid",
       "label": {
         "en": "draw_mermaid"
@@ -6683,6 +7668,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-358",
       "key": "drawTable",
       "label": {
         "en": "draw_table"
@@ -6699,6 +7685,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-359",
       "key": "drawSkeletons",
       "label": {
         "en": "draw_skeletons"
@@ -6715,6 +7702,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-360",
       "key": "editItems",
       "label": {
         "en": "edit_items"
@@ -6731,6 +7719,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-361",
       "key": "deleteItems",
       "label": {
         "en": "delete_items"
@@ -6747,6 +7736,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-362",
       "key": "undoOperation",
       "label": {
         "en": "undo_operation"
@@ -6763,6 +7753,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-363",
       "key": "takeScreenshot",
       "label": {
         "en": "take_screenshot"
@@ -6779,6 +7770,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-364",
       "key": "saveExcalidraw",
       "label": {
         "en": "save_excalidraw"
@@ -6795,6 +7787,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-365",
       "key": "loadExcalidraw",
       "label": {
         "en": "load_excalidraw"
@@ -6811,6 +7804,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-366",
       "key": "exportPng",
       "label": {
         "en": "export_png"
@@ -6827,6 +7821,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-367",
       "key": "exportSvg",
       "label": {
         "en": "export_svg"
@@ -6843,6 +7838,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-368",
       "key": "importPng",
       "label": {
         "en": "import_png"
@@ -6859,6 +7855,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-369",
       "key": "importSvg",
       "label": {
         "en": "import_svg"
@@ -6875,12 +7872,13 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-370",
       "key": "serverStarted",
       "label": {
         "en": "ServerStarted"
       },
       "definition": {
-        "en": "The Event when the Server starts to accept requests."
+        "en": "The Event when the Board Server starts to accept requests."
       },
       "renames": [
         {
@@ -6901,12 +7899,13 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-371",
       "key": "boardUnloadScheduled",
       "label": {
         "en": "BoardUnloadScheduled"
       },
       "definition": {
-        "en": "The Event before the Server unloads an idle Board (FR-160)."
+        "en": "The Event before the Board Server unloads an idle Board (FR-160)."
       },
       "renames": [
         {
@@ -6927,12 +7926,13 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-372",
       "key": "serverFailed",
       "label": {
         "en": "ServerFailed"
       },
       "definition": {
-        "en": "The Event when the Server fails to start or fails while running."
+        "en": "The Event when the Board Server fails to start or fails while running."
       },
       "xForms": [
         "ServerFailed"
@@ -6943,6 +7943,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-373",
       "key": "messagesSent",
       "label": {
         "en": "MessagesSent"
@@ -6959,6 +7960,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-374",
       "key": "messageReceived",
       "label": {
         "en": "MessageReceived"
@@ -6975,6 +7977,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-375",
       "key": "messageEdited",
       "label": {
         "en": "MessageEdited"
@@ -6991,6 +7994,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-376",
       "key": "drawingAdded",
       "label": {
         "en": "DrawingAdded"
@@ -7007,6 +8011,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-377",
       "key": "pageJoined",
       "label": {
         "en": "PageJoined"
@@ -7023,6 +8028,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-378",
       "key": "pageLeft",
       "label": {
         "en": "PageLeft"
@@ -7039,6 +8045,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-379",
       "key": "answerQueued",
       "label": {
         "en": "AnswerQueued"
@@ -7055,6 +8062,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-380",
       "key": "answerPosted",
       "label": {
         "en": "AnswerPosted"
@@ -7071,6 +8079,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-381",
       "key": "answerFailed",
       "label": {
         "en": "AnswerFailed"
@@ -7087,12 +8096,13 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-382",
       "key": "saveFailed",
       "label": {
         "en": "SaveFailed"
       },
       "definition": {
-        "en": "The Event, and the error code, when the Server could not save a Board."
+        "en": "The Event, and the error code, when the Board Server could not save a Board."
       },
       "xForms": [
         "SaveFailed"
@@ -7104,22 +8114,34 @@
       "checkedBasis": "R-297"
     },
     {
-      "key": "fileRejected",
+      "id": "TRM-383",
+      "key": "fileRefused",
       "label": {
-        "en": "FileRejected"
+        "en": "FileRefused"
       },
       "definition": {
-        "en": "The Event when the Server refused an image file (FR-083)."
+        "en": "The Event when the Board Server refused a file of a Page, with `fileId` and the code `reason` (5.14)."
       },
       "xForms": [
-        "FileRejected"
+        "FileRefused"
       ],
       "xKinds": [
         "event"
       ],
-      "checkedBasis": "R-297"
+      "renames": [
+        {
+          "from": "fileRejected",
+          "version": "20261223T145736Z",
+          "reason": {
+            "en": "R-302: one verb (refuse) for what the Board Server leaves out (NEIM, glossary)."
+          },
+          "basis": "R-302"
+        }
+      ],
+      "checkedBasis": "R-291"
     },
     {
+      "id": "TRM-384",
       "key": "jobRetried",
       "label": {
         "en": "JobRetried"
@@ -7136,12 +8158,13 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-385",
       "key": "operationApplied",
       "label": {
         "en": "OperationApplied"
       },
       "definition": {
-        "en": "The Event when the Server applied an Operation."
+        "en": "The Event when the Board Server applied an Operation."
       },
       "xForms": [
         "OperationApplied"
@@ -7152,6 +8175,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-386",
       "key": "operationFailed",
       "label": {
         "en": "OperationFailed"
@@ -7168,6 +8192,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-387",
       "key": "operationUndone",
       "label": {
         "en": "OperationUndone"
@@ -7184,12 +8209,13 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-388",
       "key": "boardFileSetAside",
       "label": {
         "en": "BoardFileSetAside"
       },
       "definition": {
-        "en": "The Event when the Server could not read a data file of a Board and kept the file under another name (example: `board.json` could not be read, and the Board started empty)."
+        "en": "The Event when the Board Server could not read a data file and tells what the Board Server did with the file (example: `board.json` got another name, and the Board started empty), when the Board Server names work of 0.7.x (FR-1036, FR-1068), when a copied Board Folder got a new Board Token (FR-1070), or when the Board Server names a file or a folder which the system did not make (FR-1091, FR-1095, FR-1107)."
       },
       "renames": [
         {
@@ -7210,12 +8236,13 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-389",
       "key": "caPortFailed",
       "label": {
         "en": "CaPortFailed"
       },
       "definition": {
-        "en": "The Event when the Server could not use `--ca-port`."
+        "en": "The Event when the Board Server could not use `--ca-port`."
       },
       "renames": [
         {
@@ -7236,12 +8263,13 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-390",
       "key": "watchStarted",
       "label": {
         "en": "WatchStarted"
       },
       "definition": {
-        "en": "The first line of a watch stream, which the Server writes with the name that the Server gave to the Watcher (IMPS-549)."
+        "en": "The first line of a watch stream, which the Board Server writes with the name that the Board Server gave to the Watcher (IMPS-549)."
       },
       "xForms": [
         "WatchStarted"
@@ -7252,12 +8280,30 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-592",
+      "key": "aliveCheckRequested",
+      "label": {
+        "en": "AliveCheckRequested"
+      },
+      "definition": {
+        "en": "The Event by which the Board Server asks the Agent of one session whether the work for the Board goes on, after `aliveCheckAfterMs` with no call (FR-1208); the Agent answers with `show_activity`."
+      },
+      "xForms": [
+        "AliveCheckRequested"
+      ],
+      "xKinds": [
+        "event"
+      ],
+      "checkedBasis": "R-291"
+    },
+    {
+      "id": "TRM-391",
       "key": "boardLoaded",
       "label": {
         "en": "BoardLoaded"
       },
       "definition": {
-        "en": "The Event when the Server loaded a Board."
+        "en": "The Event when the Board Server loaded a Board."
       },
       "xForms": [
         "BoardLoaded"
@@ -7268,6 +8314,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-392",
       "key": "boardIdChanged",
       "label": {
         "en": "boardIdChanged, BoardIdChanged"
@@ -7304,6 +8351,24 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-393",
+      "key": "titleChanged",
+      "label": {
+        "en": "titleChanged"
+      },
+      "definition": {
+        "en": "The event in the stream which tells a Page the new title of the Board (IMPS-643)."
+      },
+      "xForms": [
+        "titleChanged"
+      ],
+      "xKinds": [
+        "streamEvent"
+      ],
+      "checkedBasis": "R-291"
+    },
+    {
+      "id": "TRM-394",
       "key": "boardArchived",
       "label": {
         "en": "BoardArchived"
@@ -7320,6 +8385,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-395",
       "key": "boardIsArchived",
       "label": {
         "en": "BoardIsArchived"
@@ -7346,6 +8412,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-396",
       "key": "boardDeleted",
       "label": {
         "en": "BoardDeleted"
@@ -7362,12 +8429,13 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-397",
       "key": "boardUnloaded",
       "label": {
         "en": "BoardUnloaded"
       },
       "definition": {
-        "en": "The Event when the Server unloaded a Board (FR-162)."
+        "en": "The Event when the Board Server unloaded a Board (FR-162)."
       },
       "xForms": [
         "BoardUnloaded"
@@ -7378,6 +8446,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-398",
       "key": "watchLost",
       "label": {
         "en": "WatchLost"
@@ -7394,6 +8463,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-399",
       "key": "watchReplaced",
       "label": {
         "en": "WatchReplaced"
@@ -7410,6 +8480,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-400",
       "key": "dataVersionJson",
       "label": {
         "en": "data-version.json"
@@ -7426,6 +8497,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-401",
       "key": "migrationLock",
       "label": {
         "en": "migration.lock"
@@ -7442,6 +8514,24 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-402",
+      "key": "serverLock",
+      "label": {
+        "en": "server.lock"
+      },
+      "definition": {
+        "en": "The lock file of a running Board Server in the Data Root. The file lets only one Board Server work on a Data Root (IMPS-569)."
+      },
+      "xForms": [
+        "server.lock"
+      ],
+      "xKinds": [
+        "dataFile"
+      ],
+      "checkedBasis": "R-291"
+    },
+    {
+      "id": "TRM-403",
       "key": "serverLog",
       "label": {
         "en": "server.log"
@@ -7458,6 +8548,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-404",
       "key": "debugLog",
       "label": {
         "en": "debug.log"
@@ -7474,6 +8565,24 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-405",
+      "key": "setAsideEnding",
+      "label": {
+        "en": ".set-aside-<ms>"
+      },
+      "definition": {
+        "en": "The ending of the new name of a file which the system keeps aside and does not use: a file which the system did not write (FR-1090, FR-1106), or the Elements of FR-1040."
+      },
+      "xForms": [
+        ".set-aside-<ms>"
+      ],
+      "xKinds": [
+        "dataFile"
+      ],
+      "checkedBasis": "R-291"
+    },
+    {
+      "id": "TRM-406",
       "key": "boardIdRedirectsJson",
       "label": {
         "en": "board-id-redirects.json"
@@ -7500,6 +8609,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-407",
       "key": "metaJson",
       "label": {
         "en": "meta.json"
@@ -7516,6 +8626,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-408",
       "key": "tokenTxt",
       "label": {
         "en": "token.txt"
@@ -7532,6 +8643,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-409",
       "key": "boardJson",
       "label": {
         "en": "board.json"
@@ -7548,6 +8660,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-410",
       "key": "baselineJson",
       "label": {
         "en": "baseline.json"
@@ -7564,6 +8677,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-411",
       "key": "sendsJson",
       "label": {
         "en": "sends.json"
@@ -7580,6 +8694,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-412",
       "key": "svgLinksJson",
       "label": {
         "en": "svg-links.json"
@@ -7596,6 +8711,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-413",
       "key": "invalidJson",
       "label": {
         "en": "InvalidJson"
@@ -7612,6 +8728,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-414",
       "key": "invalidText",
       "label": {
         "en": "InvalidText"
@@ -7628,6 +8745,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-415",
       "key": "invalidAt",
       "label": {
         "en": "InvalidAt"
@@ -7644,22 +8762,51 @@
       "checkedBasis": "R-297"
     },
     {
-      "key": "invalidSignal",
+      "id": "TRM-416",
+      "key": "invalidActivity",
       "label": {
-        "en": "InvalidSignal"
+        "en": "InvalidActivity"
       },
       "definition": {
-        "en": "The error code when the Signal is not `reading`, `working`, `waiting`, or `none`."
+        "en": "The error code when the activity is not `reading`, `working`, or `waiting`."
       },
       "xForms": [
-        "InvalidSignal"
+        "InvalidActivity"
       ],
       "xKinds": [
         "error"
       ],
-      "checkedBasis": "R-297"
+      "renames": [
+        {
+          "from": "invalidSignal",
+          "version": "20261223T145736Z",
+          "reason": {
+            "en": "R-302: a session posts the activity of the session, not the Signal."
+          },
+          "basis": "R-302"
+        }
+      ],
+      "checkedBasis": "R-291"
     },
     {
+      "id": "TRM-590",
+      "key": "invalidSession",
+      "label": {
+        "en": "InvalidSession"
+      },
+      "definition": {
+        "en": "The error code when the body of `POST /v1/boards/<id>/activity` has no `session`, or a `session` outside 1 to 64 characters (FR-1206)."
+      },
+      "xForms": [
+        "InvalidSession"
+      ],
+      "xKinds": [
+        "error"
+      ],
+      "checkedBasis": "R-291"
+    },
+    {
+      "id": "TRM-417",
       "key": "invalidScale",
       "label": {
         "en": "InvalidScale"
@@ -7676,6 +8823,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-418",
       "key": "invalidFormat",
       "label": {
         "en": "InvalidFormat"
@@ -7692,6 +8840,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-419",
       "key": "invalidLineHeight",
       "label": {
         "en": "InvalidLineHeight"
@@ -7708,6 +8857,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-420",
       "key": "invalidWatcherName",
       "label": {
         "en": "InvalidWatcherName"
@@ -7724,6 +8874,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-421",
       "key": "invalidTitle",
       "label": {
         "en": "InvalidTitle"
@@ -7740,12 +8891,13 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-422",
       "key": "invalidQuery",
       "label": {
         "en": "InvalidQuery"
       },
       "definition": {
-        "en": "The error code when a number in the query of a request is not a whole number."
+        "en": "The error code when a number in the query of a request is not a whole number, or when the body of `/sends/shown` has no `seqs` or has a number which is not a whole number."
       },
       "xForms": [
         "InvalidQuery"
@@ -7756,22 +8908,34 @@
       "checkedBasis": "R-297"
     },
     {
-      "key": "badPageId",
+      "id": "TRM-423",
+      "key": "invalidPageId",
       "label": {
-        "en": "BadPageId"
+        "en": "InvalidPageId"
       },
       "definition": {
         "en": "The error code when the Page ID is missing or wrong."
       },
       "xForms": [
-        "BadPageId"
+        "InvalidPageId"
       ],
       "xKinds": [
         "error"
       ],
-      "checkedBasis": "R-297"
+      "renames": [
+        {
+          "from": "badPageId",
+          "version": "20261223T145736Z",
+          "reason": {
+            "en": "R-302: the NDD review of 0.8.0 (NEIM, OKPN, OMPV) found the former name unclear."
+          },
+          "basis": "R-302"
+        }
+      ],
+      "checkedBasis": "R-291"
     },
     {
+      "id": "TRM-424",
       "key": "invalidElements",
       "label": {
         "en": "InvalidElements"
@@ -7788,6 +8952,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-425",
       "key": "invalidChanges",
       "label": {
         "en": "InvalidChanges"
@@ -7804,6 +8969,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-426",
       "key": "invalidIds",
       "label": {
         "en": "InvalidIds"
@@ -7820,12 +8986,13 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-427",
       "key": "invalidSource",
       "label": {
         "en": "InvalidSource"
       },
       "definition": {
-        "en": "The error code when the Mermaid source is missing, blank, too long, or holds a part which FR-093a refuses."
+        "en": "The error code when the Mermaid source is missing, blank, too long, or holds a part which FR-093a refuses, or when `drawStyle` is not `clean`."
       },
       "xForms": [
         "InvalidSource"
@@ -7836,6 +9003,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-428",
       "key": "unknownItem",
       "label": {
         "en": "UnknownItem"
@@ -7852,6 +9020,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-429",
       "key": "duplicateId",
       "label": {
         "en": "DuplicateId"
@@ -7868,6 +9037,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-430",
       "key": "itemBusy",
       "label": {
         "en": "ItemBusy"
@@ -7884,6 +9054,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-431",
       "key": "permissionNeeded",
       "label": {
         "en": "PermissionNeeded"
@@ -7910,6 +9081,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-432",
       "key": "nothingToUndo",
       "label": {
         "en": "NothingToUndo"
@@ -7926,6 +9098,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-433",
       "key": "undoConflict",
       "label": {
         "en": "UndoConflict"
@@ -7942,6 +9115,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-434",
       "key": "mermaidError",
       "label": {
         "en": "MermaidError"
@@ -7958,6 +9132,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-435",
       "key": "mermaidUnsupported",
       "label": {
         "en": "MermaidUnsupported"
@@ -7974,12 +9149,13 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-436",
       "key": "snapshotFailed",
       "label": {
         "en": "SnapshotFailed"
       },
       "definition": {
-        "en": "The error code when the Server could not write the Snapshot file; the Operation did not happen (FR-106)."
+        "en": "The error code when the Board Server could not write the Snapshot file; the Operation did not happen (FR-106)."
       },
       "xForms": [
         "SnapshotFailed"
@@ -7990,38 +9166,61 @@
       "checkedBasis": "R-297"
     },
     {
-      "key": "badToken",
+      "id": "TRM-437",
+      "key": "invalidToken",
       "label": {
-        "en": "BadToken"
+        "en": "InvalidToken"
       },
       "definition": {
         "en": "The error code when the Board Token is missing or wrong."
       },
       "xForms": [
-        "BadToken"
+        "InvalidToken"
       ],
       "xKinds": [
         "error"
       ],
-      "checkedBasis": "R-297"
+      "renames": [
+        {
+          "from": "badToken",
+          "version": "20261223T145736Z",
+          "reason": {
+            "en": "R-302: the NDD review of 0.8.0 (NEIM, OKPN, OMPV) found the former name unclear."
+          },
+          "basis": "R-302"
+        }
+      ],
+      "checkedBasis": "R-291"
     },
     {
-      "key": "badOrigin",
+      "id": "TRM-438",
+      "key": "invalidOrigin",
       "label": {
-        "en": "BadOrigin"
+        "en": "InvalidOrigin"
       },
       "definition": {
         "en": "The error code when the request comes from another web site."
       },
       "xForms": [
-        "BadOrigin"
+        "InvalidOrigin"
       ],
       "xKinds": [
         "error"
       ],
-      "checkedBasis": "R-297"
+      "renames": [
+        {
+          "from": "badOrigin",
+          "version": "20261223T145736Z",
+          "reason": {
+            "en": "R-302: the NDD review of 0.8.0 (NEIM, OKPN, OMPV) found the former name unclear."
+          },
+          "basis": "R-302"
+        }
+      ],
+      "checkedBasis": "R-291"
     },
     {
+      "id": "TRM-439",
       "key": "notLocal",
       "label": {
         "en": "NotLocal"
@@ -8038,22 +9237,34 @@
       "checkedBasis": "R-297"
     },
     {
-      "key": "notFound",
+      "id": "TRM-440",
+      "key": "unknownRoute",
       "label": {
-        "en": "NotFound"
+        "en": "UnknownRoute"
       },
       "definition": {
         "en": "The error code when the path, the method, or the file is unknown."
       },
       "xForms": [
-        "NotFound"
+        "UnknownRoute"
       ],
       "xKinds": [
         "error"
       ],
-      "checkedBasis": "R-297"
+      "renames": [
+        {
+          "from": "notFound",
+          "version": "20261223T145736Z",
+          "reason": {
+            "en": "R-302: the NDD review of 0.8.0 (NEIM, OKPN, OMPV) found the former name unclear."
+          },
+          "basis": "R-302"
+        }
+      ],
+      "checkedBasis": "R-291"
     },
     {
+      "id": "TRM-441",
       "key": "unknownJob",
       "label": {
         "en": "UnknownJob"
@@ -8070,6 +9281,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-442",
       "key": "tooLarge",
       "label": {
         "en": "TooLarge"
@@ -8086,22 +9298,34 @@
       "checkedBasis": "R-297"
     },
     {
-      "key": "badContentType",
+      "id": "TRM-443",
+      "key": "invalidContentType",
       "label": {
-        "en": "BadContentType"
+        "en": "InvalidContentType"
       },
       "definition": {
         "en": "The error code when a POST comes without the JSON content type `application/json`."
       },
       "xForms": [
-        "BadContentType"
+        "InvalidContentType"
       ],
       "xKinds": [
         "error"
       ],
-      "checkedBasis": "R-297"
+      "renames": [
+        {
+          "from": "badContentType",
+          "version": "20261223T145736Z",
+          "reason": {
+            "en": "R-302: the NDD review of 0.8.0 (NEIM, OKPN, OMPV) found the former name unclear."
+          },
+          "basis": "R-302"
+        }
+      ],
+      "checkedBasis": "R-291"
     },
     {
+      "id": "TRM-444",
       "key": "jobFailed",
       "label": {
         "en": "JobFailed"
@@ -8118,6 +9342,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-445",
       "key": "noPage",
       "label": {
         "en": "NoPage"
@@ -8134,6 +9359,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-446",
       "key": "jobTimeout",
       "label": {
         "en": "JobTimeout"
@@ -8150,6 +9376,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-447",
       "key": "internal",
       "label": {
         "en": "Internal"
@@ -8166,6 +9393,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-448",
       "key": "boardExists",
       "label": {
         "en": "BoardExists"
@@ -8182,12 +9410,13 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-449",
       "key": "boardNotLoaded",
       "label": {
         "en": "BoardNotLoaded"
       },
       "definition": {
-        "en": "The error code when a request needs a Loaded Board and the Board is not in the memory of the Server. `open_board` loads the Board."
+        "en": "The error code when a request needs a Loaded Board and the Board is not in the memory of the Board Server. `open_board` loads the Board."
       },
       "renames": [
         {
@@ -8208,12 +9437,13 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-450",
       "key": "folderMoveFailed",
       "label": {
         "en": "FolderMoveFailed"
       },
       "definition": {
-        "en": "The error code when the Server could not move the Board Folder (archive or restore)."
+        "en": "The error code when the Board Server could not move the Board Folder (archive or restore)."
       },
       "xForms": [
         "FolderMoveFailed"
@@ -8224,6 +9454,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-451",
       "key": "importUnsupported",
       "label": {
         "en": "ImportUnsupported"
@@ -8240,6 +9471,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-452",
       "key": "invalidBoardId",
       "label": {
         "en": "InvalidBoardId"
@@ -8256,6 +9488,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-453",
       "key": "invalidRegion",
       "label": {
         "en": "InvalidRegion"
@@ -8272,12 +9505,13 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-454",
       "key": "renameFailed",
       "label": {
         "en": "RenameFailed"
       },
       "definition": {
-        "en": "The error code when the rename of a Board Folder failed 5 times; the Server took the Board ID Redirect back."
+        "en": "The error code when the rename of a Board Folder failed 5 times; the Board Server took the Board ID Redirect back."
       },
       "xForms": [
         "RenameFailed"
@@ -8288,6 +9522,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-455",
       "key": "tooManyBoards",
       "label": {
         "en": "TooManyBoards"
@@ -8304,6 +9539,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-456",
       "key": "unknownFigure",
       "label": {
         "en": "UnknownFigure"
@@ -8320,12 +9556,13 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-457",
       "key": "unsupportedDataVersion",
       "label": {
         "en": "UnsupportedDataVersion"
       },
       "definition": {
-        "en": "The error code when a stored file has a `v` above what the Server knows."
+        "en": "The error code when a stored file has a `v` above what the Board Server knows."
       },
       "xForms": [
         "UnsupportedDataVersion"
@@ -8336,6 +9573,24 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-458",
+      "key": "fileUnreadable",
+      "label": {
+        "en": "FileUnreadable"
+      },
+      "definition": {
+        "en": "The error code when a file exists and the system cannot open the file, for example because another program holds the file."
+      },
+      "xForms": [
+        "FileUnreadable"
+      ],
+      "xKinds": [
+        "error"
+      ],
+      "checkedBasis": "R-291"
+    },
+    {
+      "id": "TRM-459",
       "key": "unsafeExport",
       "label": {
         "en": "UnsafeExport"
@@ -8352,6 +9607,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-460",
       "key": "fileExists",
       "label": {
         "en": "FileExists"
@@ -8368,6 +9624,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-461",
       "key": "invalidPartNumber",
       "label": {
         "en": "InvalidPartNumber"
@@ -8394,6 +9651,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-462",
       "key": "unknownSend",
       "label": {
         "en": "UnknownSend"
@@ -8420,28 +9678,40 @@
       "checkedBasis": "R-297"
     },
     {
-      "key": "noSuchBoard",
+      "id": "TRM-463",
+      "key": "unknownBoard",
       "label": {
-        "en": "NoSuchBoard"
+        "en": "UnknownBoard"
       },
       "definition": {
         "en": "The error code when no Board has the named Board ID, also after the 30 days of a Board ID Redirect."
       },
       "xForms": [
-        "NoSuchBoard"
+        "UnknownBoard"
       ],
       "xKinds": [
         "specText"
       ],
-      "checkedBasis": "R-297"
+      "renames": [
+        {
+          "from": "noSuchBoard",
+          "version": "20261223T145736Z",
+          "reason": {
+            "en": "R-302: the NDD review of 0.8.0 (NEIM, OKPN, OMPV) found the former name unclear."
+          },
+          "basis": "R-302"
+        }
+      ],
+      "checkedBasis": "R-291"
     },
     {
+      "id": "TRM-464",
       "key": "startTimeout",
       "label": {
         "en": "StartTimeout"
       },
       "definition": {
-        "en": "The error code when the Server did not start in time: `client.js wait` finds no `ServerStarted` or `ServerFailed` within `--timeout-ms` (exit code 1), or `board.js start` gets no reply."
+        "en": "The error code when the Board Server did not start in time: `client.js wait` finds no `ServerStarted` or `ServerFailed` within `--timeout-ms` (exit code 1), or `board.js start` gets no reply."
       },
       "renames": [
         {
@@ -8462,6 +9732,58 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-465",
+      "key": "stopTimeout",
+      "label": {
+        "en": "StopTimeout"
+      },
+      "definition": {
+        "en": "The error code of `board.js` when the Board Server did not stop in time."
+      },
+      "xForms": [
+        "StopTimeout"
+      ],
+      "xKinds": [
+        "error"
+      ],
+      "checkedBasis": "R-291"
+    },
+    {
+      "id": "TRM-466",
+      "key": "notRunning",
+      "label": {
+        "en": "NotRunning"
+      },
+      "definition": {
+        "en": "The error code of `board.js status` when no Board Server answers on the control port."
+      },
+      "xForms": [
+        "NotRunning"
+      ],
+      "xKinds": [
+        "error"
+      ],
+      "checkedBasis": "R-291"
+    },
+    {
+      "id": "TRM-467",
+      "key": "noReply",
+      "label": {
+        "en": "NoReply"
+      },
+      "definition": {
+        "en": "The error code of `board.js start` when the Board Server gives no reply to the open of the Board."
+      },
+      "xForms": [
+        "NoReply"
+      ],
+      "xKinds": [
+        "error"
+      ],
+      "checkedBasis": "R-291"
+    },
+    {
+      "id": "TRM-468",
       "key": "replyTimeout",
       "label": {
         "en": "ReplyTimeout"
@@ -8488,6 +9810,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-469",
       "key": "noCurrentBoard",
       "label": {
         "en": "NoCurrentBoard"
@@ -8514,12 +9837,13 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-470",
       "key": "serverOutdated",
       "label": {
         "en": "ServerOutdated"
       },
       "definition": {
-        "en": "The error code when the version of the Control API of the running Server differs from the version which the plugin needs (IMPS-344)."
+        "en": "The error code when the version of the Control API of the running Board Server differs from the version which the plugin needs (IMPS-344)."
       },
       "xForms": [
         "ServerOutdated"
@@ -8530,22 +9854,7 @@
       "checkedBasis": "R-297"
     },
     {
-      "key": "runningInOtherMode",
-      "label": {
-        "en": "RunningInOtherMode"
-      },
-      "definition": {
-        "en": "The error code when a Server in the other mode (LAN or local) runs with a Loaded Board."
-      },
-      "xForms": [
-        "RunningInOtherMode"
-      ],
-      "xKinds": [
-        "error"
-      ],
-      "checkedBasis": "R-297"
-    },
-    {
+      "id": "TRM-472",
       "key": "lanSetupFailed",
       "label": {
         "en": "LanSetupFailed"
@@ -8562,6 +9871,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-473",
       "key": "unknownTool",
       "label": {
         "en": "UnknownTool"
@@ -8578,6 +9888,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-474",
       "key": "noServer",
       "label": {
         "en": "NoServer"
@@ -8594,6 +9905,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-475",
       "key": "invalidArguments",
       "label": {
         "en": "InvalidArguments"
@@ -8610,12 +9922,13 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-476",
       "key": "invalidConfig",
       "label": {
         "en": "InvalidConfig"
       },
       "definition": {
-        "en": "The error code when a flag of `server.js` is out of range (exit code 2)."
+        "en": "The error code when a flag of `server.js` is out of range (exit code 2), or when a port setting of the MCP Server is out of range (a tool error, FR-1204)."
       },
       "xForms": [
         "InvalidConfig"
@@ -8626,12 +9939,13 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-477",
       "key": "certMissing",
       "label": {
         "en": "CertMissing"
       },
       "definition": {
-        "en": "The error code when LAN mode finds no certificate (exit code 3)."
+        "en": "The error code when LAN mode finds no certificate which LAN mode may use: the reply 409 of `POST /v1/start-lan-mode`, the reason of `LanModeFailed`, and the output of `board.js start-lan-mode`. The Board Server serves the local address on."
       },
       "xForms": [
         "CertMissing"
@@ -8642,12 +9956,13 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-478",
       "key": "portInUse",
       "label": {
         "en": "PortInUse"
       },
       "definition": {
-        "en": "The error code when another program uses a port of the Server (exit code 4)."
+        "en": "The error code when another program uses a port of the Board Server: exit code 4 at the start, and the reply 409 of `POST /v1/start-lan-mode` for `--lan-port`."
       },
       "xForms": [
         "PortInUse"
@@ -8658,6 +9973,24 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-479",
+      "key": "dataRootInUse",
+      "label": {
+        "en": "DataRootInUse"
+      },
+      "definition": {
+        "en": "The error code when another Board Server works on the Data Root (exit code 4)."
+      },
+      "xForms": [
+        "DataRootInUse"
+      ],
+      "xKinds": [
+        "error"
+      ],
+      "checkedBasis": "R-291"
+    },
+    {
+      "id": "TRM-480",
       "key": "migrationFailed",
       "label": {
         "en": "MigrationFailed"
@@ -8674,6 +10007,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-481",
       "key": "overlapCount",
       "label": {
         "en": "overlapCount"
@@ -8700,6 +10034,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-482",
       "key": "overlappedIds",
       "label": {
         "en": "overlappedIds"
@@ -8727,12 +10062,13 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-483",
       "key": "lanLinks",
       "label": {
         "en": "lanLinks"
       },
       "definition": {
-        "en": "In `streamOpened`, the list of the LAN addresses for the dialog Join, with one Board URL per address."
+        "en": "In `streamOpened` and `lanLinksChanged`, the list of the LAN addresses for the dialog Join, with one Board URL per address; an empty list while LAN mode is off."
       },
       "renames": [
         {
@@ -8753,6 +10089,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-484",
       "key": "lanAddress",
       "label": {
         "en": "lanAddress"
@@ -8779,6 +10116,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-485",
       "key": "interfaceName",
       "label": {
         "en": "interfaceName"
@@ -8805,6 +10143,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-486",
       "key": "isRecommended",
       "label": {
         "en": "isRecommended"
@@ -8831,22 +10170,24 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-487",
       "key": "label",
       "label": {
         "en": "label"
       },
       "definition": {
-        "en": "The text for people which names the network of one entry of `lanLinks`."
+        "en": "The text for people which names one part of a frame in `frameworks.json` (`{en, ja}`)."
       },
       "xForms": [
         "label"
       ],
       "xKinds": [
-        "streamEventField"
+        "dataKey"
       ],
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-488",
       "key": "pageTooltips",
       "label": {
         "en": "GET /page/tooltips.json"
@@ -8863,6 +10204,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-489",
       "key": "hasCa",
       "label": {
         "en": "hasCa"
@@ -8886,6 +10228,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-490",
       "key": "isCaCreated",
       "label": {
         "en": "isCaCreated"
@@ -8909,6 +10252,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-491",
       "key": "caPath",
       "label": {
         "en": "caPath"
@@ -8922,6 +10266,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-492",
       "key": "certAddresses",
       "label": {
         "en": "certAddresses"
@@ -8956,6 +10301,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-493",
       "key": "lanAddresses",
       "label": {
         "en": "lanAddresses"
@@ -8982,6 +10328,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-494",
       "key": "isCertCreated",
       "label": {
         "en": "isCertCreated"
@@ -9005,6 +10352,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-495",
       "key": "isCertUsable",
       "label": {
         "en": "isCertUsable"
@@ -9028,6 +10376,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-496",
       "key": "isForgeInstalled",
       "label": {
         "en": "isForgeInstalled"
@@ -9051,6 +10400,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-497",
       "key": "isNodeSupported",
       "label": {
         "en": "isNodeSupported"
@@ -9074,6 +10424,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-498",
       "key": "isLanReady",
       "label": {
         "en": "isLanReady"
@@ -9097,6 +10448,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-499",
       "key": "node",
       "label": {
         "en": "node"
@@ -9110,12 +10462,13 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-500",
       "key": "isRunningBeforeStop",
       "label": {
         "en": "isRunningBeforeStop"
       },
       "definition": {
-        "en": "In the output of `board.js stop`, the mark that a Server ran before the stop."
+        "en": "In the output of `board.js stop`, the mark that a Board Server ran before the stop."
       },
       "renames": [
         {
@@ -9133,12 +10486,13 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-501",
       "key": "unreadSendCount",
       "label": {
         "en": "unreadSendCount"
       },
       "definition": {
-        "en": "The number of Sends which the session has not read, as the last line of a tool reply (FR-221)."
+        "en": "The number of the Sends of the Board which no `read_messages` of the session has shown, as the last line of a tool reply (FR-221)."
       },
       "renames": [
         {
@@ -9159,6 +10513,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-502",
       "key": "isScreenshotNeeded",
       "label": {
         "en": "isScreenshotNeeded"
@@ -9186,6 +10541,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-503",
       "key": "moveDistance",
       "label": {
         "en": "moveDistance"
@@ -9213,6 +10569,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-504",
       "key": "isPartialMove",
       "label": {
         "en": "isPartialMove"
@@ -9240,6 +10597,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-505",
       "key": "removedLineTexts",
       "label": {
         "en": "removedLineTexts"
@@ -9266,6 +10624,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-506",
       "key": "mermaidKind",
       "label": {
         "en": "mermaidKind"
@@ -9302,6 +10661,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-507",
       "key": "grwbMermaidKind",
       "label": {
         "en": "grwbMermaidKind"
@@ -9328,6 +10688,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-508",
       "key": "oldArrowStartItem",
       "label": {
         "en": "oldArrowStartItem"
@@ -9354,6 +10715,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-509",
       "key": "newArrowStartItem",
       "label": {
         "en": "newArrowStartItem"
@@ -9380,6 +10742,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-510",
       "key": "oldArrowEndItem",
       "label": {
         "en": "oldArrowEndItem"
@@ -9406,6 +10769,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-511",
       "key": "newArrowEndItem",
       "label": {
         "en": "newArrowEndItem"
@@ -9432,6 +10796,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-512",
       "key": "nextCall",
       "label": {
         "en": "nextCall"
@@ -9458,6 +10823,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-513",
       "key": "remainingCount",
       "label": {
         "en": "remainingCount"
@@ -9484,6 +10850,35 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-591",
+      "key": "unlistedItemCount",
+      "label": {
+        "en": "unlistedItemCount"
+      },
+      "definition": {
+        "en": "The number of Items which came back by `undo_operation` and which `ids` of the reply does not list (FR-1131)."
+      },
+      "renames": [
+        {
+          "from": "remainingCount",
+          "version": "20261223T215100Z",
+          "reason": {
+            "en": "Split from remainingCount for the reply of undo_operation: the blind test of R-302 read remainingCount there as the undos left (R-311). remainingCount keeps the lines of a cut reply."
+          },
+          "basis": "R-311"
+        }
+      ],
+      "xForms": [
+        "unlistedItemCount"
+      ],
+      "xKinds": [
+        "toolReplyKey",
+        "controlApiField"
+      ],
+      "checkedBasis": "R-311"
+    },
+    {
+      "id": "TRM-514",
       "key": "matchedCount",
       "label": {
         "en": "matchedCount"
@@ -9510,6 +10905,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-515",
       "key": "shownCount",
       "label": {
         "en": "shownCount"
@@ -9536,32 +10932,7 @@
       "checkedBasis": "R-297"
     },
     {
-      "key": "certTrustCommand",
-      "label": {
-        "en": "certTrustCommand"
-      },
-      "definition": {
-        "en": "The command which the user can run once, so that the computer trusts the CA of the Board (FR-157). The Agent never runs the command."
-      },
-      "renames": [
-        {
-          "from": "trust",
-          "version": "20261220T131515Z",
-          "reason": {
-            "en": "The name gate: a reader with no context reads the meaning from the new name."
-          },
-          "basis": "R-297"
-        }
-      ],
-      "xForms": [
-        "certTrustCommand"
-      ],
-      "xKinds": [
-        "toolReplyKey"
-      ],
-      "checkedBasis": "R-297"
-    },
-    {
+      "id": "TRM-517",
       "key": "sendStatus",
       "label": {
         "en": "sendStatus"
@@ -9588,6 +10959,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-518",
       "key": "sendStatusChanged",
       "label": {
         "en": "sendStatusChanged"
@@ -9614,12 +10986,13 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-519",
       "key": "unloadScheduled",
       "label": {
         "en": "unloadScheduled"
       },
       "definition": {
-        "en": "The stream event which tells a Page when the Server will unload the idle Board, or that a touch ended the warning."
+        "en": "The stream event which tells a Page when the Board Server will unload the idle Board, or that a touch ended the warning."
       },
       "renames": [
         {
@@ -9640,6 +11013,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-520",
       "key": "connectedItemIds",
       "label": {
         "en": "connectedItemIds"
@@ -9666,6 +11040,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-521",
       "key": "reusedElementVersions",
       "label": {
         "en": "reusedElementVersions"
@@ -9692,6 +11067,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-522",
       "key": "isScrollDeferred",
       "label": {
         "en": "isScrollDeferred"
@@ -9719,6 +11095,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-523",
       "key": "foundVersion",
       "label": {
         "en": "foundVersion"
@@ -9745,12 +11122,13 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-524",
       "key": "knownVersion",
       "label": {
         "en": "knownVersion"
       },
       "definition": {
-        "en": "In `UnsupportedDataVersion`, the highest `v` which the Server knows."
+        "en": "In `UnsupportedDataVersion`, the highest `v` which the Board Server knows."
       },
       "renames": [
         {
@@ -9771,6 +11149,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-525",
       "key": "container",
       "label": {
         "en": "container"
@@ -9787,6 +11166,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-526",
       "key": "updatedMs",
       "label": {
         "en": "updatedMs"
@@ -9804,12 +11184,13 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-527",
       "key": "readyMs",
       "label": {
         "en": "readyMs"
       },
       "definition": {
-        "en": "In `migrating/ready.json`, the time when the copies of a migration were complete, in milliseconds since 1970."
+        "en": "In `.grwb-migrating/ready.json`, the time when the copies of a migration were complete, in milliseconds since 1970."
       },
       "xForms": [
         "readyMs"
@@ -9820,12 +11201,13 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-528",
       "key": "ping",
       "label": {
         "en": "ping"
       },
       "definition": {
-        "en": "The stream event which keeps the stream open and shows that the Server lives. ADR-50 accepts the form of the name."
+        "en": "The stream event which keeps the stream open and shows that the Board Server lives. ADR-50 accepts the form of the name."
       },
       "xForms": [
         "ping"
@@ -9836,12 +11218,13 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-529",
       "key": "unloadCopies",
       "label": {
         "en": "unload-copies/"
       },
       "definition": {
-        "en": "The folder of the copies which the Server writes before the Server unloads an idle Board (FR-161)."
+        "en": "The folder of the copies which the Board Server writes before the Board Server unloads an idle Board (FR-161)."
       },
       "renames": [
         {
@@ -9862,6 +11245,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-530",
       "key": "deleting",
       "label": {
         "en": ".deleting/"
@@ -9888,12 +11272,13 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-531",
       "key": "noBoardFlag",
       "label": {
         "en": "--no-board"
       },
       "definition": {
-        "en": "The flag of `board.js start` which starts the Server and loads no Board. ADR-50 accepts the form of the name."
+        "en": "The flag of `board.js start` which starts the Board Server and loads no Board. ADR-50 accepts the form of the name."
       },
       "xForms": [
         "--no-board"
@@ -9904,6 +11289,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-532",
       "key": "brief",
       "label": {
         "en": "--brief"
@@ -9920,6 +11306,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-533",
       "key": "check",
       "label": {
         "en": "--check"
@@ -9936,6 +11323,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-534",
       "key": "showLink",
       "label": {
         "en": "--show-link"
@@ -9952,6 +11340,7 @@
       "checkedBasis": "R-297"
     },
     {
+      "id": "TRM-535",
       "key": "issueDriven",
       "label": {
         "en": "issue-driven"
@@ -9963,6 +11352,1152 @@
         "issue-driven"
       ],
       "checkedBasis": "R-297"
+    },
+    {
+      "id": "TRM-536",
+      "key": "flowchart",
+      "label": {
+        "en": "Flowchart",
+        "ja": "フローチャート"
+      },
+      "definition": {
+        "en": "A diagram of steps and decisions joined by arrows (Mermaid `flowchart` and `graph`)."
+      },
+      "avoid": [
+        "流れ図"
+      ],
+      "checkedBasis": "R-302"
+    },
+    {
+      "id": "TRM-537",
+      "key": "font",
+      "label": {
+        "en": "Font",
+        "ja": "フォント"
+      },
+      "definition": {
+        "en": "The design of the letters of a text. As an identifier, `font` of `draw_mermaid` holds one of the fonts of Excalidraw 0.18.1: `handDrawn` (Excalifont), `normal` (Nunito), or `code` (Comic Shanns)."
+      },
+      "avoid": [
+        "字形"
+      ],
+      "xForms": [
+        "font"
+      ],
+      "xKinds": [
+        "toolInput"
+      ],
+      "checkedBasis": "R-291"
+    },
+    {
+      "id": "TRM-538",
+      "key": "framework",
+      "label": {
+        "en": "Framework",
+        "ja": "フレームワーク"
+      },
+      "definition": {
+        "en": "A business framework of `frameworks.json`, drawn as a frame of lines. As an identifier, `framework` of `draw_framework` holds the `id` of an entry of `frameworks.json`."
+      },
+      "avoid": [
+        "枠組み",
+        "型 (for a framework)"
+      ],
+      "xForms": [
+        "framework"
+      ],
+      "xKinds": [
+        "toolInput"
+      ],
+      "checkedBasis": "R-291"
+    },
+    {
+      "id": "TRM-539",
+      "key": "autoSend",
+      "label": {
+        "en": "Auto send",
+        "ja": "自動送信"
+      },
+      "definition": {
+        "en": "The mode of a Board in which each text of a Person goes to the Agent as a Send of the text alone, `settleMs` after the Person stops typing (FR-299). `isAutoSendOn` holds the mode."
+      },
+      "avoid": [
+        "automatic sending",
+        "auto sending",
+        "auto-send"
+      ],
+      "checkedBasis": "R-291"
+    },
+    {
+      "id": "TRM-540",
+      "key": "slot",
+      "label": {
+        "en": "Slot",
+        "ja": "記入欄"
+      },
+      "definition": {
+        "en": "One place of a frame of a Framework where a Person writes: a cell of a table, an area of a canvas, or a box of a box grid."
+      },
+      "avoid": [
+        "place (for a slot)",
+        "area (for a slot)",
+        "cell (for a slot of a canvas or a box grid)",
+        "記入箇所"
+      ],
+      "checkedBasis": "R-291"
+    },
+    {
+      "id": "TRM-541",
+      "key": "drawFramework",
+      "label": {
+        "en": "draw_framework"
+      },
+      "definition": {
+        "en": "The MCP tool which draws the frame of one framework of `frameworks.json`."
+      },
+      "xForms": [
+        "draw_framework"
+      ],
+      "xKinds": [
+        "tool"
+      ],
+      "checkedBasis": "R-291"
+    },
+    {
+      "id": "TRM-542",
+      "key": "scrollView",
+      "label": {
+        "en": "scroll_view"
+      },
+      "definition": {
+        "en": "The MCP tool which scrolls every Page of a Board to an Item, a Figure, or a Region."
+      },
+      "xForms": [
+        "scroll_view"
+      ],
+      "xKinds": [
+        "tool"
+      ],
+      "checkedBasis": "R-291"
+    },
+    {
+      "id": "TRM-543",
+      "key": "arrangeFigures",
+      "label": {
+        "en": "arrange_figures"
+      },
+      "definition": {
+        "en": "The MCP tool which moves whole Figures and groups of free texts into rows, so the Board fits a width-to-height ratio."
+      },
+      "xForms": [
+        "arrange_figures"
+      ],
+      "xKinds": [
+        "tool"
+      ],
+      "checkedBasis": "R-291"
+    },
+    {
+      "id": "TRM-544",
+      "key": "language",
+      "label": {
+        "en": "language"
+      },
+      "definition": {
+        "en": "The language of the texts which `draw_framework` writes: `en` or `ja` (BCP 47)."
+      },
+      "xForms": [
+        "language"
+      ],
+      "xKinds": [
+        "toolInput"
+      ],
+      "checkedBasis": "R-291"
+    },
+    {
+      "id": "TRM-545",
+      "key": "drawsOuterFrame",
+      "label": {
+        "en": "drawsOuterFrame"
+      },
+      "definition": {
+        "en": "The request to draw the outer lines of a table of `draw_table`; without the field, `draw_table` draws the outer lines."
+      },
+      "xForms": [
+        "drawsOuterFrame"
+      ],
+      "xKinds": [
+        "toolInput"
+      ],
+      "checkedBasis": "R-291"
+    },
+    {
+      "id": "TRM-546",
+      "key": "mergesFirstRowCells",
+      "label": {
+        "en": "mergesFirstRowCells"
+      },
+      "definition": {
+        "en": "The request to draw the first row of a table of `draw_table` as one cell across all columns."
+      },
+      "xForms": [
+        "mergesFirstRowCells"
+      ],
+      "xKinds": [
+        "toolInput"
+      ],
+      "checkedBasis": "R-291"
+    },
+    {
+      "id": "TRM-547",
+      "key": "aspectRatio",
+      "label": {
+        "en": "aspectRatio"
+      },
+      "definition": {
+        "en": "The width-to-height ratio which `arrange_figures` aims at, written `W:H` (example `16:9`)."
+      },
+      "xForms": [
+        "aspectRatio"
+      ],
+      "xKinds": [
+        "toolInput"
+      ],
+      "checkedBasis": "R-291"
+    },
+    {
+      "id": "TRM-548",
+      "key": "gapPx",
+      "label": {
+        "en": "gapPx"
+      },
+      "definition": {
+        "en": "The space in pixels between the blocks which `arrange_figures` moves."
+      },
+      "xForms": [
+        "gapPx"
+      ],
+      "xKinds": [
+        "toolInput"
+      ],
+      "checkedBasis": "R-291"
+    },
+    {
+      "id": "TRM-549",
+      "key": "pastedTogether",
+      "label": {
+        "en": "pastedTogether"
+      },
+      "definition": {
+        "en": "The change of a Send which holds the Items of one figure that a Person pasted or dropped."
+      },
+      "xForms": [
+        "pastedTogether"
+      ],
+      "xKinds": [
+        "controlApiField",
+        "toolReplyKey"
+      ],
+      "checkedBasis": "R-291"
+    },
+    {
+      "id": "TRM-550",
+      "key": "textCount",
+      "label": {
+        "en": "textCount"
+      },
+      "definition": {
+        "en": "The number of texts among the Items of a `pastedTogether` change."
+      },
+      "xForms": [
+        "textCount"
+      ],
+      "xKinds": [
+        "controlApiField",
+        "toolReplyKey"
+      ],
+      "checkedBasis": "R-291"
+    },
+    {
+      "id": "TRM-551",
+      "key": "firstIds",
+      "label": {
+        "en": "firstIds"
+      },
+      "definition": {
+        "en": "The IDs of the first Items of a folded change (`movedTogether`, `pastedTogether`)."
+      },
+      "xForms": [
+        "firstIds"
+      ],
+      "xKinds": [
+        "controlApiField"
+      ],
+      "checkedBasis": "R-291"
+    },
+    {
+      "id": "TRM-552",
+      "key": "unknownFramework",
+      "label": {
+        "en": "UnknownFramework"
+      },
+      "definition": {
+        "en": "The error of `draw_framework` when `framework` names no entry of `frameworks.json`."
+      },
+      "xForms": [
+        "UnknownFramework"
+      ],
+      "xKinds": [
+        "error"
+      ],
+      "checkedBasis": "R-291"
+    },
+    {
+      "id": "TRM-553",
+      "key": "frameworkNeedsSkill",
+      "label": {
+        "en": "FrameworkNeedsSkill"
+      },
+      "definition": {
+        "en": "The error of `draw_framework` when the entry has `skill`: a Skill of the plugin runs the framework."
+      },
+      "xForms": [
+        "FrameworkNeedsSkill"
+      ],
+      "xKinds": [
+        "error"
+      ],
+      "checkedBasis": "R-291"
+    },
+    {
+      "id": "TRM-554",
+      "key": "boxGrid",
+      "label": {
+        "en": "boxGrid"
+      },
+      "definition": {
+        "en": "The value of `shape` for a grid of boxes with every edge drawn and no headings (Mandalart); the only shape with an outer frame."
+      },
+      "renames": [
+        {
+          "from": "grid",
+          "version": "20261223T141742Z",
+          "reason": {
+            "en": "R-302: the value grid named the tables; Mandalart, a grid of boxes, gets a value of its own, and grid is not used again."
+          },
+          "basis": "R-302"
+        }
+      ],
+      "xForms": [
+        "boxGrid"
+      ],
+      "xKinds": [
+        "dataKey"
+      ],
+      "checkedBasis": "R-291"
+    },
+    {
+      "id": "TRM-555",
+      "key": "frameParts",
+      "label": {
+        "en": "frameParts"
+      },
+      "definition": {
+        "en": "The parts of the frame of one entry of `frameworks.json` which people read: headings, areas, axes, steps, and the labels of the parts; one form per `shape`."
+      },
+      "renames": [
+        {
+          "from": "cells",
+          "version": "20261223T141742Z",
+          "reason": {
+            "en": "R-302: the UAT of 0.8.0 (G-3, G-4, G-5) split the content and the drawing, and the two languages."
+          },
+          "basis": "R-302"
+        }
+      ],
+      "xForms": [
+        "frameParts"
+      ],
+      "xKinds": [
+        "dataKey"
+      ],
+      "checkedBasis": "R-291"
+    },
+    {
+      "id": "TRM-556",
+      "key": "frameLayout",
+      "label": {
+        "en": "frameLayout"
+      },
+      "definition": {
+        "en": "The sizes and the emphasis with which the frame of one entry of `frameworks.json` is drawn."
+      },
+      "renames": [
+        {
+          "from": "cells",
+          "version": "20261223T141742Z",
+          "reason": {
+            "en": "R-302: the UAT of 0.8.0 (G-3, G-4, G-5) split the content and the drawing, and the two languages."
+          },
+          "basis": "R-302"
+        }
+      ],
+      "xForms": [
+        "frameLayout"
+      ],
+      "xKinds": [
+        "dataKey"
+      ],
+      "checkedBasis": "R-291"
+    },
+    {
+      "id": "TRM-557",
+      "key": "columnHeadings",
+      "label": {
+        "en": "columnHeadings"
+      },
+      "definition": {
+        "en": "The labels of the columns of a frame of the shape `table`, one per column; at least one."
+      },
+      "xForms": [
+        "columnHeadings"
+      ],
+      "xKinds": [
+        "dataKey"
+      ],
+      "checkedBasis": "R-291"
+    },
+    {
+      "id": "TRM-558",
+      "key": "rowHeadings",
+      "label": {
+        "en": "rowHeadings"
+      },
+      "definition": {
+        "en": "The labels of the first column of a frame of the shape `table`, one per body row."
+      },
+      "xForms": [
+        "rowHeadings"
+      ],
+      "xKinds": [
+        "dataKey"
+      ],
+      "checkedBasis": "R-291"
+    },
+    {
+      "id": "TRM-559",
+      "key": "bodyRowCount",
+      "label": {
+        "en": "bodyRowCount"
+      },
+      "definition": {
+        "en": "The number of rows below the column headings of a frame of the shape `table`, when the frame has no `rowHeadings`."
+      },
+      "xForms": [
+        "bodyRowCount"
+      ],
+      "xKinds": [
+        "dataKey"
+      ],
+      "checkedBasis": "R-291"
+    },
+    {
+      "id": "TRM-560",
+      "key": "rowCount",
+      "label": {
+        "en": "rowCount"
+      },
+      "definition": {
+        "en": "The number of rows of boxes of a frame of the shape `boxGrid`."
+      },
+      "xForms": [
+        "rowCount"
+      ],
+      "xKinds": [
+        "dataKey"
+      ],
+      "checkedBasis": "R-291"
+    },
+    {
+      "id": "TRM-561",
+      "key": "columnCount",
+      "label": {
+        "en": "columnCount"
+      },
+      "definition": {
+        "en": "The number of columns of boxes of a frame of the shape `boxGrid`."
+      },
+      "xForms": [
+        "columnCount"
+      ],
+      "xKinds": [
+        "dataKey"
+      ],
+      "checkedBasis": "R-291"
+    },
+    {
+      "id": "TRM-562",
+      "key": "labeledBoxes",
+      "label": {
+        "en": "labeledBoxes"
+      },
+      "definition": {
+        "en": "The boxes of a frame of the shape `boxGrid` which hold a label: `{row, column, label}`."
+      },
+      "xForms": [
+        "labeledBoxes"
+      ],
+      "xKinds": [
+        "dataKey"
+      ],
+      "checkedBasis": "R-291"
+    },
+    {
+      "id": "TRM-563",
+      "key": "columnWidthsPx",
+      "label": {
+        "en": "columnWidthsPx"
+      },
+      "definition": {
+        "en": "The widths of the columns of a table, in pixels: the tool input of `draw_table`, and the key of `frameLayout` in `frameworks.json`."
+      },
+      "renames": [
+        {
+          "from": "colWidths",
+          "version": "20261223T141742Z",
+          "reason": {
+            "en": "R-302: the unit goes into the name (R2, MUST); the former key stood inside cells."
+          },
+          "basis": "R-302"
+        },
+        {
+          "from": "colWidths",
+          "version": "20261223T145736Z",
+          "reason": {
+            "en": "R-302: the former name had no unit and an abbreviation (R2 units, NEIM)."
+          },
+          "basis": "R-302"
+        }
+      ],
+      "xForms": [
+        "columnWidthsPx"
+      ],
+      "xKinds": [
+        "dataKey",
+        "toolInput"
+      ],
+      "checkedBasis": "R-291"
+    },
+    {
+      "id": "TRM-564",
+      "key": "rowHeightsPx",
+      "label": {
+        "en": "rowHeightsPx"
+      },
+      "definition": {
+        "en": "The heights of the rows of a frame, in pixels."
+      },
+      "renames": [
+        {
+          "from": "rowHeights",
+          "version": "20261223T141742Z",
+          "reason": {
+            "en": "R-302: the unit goes into the name (R2, MUST); the former key stood inside cells."
+          },
+          "basis": "R-302"
+        }
+      ],
+      "xForms": [
+        "rowHeightsPx"
+      ],
+      "xKinds": [
+        "dataKey"
+      ],
+      "checkedBasis": "R-291"
+    },
+    {
+      "id": "TRM-565",
+      "key": "isFirstColumnEmphasized",
+      "label": {
+        "en": "isFirstColumnEmphasized"
+      },
+      "definition": {
+        "en": "Whether the labels of the first column of a frame of the shape `table` are drawn in the label size; without the field, false."
+      },
+      "renames": [
+        {
+          "from": "rowHeader",
+          "version": "20261223T141742Z",
+          "reason": {
+            "en": "R-302: the UAT of 0.8.0 (G-3, G-4, G-5) split the content and the drawing, and the two languages."
+          },
+          "basis": "R-302"
+        }
+      ],
+      "xForms": [
+        "isFirstColumnEmphasized"
+      ],
+      "xKinds": [
+        "dataKey"
+      ],
+      "checkedBasis": "R-291"
+    },
+    {
+      "id": "TRM-566",
+      "key": "displayName",
+      "label": {
+        "en": "displayName"
+      },
+      "definition": {
+        "en": "The name of a framework in `frameworks.json` which people read: `{en, ja}`."
+      },
+      "renames": [
+        {
+          "from": "nameJa",
+          "version": "20261223T141742Z",
+          "reason": {
+            "en": "R-302: the UAT of 0.8.0 (G-3, G-4, G-5) split the content and the drawing, and the two languages."
+          },
+          "basis": "R-302"
+        },
+        {
+          "from": "frameworkName",
+          "version": "20261223T145736Z",
+          "reason": {
+            "en": "R-302: the former name `name` was the former name of `interfaceName`, and NDD keeps a former name from a new term."
+          },
+          "basis": "R-302"
+        }
+      ],
+      "xForms": [
+        "displayName"
+      ],
+      "xKinds": [
+        "dataKey"
+      ],
+      "checkedBasis": "R-291"
+    },
+    {
+      "id": "TRM-567",
+      "key": "guide",
+      "label": {
+        "en": "guide"
+      },
+      "definition": {
+        "en": "The short guide which a frame shows under the title: `{en, ja}`."
+      },
+      "renames": [
+        {
+          "from": "summary",
+          "version": "20261223T141742Z",
+          "reason": {
+            "en": "R-302: the UAT of 0.8.0 (G-3, G-4, G-5) split the content and the drawing, and the two languages."
+          },
+          "basis": "R-302"
+        },
+        {
+          "from": "guideJa",
+          "version": "20261223T141742Z",
+          "reason": {
+            "en": "R-302: the UAT of 0.8.0 (G-3, G-4, G-5) split the content and the drawing, and the two languages."
+          },
+          "basis": "R-302"
+        }
+      ],
+      "xForms": [
+        "guide"
+      ],
+      "xKinds": [
+        "dataKey"
+      ],
+      "checkedBasis": "R-291"
+    },
+    {
+      "id": "TRM-568",
+      "key": "v1BoardsScroll",
+      "label": {
+        "en": "/scroll"
+      },
+      "definition": {
+        "en": "The request `POST /v1/boards/<id>/scroll` which scrolls every Page of a Board to an area (`scroll_view`)."
+      },
+      "xForms": [
+        "/scroll"
+      ],
+      "xKinds": [
+        "controlApiPath"
+      ],
+      "checkedBasis": "R-291"
+    },
+    {
+      "id": "TRM-569",
+      "key": "v1BoardsArrange",
+      "label": {
+        "en": "/arrange"
+      },
+      "definition": {
+        "en": "The request `POST /v1/boards/<id>/arrange` of `arrange_figures`."
+      },
+      "xForms": [
+        "/arrange"
+      ],
+      "xKinds": [
+        "controlApiPath"
+      ],
+      "checkedBasis": "R-291"
+    },
+    {
+      "id": "TRM-570",
+      "key": "scrollRequested",
+      "label": {
+        "en": "scrollRequested"
+      },
+      "definition": {
+        "en": "The stream event which tells each Page of a Board to scroll to a Region."
+      },
+      "xForms": [
+        "scrollRequested"
+      ],
+      "xKinds": [
+        "streamEvent"
+      ],
+      "checkedBasis": "R-291"
+    },
+    {
+      "id": "TRM-571",
+      "key": "isPasted",
+      "label": {
+        "en": "isPasted"
+      },
+      "definition": {
+        "en": "Whether the Elements of a request of a Page came from one paste or one drop of a figure."
+      },
+      "xForms": [
+        "isPasted"
+      ],
+      "xKinds": [
+        "boardApiField"
+      ],
+      "checkedBasis": "R-291"
+    },
+    {
+      "id": "TRM-572",
+      "key": "isFramework",
+      "label": {
+        "en": "isFramework"
+      },
+      "definition": {
+        "en": "Whether the Skeletons of a `draw` request are the frame of a framework (`draw_framework`)."
+      },
+      "xForms": [
+        "isFramework"
+      ],
+      "xKinds": [
+        "controlApiField"
+      ],
+      "checkedBasis": "R-291"
+    },
+    {
+      "id": "TRM-573",
+      "key": "widthGridUnits",
+      "label": {
+        "en": "widthGridUnits"
+      },
+      "definition": {
+        "en": "The width of one area of a `canvas` frame in `frameworks.json`, in units of the grid of the canvas."
+      },
+      "xForms": [
+        "widthGridUnits"
+      ],
+      "xKinds": [
+        "dataKey"
+      ],
+      "renames": [
+        {
+          "from": "w",
+          "version": "20261223T145736Z",
+          "reason": {
+            "en": "R-302: the former name was an abbreviation with no unit (NEIM, R2 units)."
+          },
+          "basis": "R-302"
+        }
+      ],
+      "checkedBasis": "R-291"
+    },
+    {
+      "id": "TRM-574",
+      "key": "heightGridUnits",
+      "label": {
+        "en": "heightGridUnits"
+      },
+      "definition": {
+        "en": "The height of one area of a `canvas` frame in `frameworks.json`, in units of the grid of the canvas."
+      },
+      "xForms": [
+        "heightGridUnits"
+      ],
+      "xKinds": [
+        "dataKey"
+      ],
+      "renames": [
+        {
+          "from": "h",
+          "version": "20261223T145736Z",
+          "reason": {
+            "en": "R-302: the former name was an abbreviation with no unit (NEIM, R2 units)."
+          },
+          "basis": "R-302"
+        }
+      ],
+      "checkedBasis": "R-291"
+    },
+    {
+      "id": "TRM-575",
+      "key": "isSendLogUnreadable",
+      "label": {
+        "en": "isSendLogUnreadable"
+      },
+      "definition": {
+        "en": "The mark in a reply of one Board that the Board Server cannot open `sends.json`; `sendCount` is then absent."
+      },
+      "xForms": [
+        "isSendLogUnreadable"
+      ],
+      "xKinds": [
+        "controlApiField"
+      ],
+      "checkedBasis": "R-291"
+    },
+    {
+      "id": "TRM-576",
+      "key": "fieldName",
+      "label": {
+        "en": "fieldName"
+      },
+      "definition": {
+        "en": "The name of the first field which breaks the shape of an Element, in an entry of `refusedElements` with the code `invalidField`."
+      },
+      "xForms": [
+        "fieldName"
+      ],
+      "xKinds": [
+        "boardApiField"
+      ],
+      "checkedBasis": "R-291"
+    },
+    {
+      "id": "TRM-577",
+      "key": "where",
+      "label": {
+        "en": "where"
+      },
+      "definition": {
+        "en": "The place of a failure of the Page in the debug event `pageError`."
+      },
+      "xForms": [
+        "where"
+      ],
+      "xKinds": [
+        "boardApiField",
+        "dataKey"
+      ],
+      "checkedBasis": "R-291"
+    },
+    {
+      "id": "TRM-578",
+      "key": "errorName",
+      "label": {
+        "en": "errorName"
+      },
+      "definition": {
+        "en": "The `name` of the JavaScript Error of a failure of the Page in the debug event `pageError`."
+      },
+      "xForms": [
+        "errorName"
+      ],
+      "xKinds": [
+        "boardApiField",
+        "dataKey"
+      ],
+      "checkedBasis": "R-291"
+    },
+    {
+      "id": "TRM-579",
+      "key": "level",
+      "label": {
+        "en": "level"
+      },
+      "definition": {
+        "en": "The level of an Event or of a line of the debug log: `error`, `warn`, `info`, or `debug`."
+      },
+      "xForms": [
+        "level"
+      ],
+      "xKinds": [
+        "eventField",
+        "dataKey"
+      ],
+      "checkedBasis": "R-291"
+    },
+    {
+      "id": "TRM-580",
+      "key": "autoSendSettleMs",
+      "label": {
+        "en": "autoSendSettleMs"
+      },
+      "definition": {
+        "en": "The time after the last key of a text before Auto send sends the text, in `streamOpened`."
+      },
+      "xForms": [
+        "autoSendSettleMs"
+      ],
+      "xKinds": [
+        "streamEventField"
+      ],
+      "checkedBasis": "R-291"
+    },
+    {
+      "id": "TRM-581",
+      "key": "isMergedCell",
+      "label": {
+        "en": "isMergedCell"
+      },
+      "definition": {
+        "en": "The mark in the reply of `find_cell_at` that the point lies in the merged first row of a table (FR-1140)."
+      },
+      "xForms": [
+        "isMergedCell"
+      ],
+      "xKinds": [
+        "toolReplyKey"
+      ],
+      "checkedBasis": "R-291"
+    },
+    {
+      "id": "TRM-582",
+      "key": "networkFailed",
+      "label": {
+        "en": "NetworkFailed"
+      },
+      "definition": {
+        "en": "The error code of a tool when a network error other than a refused connection stops the call."
+      },
+      "xForms": [
+        "NetworkFailed"
+      ],
+      "xKinds": [
+        "error"
+      ],
+      "checkedBasis": "R-291"
+    },
+    {
+      "id": "TRM-583",
+      "key": "pageError",
+      "label": {
+        "en": "pageError"
+      },
+      "definition": {
+        "en": "The debug event of the Page for a step of the Page which failed, with `where` and `errorName`."
+      },
+      "xForms": [
+        "pageError"
+      ],
+      "xKinds": [
+        "boardApiField"
+      ],
+      "checkedBasis": "R-291"
+    },
+    {
+      "id": "TRM-584",
+      "key": "examples",
+      "label": {
+        "en": "examples"
+      },
+      "definition": {
+        "en": "The gray examples of the Slots of `draw_framework`: `[{slotNumber, text}]` (FR-1200)."
+      },
+      "xForms": [
+        "examples"
+      ],
+      "xKinds": [
+        "toolInput"
+      ],
+      "checkedBasis": "R-291"
+    },
+    {
+      "id": "TRM-585",
+      "key": "slotNumber",
+      "label": {
+        "en": "slotNumber"
+      },
+      "definition": {
+        "en": "The number of a Slot of a frame, from 1, in the Slot order of FR-345."
+      },
+      "xForms": [
+        "slotNumber"
+      ],
+      "xKinds": [
+        "toolInput",
+        "dataKey"
+      ],
+      "checkedBasis": "R-291"
+    },
+    {
+      "id": "TRM-586",
+      "key": "isInTable",
+      "label": {
+        "en": "isInTable"
+      },
+      "definition": {
+        "en": "The mark in the reply of `find_cell_at` that the point lies in a table; `isInTable=false` comes with no `cell` (FR-605)."
+      },
+      "xForms": [
+        "isInTable"
+      ],
+      "xKinds": [
+        "toolReplyKey"
+      ],
+      "checkedBasis": "R-291"
+    },
+    {
+      "id": "TRM-587",
+      "key": "invalidScrollTarget",
+      "label": {
+        "en": "InvalidScrollTarget"
+      },
+      "definition": {
+        "en": "The error code when `/scroll` has none or more than one of `focusId`, `figure`, and `region`."
+      },
+      "xForms": [
+        "InvalidScrollTarget"
+      ],
+      "xKinds": [
+        "error"
+      ],
+      "checkedBasis": "R-291"
+    },
+    {
+      "id": "TRM-588",
+      "key": "invalidAspectRatio",
+      "label": {
+        "en": "InvalidAspectRatio"
+      },
+      "definition": {
+        "en": "The error code when `aspectRatio` of `/arrange` is not `W:H` with two whole numbers."
+      },
+      "xForms": [
+        "InvalidAspectRatio"
+      ],
+      "xKinds": [
+        "error"
+      ],
+      "checkedBasis": "R-291"
+    },
+    {
+      "id": "TRM-589",
+      "key": "originalText",
+      "label": {
+        "en": "originalText"
+      },
+      "definition": {
+        "en": "The text of a Text Item before the line breaks of Excalidraw (the Excalidraw field `originalText`)."
+      },
+      "xForms": [
+        "originalText"
+      ],
+      "xKinds": [
+        "controlApiField"
+      ],
+      "checkedBasis": "R-291"
+    },
+    {
+      "id": "TRM-593",
+      "key": "lanPort",
+      "label": {
+        "en": "--lan-port, lanPort"
+      },
+      "definition": {
+        "en": "The port on which the Board Server serves the Board API and the Page with https on all network addresses while LAN mode is on (`server.js --lan-port`, the field `lanPort`)."
+      },
+      "xForms": [
+        "--lan-port",
+        "lanPort"
+      ],
+      "xKinds": [
+        "controlApiField",
+        "eventField",
+        "flag"
+      ],
+      "checkedBasis": "R-291"
+    },
+    {
+      "id": "TRM-594",
+      "key": "v1StartLanMode",
+      "label": {
+        "en": "/v1/start-lan-mode, start-lan-mode"
+      },
+      "definition": {
+        "en": "The request `POST /v1/start-lan-mode` which starts LAN mode beside the local address with no restart of the Board Server, and the command `board.js start-lan-mode` which sends the request."
+      },
+      "xForms": [
+        "/v1/start-lan-mode",
+        "start-lan-mode"
+      ],
+      "xKinds": [
+        "controlApiPath"
+      ],
+      "checkedBasis": "R-291"
+    },
+    {
+      "id": "TRM-595",
+      "key": "lanLinksChanged",
+      "label": {
+        "en": "lanLinksChanged"
+      },
+      "definition": {
+        "en": "The stream event which gives each open Page the new `lanLinks` after the start of LAN mode."
+      },
+      "xForms": [
+        "lanLinksChanged"
+      ],
+      "xKinds": [
+        "streamEvent"
+      ],
+      "checkedBasis": "R-291"
+    },
+    {
+      "id": "TRM-596",
+      "key": "lanModeStarted",
+      "label": {
+        "en": "LanModeStarted"
+      },
+      "definition": {
+        "en": "The Event when the Board Server has started LAN mode."
+      },
+      "xForms": [
+        "LanModeStarted"
+      ],
+      "xKinds": [
+        "event"
+      ],
+      "checkedBasis": "R-291"
+    },
+    {
+      "id": "TRM-597",
+      "key": "lanModeFailed",
+      "label": {
+        "en": "LanModeFailed"
+      },
+      "definition": {
+        "en": "The Event when the Board Server could not start LAN mode; the Board Server serves the local address on."
+      },
+      "xForms": [
+        "LanModeFailed"
+      ],
+      "xKinds": [
+        "event"
+      ],
+      "checkedBasis": "R-291"
     }
   ]
 }

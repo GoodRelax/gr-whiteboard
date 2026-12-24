@@ -4,11 +4,11 @@
   "description": "The last `opId` which the Server gave, in `<Board Folder>/snapshots/last-op-id.json`. traces: FR-515, NFR-006",
   "type": "object",
   "required": [
-    "v",
+    "formatVersion",
     "opId"
   ],
   "properties": {
-    "v": {
+    "formatVersion": {
       "$ref": "common.schema.json#/$defs/formatVersion1"
     },
     "opId": {

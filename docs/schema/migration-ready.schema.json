@@ -1,18 +1,75 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "migrating/ready.json",
-  "description": "The mark that the copies of a migration are complete, in `<Data Root>/migrating/ready.json`. traces: NFR-006",
+  "title": ".grwb-migrating/ready.json",
+  "description": "The mark that the copies of a migration are complete, with the plan of the run, in `<Data Root>/.grwb-migrating/ready.json`. `isLater` is true for the import of later work (FR-1059). `source` tells where the data of 0.7.x is: in `board/` or directly in the Data Root. `keptFolder` is the folder for the originals, `olderFolder` the newest earlier folder of FR-1035, and `entries` the names to move out of the Data Root. `boardId` is null for data with no work (FR-1086). `leftOutLinkNames` names the links of FR-1088, and `isBoardsFolderMade` tells whether the run made `boards/`. `hasForeignFiles` and `isCaKept` tell what else the folder for the originals holds (FR-1108). traces: NFR-006, FR-653, FR-1035, FR-1059, FR-1086, FR-1088, FR-1108",
   "type": "object",
   "required": [
-    "v",
+    "formatVersion",
     "readyMs"
   ],
   "properties": {
-    "v": {
+    "formatVersion": {
       "$ref": "common.schema.json#/$defs/formatVersion1"
     },
     "readyMs": {
       "$ref": "common.schema.json#/$defs/epochMs"
+    },
+    "isLater": {
+      "type": "boolean"
+    },
+    "importId": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{16}$"
+    },
+    "source": {
+      "enum": [
+        "board",
+        "root"
+      ]
+    },
+    "boardId": {
+      "anyOf": [
+        {
+          "$ref": "common.schema.json#/$defs/boardId"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "keptFolder": {
+      "$ref": "common.schema.json#/$defs/keptFolderName"
+    },
+    "olderFolder": {
+      "anyOf": [
+        {
+          "$ref": "common.schema.json#/$defs/keptFolderName"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "entries": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "leftOutLinkNames": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "isBoardsFolderMade": {
+      "type": "boolean"
+    },
+    "hasForeignFiles": {
+      "type": "boolean"
+    },
+    "isCaKept": {
+      "type": "boolean"
     }
   },
   "additionalProperties": false

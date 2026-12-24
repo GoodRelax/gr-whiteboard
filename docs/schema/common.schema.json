@@ -1,10 +1,10 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Shared definitions",
-  "description": "The definitions which two or more formats of gr-whiteboard share. An own format of the product carries `v`; a reader refuses a `v` above the `v` which the reader knows. traces: NFR-006, FR-771",
+  "description": "The definitions which two or more formats of gr-whiteboard share. An own format of the product carries `formatVersion`; a reader refuses a `formatVersion` above the `formatVersion` which the reader knows. traces: NFR-006, FR-771",
   "$defs": {
     "formatVersion1": {
-      "description": "The version of a format in version 1. A data file with no `v` reads as version 1. traces: NFR-006, NFR-22",
+      "description": "The version of a format in version 1. A data file with no `formatVersion` and no former key `formatVersion` reads as version 1. traces: NFR-006, NFR-22",
       "const": 1
     },
     "formatVersion2": {
@@ -53,8 +53,20 @@
       "minLength": 1,
       "maxLength": 80
     },
+    "keptFolderName": {
+      "description": "The name of a folder in the Data Root with data of 0.7.x which the system keeps. traces: FR-656, FR-1058, FR-1062",
+      "type": "string",
+      "pattern": "^board\\.migrated(-[1-9][0-9]*)?$"
+    },
     "watcherName": {
-      "description": "The name of a Watcher: 1 to 32 characters with no white space, no `>`, no U+FF1E, and no control character. traces: FR-223",
+      "description": "The name of a Watcher (1.11): 1 to 32 letters, marks, or numbers of any script, `_`, `-`, or `.`, in the Unicode form NFC. The system brings an asked name to the form NFC before the check. traces: FR-223, FR-1022, FR-1023",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 32,
+      "pattern": "^(?!\\p{M})(?:(?![\\u02b0-\\u02ff\\u0374\\u07f4\\u07f5\\ua78b\\ua78c\\p{Default_Ignorable_Code_Point}])[\\p{L}\\p{M}\\p{N}_.-])+$"
+    },
+    "mentionName": {
+      "description": "A name in a Mention, in the Unicode form NFC: 1 to 32 characters with no white space, no `>`, no U+FF1E, and no control character. traces: FR-223, FR-1024",
       "type": "string",
       "minLength": 1,
       "maxLength": 32,
@@ -88,12 +100,21 @@
       "maximum": 3
     },
     "signal": {
-      "description": "What the Agent does now. traces: FR-418",
+      "description": "The Signal of a Board, which the BoardSignalStateMachine (4.4.11) owns; `unresponsive` after an alive check with no answer (FR-1210). traces: FR-418, FR-917, FR-1210",
+      "enum": [
+        "unwatched",
+        "waiting",
+        "reading",
+        "working",
+        "unresponsive"
+      ]
+    },
+    "activity": {
+      "description": "The activity of one session of the Agent on a Board (4.4.10). traces: FR-180, FR-418",
       "enum": [
         "reading",
         "working",
-        "waiting",
-        "none"
+        "waiting"
       ]
     },
     "elementId": {
@@ -142,7 +163,7 @@
       "description": "The kind of a Job. traces: FR-027",
       "enum": [
         "answer",
-        "shot",
+        "screenshot",
         "draw",
         "mermaid",
         "edit",
@@ -261,7 +282,8 @@
             "grwbKind": {
               "enum": [
                 "answer",
-                "claudeItem"
+                "claudeItem",
+                "framework"
               ]
             },
             "grwbFigure": {
@@ -436,15 +458,10 @@
         "y",
         "width",
         "height",
-        "text",
-        "containerId",
         "updatedMs",
         "isAnswer",
         "isByClaude",
-        "angle",
-        "strokeColor",
-        "backgroundColor",
-        "figure"
+        "angle"
       ],
       "properties": {
         "id": {
@@ -466,16 +483,10 @@
           "type": "number"
         },
         "text": {
-          "type": [
-            "string",
-            "null"
-          ]
+          "type": "string"
         },
         "containerId": {
-          "type": [
-            "string",
-            "null"
-          ]
+          "type": "string"
         },
         "updatedMs": {
           "type": "number"
@@ -490,26 +501,13 @@
           "type": "number"
         },
         "strokeColor": {
-          "type": [
-            "string",
-            "null"
-          ]
+          "type": "string"
         },
         "backgroundColor": {
-          "type": [
-            "string",
-            "null"
-          ]
+          "type": "string"
         },
         "figure": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/figureId"
-            },
-            {
-              "type": "null"
-            }
-          ]
+          "$ref": "#/$defs/figureId"
         },
         "verticalAlign": {
           "enum": [
@@ -519,16 +517,10 @@
           ]
         },
         "startId": {
-          "type": [
-            "string",
-            "null"
-          ]
+          "type": "string"
         },
         "endId": {
-          "type": [
-            "string",
-            "null"
-          ]
+          "type": "string"
         },
         "points": {
           "type": "array",
@@ -540,6 +532,10 @@
             "minItems": 2,
             "maxItems": 2
           }
+        },
+        "originalText": {
+          "description": "The text of a Text Item before the line breaks of Excalidraw (the field `originalText` of Excalidraw); the key is absent for other types. traces: FR-1119, IMPS-691",
+          "type": "string"
         }
       },
       "additionalProperties": false
@@ -567,19 +563,64 @@
           "type": "number"
         },
         "isScrollDeferred": {
-          "type": [
-            "boolean",
-            "number"
-          ]
+          "type": "boolean"
         },
         "isScrolled": {
-          "type": [
-            "boolean",
-            "number"
+          "type": "boolean"
+        },
+        "where": {
+          "description": "The place of a failure of the Page (event `pageError`). traces: FR-287",
+          "enum": [
+            "texts",
+            "theme",
+            "sendElements",
+            "sendFiles",
+            "send",
+            "autoSend",
+            "jobResult",
+            "visibility",
+            "activity",
+            "paste",
+            "loadFonts",
+            "stream"
           ]
+        },
+        "errorName": {
+          "description": "The `name` of the JavaScript Error of a failure of the Page (event `pageError`), never the message. traces: FR-287, FR-869",
+          "type": "string",
+          "pattern": "^[A-Za-z]{1,40}$"
         }
       },
       "additionalProperties": false
+    },
+    "unreadStartPoint": {
+      "description": "The start of the unread count of a new session. Every Send above `seenCount` is unread, except the Sends in `shownSeqs`. traces: FR-727, FR-1102",
+      "type": "object",
+      "required": [
+        "seenCount",
+        "shownSeqs"
+      ],
+      "properties": {
+        "seenCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "shownSeqs": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "maxItems": 20
+        }
+      },
+      "additionalProperties": false
+    },
+    "session": {
+      "description": "The key of one session (1.11, IMPS-298): 1 to 64 characters. `open` and `watch` take a key outside the length as no session; `activity` refuses it with `InvalidSession` (IMPS-719). traces: FR-716, FR-418, FR-1206",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
     }
   }
 }

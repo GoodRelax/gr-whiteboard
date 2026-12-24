@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "The content of one Send",
-  "description": "The content of one Send: the Event `MessagesSent` without `v` and `atMs`. An entry of automatic sending has the same form. traces: FR-240, FR-299, FR-431",
+  "description": "The content of one Send: the Event `MessagesSent` without `formatVersion` and `atMs`. An entry of automatic sending has the same form. traces: FR-240, FR-299, FR-431",
   "type": "object",
   "required": [
     "event",
@@ -57,12 +57,17 @@
           "type": "boolean"
         },
         "to": {
-          "description": "The Watcher names of the Mention; left out when the text has no Mention. traces: FR-737",
+          "description": "The names of the Mention; left out when the text has no Mention. traces: FR-737, FR-1024, FR-1025",
           "type": "array",
           "items": {
-            "$ref": "common.schema.json#/$defs/watcherName"
+            "$ref": "common.schema.json#/$defs/mentionName"
           },
-          "minItems": 1
+          "minItems": 1,
+          "maxItems": 20
+        },
+        "originalText": {
+          "description": "The text of the Message before the line breaks of Excalidraw; the key is absent when the text has no line break of Excalidraw. traces: FR-1119, IMPS-691",
+          "type": "string"
         }
       },
       "additionalProperties": false
@@ -142,31 +147,21 @@
       "maxItems": 5
     },
     "arrowEnd": {
-      "description": "The target of one end of an arrow or a line with the label text of the target; null with no target. traces: FR-443",
-      "anyOf": [
-        {
-          "type": "object",
-          "required": [
-            "id",
-            "text"
-          ],
-          "properties": {
-            "id": {
-              "$ref": "common.schema.json#/$defs/elementId"
-            },
-            "text": {
-              "type": [
-                "string",
-                "null"
-              ]
-            }
-          },
-          "additionalProperties": false
+      "description": "The target of one end of an arrow or a line with the label text of the target; the key of the end is absent with no target. traces: FR-443",
+      "type": "object",
+      "required": [
+        "id",
+        "text"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "common.schema.json#/$defs/elementId"
         },
-        {
-          "type": "null"
+        "text": {
+          "type": "string"
         }
-      ]
+      },
+      "additionalProperties": false
     },
     "added": {
       "description": "A new Item which is not text. traces: FR-075, FR-084",
@@ -358,11 +353,10 @@
       "additionalProperties": false
     },
     "movedTogether": {
-      "description": "Items which moved by the same distance. `figure` is null for a set with no figure ID. traces: FR-302, FR-305, FR-446, FR-447",
+      "description": "Items which moved by the same distance. `figure` is absent for a set with no figure ID. traces: FR-302, FR-305, FR-446, FR-447",
       "type": "object",
       "required": [
         "changeKind",
-        "figure",
         "movedItemCount",
         "moveDistance",
         "firstIds",
@@ -373,41 +367,27 @@
           "const": "movedTogether"
         },
         "figure": {
-          "anyOf": [
-            {
-              "$ref": "common.schema.json#/$defs/figureId"
-            },
-            {
-              "type": "null"
-            }
-          ]
+          "$ref": "common.schema.json#/$defs/figureId"
         },
         "movedItemCount": {
           "type": "integer",
           "minimum": 1
         },
         "moveDistance": {
-          "anyOf": [
-            {
-              "type": "object",
-              "required": [
-                "dx",
-                "dy"
-              ],
-              "properties": {
-                "dx": {
-                  "type": "number"
-                },
-                "dy": {
-                  "type": "number"
-                }
-              },
-              "additionalProperties": false
+          "type": "object",
+          "required": [
+            "deltaXPx",
+            "deltaYPx"
+          ],
+          "properties": {
+            "deltaXPx": {
+              "type": "number"
             },
-            {
-              "type": "null"
+            "deltaYPx": {
+              "type": "number"
             }
-          ]
+          },
+          "additionalProperties": false
         },
         "firstIds": {
           "$ref": "#/$defs/firstIds"
@@ -422,7 +402,7 @@
       "additionalProperties": false
     },
     "rewired": {
-      "description": "An arrow or a line with another start or end target. traces: FR-443, FR-446",
+      "description": "An arrow or a line with another start or end target. `figure` is absent when the arrow or the line belongs to no figure; each end key is absent when the end has no target. traces: FR-443, FR-446",
       "type": "object",
       "required": [
         "changeKind",
@@ -432,11 +412,6 @@
         "y",
         "isAnswer",
         "isByClaude",
-        "figure",
-        "oldArrowStartItem",
-        "newArrowStartItem",
-        "oldArrowEndItem",
-        "newArrowEndItem",
         "isScreenshotNeeded"
       ],
       "properties": {
@@ -462,14 +437,7 @@
           "type": "boolean"
         },
         "figure": {
-          "anyOf": [
-            {
-              "$ref": "common.schema.json#/$defs/figureId"
-            },
-            {
-              "type": "null"
-            }
-          ]
+          "$ref": "common.schema.json#/$defs/figureId"
         },
         "oldArrowStartItem": {
           "$ref": "#/$defs/arrowEnd"
@@ -549,6 +517,35 @@
         },
         "isScreenshotNeeded": {
           "const": true
+        }
+      },
+      "additionalProperties": false
+    },
+    "pastedTogether": {
+      "description": "One paste or one drop of a figure on the Page, folded into one change of a Send (FR-1122, FR-1123): the number of Items, the number of Text Items, and the first IDs. traces: FR-1122, FR-1123, IMPS-688",
+      "type": "object",
+      "required": [
+        "itemCount",
+        "textCount",
+        "firstIds"
+      ],
+      "properties": {
+        "itemCount": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "textCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "firstIds": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 1,
+          "maxItems": 10
         }
       },
       "additionalProperties": false

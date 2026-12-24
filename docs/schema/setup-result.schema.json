@@ -18,10 +18,10 @@
   ],
   "$defs": {
     "checkResult": {
-      "description": "The result of `setup.js --check`. traces: FR-047",
+      "description": "The result of `setup.js --check`. traces: FR-047, FR-1031",
       "type": "object",
       "required": [
-        "v",
+        "formatVersion",
         "isOk",
         "node",
         "isNodeSupported",
@@ -32,7 +32,7 @@
         "lanAddresses"
       ],
       "properties": {
-        "v": {
+        "formatVersion": {
           "$ref": "common.schema.json#/$defs/formatVersion2"
         },
         "isOk": {
@@ -70,7 +70,7 @@
       "description": "The result of `setup.js --lan`. `certAddresses` stands only with a new certificate. traces: FR-860, FR-861, FR-155, FR-558",
       "type": "object",
       "required": [
-        "v",
+        "formatVersion",
         "isOk",
         "step",
         "isCaCreated",
@@ -80,7 +80,7 @@
         "tail"
       ],
       "properties": {
-        "v": {
+        "formatVersion": {
           "$ref": "common.schema.json#/$defs/formatVersion2"
         },
         "isOk": {
@@ -123,16 +123,16 @@
       "additionalProperties": false
     },
     "lanFailure": {
-      "description": "The failure of `setup.js --lan`; `tail` holds the last 20 lines of the output. traces: FR-047",
+      "description": "The failure of `setup.js --lan`; `tail` holds the last 20 lines of the output, or for the step `ca` (after `caNotAfter`) the text of IMPS-728. traces: FR-047, FR-1215",
       "type": "object",
       "required": [
-        "v",
+        "formatVersion",
         "isOk",
         "step",
         "tail"
       ],
       "properties": {
-        "v": {
+        "formatVersion": {
           "$ref": "common.schema.json#/$defs/formatVersion2"
         },
         "isOk": {
@@ -142,7 +142,8 @@
           "enum": [
             "node",
             "npm",
-            "address"
+            "address",
+            "ca"
           ]
         },
         "tail": {
@@ -156,10 +157,10 @@
       "additionalProperties": false
     },
     "thrownFailure": {
-      "description": "The failure of `setup.js` in the step `migration` or `setup`; `tail` holds the message. traces: FR-047, FR-665, FR-771",
+      "description": "The failure of `setup.js` in the step `migration` or `setup`; `tail` holds the message. traces: FR-047, FR-665, FR-771, FR-1033, FR-1043",
       "type": "object",
       "required": [
-        "v",
+        "formatVersion",
         "isOk",
         "errorCode",
         "step",
@@ -167,7 +168,7 @@
         "tail"
       ],
       "properties": {
-        "v": {
+        "formatVersion": {
           "$ref": "common.schema.json#/$defs/formatVersion2"
         },
         "isOk": {

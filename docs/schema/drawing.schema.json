@@ -476,7 +476,7 @@
       "additionalProperties": false
     },
     "change": {
-      "description": "A change of one Item: `id` and one other field at least. A Change holds `x` and `y`, or `dx` and `dy`, not both. traces: FR-265, FR-486",
+      "description": "A change of one Item: `id` and one other field at least. A Change holds `x` and `y`, or `deltaXPx` and `deltaYPx`, not both. traces: FR-265, FR-486",
       "type": "object",
       "required": [
         "id"
@@ -492,10 +492,10 @@
         "y": {
           "$ref": "#/$defs/coordinate"
         },
-        "dx": {
+        "deltaXPx": {
           "$ref": "#/$defs/coordinate"
         },
-        "dy": {
+        "deltaYPx": {
           "$ref": "#/$defs/coordinate"
         },
         "width": {
@@ -566,12 +566,12 @@
             "anyOf": [
               {
                 "required": [
-                  "dx"
+                  "deltaXPx"
                 ]
               },
               {
                 "required": [
-                  "dy"
+                  "deltaYPx"
                 ]
               }
             ]
@@ -601,10 +601,10 @@
         "fillStyle": {
           "$ref": "#/$defs/fillStyle"
         },
-        "dx": {
+        "deltaXPx": {
           "$ref": "#/$defs/coordinate"
         },
-        "dy": {
+        "deltaYPx": {
           "$ref": "#/$defs/coordinate"
         }
       },

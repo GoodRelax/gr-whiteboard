@@ -1,0 +1,923 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "frameworks.schema.json",
+  "title": "frameworks.json of the consult-on-board skill",
+  "description": "The list of frameworks which `draw_framework` draws. One schema of `frameParts` and `frameLayout` for each `shape` (a discriminated union on `shape`). An omitted optional key has the meaning which its description gives; no key takes null (Null Trap). traces: FR-1161, FR-1166, FR-1167, IMPS-547, IMPS-712",
+  "type": "object",
+  "required": [
+    "formatVersion",
+    "frameworks"
+  ],
+  "properties": {
+    "formatVersion": {
+      "description": "The version of the format of the file: 2 from R-302 (version 1 had the keys `version`, `nameJa`, `summary`, `guideJa`, and `cells`). traces: FR-1167",
+      "const": 2
+    },
+    "about": {
+      "type": "string"
+    },
+    "purposes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "shapes": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/shapeName"
+      },
+      "uniqueItems": true
+    },
+    "frameworks": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/framework"
+      },
+      "minItems": 1
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "label": {
+      "description": "A text which the frame shows, per language (BCP 47 tags). `en` is always present and is the master; without `ja`, the frame shows `en` also in Japanese. traces: FR-1167, IMPS-547",
+      "type": "object",
+      "required": [
+        "en"
+      ],
+      "properties": {
+        "en": {
+          "type": "string",
+          "maxLength": 200,
+          "minLength": 1
+        },
+        "ja": {
+          "type": "string",
+          "maxLength": 200,
+          "minLength": 1
+        }
+      },
+      "additionalProperties": false
+    },
+    "labels": {
+      "type": "array",
+      "items": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/label"
+          },
+          {
+            "$ref": "#/$defs/emptySlot"
+          }
+        ]
+      },
+      "description": "traces: FR-1167, IMPS-547"
+    },
+    "shapeName": {
+      "enum": [
+        "cross",
+        "table",
+        "boxGrid",
+        "list",
+        "flow",
+        "funnel",
+        "tree",
+        "fishbone",
+        "cycle",
+        "pyramid",
+        "venn",
+        "radial",
+        "network",
+        "timeline",
+        "canvas",
+        "graph"
+      ],
+      "description": "traces: FR-1167, IMPS-547"
+    },
+    "pixels": {
+      "type": "array",
+      "items": {
+        "type": "number",
+        "minimum": 20,
+        "maximum": 2000
+      },
+      "description": "traces: FR-1167, IMPS-547"
+    },
+    "framework": {
+      "type": "object",
+      "required": [
+        "id",
+        "displayName",
+        "guide",
+        "category",
+        "purposes",
+        "whenToUse"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+        },
+        "displayName": {
+          "$ref": "#/$defs/label"
+        },
+        "guide": {
+          "$ref": "#/$defs/label"
+        },
+        "origin": {
+          "description": "The author or the source; omitted when unknown.",
+          "type": "string",
+          "minLength": 1
+        },
+        "category": {
+          "type": "string"
+        },
+        "purposes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1
+        },
+        "whenToUse": {
+          "type": "string"
+        },
+        "checks": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The questions which check the filled Slots (FR-340); an entry with `skill` has no `checks`."
+        },
+        "skill": {
+          "description": "The Skill of the plugin which runs the framework; an entry with `skill` has no `shape` (FR-332, FR-1165).",
+          "type": "string"
+        },
+        "shape": {
+          "$ref": "#/$defs/shapeName"
+        },
+        "frameParts": {
+          "type": "object"
+        },
+        "frameLayout": {
+          "type": "object"
+        }
+      },
+      "additionalProperties": false,
+      "oneOf": [
+        {
+          "required": [
+            "skill"
+          ],
+          "not": {
+            "anyOf": [
+              {
+                "required": [
+                  "shape"
+                ]
+              },
+              {
+                "required": [
+                  "frameParts"
+                ]
+              },
+              {
+                "required": [
+                  "frameLayout"
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "required": [
+            "shape",
+            "frameParts",
+            "checks"
+          ],
+          "not": {
+            "required": [
+              "skill"
+            ]
+          }
+        }
+      ],
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "shape": {
+                "const": "table"
+              }
+            },
+            "required": [
+              "shape"
+            ]
+          },
+          "then": {
+            "properties": {
+              "frameParts": {
+                "$ref": "#/$defs/tableParts"
+              },
+              "frameLayout": {
+                "$ref": "#/$defs/tableLayout"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "shape": {
+                "const": "boxGrid"
+              }
+            },
+            "required": [
+              "shape"
+            ]
+          },
+          "then": {
+            "properties": {
+              "frameParts": {
+                "$ref": "#/$defs/boxGridParts"
+              },
+              "frameLayout": {
+                "$ref": "#/$defs/boxGridLayout"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "shape": {
+                "const": "cross"
+              }
+            },
+            "required": [
+              "shape"
+            ]
+          },
+          "then": {
+            "properties": {
+              "frameParts": {
+                "$ref": "#/$defs/crossParts"
+              },
+              "frameLayout": false
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "shape": {
+                "const": "canvas"
+              }
+            },
+            "required": [
+              "shape"
+            ]
+          },
+          "then": {
+            "properties": {
+              "frameParts": {
+                "$ref": "#/$defs/canvasParts"
+              },
+              "frameLayout": false
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "shape": {
+                "const": "list"
+              }
+            },
+            "required": [
+              "shape"
+            ]
+          },
+          "then": {
+            "properties": {
+              "frameParts": {
+                "type": "object",
+                "required": [
+                  "items"
+                ],
+                "properties": {
+                  "items": {
+                    "$ref": "#/$defs/labels"
+                  }
+                },
+                "additionalProperties": false
+              },
+              "frameLayout": false
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "shape": {
+                "enum": [
+                  "flow",
+                  "cycle"
+                ]
+              }
+            },
+            "required": [
+              "shape"
+            ]
+          },
+          "then": {
+            "properties": {
+              "frameParts": {
+                "type": "object",
+                "required": [
+                  "steps"
+                ],
+                "properties": {
+                  "steps": {
+                    "$ref": "#/$defs/labels"
+                  }
+                },
+                "additionalProperties": false
+              },
+              "frameLayout": false
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "shape": {
+                "const": "funnel"
+              }
+            },
+            "required": [
+              "shape"
+            ]
+          },
+          "then": {
+            "properties": {
+              "frameParts": {
+                "type": "object",
+                "required": [
+                  "stages"
+                ],
+                "properties": {
+                  "stages": {
+                    "$ref": "#/$defs/labels"
+                  }
+                },
+                "additionalProperties": false
+              },
+              "frameLayout": false
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "shape": {
+                "const": "pyramid"
+              }
+            },
+            "required": [
+              "shape"
+            ]
+          },
+          "then": {
+            "properties": {
+              "frameParts": {
+                "type": "object",
+                "required": [
+                  "levels"
+                ],
+                "properties": {
+                  "levels": {
+                    "$ref": "#/$defs/labels"
+                  }
+                },
+                "additionalProperties": false
+              },
+              "frameLayout": false
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "shape": {
+                "const": "venn"
+              }
+            },
+            "required": [
+              "shape"
+            ]
+          },
+          "then": {
+            "properties": {
+              "frameParts": {
+                "type": "object",
+                "required": [
+                  "sets"
+                ],
+                "properties": {
+                  "sets": {
+                    "$ref": "#/$defs/labels"
+                  }
+                },
+                "additionalProperties": false
+              },
+              "frameLayout": false
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "shape": {
+                "const": "radial"
+              }
+            },
+            "required": [
+              "shape"
+            ]
+          },
+          "then": {
+            "properties": {
+              "frameParts": {
+                "type": "object",
+                "required": [
+                  "center",
+                  "branches"
+                ],
+                "properties": {
+                  "center": {
+                    "$ref": "#/$defs/label"
+                  },
+                  "branches": {
+                    "$ref": "#/$defs/labels"
+                  }
+                },
+                "additionalProperties": false
+              },
+              "frameLayout": false
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "shape": {
+                "const": "network"
+              }
+            },
+            "required": [
+              "shape"
+            ]
+          },
+          "then": {
+            "properties": {
+              "frameParts": {
+                "type": "object",
+                "required": [
+                  "center",
+                  "around"
+                ],
+                "properties": {
+                  "center": {
+                    "$ref": "#/$defs/label"
+                  },
+                  "around": {
+                    "$ref": "#/$defs/labels"
+                  }
+                },
+                "additionalProperties": false
+              },
+              "frameLayout": false
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "shape": {
+                "const": "timeline"
+              }
+            },
+            "required": [
+              "shape"
+            ]
+          },
+          "then": {
+            "properties": {
+              "frameParts": {
+                "type": "object",
+                "required": [
+                  "marks",
+                  "lanes"
+                ],
+                "properties": {
+                  "marks": {
+                    "$ref": "#/$defs/labels"
+                  },
+                  "lanes": {
+                    "$ref": "#/$defs/labels"
+                  }
+                },
+                "additionalProperties": false
+              },
+              "frameLayout": false
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "shape": {
+                "const": "fishbone"
+              }
+            },
+            "required": [
+              "shape"
+            ]
+          },
+          "then": {
+            "properties": {
+              "frameParts": {
+                "type": "object",
+                "required": [
+                  "effect",
+                  "causes"
+                ],
+                "properties": {
+                  "effect": {
+                    "$ref": "#/$defs/label"
+                  },
+                  "causes": {
+                    "$ref": "#/$defs/labels"
+                  }
+                },
+                "additionalProperties": false
+              },
+              "frameLayout": false
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "shape": {
+                "const": "tree"
+              }
+            },
+            "required": [
+              "shape"
+            ]
+          },
+          "then": {
+            "properties": {
+              "frameParts": {
+                "type": "object",
+                "required": [
+                  "root",
+                  "children"
+                ],
+                "properties": {
+                  "root": {
+                    "$ref": "#/$defs/label"
+                  },
+                  "children": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/$defs/treeNode"
+                    }
+                  }
+                },
+                "additionalProperties": false
+              },
+              "frameLayout": false
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "shape": {
+                "const": "graph"
+              }
+            },
+            "required": [
+              "shape"
+            ]
+          },
+          "then": {
+            "properties": {
+              "frameParts": {
+                "$ref": "#/$defs/graphParts"
+              },
+              "frameLayout": false
+            }
+          }
+        }
+      ],
+      "description": "traces: FR-1167, IMPS-547"
+    },
+    "tableParts": {
+      "description": "A table: column headings always (as the column names of a database table); the first column holds `rowHeadings` (one per body row), or the table has `bodyRowCount` empty body rows. Former shapes `grid` (34 entries) and `contrast` (13 entries). traces: FR-1167, IMPS-547",
+      "type": "object",
+      "required": [
+        "columnHeadings"
+      ],
+      "properties": {
+        "columnHeadings": {
+          "type": "array",
+          "items": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/label"
+              },
+              {
+                "$ref": "#/$defs/emptySlot"
+              }
+            ]
+          },
+          "minItems": 1,
+          "maxItems": 10
+        },
+        "rowHeadings": {
+          "type": "array",
+          "items": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/label"
+              },
+              {
+                "$ref": "#/$defs/emptySlot"
+              }
+            ]
+          },
+          "minItems": 1,
+          "maxItems": 40
+        },
+        "bodyRowCount": {
+          "description": "Without the key and without `rowHeadings`: 1 body row, drawn tall as the former `contrast`.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 40
+        }
+      },
+      "not": {
+        "required": [
+          "rowHeadings",
+          "bodyRowCount"
+        ]
+      },
+      "additionalProperties": false
+    },
+    "tableLayout": {
+      "type": "object",
+      "properties": {
+        "columnWidthsPx": {
+          "$ref": "#/$defs/pixels"
+        },
+        "rowHeightsPx": {
+          "$ref": "#/$defs/pixels"
+        },
+        "isFirstColumnEmphasized": {
+          "description": "Without the key: false.",
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false,
+      "description": "traces: FR-1167, IMPS-547"
+    },
+    "boxGridParts": {
+      "description": "A grid of boxes with every edge drawn and no headings (Mandalart). Boxes not in `labeledBoxes` are empty. traces: FR-1167, IMPS-547",
+      "type": "object",
+      "required": [
+        "rowCount",
+        "columnCount"
+      ],
+      "properties": {
+        "rowCount": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9
+        },
+        "columnCount": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9
+        },
+        "labeledBoxes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "row",
+              "column",
+              "label"
+            ],
+            "properties": {
+              "row": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "column": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "label": {
+                "$ref": "#/$defs/label"
+              }
+            },
+            "additionalProperties": false
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "boxGridLayout": {
+      "type": "object",
+      "properties": {
+        "columnWidthsPx": {
+          "$ref": "#/$defs/pixels"
+        },
+        "rowHeightsPx": {
+          "$ref": "#/$defs/pixels"
+        }
+      },
+      "additionalProperties": false,
+      "description": "traces: FR-1167, IMPS-547"
+    },
+    "crossParts": {
+      "type": "object",
+      "required": [
+        "axes",
+        "quadrants"
+      ],
+      "properties": {
+        "axes": {
+          "type": "object",
+          "properties": {
+            "top": {
+              "$ref": "#/$defs/label"
+            },
+            "bottom": {
+              "$ref": "#/$defs/label"
+            },
+            "left": {
+              "$ref": "#/$defs/label"
+            },
+            "right": {
+              "$ref": "#/$defs/label"
+            }
+          },
+          "additionalProperties": false
+        },
+        "quadrants": {
+          "type": "array",
+          "items": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/label"
+              },
+              {
+                "$ref": "#/$defs/emptySlot"
+              }
+            ]
+          },
+          "minItems": 4,
+          "maxItems": 4
+        }
+      },
+      "additionalProperties": false,
+      "description": "traces: FR-1167, IMPS-547"
+    },
+    "canvasParts": {
+      "description": "Areas of different sizes on one sheet. `x`, `y`, `widthGridUnits`, and `heightGridUnits` count in grid units of the canvas. traces: FR-1167, IMPS-547",
+      "type": "object",
+      "required": [
+        "areas"
+      ],
+      "properties": {
+        "areas": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": [
+              "x",
+              "y",
+              "widthGridUnits",
+              "heightGridUnits",
+              "label"
+            ],
+            "properties": {
+              "x": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "y": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "widthGridUnits": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "heightGridUnits": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "label": {
+                "$ref": "#/$defs/label"
+              }
+            },
+            "additionalProperties": false
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "treeNode": {
+      "description": "A node of a tree; a node without `label` is an empty place to write. traces: FR-1167, IMPS-547",
+      "type": "object",
+      "properties": {
+        "label": {
+          "$ref": "#/$defs/label"
+        },
+        "children": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/treeNode"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "graphParts": {
+      "type": "object",
+      "required": [
+        "xLabel",
+        "yLabel",
+        "points"
+      ],
+      "properties": {
+        "xLabel": {
+          "$ref": "#/$defs/label"
+        },
+        "yLabel": {
+          "$ref": "#/$defs/label"
+        },
+        "points": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "minItems": 2,
+            "maxItems": 2
+          },
+          "minItems": 2
+        },
+        "labels": {
+          "description": "The labels along the x axis; each item holds `label` (the former key `text`).",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "x",
+              "label"
+            ],
+            "properties": {
+              "x": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "label": {
+                "$ref": "#/$defs/label"
+              }
+            },
+            "additionalProperties": false
+          }
+        }
+      },
+      "additionalProperties": false,
+      "description": "traces: FR-1167, IMPS-547"
+    },
+    "emptySlot": {
+      "description": "A Slot with no label: an empty object (OMPV: no empty text means \"no label\"). traces: FR-1167, IMPS-547",
+      "type": "object",
+      "maxProperties": 0
+    }
+  }
+}
