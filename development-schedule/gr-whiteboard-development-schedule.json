@@ -2,9 +2,9 @@
   "$schema": "https://goodrelax.github.io/gr-scheduler/spec/_source/grs-document.schema.json",
   "schemaVersionUtc": "2026-11-29T06:07:34Z",
   "documentStamp": {
-    "scheduleDataUpdatedAt": "2026-12-20T16:42:00Z",
+    "scheduleDataUpdatedAt": "2026-12-24T23:40:00Z",
     "documentUpdatedAt": "2026-10-30T19:40:00Z",
-    "fileSavedAt": "2026-12-20T16:42:00Z",
+    "fileSavedAt": "2026-12-24T23:40:00Z",
     "lastEditedBy": {
       "type": "agent",
       "name": "pmo-claude"
@@ -72,14 +72,14 @@
     "sourceFormat": "grs",
     "importedTopTaskOutlineLevel": 1,
     "mspdiImportCount": 0,
-    "highestIssuedUid": 212,
+    "highestIssuedUid": 251,
     "project": {
       "uid": "WHITEBOARD-PLAN",
       "name": "Whiteboard plan",
       "title": "ホワイトボードの計画",
       "subject": "ホワイトボード（excalidraw-room-chat → whiteboard-chat-for-claude）の、済み・今・次・その後",
       "creationDate": "2026-10-31T04:40:00",
-      "revision": 148,
+      "revision": 161,
       "startDate": "2026-10-29T22:44:00",
       "calendarUid": 1,
       "defaultStartTime": "00:00:00",
@@ -88,7 +88,7 @@
       "minutesPerWeek": 10080,
       "daysPerMonth": 30,
       "weekStartDay": 1,
-      "statusDate": "2026-12-21T01:42:00"
+      "statusDate": "2026-12-25T08:40:00"
     },
     "calendars": [
       {
@@ -4270,12 +4270,12 @@
       },
       {
         "uid": 189,
-        "name": "🌑 ★ オーナーが決める: S1 の使い捨てのプラグインを入れて試すか（次の CGQA で問う）",
+        "name": "🌕 ★ オーナーが決める: S1 の使い捨てのプラグインを入れて試すか（次の CGQA で問う）",
         "start": "2026-12-17T06:35:00",
-        "finish": "2026-12-21T18:11:00",
+        "finish": "2026-12-21T21:47:00",
         "milestone": false,
-        "percentComplete": 0,
-        "notes": "【12-20 PMO】まだ答えが無い。終わりは今から 1.0 日の仮置き。\n【12-17 PMO】BOSS の決め（12-17）: FR-222 は R-217 のとおりフックなしの 2 層で進め、0.8.0 の道は止めない。期限なし、クリティカルパスの外（後ろのタスクなし）。1.0 日は仮置き。オーナーが yes なら、その後に S1 の試し（0.1 日）を足し、届けばフックを 0.8.1 以降で出す。",
+        "percentComplete": 100,
+        "notes": "【12-21 PMO】済んだ: 21:47。オーナーが CLI にサインインして試した（R-299、やり方 A）。答えは「届く」。8 代目の決め（12-17）のとおり、フックは 0.8.1 以降で出す。\n【12-20 PMO】まだ答えが無い。終わりは今から 1.0 日の仮置き。\n【12-17 PMO】BOSS の決め（12-17）: FR-222 は R-217 のとおりフックなしの 2 層で進め、0.8.0 の道は止めない。期限なし、クリティカルパスの外（後ろのタスクなし）。1.0 日は仮置き。オーナーが yes なら、その後に S1 の試し（0.1 日）を足し、届けばフックを 0.8.1 以降で出す。",
         "grs": {
           "style": {
             "taskShape": "rectangle",
@@ -4295,7 +4295,9 @@
           },
           "taskGroupId": "7c0e0000-0000-4000-8000-000000000001"
         },
-        "siblingIndex": 102
+        "siblingIndex": 102,
+        "actualStart": "2026-12-17T06:35:00",
+        "actualFinish": "2026-12-21T21:47:00"
       },
       {
         "uid": 195,
@@ -4701,12 +4703,12 @@
       },
       {
         "uid": 205,
-        "name": "🌒 0.8.0 段 6: Playwright（wb-e2e）（残り 2 時間、推定。BOSSBOSS の枠）",
+        "name": "🌕 0.8.0 段 6: Playwright（wb-e2e）",
         "start": "2026-12-21T00:56:00",
-        "finish": "2026-12-21T03:42:00",
+        "finish": "2026-12-21T07:05:00",
         "milestone": false,
-        "percentComplete": 0,
-        "notes": "【12-21 PMO】始まった: 00:56。段 4d と並べて先に書いたので、段 4d と直しとは、終わりだけを止める線にした。99 のうち 92 を書き終え、流して直している。残る 7 は、人が LAN で見る場面。残りの 2 時間は PMO の推定で、枠の待ちは数えていない。\n【12-20 PMO】持ち込む試験は 72 件（39 + 33）。3 時間から引き直した。幅は 3〜8 時間。\n【12-20 PMO】work-plan-080.md の段。実績の速さに切り替えた日 12-20（BOSS の決め）。長さは推定。基準線は 12-14 の物のまま。枠の待ちは数えていない。",
+        "percentComplete": 100,
+        "notes": "【12-21 PMO】終わった: 07:05。Playwright 102 件が合格。人が LAN で見る 7 場面は UAT で見る。\n【12-21 PMO】始まった: 00:56。段 4d と並べて先に書いたので、段 4d と直しとは、終わりだけを止める線にした。99 のうち 92 を書き終え、流して直している。残る 7 は、人が LAN で見る場面。残りの 2 時間は PMO の推定で、枠の待ちは数えていない。\n【12-20 PMO】持ち込む試験は 72 件（39 + 33）。3 時間から引き直した。幅は 3〜8 時間。\n【12-20 PMO】work-plan-080.md の段。実績の速さに切り替えた日 12-20（BOSS の決め）。長さは推定。基準線は 12-14 の物のまま。枠の待ちは数えていない。",
         "grs": {
           "style": {
             "taskShape": "rectangle",
@@ -4753,16 +4755,17 @@
             "lagFormat": 7
           }
         ],
-        "actualStart": "2026-12-21T00:56:00"
+        "actualStart": "2026-12-21T00:56:00",
+        "actualFinish": "2026-12-21T07:05:00"
       },
       {
         "uid": 206,
-        "name": "🌑 0.8.0 段 7: スキル、README、版、残りの ANMS の仕事（2 時間、推定）",
-        "start": "2026-12-21T03:42:00",
-        "finish": "2026-12-21T05:42:00",
+        "name": "🌕 0.8.0 段 7: スキル、README、版、残りの ANMS の仕事（2 時間、推定）",
+        "start": "2026-12-21T01:45:00",
+        "finish": "2026-12-21T04:10:00",
         "milestone": false,
-        "percentComplete": 0,
-        "notes": "【12-20 PMO】work-plan-080.md の段。実績の速さに切り替えた日 12-20（BOSS の決め）。長さは推定。基準線は 12-14 の物のまま。",
+        "percentComplete": 100,
+        "notes": "【12-21 PMO】終わった: 04:10。README と版の数字は 01:45 から段 6 と並べて行った。\n【12-20 PMO】work-plan-080.md の段。実績の速さに切り替えた日 12-20（BOSS の決め）。長さは推定。基準線は 12-14 の物のまま。",
         "grs": {
           "style": {
             "taskShape": "rectangle",
@@ -4791,33 +4794,23 @@
             "lagFormat": 7
           },
           {
-            "predecessorUid": 205,
-            "type": 1,
-            "linkLag": 0,
-            "lagFormat": 7
-          },
-          {
             "predecessorUid": 210,
             "type": 1,
             "linkLag": 0,
             "lagFormat": 7
-          },
-          {
-            "predecessorUid": 212,
-            "type": 1,
-            "linkLag": 0,
-            "lagFormat": 7
           }
-        ]
+        ],
+        "actualStart": "2026-12-21T01:45:00",
+        "actualFinish": "2026-12-21T04:10:00"
       },
       {
-        "uid": 177,
-        "name": "🌑 プロジェクトバッファ（残り 13.3 時間、UAT の前）",
-        "start": "2026-12-21T05:42:00",
-        "finish": "2026-12-21T19:00:00",
+        "uid": 213,
+        "name": "🌕 0.8.0 最後の通し: npm test と Playwright（1 時間、推定）",
+        "start": "2026-12-21T08:20:00",
+        "finish": "2026-12-21T08:44:00",
         "milestone": false,
-        "percentComplete": 0,
-        "notes": "【12-20 PMO】PC のスリープ（19:47 〜 21:56）で、全部の仕事が 2 時間 9 分止まった。その分をここで受けた。\n【12-20 PMO】UAT の始まり（12-21 18:47）を守り、延びた分をここで受ける。\n【12-20 PMO】BOSS の決め（12-20）: 0.5 日を UAT の前に 1 つ置く。答えの後の AI の仕事 9 時間の約半分に、枠の待ちの分を足した物。前の 3.0 日は使い切った。\n【12-20 PMO】オーナーの答え待ちで 3.0 日を使い切った。BOSS の決め（12-20）: 0 日のまま置き直さない。N5 と段 4a〜4c の実績が出たら、残りの日数を見積もり直し、その時に長さを決める。\n【12-17 PMO】バッファの消費: N7 の終わりが 2.42 日後ろへ動き、残りは 0.57 日（3.0 日の 81% を使った）。主な原因はオーナーの答え待ちと枠の待ち（12-15〜12-16）。\n【12-14 PMO】BOSS の決め（12-14）: クリティカルチェーン。チェーン N2・N3・N5・N7 で切った 6.0 日の半分を切り上げて 3.0 日。前の段が遅れたら、このバッファの長さを縮めて 0.8.0 の始まりを守る。消費は 12-14 の基準線との差で見る。",
+        "percentComplete": 100,
+        "notes": "【12-21 PMO】終わった: 08:20 〜 08:44。npm test 1081 件で不合格 0。Playwright 104 件中 1 件が試験の時刻の競りで落ちたので、試験を直し、10 回とも合格。\n【12-21 PMO】10 代目 BOSS が回している。始まりは知らせの届いた 08:21。終わったら実績を入れる。",
         "grs": {
           "style": {
             "taskShape": "rectangle",
@@ -4840,7 +4833,99 @@
         "siblingIndex": 113,
         "predecessorLinks": [
           {
+            "predecessorUid": 205,
+            "type": 1,
+            "linkLag": 0,
+            "lagFormat": 7
+          },
+          {
             "predecessorUid": 206,
+            "type": 1,
+            "linkLag": 0,
+            "lagFormat": 7
+          },
+          {
+            "predecessorUid": 212,
+            "type": 1,
+            "linkLag": 0,
+            "lagFormat": 7
+          }
+        ],
+        "actualStart": "2026-12-21T08:20:00",
+        "actualFinish": "2026-12-21T08:44:00"
+      },
+      {
+        "uid": 214,
+        "name": "🌕 0.8.0 UAT の準備: オーナーの試験用のデータの写しと、UAT の手順の試し（1 時間、推定）",
+        "start": "2026-12-21T08:33:00",
+        "finish": "2026-12-21T08:45:00",
+        "milestone": false,
+        "percentComplete": 100,
+        "notes": "【12-21 PMO】終わった: 08:33 〜 08:45。試験用の写しは 338 ファイル。UAT の手順の稽古は、ブラウザーの窓なしと窓ありの両方で合格。\n【12-21 PMO】10 代目 BOSS の今日の予定から。オーナーの言葉（12-21 07:36）: 試験用に、今のボードのデータを写してよい。",
+        "grs": {
+          "style": {
+            "taskShape": "rectangle",
+            "fill": {
+              "color": {
+                "type": "theme"
+              },
+              "opacityPercent": 100
+            },
+            "stroke": {
+              "color": {
+                "type": "theme"
+              },
+              "opacityPercent": 100,
+              "widthPx": 1
+            }
+          },
+          "taskGroupId": "7c0e0000-0000-4000-8000-000000000033"
+        },
+        "siblingIndex": 114,
+        "predecessorLinks": [
+          {
+            "predecessorUid": 213,
+            "type": 1,
+            "linkLag": 0,
+            "lagFormat": 7
+          }
+        ],
+        "actualStart": "2026-12-21T08:33:00",
+        "actualFinish": "2026-12-21T08:45:00"
+      },
+      {
+        "uid": 215,
+        "name": "🌕 0.8.0 UAT の前の直し 2 件と通し",
+        "start": "2026-12-21T21:48:00",
+        "finish": "2026-12-21T22:53:00",
+        "milestone": false,
+        "percentComplete": 100,
+        "notes": "【12-22 PMO】10 代目 BOSS の知らせ: 12-21 の夜に直し 2 件と、最後の通しを済ませた。単体と統合 1083 件で不合格 0、Playwright 105 件合格（通しの終わり 22:53）。始まりの時刻は知らせに無いので、前の版の時刻 21:48 と置いた。",
+        "grs": {
+          "style": {
+            "taskShape": "rectangle",
+            "fill": {
+              "color": {
+                "type": "theme"
+              },
+              "opacityPercent": 100
+            },
+            "stroke": {
+              "color": {
+                "type": "theme"
+              },
+              "opacityPercent": 100,
+              "widthPx": 1
+            }
+          },
+          "taskGroupId": "7c0e0000-0000-4000-8000-000000000033"
+        },
+        "siblingIndex": 115,
+        "actualStart": "2026-12-21T21:48:00",
+        "actualFinish": "2026-12-21T22:53:00",
+        "predecessorLinks": [
+          {
+            "predecessorUid": 214,
             "type": 1,
             "linkLag": 0,
             "lagFormat": 7
@@ -4848,13 +4933,52 @@
         ]
       },
       {
-        "uid": 207,
-        "name": "🌑 ★ オーナーが 0.8.0 を試す（UAT、段 8）（1.0 日）",
-        "start": "2026-12-21T19:00:00",
-        "finish": "2026-12-22T19:00:00",
+        "uid": 177,
+        "name": "🌕 UAT の前の待ち（オーナーの時刻まで）",
+        "start": "2026-12-21T22:53:00",
+        "finish": "2026-12-22T20:03:00",
         "milestone": false,
-        "percentComplete": 0,
-        "notes": "【12-21 PMO】人が LAN で見る場面が 7 つある（Playwright の外）。UAT の中で見るかは、BOSS に確かめている。\n【12-20 PMO】始まりを、オーナーの決めた 12-21 の夜 7 時に合わせた。\n【12-20 PMO】オーナーが 12-21 の夜から始めると決めた。触る時間は 1〜2 時間の見込み。1.0 日には、直しと、もう一度の確かめを含む。\n【12-20 PMO】work-plan-080.md の段 8。オーナーの時間なので、実績の速さに替えていない。通ったらオーナーがリリースする。",
+        "percentComplete": 100,
+        "notes": "【12-22 PMO】UAT の前の仕事は全部済んだ。この帯は、オーナーの時刻までの待ち。\n【12-21 PMO】UAT が 19:00 に始まらなかった分を、ここで受けた。\n【12-20 PMO】PC のスリープ（19:47 〜 21:56）で、全部の仕事が 2 時間 9 分止まった。その分をここで受けた。\n【12-20 PMO】UAT の始まり（12-21 18:47）を守り、延びた分をここで受ける。\n【12-20 PMO】BOSS の決め（12-20）: 0.5 日を UAT の前に 1 つ置く。答えの後の AI の仕事 9 時間の約半分に、枠の待ちの分を足した物。前の 3.0 日は使い切った。\n【12-20 PMO】オーナーの答え待ちで 3.0 日を使い切った。BOSS の決め（12-20）: 0 日のまま置き直さない。N5 と段 4a〜4c の実績が出たら、残りの日数を見積もり直し、その時に長さを決める。\n【12-17 PMO】バッファの消費: N7 の終わりが 2.42 日後ろへ動き、残りは 0.57 日（3.0 日の 81% を使った）。主な原因はオーナーの答え待ちと枠の待ち（12-15〜12-16）。\n【12-14 PMO】BOSS の決め（12-14）: クリティカルチェーン。チェーン N2・N3・N5・N7 で切った 6.0 日の半分を切り上げて 3.0 日。前の段が遅れたら、このバッファの長さを縮めて 0.8.0 の始まりを守る。消費は 12-14 の基準線との差で見る。",
+        "grs": {
+          "style": {
+            "taskShape": "rectangle",
+            "fill": {
+              "color": {
+                "type": "theme"
+              },
+              "opacityPercent": 100
+            },
+            "stroke": {
+              "color": {
+                "type": "theme"
+              },
+              "opacityPercent": 100,
+              "widthPx": 1
+            }
+          },
+          "taskGroupId": "7c0e0000-0000-4000-8000-000000000033"
+        },
+        "siblingIndex": 116,
+        "predecessorLinks": [
+          {
+            "predecessorUid": 215,
+            "type": 1,
+            "linkLag": 0,
+            "lagFormat": 7
+          }
+        ],
+        "actualStart": "2026-12-21T22:53:00",
+        "actualFinish": "2026-12-22T20:03:00"
+      },
+      {
+        "uid": 207,
+        "name": "🌕 ★ オーナーが 0.8.0 を試す（UAT 1 回目、段 8）",
+        "start": "2026-12-22T20:03:00",
+        "finish": "2026-12-22T22:38:00",
+        "milestone": false,
+        "percentComplete": 100,
+        "notes": "【12-23 PMO】終わった: 20:03 〜 22:38（11 代目 BOSS の知らせ）。U-01 〜 U-13 は全部動いた（U-14 は 12-21 に済み）。オーナーは、LAN の 7 場面と Word への SVG を、直しの後の再 UAT で見ると決めた。合否はまだ無い（再 UAT の後に記録する）。\n【12-22 PMO】始まりを 12-22 21:00（早ければ、仮）に置き直した。オーナーが触る時間は 40〜60 分の見込み。1.0 日には、直しと、もう一度の確かめを含む（12-20 の決め）。\n【12-21 PMO】19:00 には始まらなかった（BOSS は S1 の問いの答え待ちで止まっていた）。新しい時刻はオーナーに聞いている。それまで、始まりを今の時刻に置き直す仮置き。\n【12-21 PMO】BOSS の決め（12-21）: 人が LAN で見る 7 場面は、UAT の終わりにオーナーが iPad で見る。準備は朝に終わるので、オーナーが望めば 19:00 より早く始められる。決まるまで 19:00 のまま。\n【12-20 PMO】始まりを、オーナーの決めた 12-21 の夜 7 時に合わせた。\n【12-20 PMO】オーナーが 12-21 の夜から始めると決めた。触る時間は 1〜2 時間の見込み。1.0 日には、直しと、もう一度の確かめを含む。\n【12-20 PMO】work-plan-080.md の段 8。オーナーの時間なので、実績の速さに替えていない。通ったらオーナーがリリースする。",
         "grs": {
           "style": {
             "taskShape": "rectangle",
@@ -4874,10 +4998,1433 @@
           },
           "taskGroupId": "7c0e0000-0000-4000-8000-000000000001"
         },
-        "siblingIndex": 114,
+        "siblingIndex": 117,
         "predecessorLinks": [
           {
             "predecessorUid": 177,
+            "type": 1,
+            "linkLag": 0,
+            "lagFormat": 7
+          }
+        ],
+        "actualStart": "2026-12-22T20:03:00",
+        "actualFinish": "2026-12-22T22:38:00"
+      },
+      {
+        "uid": 216,
+        "name": "🌕 ★ オーナーが 0.8.0 で直す範囲を決める",
+        "start": "2026-12-22T22:38:00",
+        "finish": "2026-12-23T01:09:00",
+        "milestone": false,
+        "percentComplete": 100,
+        "notes": "【12-23 PMO】終わった: R-302（知らせの届いた 01:09）。UAT で見つかった問題を次の UAT の前にすべて直し、NDD 基準を満たしていない点も全部直す。直す物: 決め 6、気づき 18、追加 12、それに NDD の全体の見直しの件数。\n【12-23 PMO】BOSS の案は 13 件。オーナーの答え待ち。終わりは今から 1.0 日の仮置き（期限なし、オーナーの優先は GRS → GRSMD → GRWB）。",
+        "grs": {
+          "style": {
+            "taskShape": "rectangle",
+            "fill": {
+              "color": {
+                "type": "theme"
+              },
+              "opacityPercent": 100
+            },
+            "stroke": {
+              "color": {
+                "type": "theme"
+              },
+              "opacityPercent": 100,
+              "widthPx": 1
+            }
+          },
+          "taskGroupId": "7c0e0000-0000-4000-8000-000000000001"
+        },
+        "siblingIndex": 118,
+        "predecessorLinks": [
+          {
+            "predecessorUid": 207,
+            "type": 1,
+            "linkLag": 0,
+            "lagFormat": 7
+          }
+        ],
+        "actualStart": "2026-12-22T22:38:00",
+        "actualFinish": "2026-12-23T01:09:00"
+      },
+      {
+        "uid": 217,
+        "name": "🌕 0.8.0 の直し 1: 仕様の直し（docs。外の名は初見のレビューを含む）",
+        "start": "2026-12-23T23:09:00",
+        "finish": "2026-12-23T23:24:00",
+        "milestone": false,
+        "percentComplete": 100,
+        "notes": "【12-23 PMO】終わった: FR を 55 行足し、外の名 43 個（初見のレビューを含む）。実績の時刻は、記録のフォルダの最初と最後のファイルの時刻（コミットは無い）。\n【12-23 PMO】R-302 の直しを段に分けた（11 代目 BOSS の決め）。決め 6、気づき 18、追加 12 の仕様の側を docs に入れる。長さは PMO の推定（12-20 〜 12-22 の実績の速さから、余裕を見た値）。\n【12-23 PMO】11 代目 BOSS の案: 1 つのまとまりで約 1 日。件数はオーナーの答えの後に入れる。日付は答えの後に決める。",
+        "grs": {
+          "style": {
+            "taskShape": "rectangle",
+            "fill": {
+              "color": {
+                "type": "theme"
+              },
+              "opacityPercent": 100
+            },
+            "stroke": {
+              "color": {
+                "type": "theme"
+              },
+              "opacityPercent": 100,
+              "widthPx": 1
+            }
+          },
+          "taskGroupId": "7c0e0000-0000-4000-8000-000000000033"
+        },
+        "siblingIndex": 119,
+        "predecessorLinks": [
+          {
+            "predecessorUid": 216,
+            "type": 1,
+            "linkLag": 0,
+            "lagFormat": 7
+          }
+        ],
+        "actualStart": "2026-12-23T23:09:00",
+        "actualFinish": "2026-12-23T23:24:00"
+      },
+      {
+        "uid": 220,
+        "name": "🌕 0.8.0 の直し 2: NDD 基準の全体の見直し（読むだけ）",
+        "start": "2026-12-23T23:24:00",
+        "finish": "2026-12-23T23:39:00",
+        "milestone": false,
+        "percentComplete": 100,
+        "notes": "【12-23 PMO】終わった: 外れ 190（仕様 55、サーバー 40、ページとスキル 65、試験 30）、うち MUST 約 160。ほかにコメントの検査で隠れていた 72 件も直す。実績の時刻は、記録のフォルダの最初と最後のファイルの時刻（コミットは無い）。\n【12-23 PMO】仕様書、コード、試験、スキル、frameworks.json を基準の観点で読み、外れた点を行と観点と強さつきで一覧にする。前の見直しの残り（Medium と Low）も集める。件数は見直しの後に入れる。長さは PMO の推定（12-20 〜 12-22 の実績の速さから、余裕を見た値）。読む量が多いので、使用量に気をつける。",
+        "grs": {
+          "style": {
+            "taskShape": "rectangle",
+            "fill": {
+              "color": {
+                "type": "theme"
+              },
+              "opacityPercent": 100
+            },
+            "stroke": {
+              "color": {
+                "type": "theme"
+              },
+              "opacityPercent": 100,
+              "widthPx": 1
+            }
+          },
+          "taskGroupId": "7c0e0000-0000-4000-8000-000000000033"
+        },
+        "siblingIndex": 120,
+        "predecessorLinks": [
+          {
+            "predecessorUid": 217,
+            "type": 1,
+            "linkLag": 0,
+            "lagFormat": 7
+          }
+        ],
+        "actualStart": "2026-12-23T23:24:00",
+        "actualFinish": "2026-12-23T23:39:00"
+      },
+      {
+        "uid": 221,
+        "name": "🌕 ★ オーナーが UI の問いに答える",
+        "start": "2026-12-23T23:27:00",
+        "finish": "2026-12-24T06:36:00",
+        "milestone": false,
+        "percentComplete": 100,
+        "notes": "【12-24 PMO】終わった: 06:36。問 83〜92 の答えが来た（R-303〜R-312）。問い返し 2 つは別のタスク。\n【12-23 PMO】問 83〜88 を 23:27 に CGQA へ出した（CGQA の保存の時刻）。問 89・90 は後で足す。終わりは、朝の仮置き。\n【12-23 PMO】UI はオーナーが決める（owner-ruling-scope）。BOSS が案を作り、1 回の CGQA にまとめて問う（5 件の見込み）。終わりは、直しが始められる 19:00 の仮置き。",
+        "grs": {
+          "style": {
+            "taskShape": "rectangle",
+            "fill": {
+              "color": {
+                "type": "theme"
+              },
+              "opacityPercent": 100
+            },
+            "stroke": {
+              "color": {
+                "type": "theme"
+              },
+              "opacityPercent": 100,
+              "widthPx": 1
+            }
+          },
+          "taskGroupId": "7c0e0000-0000-4000-8000-000000000001"
+        },
+        "siblingIndex": 121,
+        "predecessorLinks": [
+          {
+            "predecessorUid": 220,
+            "type": 1,
+            "linkLag": 0,
+            "lagFormat": 7
+          }
+        ],
+        "actualStart": "2026-12-23T23:27:00",
+        "actualFinish": "2026-12-24T06:36:00"
+      },
+      {
+        "uid": 227,
+        "name": "🌕 0.8.0 の直し: 仕様の 2 回目",
+        "start": "2026-12-23T23:41:00",
+        "finish": "2026-12-24T00:45:00",
+        "milestone": false,
+        "percentComplete": 100,
+        "notes": "【12-24 PMO】終わった: 00:45。12-24 の BOSS の知らせ（時刻は date で確かめた物）。知らせの「00:4x」を 00:45 と置いた。\n【12-23 PMO】始まった: 23:41（BOSS の知らせの届いた時刻）。長さは PMO の推定。",
+        "grs": {
+          "style": {
+            "taskShape": "rectangle",
+            "fill": {
+              "color": {
+                "type": "theme"
+              },
+              "opacityPercent": 100
+            },
+            "stroke": {
+              "color": {
+                "type": "theme"
+              },
+              "opacityPercent": 100,
+              "widthPx": 1
+            }
+          },
+          "taskGroupId": "7c0e0000-0000-4000-8000-000000000033"
+        },
+        "siblingIndex": 122,
+        "predecessorLinks": [
+          {
+            "predecessorUid": 220,
+            "type": 1,
+            "linkLag": 0,
+            "lagFormat": 7
+          }
+        ],
+        "actualStart": "2026-12-23T23:41:00",
+        "actualFinish": "2026-12-24T00:45:00"
+      },
+      {
+        "uid": 222,
+        "name": "🌕 0.8.0 の直し 組 P: Page",
+        "start": "2026-12-23T23:41:00",
+        "finish": "2026-12-24T00:16:00",
+        "milestone": false,
+        "percentComplete": 100,
+        "notes": "【12-24 PMO】終わった: 00:16。12-24 の BOSS の知らせ（時刻は date で確かめた物）。\n【12-23 PMO】始まった: 23:41（BOSS の知らせの届いた時刻）。外れ 65 の大半と、app.js の責務分けと純粋な関数の切り出し。幅 2〜8 時間。長さは PMO の推定。\n【12-23 PMO】Page。NDD の見直しの直しも含む。ファイルが重ならない組で、担う者 1 つずつ並べる。作りが変わる大きさの物（決め 2 件と追加 3 件）を含むので幅が広い。使用量が戻る 19:00 の後に置いた。長さは PMO の推定（12-20 〜 12-22 の実績の速さから、余裕を見た値）。",
+        "grs": {
+          "style": {
+            "taskShape": "rectangle",
+            "fill": {
+              "color": {
+                "type": "theme"
+              },
+              "opacityPercent": 100
+            },
+            "stroke": {
+              "color": {
+                "type": "theme"
+              },
+              "opacityPercent": 100,
+              "widthPx": 1
+            }
+          },
+          "taskGroupId": "7c0e0000-0000-4000-8000-000000000033"
+        },
+        "siblingIndex": 123,
+        "predecessorLinks": [
+          {
+            "predecessorUid": 220,
+            "type": 1,
+            "linkLag": 0,
+            "lagFormat": 7
+          }
+        ],
+        "actualStart": "2026-12-23T23:41:00",
+        "actualFinish": "2026-12-24T00:16:00"
+      },
+      {
+        "uid": 223,
+        "name": "🌕 0.8.0 の直し 組 S: Board Server と MCP",
+        "start": "2026-12-23T23:41:00",
+        "finish": "2026-12-24T00:37:00",
+        "milestone": false,
+        "percentComplete": 100,
+        "notes": "【12-24 PMO】終わった: 00:37。12-24 の BOSS の知らせ（時刻は date で確かめた物）。ここで区切り、続きは組 S2。\n【12-23 PMO】始まった: 23:41（BOSS の知らせの届いた時刻）。外れ 40 と、気づき・追加のサーバー側。幅 1〜4 時間。長さは PMO の推定。\n【12-23 PMO】Board Server と MCP の道具。NDD の見直しの直しも含む。ファイルが重ならない組で、担う者 1 つずつ並べる。作りが変わる大きさの物（決め 2 件と追加 3 件）を含むので幅が広い。使用量が戻る 19:00 の後に置いた。長さは PMO の推定（12-20 〜 12-22 の実績の速さから、余裕を見た値）。",
+        "grs": {
+          "style": {
+            "taskShape": "rectangle",
+            "fill": {
+              "color": {
+                "type": "theme"
+              },
+              "opacityPercent": 100
+            },
+            "stroke": {
+              "color": {
+                "type": "theme"
+              },
+              "opacityPercent": 100,
+              "widthPx": 1
+            }
+          },
+          "taskGroupId": "7c0e0000-0000-4000-8000-000000000033"
+        },
+        "siblingIndex": 124,
+        "predecessorLinks": [
+          {
+            "predecessorUid": 220,
+            "type": 1,
+            "linkLag": 0,
+            "lagFormat": 7
+          }
+        ],
+        "actualStart": "2026-12-23T23:41:00",
+        "actualFinish": "2026-12-24T00:37:00"
+      },
+      {
+        "uid": 224,
+        "name": "🌕 0.8.0 の直し 組 K: スキル・frameworks.json・表の部品",
+        "start": "2026-12-23T23:41:00",
+        "finish": "2026-12-24T00:09:00",
+        "milestone": false,
+        "percentComplete": 100,
+        "notes": "【12-24 PMO】終わった: 00:09。12-24 の BOSS の知らせ（時刻は date で確かめた物）。\n【12-23 PMO】始まった: 23:41（BOSS の知らせの届いた時刻）。外れの一部と、表を描く部品を 1 つにする仕事。幅 1〜4 時間。長さは PMO の推定。\n【12-23 PMO】スキルの文、frameworks.json、表を描く部品を 1 つにする仕事。NDD の見直しの直しも含む。ファイルが重ならない組で、担う者 1 つずつ並べる。作りが変わる大きさの物（決め 2 件と追加 3 件）を含むので幅が広い。使用量が戻る 19:00 の後に置いた。長さは PMO の推定（12-20 〜 12-22 の実績の速さから、余裕を見た値）。",
+        "grs": {
+          "style": {
+            "taskShape": "rectangle",
+            "fill": {
+              "color": {
+                "type": "theme"
+              },
+              "opacityPercent": 100
+            },
+            "stroke": {
+              "color": {
+                "type": "theme"
+              },
+              "opacityPercent": 100,
+              "widthPx": 1
+            }
+          },
+          "taskGroupId": "7c0e0000-0000-4000-8000-000000000033"
+        },
+        "siblingIndex": 125,
+        "predecessorLinks": [
+          {
+            "predecessorUid": 220,
+            "type": 1,
+            "linkLag": 0,
+            "lagFormat": 7
+          }
+        ],
+        "actualStart": "2026-12-23T23:41:00",
+        "actualFinish": "2026-12-24T00:09:00"
+      },
+      {
+        "uid": 228,
+        "name": "🌕 0.8.0 の直し 組 P: UI の答えの分",
+        "start": "2026-12-24T06:36:00",
+        "finish": "2026-12-24T07:29:00",
+        "milestone": false,
+        "percentComplete": 100,
+        "notes": "【12-24 PMO】終わった: 07:29。12-24 の BOSS の知らせ（時刻は date で確かめた物）。BOSS の知らせの組 U を、UI の答えの分と見た。\n【12-23 PMO】オーナーの UI の答え（問 83〜90）を Page に当てる。長さは PMO の推定。",
+        "grs": {
+          "style": {
+            "taskShape": "rectangle",
+            "fill": {
+              "color": {
+                "type": "theme"
+              },
+              "opacityPercent": 100
+            },
+            "stroke": {
+              "color": {
+                "type": "theme"
+              },
+              "opacityPercent": 100,
+              "widthPx": 1
+            }
+          },
+          "taskGroupId": "7c0e0000-0000-4000-8000-000000000033"
+        },
+        "siblingIndex": 126,
+        "predecessorLinks": [
+          {
+            "predecessorUid": 222,
+            "type": 1,
+            "linkLag": 0,
+            "lagFormat": 7
+          },
+          {
+            "predecessorUid": 221,
+            "type": 1,
+            "linkLag": 0,
+            "lagFormat": 7
+          }
+        ],
+        "actualStart": "2026-12-24T06:36:00",
+        "actualFinish": "2026-12-24T07:29:00"
+      },
+      {
+        "uid": 225,
+        "name": "🌕 0.8.0 の直し 組 T1: Page の UI に関わらない試験",
+        "start": "2026-12-24T00:37:00",
+        "finish": "2026-12-24T03:53:00",
+        "milestone": false,
+        "percentComplete": 100,
+        "notes": "【12-24 PMO】終わった: 03:53。12-24 の BOSS の知らせ（時刻は date で確かめた物）。ここで区切った。\n【12-23 PMO】BOSS の決め（12-23）: 組 T を 2 つに分けた。3 時間を 1.5 時間ずつに割ったのは PMO の推定。組 S と K が済んだらすぐ始める。\n【12-23 PMO】組 S・P・K の後（BOSS の決め）。試験の外れ 30 を含む。幅 2〜6 時間。長さは PMO の推定。\n【12-23 PMO】試験の直しと追加。NDD の見直しの直しも含む。ファイルが重ならない組で、担う者 1 つずつ並べる。作りが変わる大きさの物（決め 2 件と追加 3 件）を含むので幅が広い。使用量が戻る 19:00 の後に置いた。長さは PMO の推定（12-20 〜 12-22 の実績の速さから、余裕を見た値）。",
+        "grs": {
+          "style": {
+            "taskShape": "rectangle",
+            "fill": {
+              "color": {
+                "type": "theme"
+              },
+              "opacityPercent": 100
+            },
+            "stroke": {
+              "color": {
+                "type": "theme"
+              },
+              "opacityPercent": 100,
+              "widthPx": 1
+            }
+          },
+          "taskGroupId": "7c0e0000-0000-4000-8000-000000000033"
+        },
+        "siblingIndex": 127,
+        "predecessorLinks": [
+          {
+            "predecessorUid": 223,
+            "type": 1,
+            "linkLag": 0,
+            "lagFormat": 7
+          },
+          {
+            "predecessorUid": 224,
+            "type": 1,
+            "linkLag": 0,
+            "lagFormat": 7
+          },
+          {
+            "predecessorUid": 227,
+            "type": 1,
+            "linkLag": 0,
+            "lagFormat": 7
+          }
+        ],
+        "actualStart": "2026-12-24T00:37:00",
+        "actualFinish": "2026-12-24T03:53:00"
+      },
+      {
+        "uid": 229,
+        "name": "🌕 0.8.0 の直し 組 T2: Page と UI に関わる試験と e2e",
+        "start": "2026-12-24T03:53:00",
+        "finish": "2026-12-24T07:01:00",
+        "milestone": false,
+        "percentComplete": 100,
+        "notes": "【12-24 PMO】終わった: 07:01。12-24 の BOSS の知らせ（時刻は date で確かめた物）。\n【12-23 PMO】BOSS の決め（12-23）: 組 T を 2 つに分けた。3 時間を 1.5 時間ずつに割ったのは PMO の推定。組 P と、UI の答えの分（228）の後。",
+        "grs": {
+          "style": {
+            "taskShape": "rectangle",
+            "fill": {
+              "color": {
+                "type": "theme"
+              },
+              "opacityPercent": 100
+            },
+            "stroke": {
+              "color": {
+                "type": "theme"
+              },
+              "opacityPercent": 100,
+              "widthPx": 1
+            }
+          },
+          "taskGroupId": "7c0e0000-0000-4000-8000-000000000033"
+        },
+        "siblingIndex": 128,
+        "predecessorLinks": [
+          {
+            "predecessorUid": 222,
+            "type": 1,
+            "linkLag": 0,
+            "lagFormat": 7
+          },
+          {
+            "predecessorUid": 228,
+            "type": 1,
+            "linkLag": 0,
+            "lagFormat": 7
+          }
+        ],
+        "actualStart": "2026-12-24T03:53:00",
+        "actualFinish": "2026-12-24T07:01:00"
+      },
+      {
+        "uid": 230,
+        "name": "🌕 0.8.0 の直し 組 S2: Board Server と MCP の続き",
+        "start": "2026-12-24T00:37:00",
+        "finish": "2026-12-24T03:02:00",
+        "milestone": false,
+        "percentComplete": 100,
+        "notes": "【12-24 PMO】終わった: 03:02。12-24 の BOSS の知らせ（時刻は date で確かめた物）。始まりは知らせに無いので、前の段の終わりと置いた。",
+        "grs": {
+          "style": {
+            "taskShape": "rectangle",
+            "fill": {
+              "color": {
+                "type": "theme"
+              },
+              "opacityPercent": 100
+            },
+            "stroke": {
+              "color": {
+                "type": "theme"
+              },
+              "opacityPercent": 100,
+              "widthPx": 1
+            }
+          },
+          "taskGroupId": "7c0e0000-0000-4000-8000-000000000033"
+        },
+        "siblingIndex": 129,
+        "actualStart": "2026-12-24T00:37:00",
+        "actualFinish": "2026-12-24T03:02:00",
+        "predecessorLinks": [
+          {
+            "predecessorUid": 223,
+            "type": 1,
+            "linkLag": 0,
+            "lagFormat": 7
+          }
+        ]
+      },
+      {
+        "uid": 231,
+        "name": "🌕 0.8.0 統合の試し",
+        "start": "2026-12-24T03:04:00",
+        "finish": "2026-12-24T03:07:00",
+        "milestone": false,
+        "percentComplete": 100,
+        "notes": "【12-24 PMO】03:04 〜 03:07。12-24 の BOSS の知らせ（時刻は date で確かめた物）。",
+        "grs": {
+          "style": {
+            "taskShape": "rectangle",
+            "fill": {
+              "color": {
+                "type": "theme"
+              },
+              "opacityPercent": 100
+            },
+            "stroke": {
+              "color": {
+                "type": "theme"
+              },
+              "opacityPercent": 100,
+              "widthPx": 1
+            }
+          },
+          "taskGroupId": "7c0e0000-0000-4000-8000-000000000033"
+        },
+        "siblingIndex": 130,
+        "actualStart": "2026-12-24T03:04:00",
+        "actualFinish": "2026-12-24T03:07:00",
+        "predecessorLinks": [
+          {
+            "predecessorUid": 230,
+            "type": 1,
+            "linkLag": 0,
+            "lagFormat": 7
+          }
+        ]
+      },
+      {
+        "uid": 232,
+        "name": "🌕 0.8.0 の直し: 仕様の 3〜5 回目",
+        "start": "2026-12-24T00:45:00",
+        "finish": "2026-12-24T06:50:00",
+        "milestone": false,
+        "percentComplete": 100,
+        "notes": "【12-24 PMO】3 回目 03:14、4 回目 03:54、5 回目 06:5x（06:50 と置いた）。12-24 の BOSS の知らせ（時刻は date で確かめた物）。始まりは知らせに無いので、前の段の終わりと置いた。",
+        "grs": {
+          "style": {
+            "taskShape": "rectangle",
+            "fill": {
+              "color": {
+                "type": "theme"
+              },
+              "opacityPercent": 100
+            },
+            "stroke": {
+              "color": {
+                "type": "theme"
+              },
+              "opacityPercent": 100,
+              "widthPx": 1
+            }
+          },
+          "taskGroupId": "7c0e0000-0000-4000-8000-000000000033"
+        },
+        "siblingIndex": 131,
+        "actualStart": "2026-12-24T00:45:00",
+        "actualFinish": "2026-12-24T06:50:00",
+        "predecessorLinks": [
+          {
+            "predecessorUid": 227,
+            "type": 1,
+            "linkLag": 0,
+            "lagFormat": 7
+          }
+        ]
+      },
+      {
+        "uid": 233,
+        "name": "🌕 0.8.0 の直し 組 L",
+        "start": "2026-12-24T07:29:00",
+        "finish": "2026-12-24T08:05:00",
+        "milestone": false,
+        "percentComplete": 100,
+        "notes": "【12-24 PMO】終わった: 08:05。12-24 の BOSS の知らせ（時刻は date で確かめた物）。始まりは知らせに無いので、前の段の終わりと置いた。単体と統合は、回した範囲で全部合格（Playwright と全部の通しはまだ）。",
+        "grs": {
+          "style": {
+            "taskShape": "rectangle",
+            "fill": {
+              "color": {
+                "type": "theme"
+              },
+              "opacityPercent": 100
+            },
+            "stroke": {
+              "color": {
+                "type": "theme"
+              },
+              "opacityPercent": 100,
+              "widthPx": 1
+            }
+          },
+          "taskGroupId": "7c0e0000-0000-4000-8000-000000000033"
+        },
+        "siblingIndex": 132,
+        "actualStart": "2026-12-24T07:29:00",
+        "actualFinish": "2026-12-24T08:05:00",
+        "predecessorLinks": [
+          {
+            "predecessorUid": 228,
+            "type": 1,
+            "linkLag": 0,
+            "lagFormat": 7
+          }
+        ]
+      },
+      {
+        "uid": 234,
+        "name": "🌕 ★ オーナーが問い返し 2 つに答える",
+        "start": "2026-12-24T06:57:00",
+        "finish": "2026-12-25T07:40:00",
+        "milestone": false,
+        "percentComplete": 100,
+        "notes": "【12-25 PMO】終わった: 知らせの届いた 12-25 07:40。R-313（問い返し）、R-314、R-315。UI の問いは全部決まった。\n【12-24 PMO】06:57 に CGQA へ出した（保存の時刻は 06:56）。終わりは仮置き。問 84-2 の推奨 a は Board Server の口の作りが変わるので、答えしだいで仕事が足される（BOSS に見積もりを出した）。",
+        "grs": {
+          "style": {
+            "taskShape": "rectangle",
+            "fill": {
+              "color": {
+                "type": "theme"
+              },
+              "opacityPercent": 100
+            },
+            "stroke": {
+              "color": {
+                "type": "theme"
+              },
+              "opacityPercent": 100,
+              "widthPx": 1
+            }
+          },
+          "taskGroupId": "7c0e0000-0000-4000-8000-000000000001"
+        },
+        "siblingIndex": 133,
+        "actualStart": "2026-12-24T06:57:00",
+        "predecessorLinks": [
+          {
+            "predecessorUid": 221,
+            "type": 1,
+            "linkLag": 0,
+            "lagFormat": 7
+          }
+        ],
+        "actualFinish": "2026-12-25T07:40:00"
+      },
+      {
+        "uid": 235,
+        "name": "🌕 0.8.0 の直し: 仕様の 6 回目",
+        "start": "2026-12-24T08:08:00",
+        "finish": "2026-12-24T08:15:00",
+        "milestone": false,
+        "percentComplete": 100,
+        "notes": "【12-25 PMO】終わった: 仕様の記録の最後のファイルの時刻。\n【12-24 PMO】始まった: 08:08（知らせの「08:0x」の届いた時刻）。",
+        "grs": {
+          "style": {
+            "taskShape": "rectangle",
+            "fill": {
+              "color": {
+                "type": "theme"
+              },
+              "opacityPercent": 100
+            },
+            "stroke": {
+              "color": {
+                "type": "theme"
+              },
+              "opacityPercent": 100,
+              "widthPx": 1
+            }
+          },
+          "taskGroupId": "7c0e0000-0000-4000-8000-000000000033"
+        },
+        "siblingIndex": 134,
+        "actualStart": "2026-12-24T08:08:00",
+        "predecessorLinks": [
+          {
+            "predecessorUid": 232,
+            "type": 1,
+            "linkLag": 0,
+            "lagFormat": 7
+          },
+          {
+            "predecessorUid": 233,
+            "type": 1,
+            "linkLag": 0,
+            "lagFormat": 7
+          }
+        ],
+        "actualFinish": "2026-12-24T08:15:00"
+      },
+      {
+        "uid": 236,
+        "name": "🌕 0.8.0 の直し 組 T3: 生存確認の統合と e2e、6 回目のコード",
+        "start": "2026-12-24T08:15:00",
+        "finish": "2026-12-24T08:59:00",
+        "milestone": false,
+        "percentComplete": 100,
+        "notes": "【12-25 PMO】終わった: 08:59。11 代目 BOSS の知らせ（date で確かめた時刻）。始まりは仕様の 6 回目の終わりと置いた。\n【12-24 PMO】最後の試験の組。長さは PMO の推定。",
+        "grs": {
+          "style": {
+            "taskShape": "rectangle",
+            "fill": {
+              "color": {
+                "type": "theme"
+              },
+              "opacityPercent": 100
+            },
+            "stroke": {
+              "color": {
+                "type": "theme"
+              },
+              "opacityPercent": 100,
+              "widthPx": 1
+            }
+          },
+          "taskGroupId": "7c0e0000-0000-4000-8000-000000000033"
+        },
+        "siblingIndex": 135,
+        "predecessorLinks": [
+          {
+            "predecessorUid": 235,
+            "type": 1,
+            "linkLag": 0,
+            "lagFormat": 7
+          },
+          {
+            "predecessorUid": 233,
+            "type": 1,
+            "linkLag": 0,
+            "lagFormat": 7
+          },
+          {
+            "predecessorUid": 229,
+            "type": 1,
+            "linkLag": 0,
+            "lagFormat": 7
+          },
+          {
+            "predecessorUid": 225,
+            "type": 1,
+            "linkLag": 0,
+            "lagFormat": 7
+          }
+        ],
+        "actualStart": "2026-12-24T08:15:00",
+        "actualFinish": "2026-12-24T08:59:00"
+      },
+      {
+        "uid": 226,
+        "name": "🌕 0.8.0 の直しの後の全部の通し",
+        "start": "2026-12-24T09:05:00",
+        "finish": "2026-12-24T09:12:00",
+        "milestone": false,
+        "percentComplete": 100,
+        "notes": "【12-25 PMO】1 回目の通し: 09:05 〜 09:12。npm test 2548 件で失敗 0、Playwright 133 件中 32 落ち（直しは組 E）。11 代目 BOSS の知らせ（date で確かめた時刻）。\n【12-23 PMO】npm test と Playwright。落ちた物の直しを含む。重い通しは BOSSBOSS の枠、START と END。長さは PMO の推定（12-20 〜 12-22 の実績の速さから、余裕を見た値）。",
+        "grs": {
+          "style": {
+            "taskShape": "rectangle",
+            "fill": {
+              "color": {
+                "type": "theme"
+              },
+              "opacityPercent": 100
+            },
+            "stroke": {
+              "color": {
+                "type": "theme"
+              },
+              "opacityPercent": 100,
+              "widthPx": 1
+            }
+          },
+          "taskGroupId": "7c0e0000-0000-4000-8000-000000000033"
+        },
+        "siblingIndex": 136,
+        "predecessorLinks": [
+          {
+            "predecessorUid": 236,
+            "type": 1,
+            "linkLag": 0,
+            "lagFormat": 7
+          }
+        ],
+        "actualStart": "2026-12-24T09:05:00",
+        "actualFinish": "2026-12-24T09:12:00"
+      },
+      {
+        "uid": 218,
+        "name": "🌕 0.8.0 再 UAT の準備: 試験用の写しの作り直し",
+        "start": "2026-12-24T10:32:00",
+        "finish": "2026-12-24T10:33:00",
+        "milestone": false,
+        "percentComplete": 100,
+        "notes": "【12-25 PMO】終わった: 10:33。再 UAT の場合の一覧（23 件、約 3.5 時間）もできた。組 N の後に作り直す。11 代目 BOSS の知らせ（date で確かめた時刻）。\n【12-23 PMO】1 回目の準備（タスク 214）は 12 分で済んだ。",
+        "grs": {
+          "style": {
+            "taskShape": "rectangle",
+            "fill": {
+              "color": {
+                "type": "theme"
+              },
+              "opacityPercent": 100
+            },
+            "stroke": {
+              "color": {
+                "type": "theme"
+              },
+              "opacityPercent": 100,
+              "widthPx": 1
+            }
+          },
+          "taskGroupId": "7c0e0000-0000-4000-8000-000000000033"
+        },
+        "siblingIndex": 137,
+        "predecessorLinks": [
+          {
+            "predecessorUid": 226,
+            "type": 1,
+            "linkLag": 0,
+            "lagFormat": 7
+          }
+        ],
+        "actualStart": "2026-12-24T10:32:00",
+        "actualFinish": "2026-12-24T10:33:00"
+      },
+      {
+        "uid": 237,
+        "name": "🌕 0.8.0 の直し 組 E: 通しで落ちた 32 件",
+        "start": "2026-12-24T09:12:00",
+        "finish": "2026-12-24T09:59:00",
+        "milestone": false,
+        "percentComplete": 100,
+        "notes": "【12-25 PMO】終わった: 09:59。11 代目 BOSS の知らせ（date で確かめた時刻）。",
+        "grs": {
+          "style": {
+            "taskShape": "rectangle",
+            "fill": {
+              "color": {
+                "type": "theme"
+              },
+              "opacityPercent": 100
+            },
+            "stroke": {
+              "color": {
+                "type": "theme"
+              },
+              "opacityPercent": 100,
+              "widthPx": 1
+            }
+          },
+          "taskGroupId": "7c0e0000-0000-4000-8000-000000000033"
+        },
+        "siblingIndex": 138,
+        "actualStart": "2026-12-24T09:12:00",
+        "actualFinish": "2026-12-24T09:59:00",
+        "predecessorLinks": [
+          {
+            "predecessorUid": 226,
+            "type": 1,
+            "linkLag": 0,
+            "lagFormat": 7
+          }
+        ]
+      },
+      {
+        "uid": 238,
+        "name": "🌕 0.8.0 直しの後の 2 回目の通しと、残り 1 件の直し",
+        "start": "2026-12-24T10:01:00",
+        "finish": "2026-12-24T10:32:00",
+        "milestone": false,
+        "percentComplete": 100,
+        "notes": "【12-25 PMO】10:01 〜 10:05 の通し: npm test 2549 件で失敗 0、Playwright 133 件中 132 合格。落ちた 1 件は 10:32 に直し、3 回とも合格。11 代目 BOSS の知らせ（date で確かめた時刻）。",
+        "grs": {
+          "style": {
+            "taskShape": "rectangle",
+            "fill": {
+              "color": {
+                "type": "theme"
+              },
+              "opacityPercent": 100
+            },
+            "stroke": {
+              "color": {
+                "type": "theme"
+              },
+              "opacityPercent": 100,
+              "widthPx": 1
+            }
+          },
+          "taskGroupId": "7c0e0000-0000-4000-8000-000000000033"
+        },
+        "siblingIndex": 139,
+        "actualStart": "2026-12-24T10:01:00",
+        "actualFinish": "2026-12-24T10:32:00",
+        "predecessorLinks": [
+          {
+            "predecessorUid": 237,
+            "type": 1,
+            "linkLag": 0,
+            "lagFormat": 7
+          }
+        ]
+      },
+      {
+        "uid": 239,
+        "name": "🌕 0.8.0 の直し: 仕様の 8 回目（R-315、小さい）（30 分、推定）",
+        "start": "2026-12-25T07:40:00",
+        "finish": "2026-12-25T07:59:00",
+        "milestone": false,
+        "percentComplete": 100,
+        "notes": "【12-25 PMO】07:59 に済み（BOSS の記録）。始まりは 07:39 の裁定 R-315 の直後と置いた（記録に時刻が無い）。\n【12-25 PMO】7 回目までは済み。長さは PMO の推定。",
+        "grs": {
+          "style": {
+            "taskShape": "rectangle",
+            "fill": {
+              "color": {
+                "type": "theme"
+              },
+              "opacityPercent": 100
+            },
+            "stroke": {
+              "color": {
+                "type": "theme"
+              },
+              "opacityPercent": 100,
+              "widthPx": 1
+            }
+          },
+          "taskGroupId": "7c0e0000-0000-4000-8000-000000000033"
+        },
+        "siblingIndex": 140,
+        "predecessorLinks": [
+          {
+            "predecessorUid": 234,
+            "type": 1,
+            "linkLag": 0,
+            "lagFormat": 7
+          }
+        ],
+        "actualStart": "2026-12-25T07:40:00",
+        "actualFinish": "2026-12-25T07:59:00"
+      },
+      {
+        "uid": 240,
+        "name": "🌒 0.8.0 の直し 組 N: Board Server の口の作り（R-314、R-315）（3 時間、推定。幅 2〜4）",
+        "start": "2026-12-25T07:59:00",
+        "finish": "2026-12-25T10:59:00",
+        "milestone": false,
+        "percentComplete": 0,
+        "notes": "【12-25 PMO】07:59 に始まった（BOSS の記録）。08:05 から 09:00 ごろまで GRS の試験の止め。書く作業は続く。\n【12-25 PMO】書く作業は試験の止めの間もできる。単体の試験は、止めが解けてから。長さは PMO の推定。",
+        "grs": {
+          "style": {
+            "taskShape": "rectangle",
+            "fill": {
+              "color": {
+                "type": "theme"
+              },
+              "opacityPercent": 100
+            },
+            "stroke": {
+              "color": {
+                "type": "theme"
+              },
+              "opacityPercent": 100,
+              "widthPx": 1
+            }
+          },
+          "taskGroupId": "7c0e0000-0000-4000-8000-000000000033"
+        },
+        "siblingIndex": 141,
+        "predecessorLinks": [
+          {
+            "predecessorUid": 239,
+            "type": 1,
+            "linkLag": 0,
+            "lagFormat": 7
+          }
+        ],
+        "actualStart": "2026-12-25T07:59:00"
+      },
+      {
+        "uid": 241,
+        "name": "🌑 0.8.0 組 N の見直し（直した役と別の役）（30 分、推定）",
+        "start": "2026-12-25T10:59:00",
+        "finish": "2026-12-25T11:29:00",
+        "milestone": false,
+        "percentComplete": 0,
+        "notes": "【12-25 PMO】BOSS の決め（12-25）: 外とつながる口の作りが変わるので、別の役が見直す。長さは PMO の推定。",
+        "grs": {
+          "style": {
+            "taskShape": "rectangle",
+            "fill": {
+              "color": {
+                "type": "theme"
+              },
+              "opacityPercent": 100
+            },
+            "stroke": {
+              "color": {
+                "type": "theme"
+              },
+              "opacityPercent": 100,
+              "widthPx": 1
+            }
+          },
+          "taskGroupId": "7c0e0000-0000-4000-8000-000000000033"
+        },
+        "siblingIndex": 142,
+        "predecessorLinks": [
+          {
+            "predecessorUid": 240,
+            "type": 1,
+            "linkLag": 0,
+            "lagFormat": 7
+          }
+        ]
+      },
+      {
+        "uid": 242,
+        "name": "🌑 0.8.0 組 N の後の全部の通しと、落ちた物の直し（1.5 時間、推定。BOSSBOSS の枠）",
+        "start": "2026-12-25T11:29:00",
+        "finish": "2026-12-25T12:59:00",
+        "milestone": false,
+        "percentComplete": 0,
+        "notes": "【12-25 PMO】通しは約 10 分。前回は 1 回目で 32 件落ち、直して通るまで約 1.5 時間かかった。枠の待ちは数えていない。長さは PMO の推定。",
+        "grs": {
+          "style": {
+            "taskShape": "rectangle",
+            "fill": {
+              "color": {
+                "type": "theme"
+              },
+              "opacityPercent": 100
+            },
+            "stroke": {
+              "color": {
+                "type": "theme"
+              },
+              "opacityPercent": 100,
+              "widthPx": 1
+            }
+          },
+          "taskGroupId": "7c0e0000-0000-4000-8000-000000000033"
+        },
+        "siblingIndex": 143,
+        "predecessorLinks": [
+          {
+            "predecessorUid": 241,
+            "type": 1,
+            "linkLag": 0,
+            "lagFormat": 7
+          }
+        ]
+      },
+      {
+        "uid": 243,
+        "name": "🌑 0.8.0 再 UAT の準備: 試験用の写しの作り直し（30 分、推定）",
+        "start": "2026-12-25T12:59:00",
+        "finish": "2026-12-25T13:29:00",
+        "milestone": false,
+        "percentComplete": 0,
+        "notes": "【12-25 PMO】長さは PMO の推定。",
+        "grs": {
+          "style": {
+            "taskShape": "rectangle",
+            "fill": {
+              "color": {
+                "type": "theme"
+              },
+              "opacityPercent": 100
+            },
+            "stroke": {
+              "color": {
+                "type": "theme"
+              },
+              "opacityPercent": 100,
+              "widthPx": 1
+            }
+          },
+          "taskGroupId": "7c0e0000-0000-4000-8000-000000000033"
+        },
+        "siblingIndex": 144,
+        "predecessorLinks": [
+          {
+            "predecessorUid": 242,
+            "type": 1,
+            "linkLag": 0,
+            "lagFormat": 7
+          }
+        ]
+      },
+      {
+        "uid": 245,
+        "name": "🌕 ★ オーナーが作業の守り方を決める（CGQA 問 94・94-2）",
+        "start": "2026-12-25T07:43:00",
+        "finish": "2026-12-25T08:40:00",
+        "milestone": false,
+        "percentComplete": 100,
+        "notes": "【12-25 PMO】08:40 に済み（R-317、問 94-2 の a）。\n【12-25 PMO】問 93 は R-316 で決まった（再 UAT 12-26 14:00）。問 94 は問い返しで、問 94-2 を出した。終わりは仮置き。\n【12-25 PMO】始まりは知らせの届いた 07:43。BOSS の推奨: 再 UAT は 12-26 14:00 から。終わりは仮置き。",
+        "grs": {
+          "style": {
+            "taskShape": "rectangle",
+            "fill": {
+              "color": {
+                "type": "theme"
+              },
+              "opacityPercent": 100
+            },
+            "stroke": {
+              "color": {
+                "type": "theme"
+              },
+              "opacityPercent": 100,
+              "widthPx": 1
+            }
+          },
+          "taskGroupId": "7c0e0000-0000-4000-8000-000000000001"
+        },
+        "siblingIndex": 145,
+        "actualStart": "2026-12-25T07:43:00",
+        "actualFinish": "2026-12-25T08:40:00"
+      },
+      {
+        "uid": 219,
+        "name": "🌑 ★ オーナーが 0.8.0 を再び試す 1 部: PC（約 2.5 時間）",
+        "start": "2026-12-26T14:00:00",
+        "finish": "2026-12-26T16:30:00",
+        "milestone": false,
+        "percentComplete": 0,
+        "notes": "【12-25 PMO】日時はオーナーが決めた（R-316、CGQA 問 93 の a）。\n【12-25 PMO】12-24 20:00 には行わなかった。場合は 23 件、約 3.5 時間なので 2 部に分けた。始まりは PMO の案の仮置きで、オーナーが決める（オーナーの言葉「無理はしない」）。\n【12-23 PMO】始まりは、前回と同じ夜の時刻（12-24 20:00）の仮置き。オーナーの時刻が決まったら置き直す。合否はこの後に記録する。\n【12-23 PMO】LAN の 7 場面（iPad）と、Word への SVG を含む。日付は直す範囲の答えの後に決める。",
+        "grs": {
+          "style": {
+            "taskShape": "rectangle",
+            "fill": {
+              "color": {
+                "type": "theme"
+              },
+              "opacityPercent": 100
+            },
+            "stroke": {
+              "color": {
+                "type": "theme"
+              },
+              "opacityPercent": 100,
+              "widthPx": 1
+            }
+          },
+          "taskGroupId": "7c0e0000-0000-4000-8000-000000000001"
+        },
+        "siblingIndex": 146,
+        "predecessorLinks": [
+          {
+            "predecessorUid": 243,
+            "type": 1,
+            "linkLag": 0,
+            "lagFormat": 7
+          }
+        ]
+      },
+      {
+        "uid": 244,
+        "name": "🌑 ★ オーナーが 0.8.0 を再び試す 2 部: iPad と LAN（約 45 分）",
+        "start": "2026-12-26T17:00:00",
+        "finish": "2026-12-26T17:45:00",
+        "milestone": false,
+        "percentComplete": 0,
+        "notes": "【12-25 PMO】日時はオーナーが決めた（R-316、CGQA 問 93 の a）。\n【12-25 PMO】1 部の後に 30 分の休みを置いた。合否はこの後に記録する。",
+        "grs": {
+          "style": {
+            "taskShape": "rectangle",
+            "fill": {
+              "color": {
+                "type": "theme"
+              },
+              "opacityPercent": 100
+            },
+            "stroke": {
+              "color": {
+                "type": "theme"
+              },
+              "opacityPercent": 100,
+              "widthPx": 1
+            }
+          },
+          "taskGroupId": "7c0e0000-0000-4000-8000-000000000001"
+        },
+        "siblingIndex": 147,
+        "predecessorLinks": [
+          {
+            "predecessorUid": 219,
+            "type": 1,
+            "linkLag": 0,
+            "lagFormat": 7
+          }
+        ]
+      },
+      {
+        "uid": 246,
+        "name": "🌑 0.8.0 公開の準備 1: コミットの分けと、公開前の点検（1 時間、推定）",
+        "start": "2026-12-26T17:45:00",
+        "finish": "2026-12-26T18:45:00",
+        "milestone": false,
+        "percentComplete": 0,
+        "notes": "【12-25 PMO】R-317: develop へのコミットと push は、組 N の後に BOSS が分けて行う（毎回、公開前の点検）。このタスクは再 UAT の後の分。\n【12-25 PMO】再 UAT で直す物が出た時は、この前に直しのタスクを足す（今は数えていない）。長さは PMO の推定。",
+        "grs": {
+          "style": {
+            "taskShape": "rectangle",
+            "fill": {
+              "color": {
+                "type": "theme"
+              },
+              "opacityPercent": 100
+            },
+            "stroke": {
+              "color": {
+                "type": "theme"
+              },
+              "opacityPercent": 100,
+              "widthPx": 1
+            }
+          },
+          "taskGroupId": "7c0e0000-0000-4000-8000-000000000033"
+        },
+        "siblingIndex": 148,
+        "predecessorLinks": [
+          {
+            "predecessorUid": 244,
+            "type": 1,
+            "linkLag": 0,
+            "lagFormat": 7
+          }
+        ]
+      },
+      {
+        "uid": 247,
+        "name": "🌑 0.8.0 公開の準備 2: 公開する版の全部の試験（30 分、推定。BOSSBOSS の枠）",
+        "start": "2026-12-26T18:45:00",
+        "finish": "2026-12-26T19:15:00",
+        "milestone": false,
+        "percentComplete": 0,
+        "notes": "【12-25 PMO】main へ入れる前の 3 つの確かめの 1 つ。長さは PMO の推定。",
+        "grs": {
+          "style": {
+            "taskShape": "rectangle",
+            "fill": {
+              "color": {
+                "type": "theme"
+              },
+              "opacityPercent": 100
+            },
+            "stroke": {
+              "color": {
+                "type": "theme"
+              },
+              "opacityPercent": 100,
+              "widthPx": 1
+            }
+          },
+          "taskGroupId": "7c0e0000-0000-4000-8000-000000000033"
+        },
+        "siblingIndex": 149,
+        "predecessorLinks": [
+          {
+            "predecessorUid": 246,
+            "type": 1,
+            "linkLag": 0,
+            "lagFormat": 7
+          }
+        ]
+      },
+      {
+        "uid": 248,
+        "name": "🌑 0.8.0 公開の準備 3: Hyper-V の入れ直しの試験（新しく入れる、0.7.x のデータの写しから上げる）（2 時間、推定）",
+        "start": "2026-12-26T19:15:00",
+        "finish": "2026-12-26T21:15:00",
+        "milestone": false,
+        "percentComplete": 0,
+        "notes": "【12-25 PMO】main へ入れる前の 3 つの確かめの 1 つ。実績が無いので、幅が広い。長さは PMO の推定。",
+        "grs": {
+          "style": {
+            "taskShape": "rectangle",
+            "fill": {
+              "color": {
+                "type": "theme"
+              },
+              "opacityPercent": 100
+            },
+            "stroke": {
+              "color": {
+                "type": "theme"
+              },
+              "opacityPercent": 100,
+              "widthPx": 1
+            }
+          },
+          "taskGroupId": "7c0e0000-0000-4000-8000-000000000033"
+        },
+        "siblingIndex": 150,
+        "predecessorLinks": [
+          {
+            "predecessorUid": 247,
+            "type": 1,
+            "linkLag": 0,
+            "lagFormat": 7
+          }
+        ]
+      },
+      {
+        "uid": 249,
+        "name": "🌑 ★ オーナーが確かめて、main の止め（R-264）を解くか決める（仮置き）",
+        "start": "2026-12-26T21:15:00",
+        "finish": "2026-12-27T21:15:00",
+        "milestone": false,
+        "percentComplete": 0,
+        "notes": "【12-25 PMO】main はオーナーだけが解ける。3 つの確かめ（試験、Hyper-V、オーナー自身の動作の確かめ）がそろった後に、公開のたびに OK が要る。1.0 日は仮置き。",
+        "grs": {
+          "style": {
+            "taskShape": "rectangle",
+            "fill": {
+              "color": {
+                "type": "theme"
+              },
+              "opacityPercent": 100
+            },
+            "stroke": {
+              "color": {
+                "type": "theme"
+              },
+              "opacityPercent": 100,
+              "widthPx": 1
+            }
+          },
+          "taskGroupId": "7c0e0000-0000-4000-8000-000000000001"
+        },
+        "siblingIndex": 151,
+        "predecessorLinks": [
+          {
+            "predecessorUid": 248,
+            "type": 1,
+            "linkLag": 0,
+            "lagFormat": 7
+          }
+        ]
+      },
+      {
+        "uid": 250,
+        "name": "🌑 0.8.0 公開の準備 4: push と、main への PR（30 分、推定）",
+        "start": "2026-12-27T21:15:00",
+        "finish": "2026-12-27T21:45:00",
+        "milestone": false,
+        "percentComplete": 0,
+        "notes": "【12-25 PMO】長さは PMO の推定。",
+        "grs": {
+          "style": {
+            "taskShape": "rectangle",
+            "fill": {
+              "color": {
+                "type": "theme"
+              },
+              "opacityPercent": 100
+            },
+            "stroke": {
+              "color": {
+                "type": "theme"
+              },
+              "opacityPercent": 100,
+              "widthPx": 1
+            }
+          },
+          "taskGroupId": "7c0e0000-0000-4000-8000-000000000033"
+        },
+        "siblingIndex": 152,
+        "predecessorLinks": [
+          {
+            "predecessorUid": 249,
+            "type": 1,
+            "linkLag": 0,
+            "lagFormat": 7
+          }
+        ]
+      },
+      {
+        "uid": 251,
+        "name": "🌑 ★ オーナーが main へ merge し、タグを打つ（0.8.0 の公開）（仮置き）",
+        "start": "2026-12-27T21:45:00",
+        "finish": "2026-12-28T21:45:00",
+        "milestone": false,
+        "percentComplete": 0,
+        "notes": "【12-25 PMO】1.0 日は仮置き。",
+        "grs": {
+          "style": {
+            "taskShape": "rectangle",
+            "fill": {
+              "color": {
+                "type": "theme"
+              },
+              "opacityPercent": 100
+            },
+            "stroke": {
+              "color": {
+                "type": "theme"
+              },
+              "opacityPercent": 100,
+              "widthPx": 1
+            }
+          },
+          "taskGroupId": "7c0e0000-0000-4000-8000-000000000001"
+        },
+        "siblingIndex": 153,
+        "predecessorLinks": [
+          {
+            "predecessorUid": 250,
             "type": 1,
             "linkLag": 0,
             "lagFormat": 7
@@ -4886,14 +6433,14 @@
       },
       {
         "uid": 126,
-        "name": "🌑 0.8.0 の全体（段 4d〜UAT の帯。中身は個別のタスク）",
+        "name": "🌑 0.8.0 の全体（段 4d〜公開の帯。中身は個別のタスク）",
         "start": "2026-12-21T00:15:00",
-        "finish": "2026-12-22T19:00:00",
+        "finish": "2026-12-28T21:45:00",
         "milestone": false,
         "percentComplete": 0,
         "actualStart": "2026-11-01T18:02:00",
-        "notes": "【12-20 PMO】中身を段ごとのタスクに分けた。この帯は、0.8.0 の終わりを 12-14 の基準線と比べるために残す。実績の速さに切り替えた日 12-20（BOSS の決め）。長さは推定。基準線は 12-14 の物のまま。\n【12-20 PMO】R-287: 段 4a〜4c（1.5 日）を前へ出し、5.75 日から 4.25 日にした（段 4d〜8 の 2.75 日 + ANMS の足し 1.5 日）。段 4d と段 5 から後は N7 の後のまま。バッファを使い切ったので、始まりを N7 の終わりへ動かした。\n【12-17 PMO】設計の直し（タスク 188、0.25 日）を前の段に足した。N7 とバッファより前に終わるので、0.8.0 の始まりは動かない。\n【12-17 PMO】ADR-013・ADR-014 を確かめる重い試し S6・S7（タスク 187）を前の段に足した。\n【12-17 PMO】BOSS の決め（12-17）: 9.5 日から、段 0・1（1.0、タスク 180）、段 3a・3b（1.5、タスク 181 と 185）、段 2（0.25、N1 で済み）、名前の関門（1.0、タスク 174）を外し、5.75 日にした（段 4〜8 の 4.25 日 + ANMS の足し 1.5 日）。N7 とバッファの後。\n【12-14 PMO】R-283（CGQA 111 回目）: 線の表と複数のボードに限り R-258 を外した。\n【12-14 PMO】BOSS の決め（12-14）: 線の表（タスク 181、1.0 日）と複数のボード（タスク 180、2.0 日）を前へ出し、9.5 日から 6.5 日にした（推し量り）。名の差し替え（タスク 182）の後で統合する。R-258 はほかの部分には続く（N7 のゲートまで）。\n【12-14 PMO】プロジェクトバッファの後ろへ動かした（9.5 日は半分にしていない）。\n【12-14 PMO】N7 の後ろへ動かした（9.5 日、R-258 は N7 のゲートまで続く）。13 章の真偽の名の直し（R-276）は 0.8.0 の日数に数えていない。\n【11-23 PMO】適用計画（NDD・ANMS v0.36）で 8.0 日から約 9.5 日に増えた（UseCase 0.5 + 状態機械 0.25 + 名の関門 0.25 + // Spec: と @purity 0.5 + スキーマの照合 0.25 − 重なり 0.25）。実装は R-258 で止めたまま。N7 のゲートまで続く。日時は N7 の後の仮置き。オーナーが計画を読むまで適用は始まらない。再開が決まったら引き直す。\n【保留 18:07】R-064: オーナーが 0.8.0 を保留にした（R-062 も保留）。α版と記事の結果で、次を考える（YAGNI）。日時は、遅れに見えないよう PMO が 12-01 の仮置きに動かした。再開が決まったら引き直す。\n【待たせた 18:03】束ね方などをオーナーに聞くため、SUB を待たせた。CGQA の分野 [bundle]（束ね方、約 24 MB でよいか、言語ファイル）に答えが出たら続ける。終わりの 22:02 は、答えが出た時刻に引き直す。\n【始めた 18:02】オーナーが 0.8.0 を今始めると決めた（「今始める」）。担当: ホワイトボード 0.5.0 の実装の SUB（wb-050-impl、session local_ba3f62d7-8251-41c6-bc65-114961af1a78）。今から 4 時間に引き直した。W2（11-02 18:00）は動かさない。\n始める時刻は、BOSS がオーナーに聞く。決まったら PMO が日時を引き直す。\n0.7.3 の後。先に、ネットから読む物を測る（0.7.3 の測定の結果で決める）。担当と時刻は BOSS が知らせる。W2（11-02 18:00）は動かさない。日時は仮置き。【見積もり】予定の日時は見積もりで、確定ではない。",
-        "siblingIndex": 115,
+        "notes": "【12-25 PMO】終わりを、再 UAT から公開（オーナーの merge とタグ）へ動かした。12-14 の基準線の 0.8.0 も公開までを含むので、比べる物がそろう。\n【12-23 PMO】UAT 1 回目は U-01 〜 U-13 が動いた。合否は再 UAT の後。終わりは再 UAT の終わりに合わせた。\n【12-20 PMO】中身を段ごとのタスクに分けた。この帯は、0.8.0 の終わりを 12-14 の基準線と比べるために残す。実績の速さに切り替えた日 12-20（BOSS の決め）。長さは推定。基準線は 12-14 の物のまま。\n【12-20 PMO】R-287: 段 4a〜4c（1.5 日）を前へ出し、5.75 日から 4.25 日にした（段 4d〜8 の 2.75 日 + ANMS の足し 1.5 日）。段 4d と段 5 から後は N7 の後のまま。バッファを使い切ったので、始まりを N7 の終わりへ動かした。\n【12-17 PMO】設計の直し（タスク 188、0.25 日）を前の段に足した。N7 とバッファより前に終わるので、0.8.0 の始まりは動かない。\n【12-17 PMO】ADR-013・ADR-014 を確かめる重い試し S6・S7（タスク 187）を前の段に足した。\n【12-17 PMO】BOSS の決め（12-17）: 9.5 日から、段 0・1（1.0、タスク 180）、段 3a・3b（1.5、タスク 181 と 185）、段 2（0.25、N1 で済み）、名前の関門（1.0、タスク 174）を外し、5.75 日にした（段 4〜8 の 4.25 日 + ANMS の足し 1.5 日）。N7 とバッファの後。\n【12-14 PMO】R-283（CGQA 111 回目）: 線の表と複数のボードに限り R-258 を外した。\n【12-14 PMO】BOSS の決め（12-14）: 線の表（タスク 181、1.0 日）と複数のボード（タスク 180、2.0 日）を前へ出し、9.5 日から 6.5 日にした（推し量り）。名の差し替え（タスク 182）の後で統合する。R-258 はほかの部分には続く（N7 のゲートまで）。\n【12-14 PMO】プロジェクトバッファの後ろへ動かした（9.5 日は半分にしていない）。\n【12-14 PMO】N7 の後ろへ動かした（9.5 日、R-258 は N7 のゲートまで続く）。13 章の真偽の名の直し（R-276）は 0.8.0 の日数に数えていない。\n【11-23 PMO】適用計画（NDD・ANMS v0.36）で 8.0 日から約 9.5 日に増えた（UseCase 0.5 + 状態機械 0.25 + 名の関門 0.25 + // Spec: と @purity 0.5 + スキーマの照合 0.25 − 重なり 0.25）。実装は R-258 で止めたまま。N7 のゲートまで続く。日時は N7 の後の仮置き。オーナーが計画を読むまで適用は始まらない。再開が決まったら引き直す。\n【保留 18:07】R-064: オーナーが 0.8.0 を保留にした（R-062 も保留）。α版と記事の結果で、次を考える（YAGNI）。日時は、遅れに見えないよう PMO が 12-01 の仮置きに動かした。再開が決まったら引き直す。\n【待たせた 18:03】束ね方などをオーナーに聞くため、SUB を待たせた。CGQA の分野 [bundle]（束ね方、約 24 MB でよいか、言語ファイル）に答えが出たら続ける。終わりの 22:02 は、答えが出た時刻に引き直す。\n【始めた 18:02】オーナーが 0.8.0 を今始めると決めた（「今始める」）。担当: ホワイトボード 0.5.0 の実装の SUB（wb-050-impl、session local_ba3f62d7-8251-41c6-bc65-114961af1a78）。今から 4 時間に引き直した。W2（11-02 18:00）は動かさない。\n始める時刻は、BOSS がオーナーに聞く。決まったら PMO が日時を引き直す。\n0.7.3 の後。先に、ネットから読む物を測る（0.7.3 の測定の結果で決める）。担当と時刻は BOSS が知らせる。W2（11-02 18:00）は動かさない。日時は仮置き。【見積もり】予定の日時は見積もりで、確定ではない。",
+        "siblingIndex": 154,
         "grs": {
           "style": {
             "taskShape": "rectangle",
@@ -4963,7 +6510,7 @@
             "lagFormat": 7
           },
           {
-            "predecessorUid": 207,
+            "predecessorUid": 251,
             "type": 0,
             "linkLag": 0,
             "lagFormat": 7
@@ -4980,7 +6527,7 @@
         "actualStart": "2026-11-01T17:59:00",
         "actualFinish": "2026-11-01T18:00:00",
         "notes": "【済み】オーナーの答え「push と更新」。push 6e0643c..7fcdd2a。プラグインを 0.7.2 から 0.7.3 に更新した（中身はリポジトリと差 0）。効くのは Claude Code を開き直した後。実績の終わりは BOSS の知らせが届いた時刻。\n【オーナーの返事待ち】BOSS がオーナーに聞く。日時は仮置き。【見積もり】予定の日時は見積もりで、確定ではない。",
-        "siblingIndex": 116,
+        "siblingIndex": 155,
         "grs": {
           "style": {
             "taskShape": "rectangle",
@@ -5019,7 +6566,7 @@
         "actualStart": "2026-11-01T18:03:00",
         "actualFinish": "2026-11-01T18:07:00",
         "notes": "【済み】オーナーが [bundle] に答えた（18:07）。R-064: 0.8.0 は保留（R-062 も保留）。今の 0.7.3 をα版としてリリースし、Zenn と Dev.to に記事を書き、その結果で次を考える（YAGNI）。\n【オーナーの返事待ち】0.8.0（タスク 126）の SUB を待たせている。答えが出たら 126 を続ける。日時は仮置き。【見積もり】予定の日時は見積もりで、確定ではない。",
-        "siblingIndex": 117,
+        "siblingIndex": 156,
         "grs": {
           "style": {
             "taskShape": "rectangle",
@@ -5058,7 +6605,7 @@
         "actualStart": "2026-11-01T18:08:00",
         "actualFinish": "2026-11-01T18:36:00",
         "notes": "【済み】リリース「gr-whiteboard 0.7.3 (alpha)」は Pre-release で、タグは c78fd87。リポジトリの説明とトピック（claude-code、excalidraw、mcp、mermaid、whiteboard）もオーナーが直した。実績の終わりは BOSS の知らせが届いた時刻。\n【オーナーの手待ち】git tag と GitHub リリースはオーナーが作る。日時は仮置き。【見積もり】予定の日時は見積もりで、確定ではない。",
-        "siblingIndex": 118,
+        "siblingIndex": 157,
         "grs": {
           "style": {
             "taskShape": "rectangle",
@@ -5097,7 +6644,7 @@
         "actualStart": "2026-11-01T18:36:00",
         "actualFinish": "2026-11-01T18:36:00",
         "notes": "【済み】README のα版の印。commit c78fd87、push 済み。実績の終わりは BOSS の知らせが届いた時刻。\n担当: BOSS。日時は仮置き。【見積もり】予定の日時は見積もりで、確定ではない。",
-        "siblingIndex": 119,
+        "siblingIndex": 158,
         "grs": {
           "style": {
             "taskShape": "rectangle",
@@ -5135,7 +6682,7 @@
         "percentComplete": 0,
         "actualStart": "2026-11-01T18:42:00",
         "notes": "【12-14 PMO】BOSS の決め（12-14）: 遅れに見えないよう、予定の日付を 0.8.0 の後ろの仮置きへ 61 日動かした（11-01 の前例どおり）。実績の日付は動かしていない。日付はオーナーが決める。\n【12-14 PMO】BOSS の決め（12-14）で組「保留: 日付はオーナーが決める」へ移した。日付は前の仮置きのまま。クリティカルパスと遅れの数から外す。記事の出す日はオーナーが決める（10-31 からの決まり）。\n記事の下書き 2 本ができた。131 はオーナーの読み直し待ちとして続ける（オーナーが読み直す作業は、下のタスクに分けた）。\n【始めた 18:42】Claude Code の開き直しが済んだ（プラグインは 0.7.3）。記事を、前の記事のセッション（zenn-dev-to-intro-articl、session local_1e62c16a-b7b7-4ac4-b927-494d37c01c7c）に頼んだ。まず下書きと、スクリーンショットの一覧を作る。今から 3 時間に引き直した。スクリーンショット（タスク 133）は、その一覧が届いてから始めるので、つなぎを 131 の後から外した。\n記事の担当は、オーナーの答えが出てから BOSS が知らせる。既存の記事のタスク（50〜52、63）は、この件が決まった時点で引き直す。日時は仮置き。【見積もり】予定の日時は見積もりで、確定ではない。",
-        "siblingIndex": 120,
+        "siblingIndex": 159,
         "grs": {
           "style": {
             "taskShape": "rectangle",
@@ -5180,7 +6727,7 @@
         "actualStart": "2026-11-01T18:39:00",
         "actualFinish": "2026-11-01T18:39:00",
         "notes": "【済み】作りかけは手元のブランチ wip-080-bundle（e6002b0、push しない）に残し、main は c78fd87 に戻した。実績の終わりは BOSS の知らせが届いた時刻。\n担当: BOSS。0.8.0 は保留（R-064）なので、作りかけの変更を片付ける。日時は仮置き。【見積もり】予定の日時は見積もりで、確定ではない。",
-        "siblingIndex": 121,
+        "siblingIndex": 160,
         "grs": {
           "style": {
             "taskShape": "rectangle",
@@ -5218,7 +6765,7 @@
         "percentComplete": 0,
         "actualStart": "2026-11-01T18:43:00",
         "notes": "【12-14 PMO】BOSS の決め（12-14）: 遅れに見えないよう、予定の日付を 0.8.0 の後ろの仮置きへ 61 日動かした（11-01 の前例どおり）。実績の日付は動かしていない。日付はオーナーが決める。\n【12-14 PMO】BOSS の決め（12-14）で組「保留: 日付はオーナーが決める」へ移した。日付は前の仮置きのまま。クリティカルパスと遅れの数から外す。記事の出す日はオーナーが決める（10-31 からの決まり）。\n【始めた 18:43】スクリーンショットの一覧が届いた（articles の gr-whiteboard フォルダの screenshots.md、4 枚と任意の 1 枚）。撮るのはオーナー。今から 1 時間に引き直した。\n記事の一覧（スクリーンショットの一覧）が届いてから始める。日時は PMO が 1 時間後からの仮置きに動かした。\nオーナーが Claude Code を開き直した後（0.7.3 が効く）に始まる。\n記事（タスク 131）で使う図。Claude Code の開き直しの後に撮る。担当は BOSS が知らせる。日時は仮置き。【見積もり】予定の日時は見積もりで、確定ではない。",
-        "siblingIndex": 122,
+        "siblingIndex": 161,
         "grs": {
           "style": {
             "taskShape": "rectangle",
@@ -5256,7 +6803,7 @@
         "percentComplete": 0,
         "actualStart": "2026-11-01T18:43:00",
         "notes": "【12-14 PMO】BOSS の決め（12-14）: 遅れに見えないよう、予定の日付を 0.8.0 の後ろの仮置きへ 61 日動かした（11-01 の前例どおり）。実績の日付は動かしていない。日付はオーナーが決める。\n【12-14 PMO】BOSS の決め（12-14）で組「保留: 日付はオーナーが決める」へ移した。日付は前の仮置きのまま。クリティカルパスと遅れの数から外す。記事の出す日はオーナーが決める（10-31 からの決まり）。\n【オーナーの手待ち】記事の下書き 2 本ができた。オーナーが読み直す。直しがあれば、記事のセッションが直す。日時は仮置き。【見積もり】予定の日時は見積もりで、確定ではない。",
-        "siblingIndex": 123,
+        "siblingIndex": 162,
         "grs": {
           "style": {
             "taskShape": "rectangle",
@@ -5295,7 +6842,7 @@
         "actualStart": "2026-11-03T09:29:00",
         "actualFinish": "2026-11-03T09:29:00",
         "notes": "予定なし。計画が 11-01 から止まっていたため、PMO が 11-22 に git log と git tag から後から記録した。実績の日時は git の時刻（JST）。",
-        "siblingIndex": 124,
+        "siblingIndex": 163,
         "grs": {
           "style": {
             "milestoneShape": "diamond",
@@ -5334,7 +6881,7 @@
         "actualStart": "2026-11-03T09:39:00",
         "actualFinish": "2026-11-03T09:39:00",
         "notes": "予定なし。計画が 11-01 から止まっていたため、PMO が 11-22 に git log と git tag から後から記録した。実績の日時は git の時刻（JST）。",
-        "siblingIndex": 125,
+        "siblingIndex": 164,
         "grs": {
           "style": {
             "milestoneShape": "diamond",
@@ -5373,7 +6920,7 @@
         "actualStart": "2026-11-03T10:58:00",
         "actualFinish": "2026-11-03T10:58:00",
         "notes": "予定なし。計画が 11-01 から止まっていたため、PMO が 11-22 に git log と git tag から後から記録した。実績の日時は git の時刻（JST）。",
-        "siblingIndex": 126,
+        "siblingIndex": 165,
         "grs": {
           "style": {
             "milestoneShape": "diamond",
@@ -5412,7 +6959,7 @@
         "actualStart": "2026-11-03T20:46:00",
         "actualFinish": "2026-11-03T20:46:00",
         "notes": "予定なし。計画が 11-01 から止まっていたため、PMO が 11-22 に git log と git tag から後から記録した。実績の日時は git の時刻（JST）。",
-        "siblingIndex": 127,
+        "siblingIndex": 166,
         "grs": {
           "style": {
             "milestoneShape": "diamond",
@@ -5451,7 +6998,7 @@
         "actualStart": "2026-11-03T21:14:00",
         "actualFinish": "2026-11-03T21:14:00",
         "notes": "予定なし。計画が 11-01 から止まっていたため、PMO が 11-22 に git log と git tag から後から記録した。実績の日時は git の時刻（JST）。",
-        "siblingIndex": 128,
+        "siblingIndex": 167,
         "grs": {
           "style": {
             "milestoneShape": "diamond",
@@ -5490,7 +7037,7 @@
         "actualStart": "2026-11-03T22:11:00",
         "actualFinish": "2026-11-03T22:11:00",
         "notes": "予定なし。計画が 11-01 から止まっていたため、PMO が 11-22 に git log と git tag から後から記録した。実績の日時は git の時刻（JST）。",
-        "siblingIndex": 129,
+        "siblingIndex": 168,
         "grs": {
           "style": {
             "milestoneShape": "diamond",
@@ -5529,7 +7076,7 @@
         "actualStart": "2026-11-03T23:16:00",
         "actualFinish": "2026-11-03T23:16:00",
         "notes": "予定なし。計画が 11-01 から止まっていたため、PMO が 11-22 に git log と git tag から後から記録した。実績の日時は git の時刻（JST）。",
-        "siblingIndex": 130,
+        "siblingIndex": 169,
         "grs": {
           "style": {
             "milestoneShape": "diamond",
@@ -5568,7 +7115,7 @@
         "actualStart": "2026-11-04T00:02:00",
         "actualFinish": "2026-11-04T00:02:00",
         "notes": "予定なし。計画が 11-01 から止まっていたため、PMO が 11-22 に git log と git tag から後から記録した。実績の日時は git の時刻（JST）。",
-        "siblingIndex": 131,
+        "siblingIndex": 170,
         "grs": {
           "style": {
             "milestoneShape": "diamond",
@@ -5607,7 +7154,7 @@
         "actualStart": "2026-11-04T00:49:00",
         "actualFinish": "2026-11-04T00:49:00",
         "notes": "予定なし。計画が 11-01 から止まっていたため、PMO が 11-22 に git log と git tag から後から記録した。実績の日時は git の時刻（JST）。",
-        "siblingIndex": 132,
+        "siblingIndex": 171,
         "grs": {
           "style": {
             "milestoneShape": "diamond",
@@ -5646,7 +7193,7 @@
         "actualStart": "2026-11-04T01:37:00",
         "actualFinish": "2026-11-04T01:37:00",
         "notes": "予定なし。計画が 11-01 から止まっていたため、PMO が 11-22 に git log と git tag から後から記録した。実績の日時は git の時刻（JST）。",
-        "siblingIndex": 133,
+        "siblingIndex": 172,
         "grs": {
           "style": {
             "milestoneShape": "diamond",
@@ -5685,7 +7232,7 @@
         "actualStart": "2026-11-04T09:04:00",
         "actualFinish": "2026-11-04T09:04:00",
         "notes": "予定なし。計画が 11-01 から止まっていたため、PMO が 11-22 に git log と git tag から後から記録した。実績の日時は git の時刻（JST）。",
-        "siblingIndex": 134,
+        "siblingIndex": 173,
         "grs": {
           "style": {
             "milestoneShape": "diamond",
@@ -5724,7 +7271,7 @@
         "actualStart": "2026-11-05T14:53:00",
         "actualFinish": "2026-11-05T14:53:00",
         "notes": "予定なし。計画が 11-01 から止まっていたため、PMO が 11-22 に git log と git tag から後から記録した。実績の日時は git の時刻（JST）。",
-        "siblingIndex": 135,
+        "siblingIndex": 174,
         "grs": {
           "style": {
             "milestoneShape": "diamond",
@@ -5763,7 +7310,7 @@
         "actualStart": "2026-11-11T05:39:00",
         "actualFinish": "2026-11-11T05:39:00",
         "notes": "予定なし。計画が 11-01 から止まっていたため、PMO が 11-22 に git log と git tag から後から記録した。実績の日時は git の時刻（JST）。",
-        "siblingIndex": 136,
+        "siblingIndex": 175,
         "grs": {
           "style": {
             "milestoneShape": "diamond",
@@ -5802,7 +7349,7 @@
         "actualStart": "2026-11-08T10:21:00",
         "actualFinish": "2026-11-08T10:21:00",
         "notes": "予定なし。計画が 11-01 から止まっていたため、PMO が 11-22 に git log と git tag から後から記録した。実績の日時は git の時刻（JST）。 main には入れていない（R-264）。",
-        "siblingIndex": 137,
+        "siblingIndex": 176,
         "grs": {
           "style": {
             "milestoneShape": "diamond",
@@ -5841,7 +7388,7 @@
         "actualStart": "2026-11-13T14:14:00",
         "actualFinish": "2026-11-13T15:02:00",
         "notes": "予定なし。計画が 11-01 から止まっていたため、PMO が 11-22 に git log と git tag から後から記録した。実績の日時は git の時刻（JST）。 04a0f1c と a586c04。チェック source-branch は main に入った後で、オーナーが必須にする。",
-        "siblingIndex": 138,
+        "siblingIndex": 177,
         "grs": {
           "style": {
             "taskShape": "rectangle",
@@ -5880,7 +7427,7 @@
         "actualStart": "2026-11-13T16:49:00",
         "actualFinish": "2026-11-13T17:13:00",
         "notes": "予定なし。計画が 11-01 から止まっていたため、PMO が 11-22 に git log と git tag から後から記録した。実績の日時は git の時刻（JST）。 17:13 に main を develop へ取り込んだ（55e4cf7）。",
-        "siblingIndex": 139,
+        "siblingIndex": 178,
         "grs": {
           "style": {
             "taskShape": "rectangle",
@@ -5919,7 +7466,7 @@
         "actualStart": "2026-11-23T14:13:00",
         "actualFinish": "2026-12-12T10:39:00",
         "notes": "【12-14 PMO】オーナーが 12-12 に問 66〜71（問 A〜F）にすべて a で答えた（CGQA 104 回目、R-273〜R-278）。開始は計画を出した 11-23 14:13、終わりはオーナーの保存の時刻。\n適用計画の段 N0。オーナーの時間で、日数は決まらない。1 日は仮置き。答えが出るまで N1 以降は始まらない。【仮置き】日数は適用計画（apply-plan.md、temp/c-records/ndd-anms036-plan の下。temp/ は git の外）の値。1 日は約 6 時間の仕事の日数で、誤差は上下 30%。この計画は 1 日を 1 日として並べた。オーナーが計画を読むまで適用は始まらない（オーナーの命令 11-23）。develop の上だけで進め、main へは出さない（R-264）。push はオーナーの OK ごと。",
-        "siblingIndex": 140,
+        "siblingIndex": 179,
         "grs": {
           "style": {
             "taskShape": "rectangle",
@@ -5950,7 +7497,7 @@
         "actualStart": "2026-12-12T10:39:00",
         "actualFinish": "2026-12-12T10:39:00",
         "notes": "R-273 の条件: 当てる前に gr-sw-maker の今の BOSS に最新の NDD 基準を聞き、その版で当てる。版は 12-14 に公開の NDD 20261213T150146Z と ANMS v0.36 に決まった。\n【12-14 PMO】R-273（オーナー 12-12、a）。\nオーナーの裁定。答えの日は N0 の終わりの仮置き。【仮置き】日数は適用計画（apply-plan.md、temp/c-records/ndd-anms036-plan の下。temp/ は git の外）の値。1 日は約 6 時間の仕事の日数で、誤差は上下 30%。この計画は 1 日を 1 日として並べた。オーナーが計画を読むまで適用は始まらない（オーナーの命令 11-23）。develop の上だけで進め、main へは出さない（R-264）。push はオーナーの OK ごと。",
-        "siblingIndex": 141,
+        "siblingIndex": 180,
         "grs": {
           "style": {
             "milestoneShape": "diamond",
@@ -5989,7 +7536,7 @@
         "actualStart": "2026-12-12T10:39:00",
         "actualFinish": "2026-12-12T10:39:00",
         "notes": "【12-14 PMO】R-274（オーナー 12-12、a）。\nオーナーの裁定。答えの日は N0 の終わりの仮置き。【仮置き】日数は適用計画（apply-plan.md、temp/c-records/ndd-anms036-plan の下。temp/ は git の外）の値。1 日は約 6 時間の仕事の日数で、誤差は上下 30%。この計画は 1 日を 1 日として並べた。オーナーが計画を読むまで適用は始まらない（オーナーの命令 11-23）。develop の上だけで進め、main へは出さない（R-264）。push はオーナーの OK ごと。",
-        "siblingIndex": 142,
+        "siblingIndex": 181,
         "grs": {
           "style": {
             "milestoneShape": "diamond",
@@ -6028,7 +7575,7 @@
         "actualStart": "2026-12-12T10:39:00",
         "actualFinish": "2026-12-12T10:39:00",
         "notes": "【12-14 PMO】R-275（オーナー 12-12、a）。\nオーナーの裁定。答えの日は N0 の終わりの仮置き。【仮置き】日数は適用計画（apply-plan.md、temp/c-records/ndd-anms036-plan の下。temp/ は git の外）の値。1 日は約 6 時間の仕事の日数で、誤差は上下 30%。この計画は 1 日を 1 日として並べた。オーナーが計画を読むまで適用は始まらない（オーナーの命令 11-23）。develop の上だけで進め、main へは出さない（R-264）。push はオーナーの OK ごと。",
-        "siblingIndex": 143,
+        "siblingIndex": 182,
         "grs": {
           "style": {
             "milestoneShape": "diamond",
@@ -6067,7 +7614,7 @@
         "actualStart": "2026-12-12T10:39:00",
         "actualFinish": "2026-12-12T10:39:00",
         "notes": "【12-14 PMO】R-276（オーナー 12-12、a）。\nオーナーの裁定。答えの日は N0 の終わりの仮置き。【仮置き】日数は適用計画（apply-plan.md、temp/c-records/ndd-anms036-plan の下。temp/ は git の外）の値。1 日は約 6 時間の仕事の日数で、誤差は上下 30%。この計画は 1 日を 1 日として並べた。オーナーが計画を読むまで適用は始まらない（オーナーの命令 11-23）。develop の上だけで進め、main へは出さない（R-264）。push はオーナーの OK ごと。",
-        "siblingIndex": 144,
+        "siblingIndex": 183,
         "grs": {
           "style": {
             "milestoneShape": "diamond",
@@ -6106,7 +7653,7 @@
         "actualStart": "2026-12-12T10:39:00",
         "actualFinish": "2026-12-12T10:39:00",
         "notes": "【12-14 PMO】R-277（オーナー 12-12、a）。\nオーナーの裁定。答えの日は N0 の終わりの仮置き。【仮置き】日数は適用計画（apply-plan.md、temp/c-records/ndd-anms036-plan の下。temp/ は git の外）の値。1 日は約 6 時間の仕事の日数で、誤差は上下 30%。この計画は 1 日を 1 日として並べた。オーナーが計画を読むまで適用は始まらない（オーナーの命令 11-23）。develop の上だけで進め、main へは出さない（R-264）。push はオーナーの OK ごと。",
-        "siblingIndex": 145,
+        "siblingIndex": 184,
         "grs": {
           "style": {
             "milestoneShape": "diamond",
@@ -6145,7 +7692,7 @@
         "actualStart": "2026-12-12T10:39:00",
         "actualFinish": "2026-12-12T10:39:00",
         "notes": "【12-14 PMO】R-278（オーナー 12-12、a）。\nオーナーの裁定。答えの日は N0 の終わりの仮置き。【仮置き】日数は適用計画（apply-plan.md、temp/c-records/ndd-anms036-plan の下。temp/ は git の外）の値。1 日は約 6 時間の仕事の日数で、誤差は上下 30%。この計画は 1 日を 1 日として並べた。オーナーが計画を読むまで適用は始まらない（オーナーの命令 11-23）。develop の上だけで進め、main へは出さない（R-264）。push はオーナーの OK ごと。",
-        "siblingIndex": 146,
+        "siblingIndex": 185,
         "grs": {
           "style": {
             "milestoneShape": "diamond",
@@ -6184,7 +7731,7 @@
         "actualStart": "2026-12-12T10:41:00",
         "actualFinish": "2026-12-12T10:50:00",
         "notes": "【12-14 PMO】SUB「GRWB 仕様書の書き手」（Opus 5.5 high）。12-12 版: NDD 20261205T093512Z と ANMS v58 の差を読み、apply-plan.md 11 章を書いた（14.0 → 15.5 日）。12-14 に公開の版（NDD 20261213T150146Z、ANMS v0.36）でもう一度読み、13 章を書いた（15.5 → 17.75 日）。12-14 の読みは N2 の手順 1 に数える。実績の時刻は書き手の作業ファイルの時刻。",
-        "siblingIndex": 147,
+        "siblingIndex": 186,
         "grs": {
           "style": {
             "taskShape": "rectangle",
@@ -6223,7 +7770,7 @@
         "actualStart": "2026-12-12T10:50:00",
         "actualFinish": "2026-12-12T10:55:00",
         "notes": "【12-14 PMO】SUB「GRWB 仕様書の書き手」（Opus 5.5 high）が 0.8.0 の変更セット rev 5 と考えるスキルの FR（FR-321〜FR-372）を docs/spec-en.md に入れた（記録 n1-record.md）。コミット e83bd8e（develop、12-14 07:33、GoodRelax-Bot）。見込み 1.0 日に対し約 5 分。\n書き手の SUB 1 つ。【仮置き】日数は適用計画（apply-plan.md、temp/c-records/ndd-anms036-plan の下。temp/ は git の外）の値。1 日は約 6 時間の仕事の日数で、誤差は上下 30%。この計画は 1 日を 1 日として並べた。オーナーが計画を読むまで適用は始まらない（オーナーの命令 11-23）。develop の上だけで進め、main へは出さない（R-264）。push はオーナーの OK ごと。",
-        "siblingIndex": 148,
+        "siblingIndex": 187,
         "grs": {
           "style": {
             "taskShape": "rectangle",
@@ -6273,7 +7820,7 @@
         "percentComplete": 100,
         "actualStart": "2026-12-12T10:55:00",
         "notes": "【12-14 PMO】終わった: 書き手 2 代目の報告とコミット 09d619f（develop、12-14 07:58、仕様書を ANMS v0.36 へ移して分けた）。実績は 12-12 10:55 〜 12-14 07:58（12-12 11:06 〜 12-14 00:34 は止め）。作業は約 7.7 時間（再開から）で、半分にした見込み 2.25 日より早い。名前の GQA の下書き（問 3 つ）もできた。\n【12-14 PMO】クリティカルチェーン（BOSS の決め 12-14）: 適用計画の見込みを半分にした。切った分の半分を 0.8.0 の前のプロジェクトバッファ（タスク 177）に置いた。基準線は 12-14 の物のまま（バッファの消費は基準線との差で見る）。\n【12-14 PMO】12-12 10:55 に始め、11:06 に止めた（T のオーナーの裁定 TGQA 問 70「先にNDD基準を公開する。」、記録 n2-paused.md）。12-14 00:34 に公開の版で再開し、手順 1（差の読み）と手順 2（分け直し、n2-work/out4）を 00:42 に終えた。残りの手順 3〜9 を GRWB 仕様書の書き手 2 代目（Opus 5.5 high、12-14 07:31 から）が進めている。日数は 13 章で 2.75 → 4.5 日（外の識別子の用語集 +1.0、名の敵対的レビュー +0.5、名の GQA の組み直し +0.25）。終わりの予定は再開から 4.5 日。\n同じ書き手。終わりに問 B の下書きと用語の表を名の関門へ。【仮置き】日数は適用計画（apply-plan.md、temp/c-records/ndd-anms036-plan の下。temp/ は git の外）の値。1 日は約 6 時間の仕事の日数で、誤差は上下 30%。この計画は 1 日を 1 日として並べた。オーナーが計画を読むまで適用は始まらない（オーナーの命令 11-23）。develop の上だけで進め、main へは出さない（R-264）。push はオーナーの OK ごと。",
-        "siblingIndex": 149,
+        "siblingIndex": 188,
         "grs": {
           "style": {
             "taskShape": "rectangle",
@@ -6350,7 +7897,7 @@
             "lagFormat": 7
           }
         ],
-        "siblingIndex": 150,
+        "siblingIndex": 189,
         "actualStart": "2026-12-14T07:59:00",
         "actualFinish": "2026-12-20T19:17:00"
       },
@@ -6389,7 +7936,7 @@
             "lagFormat": 7
           }
         ],
-        "siblingIndex": 151,
+        "siblingIndex": 190,
         "actualStart": "2026-12-14T08:27:00",
         "actualFinish": "2026-12-14T08:55:00"
       },
@@ -6429,7 +7976,7 @@
           }
         ],
         "actualStart": "2026-12-14T08:55:00",
-        "siblingIndex": 152,
+        "siblingIndex": 191,
         "actualFinish": "2026-12-14T09:02:00"
       },
       {
@@ -6467,7 +8014,7 @@
             "lagFormat": 7
           }
         ],
-        "siblingIndex": 153,
+        "siblingIndex": 192,
         "actualStart": "2026-12-14T09:02:00",
         "actualFinish": "2026-12-14T09:02:00"
       },
@@ -6498,7 +8045,7 @@
           },
           "taskGroupId": "7c0e0000-0000-4000-8000-000000000001"
         },
-        "siblingIndex": 154,
+        "siblingIndex": 193,
         "predecessorLinks": [
           {
             "predecessorUid": 184,
@@ -6518,7 +8065,7 @@
         "milestone": false,
         "percentComplete": 100,
         "notes": "【12-14 PMO】終わった: コミット 5ea982a（develop、12-14 08:14、要求を 1 行 1 文に分けた）。要求は 372 行から 925 行に、ADR-26〜48 を足した。見込み 1.0 日に対して 14 分。残り: NFR-009 の直し（小さい、書き手の次のコミット）。部品を主語にする文を 5 章の IMPS へ移す仕事は N4b へ回した（BOSS の知らせ）。\n【12-14 PMO】BOSS の決め（12-14）: ファストトラッキングで N3 を 2 つに分けた。日数の割り振りは書き手 2 代目の n3-prep.md 3 章の量から PMO が推し量った（推し量り）: N3a は shall の分割 150 行、裁定 ID 76 行と Reason 49 行、I・A・D 167 行、置き換えと削除 7 行、場面の traces 10 か所、NFR-015 の参照で 1.0 日。N3b は UC の印 55（OK 28、RJ 27）と目標 2 の traces、用語と名で 0.75 日。合計は半分にした見込み 1.75 日のまま。\n【12-14 PMO】始まった: 書き手 2 代目が 08:00 から（BOSS の知らせ「12-14 08:0x」の届いた時刻）。1 章の答え（175）と並べる。\n【12-14 PMO】クリティカルチェーン（BOSS の決め 12-14）: 適用計画の見込みを半分にした。切った分の半分を 0.8.0 の前のプロジェクトバッファ（タスク 177）に置いた。基準線は 12-14 の物のまま（バッファの消費は基準線との差で見る）。\n【12-14 PMO】apply-plan.md 13 章（12-14、公開の版）の日数 3.5 日で引き直した。前の段の終わりから並べた。\n同じ書き手。T-1 の読み方しだいで +1.0 日。【仮置き】日数は適用計画（apply-plan.md、temp/c-records/ndd-anms036-plan の下。temp/ は git の外）の値。1 日は約 6 時間の仕事の日数で、誤差は上下 30%。この計画は 1 日を 1 日として並べた。オーナーが計画を読むまで適用は始まらない（オーナーの命令 11-23）。develop の上だけで進め、main へは出さない（R-264）。push はオーナーの OK ごと。",
-        "siblingIndex": 155,
+        "siblingIndex": 194,
         "grs": {
           "style": {
             "taskShape": "rectangle",
@@ -6557,7 +8104,7 @@
         "milestone": false,
         "percentComplete": 100,
         "notes": "【12-20 PMO】終わった: コミット 9e3c4c1（18:14）。実績の始まりは BOSS の知らせの届いた 18:06 で、見込み 0.5 日に対して 8 分。\n【12-20 PMO】BOSS の決め（12-20）: N3b を 2 つに分けた。0.75 日を 0.5 と 0.25 に割り振ったのは PMO の推定。書き手 2 代目が 18:06 から（BOSS の知らせの届いた時刻）。\n【12-14 PMO】BOSS の決め（12-14）: ファストトラッキングで N3 を 2 つに分けた。日数の割り振りは書き手 2 代目の n3-prep.md 3 章の量から PMO が推し量った（推し量り）: N3a は shall の分割 150 行、裁定 ID 76 行と Reason 49 行、I・A・D 167 行、置き換えと削除 7 行、場面の traces 10 か所、NFR-015 の参照で 1.0 日。N3b は UC の印 55（OK 28、RJ 27）と目標 2 の traces、用語と名で 0.75 日。合計は半分にした見込み 1.75 日のまま。\n【12-14 PMO】オーナーの 1 章の答え（175）と名前の答え（174）の後に始める。N3a の後でもある。",
-        "siblingIndex": 156,
+        "siblingIndex": 195,
         "grs": {
           "style": {
             "taskShape": "rectangle",
@@ -6596,7 +8143,7 @@
         "milestone": false,
         "percentComplete": 100,
         "notes": "【12-20 PMO】終わった: 問 76 の文と目標は 2d4491d（19:20）に入った。名の分は 182 に含める（BOSS の決め）。\n【12-20 PMO】始まった: 直し役の仕事の中で行う。\n【12-20 PMO】実績の速さに切り替えた日 12-20（BOSS の決め）。長さは推定。基準線は 12-14 の物のまま。\n【12-20 PMO】BOSS の決め（12-20）: N3b を 2 つに分けた。0.75 日を 0.5 と 0.25 に割り振ったのは PMO の推定。問 74・76・80〜82 の答えの後。\n【12-14 PMO】BOSS の決め（12-14）: ファストトラッキングで N3 を 2 つに分けた。日数の割り振りは書き手 2 代目の n3-prep.md 3 章の量から PMO が推し量った（推し量り）: N3a は shall の分割 150 行、裁定 ID 76 行と Reason 49 行、I・A・D 167 行、置き換えと削除 7 行、場面の traces 10 か所、NFR-015 の参照で 1.0 日。N3b は UC の印 55（OK 28、RJ 27）と目標 2 の traces、用語と名で 0.75 日。合計は半分にした見込み 1.75 日のまま。\n【12-14 PMO】オーナーの 1 章の答え（175）と名前の答え（174）の後に始める。N3a の後でもある。",
-        "siblingIndex": 157,
+        "siblingIndex": 196,
         "grs": {
           "style": {
             "taskShape": "rectangle",
@@ -6680,7 +8227,7 @@
             "lagFormat": 7
           }
         ],
-        "siblingIndex": 158,
+        "siblingIndex": 197,
         "actualStart": "2026-12-20T18:25:00",
         "actualFinish": "2026-12-20T18:40:00"
       },
@@ -6692,7 +8239,7 @@
         "milestone": false,
         "percentComplete": 100,
         "notes": "【12-20 PMO】終わった: コミット 914f8b9（18:57）。スキーマを待っていた 6 行を当て、スキーマ・コードと仕様書の食い違いも直した。\n【12-20 PMO】始まった: 18:44（BOSS の知らせの届いた時刻）。スキーマと仕様書の食い違いの直しも一緒に行う。書き終えて、仕様書の中の矛盾を直している。200 と一緒にコミットする。\n【12-20 PMO】176 が終わったので今から始められる。N7-1 の前に済ませる。",
-        "siblingIndex": 159,
+        "siblingIndex": 198,
         "grs": {
           "style": {
             "taskShape": "rectangle",
@@ -6737,7 +8284,7 @@
         "milestone": false,
         "percentComplete": 100,
         "notes": "【12-20 PMO】終わった: 18:15 〜 18:30（コミット cef1455 の時刻）。928 行のうち 3 章に残す 362、分ける 343、移す 208、ほか 15。新しい IMPS は 535 行。見込み 0.875 日に対して 15 分。N4a（176）を待つ 6 行だけは 176 の後に当てる。\n【12-20 PMO】始まった: BOSS のサブエージェント 2 つで N4b と N5-1 を並べる（BOSS の知らせの届いた 18:15）。書き手の注意: 行の移し（928 行を読んで分ける）は 0.875 日に収まらない恐れがある。始めの 50 行の速さが出たら見込みを引き直す。\n【12-20 PMO】書き手の答え（12-20）: N3b-2（190）を待たずに始められる。BOSS の決め（12-20）: 176（N4a）も待たない。ただし、スキーマに触る行（5 章の形式の表）だけは 176 の後に当てる（176 が終わるまで N4b は終わらない線にした）。N5-1 と並べ、担う者を 2 つに分ける。書き手の後任が持つ（書き手 2 代目は N3b-1 の後に渡す。BOSS の決め 12-20）。\n【12-14 PMO】BOSS の知らせ（12-14）: N3a から、部品を主語にする要求の文を 5 章の IMPS へ移す仕事を N4b の範囲に足した。日数は変えていない（量は書き手の報告を待つ）。\n【12-14 PMO】クリティカルチェーン（BOSS の決め 12-14）: 適用計画の見込みを半分にした。切った分の半分を 0.8.0 の前のプロジェクトバッファ（タスク 177）に置いた。基準線は 12-14 の物のまま（バッファの消費は基準線との差で見る）。\n【12-14 PMO】apply-plan.md 13 章（12-14、公開の版）の日数 3.0 日で引き直した。前の段の終わりから並べた。\n設計の SUB（wb-architect が向く）。【仮置き】日数は適用計画（apply-plan.md、temp/c-records/ndd-anms036-plan の下。temp/ は git の外）の値。1 日は約 6 時間の仕事の日数で、誤差は上下 30%。この計画は 1 日を 1 日として並べた。オーナーが計画を読むまで適用は始まらない（オーナーの命令 11-23）。develop の上だけで進め、main へは出さない（R-264）。push はオーナーの OK ごと。",
-        "siblingIndex": 160,
+        "siblingIndex": 199,
         "grs": {
           "style": {
             "taskShape": "rectangle",
@@ -6788,7 +8335,7 @@
         "milestone": false,
         "percentComplete": 100,
         "notes": "【12-20 PMO】終わった: 18:15 〜 18:23。場面 192 → 222、UC の印 55 はすべて場面を持つ。見込み 0.625 日に対して約 8 分。コミット fe14b1c。\n【12-20 PMO】始まった: BOSS のサブエージェント 2 つで N4b と N5-1 を並べる（BOSS の知らせの届いた 18:15）。\n【12-20 PMO】N5 を 2 つに分けた（BOSS の決め 12-20、書き手の答えから）。日数は推定: apply-plan の場面 1.25 日と、方針と記録 0.5 + // Spec: 0.5 日を、ほかの段と同じく半分にした。書き手の後任が持つ（書き手 2 代目は N3b-1 の後に渡す。BOSS の決め 12-20）。\n【12-14 PMO】クリティカルチェーン（BOSS の決め 12-14）: 適用計画の見込みを半分にした。切った分の半分を 0.8.0 の前のプロジェクトバッファ（タスク 177）に置いた。基準線は 12-14 の物のまま（バッファの消費は基準線との差で見る）。\n【12-14 PMO】R-279: Edge で長く開いたまま、スリープの後、サーバーの再起動の後につながり直すシナリオを入れる（N5 の依頼書に BOSS が書く）。\n【12-14 PMO】apply-plan.md 13 章（12-14、公開の版）の日数 2.25 日で引き直した。前の段の終わりから並べた。\n試験の SUB。N4 と並べる。【仮置き】日数は適用計画（apply-plan.md、temp/c-records/ndd-anms036-plan の下。temp/ は git の外）の値。1 日は約 6 時間の仕事の日数で、誤差は上下 30%。この計画は 1 日を 1 日として並べた。オーナーが計画を読むまで適用は始まらない（オーナーの命令 11-23）。develop の上だけで進め、main へは出さない（R-264）。push はオーナーの OK ごと。",
-        "siblingIndex": 161,
+        "siblingIndex": 200,
         "grs": {
           "style": {
             "taskShape": "rectangle",
@@ -6833,7 +8380,7 @@
         "milestone": false,
         "percentComplete": 100,
         "notes": "【12-20 PMO】終わった: コミット 5c1561a（18:36）。\n【12-20 PMO】BOSS の決め（12-20）: N5-2 を 2 つに分けた。0.25 日ずつは推定（apply-plan の方針と記録 0.5 日と // Spec: 0.5 日の半分）。始まった: BOSS のサブエージェント（知らせの届いた 18:31）。\n【12-20 PMO】N5 を 2 つに分けた（BOSS の決め 12-20、書き手の答えから）。日数は推定: apply-plan の場面 1.25 日と、方針と記録 0.5 + // Spec: 0.5 日を、ほかの段と同じく半分にした。書き手の後任が持つ（書き手 2 代目は N3b-1 の後に渡す。BOSS の決め 12-20）。IMPS に移す行が N4b で決まった後に始める。\n【12-14 PMO】クリティカルチェーン（BOSS の決め 12-14）: 適用計画の見込みを半分にした。切った分の半分を 0.8.0 の前のプロジェクトバッファ（タスク 177）に置いた。基準線は 12-14 の物のまま（バッファの消費は基準線との差で見る）。\n【12-14 PMO】R-279: Edge で長く開いたまま、スリープの後、サーバーの再起動の後につながり直すシナリオを入れる（N5 の依頼書に BOSS が書く）。\n【12-14 PMO】apply-plan.md 13 章（12-14、公開の版）の日数 2.25 日で引き直した。前の段の終わりから並べた。\n試験の SUB。N4 と並べる。【仮置き】日数は適用計画（apply-plan.md、temp/c-records/ndd-anms036-plan の下。temp/ は git の外）の値。1 日は約 6 時間の仕事の日数で、誤差は上下 30%。この計画は 1 日を 1 日として並べた。オーナーが計画を読むまで適用は始まらない（オーナーの命令 11-23）。develop の上だけで進め、main へは出さない（R-264）。push はオーナーの OK ごと。",
-        "siblingIndex": 162,
+        "siblingIndex": 201,
         "grs": {
           "style": {
             "taskShape": "rectangle",
@@ -6878,7 +8425,7 @@
         "milestone": false,
         "percentComplete": 100,
         "notes": "【12-20 PMO】終わった: コミット 914f8b9（18:57）。254 行中 209 行を埋めた（場面 SCN-322 まで）。残りの 45 行は、単体の試験か検査で確かめる（197 へ）。\n【12-20 PMO】197 を 2 つに分けた（BOSS の決め 12-20）。0.2 日と 0.3 日の割り振りは行の数からの推定。始まった: 18:44（知らせの届いた時刻）。254 行中 209 行を埋めた（場面 285）。仕様書の中の矛盾を直してから、198 と一緒にコミットする。\n【12-20 PMO】量が分かった（BOSS の知らせ）: 確かめ方の無い行が 644。うち約 330 は今の試験に印を足す、約 240 は場面へのタグか Then、約 60 は新しい試験。0.25 日を 0.5 日へ引き直した（推定）。\n【12-20 PMO】BOSS の決め（12-20）: N5-2 を 2 つに分けた。0.25 日ずつは推定（apply-plan の方針と記録 0.5 日と // Spec: 0.5 日の半分）。191〜193 と 196 と同じファイルを同時に触らないよう、その後に置いた。N7 の前。\n【12-20 PMO】N5 を 2 つに分けた（BOSS の決め 12-20、書き手の答えから）。日数は推定: apply-plan の場面 1.25 日と、方針と記録 0.5 + // Spec: 0.5 日を、ほかの段と同じく半分にした。書き手の後任が持つ（書き手 2 代目は N3b-1 の後に渡す。BOSS の決め 12-20）。IMPS に移す行が N4b で決まった後に始める。\n【12-14 PMO】クリティカルチェーン（BOSS の決め 12-14）: 適用計画の見込みを半分にした。切った分の半分を 0.8.0 の前のプロジェクトバッファ（タスク 177）に置いた。基準線は 12-14 の物のまま（バッファの消費は基準線との差で見る）。\n【12-14 PMO】R-279: Edge で長く開いたまま、スリープの後、サーバーの再起動の後につながり直すシナリオを入れる（N5 の依頼書に BOSS が書く）。\n【12-14 PMO】apply-plan.md 13 章（12-14、公開の版）の日数 2.25 日で引き直した。前の段の終わりから並べた。\n試験の SUB。N4 と並べる。【仮置き】日数は適用計画（apply-plan.md、temp/c-records/ndd-anms036-plan の下。temp/ は git の外）の値。1 日は約 6 時間の仕事の日数で、誤差は上下 30%。この計画は 1 日を 1 日として並べた。オーナーが計画を読むまで適用は始まらない（オーナーの命令 11-23）。develop の上だけで進め、main へは出さない（R-264）。push はオーナーの OK ごと。",
-        "siblingIndex": 163,
+        "siblingIndex": 202,
         "grs": {
           "style": {
             "taskShape": "rectangle",
@@ -6923,7 +8470,7 @@
         "milestone": false,
         "percentComplete": 100,
         "notes": "【12-20 PMO】終わった: コミット b550b1f と 85c7b96（19:35）。新しい試験 43 件。単体の試験はサーバー側 449 件と道具側 84 件で、失敗 0（道具側は飛ばし 2、todo 2）。\n【12-20 PMO】実績の速さに切り替えた日 12-20（BOSS の決め）。長さは推定。基準線は 12-14 の物のまま。コードは書き終えた。試験は GRS の枠の後に回すので、終わりは枠しだい。\n【12-20 PMO】197 を 2 つに分けた（BOSS の決め 12-20）。0.2 日と 0.3 日の割り振りは行の数からの推定。始まった: 18:53 にサーバー側（wb-host と wb-api の後）。道具側（talk-on-board）は 193 の後。統合試験は段 5 まで赤のまま（計画どおり）なので、全部の試験が通ることは、このタスクの終わりの条件にしない。\n【12-20 PMO】量が分かった（BOSS の知らせ）: 確かめ方の無い行が 644。うち約 330 は今の試験に印を足す、約 240 は場面へのタグか Then、約 60 は新しい試験。0.25 日を 0.5 日へ引き直した（推定）。\n【12-20 PMO】BOSS の決め（12-20）: N5-2 を 2 つに分けた。0.25 日ずつは推定（apply-plan の方針と記録 0.5 日と // Spec: 0.5 日の半分）。191〜193 と 196 と同じファイルを同時に触らないよう、その後に置いた。N7 の前。\n【12-20 PMO】N5 を 2 つに分けた（BOSS の決め 12-20、書き手の答えから）。日数は推定: apply-plan の場面 1.25 日と、方針と記録 0.5 + // Spec: 0.5 日を、ほかの段と同じく半分にした。書き手の後任が持つ（書き手 2 代目は N3b-1 の後に渡す。BOSS の決め 12-20）。IMPS に移す行が N4b で決まった後に始める。\n【12-14 PMO】クリティカルチェーン（BOSS の決め 12-14）: 適用計画の見込みを半分にした。切った分の半分を 0.8.0 の前のプロジェクトバッファ（タスク 177）に置いた。基準線は 12-14 の物のまま（バッファの消費は基準線との差で見る）。\n【12-14 PMO】R-279: Edge で長く開いたまま、スリープの後、サーバーの再起動の後につながり直すシナリオを入れる（N5 の依頼書に BOSS が書く）。\n【12-14 PMO】apply-plan.md 13 章（12-14、公開の版）の日数 2.25 日で引き直した。前の段の終わりから並べた。\n試験の SUB。N4 と並べる。【仮置き】日数は適用計画（apply-plan.md、temp/c-records/ndd-anms036-plan の下。temp/ は git の外）の値。1 日は約 6 時間の仕事の日数で、誤差は上下 30%。この計画は 1 日を 1 日として並べた。オーナーが計画を読むまで適用は始まらない（オーナーの命令 11-23）。develop の上だけで進め、main へは出さない（R-264）。push はオーナーの OK ごと。",
-        "siblingIndex": 164,
+        "siblingIndex": 203,
         "grs": {
           "style": {
             "taskShape": "rectangle",
@@ -6986,7 +8533,7 @@
         "milestone": false,
         "percentComplete": 100,
         "notes": "【12-17 PMO】終わった: コミット a091bcf（12-17T05:48）。comment-lint 2.0.0、trace-count（新規、今の漏れ 1869）、spec-tables（新規）。道具の単体の試験 70 通り、lint は基線を越える違反 0。名の一括の差し替えの道具（apply-plan 13 章 #6）は作らず、別のタスクへ移した。\ndevelop の上で直接作る。\n【12-17 PMO】始まった: BOSS のサブエージェント（Remote Control 中は BOSS がセッションを立てられないので、R-281「SUBかエージェントを起動すればいい」に沿う）。BOSSBOSS 8 代目の答え 05:11「PC は空いている。実装の SUB と N6 は今から始めてよい。単体の試験は確かめの後に聞かずに回してよい。重い試験は願え」。実績の始まりは BOSS の知らせの届いた 05:13（知らせには 05:2x）。\n【12-17 PMO】枠のリセット（12-16 19:00）は過ぎた。始まりを仮に今にした。重い作業なら BOSSBOSS の枠が決まった時刻で引き直す（オーナー 12-16/17）。\n【12-14 PMO】BOSS の決め（12-14）: N6 は枠のリセット 12-16 19:00 の後のまま。週の枠は 75% で、オーナーの優先が上の GRS と GRSMD と同じ枠を分けるので、0.42 日のために上の優先のチームの枠を削らない（オーナーの「無理なく」）。\n【12-14 PMO】クリティカルチェーン（BOSS の決め 12-14）: 適用計画の見込みを半分にした。切った分の半分を 0.8.0 の前のプロジェクトバッファ（タスク 177）に置いた。基準線は 12-14 の物のまま（バッファの消費は基準線との差で見る）。\n【12-14 PMO】BOSS の決め（12-14）: 資源の円滑化とファストトラッキング。週の枠のリセット（12-16 19:00）の後に、N2〜N3 と並べて始める。前は N3 の後。担う者は道具の SUB（BOSS が立てる時に知らせる）。\n【12-14 PMO】apply-plan.md 13 章（12-14、公開の版）の日数 1.75 日で引き直した。前の段の終わりから並べた。\n道具の SUB。N4 と並べる。【仮置き】日数は適用計画（apply-plan.md、temp/c-records/ndd-anms036-plan の下。temp/ は git の外）の値。1 日は約 6 時間の仕事の日数で、誤差は上下 30%。この計画は 1 日を 1 日として並べた。オーナーが計画を読むまで適用は始まらない（オーナーの命令 11-23）。develop の上だけで進め、main へは出さない（R-264）。push はオーナーの OK ごと。",
-        "siblingIndex": 165,
+        "siblingIndex": 204,
         "grs": {
           "style": {
             "taskShape": "rectangle",
@@ -7025,7 +8572,7 @@
         "milestone": false,
         "percentComplete": 100,
         "notes": "【12-20 PMO】終わった: 19:41（B の結果の知らせの届いた時刻）。B の指摘の直しは 208 で行う。\n【12-20 PMO】A（仕様書）は Critical 0・High 17、C（場面）は Critical 7・High 14。どれも仕様書と試験の穴で、製品の不具合はまだ出ていない（BOSS の知らせ）。B（コード）は作業中。\n【12-20 PMO】実績の速さに切り替えた日 12-20（BOSS の決め）。長さは推定。基準線は 12-14 の物のまま。始まった: 18:58（BOSS の知らせの届いた時刻）。独立のレビュー役 3 つを並べた: A = 要求の移しの前と後の全行、B = サーバーと道具のコード、C = 場面と印。197 は印と試験だけで振る舞いを変えないので、前の段から外した。\n【12-20 PMO】BOSS の決め（12-20）: N7 を 2 回に分けた。1 回目は 197 の後で、オーナーの答えを待たない。一番の的は N4b の行の移し（1 人が速く読んだ物）。0.875 日を 0.75 と 0.125 に割り振ったのは推定。\n【12-20 PMO】N3b-2（190）を前の段に足した。N4b と N5 が 190 を待たなくなったため。\n【12-14 PMO】クリティカルチェーン（BOSS の決め 12-14）: 適用計画の見込みを半分にした。切った分の半分を 0.8.0 の前のプロジェクトバッファ（タスク 177）に置いた。基準線は 12-14 の物のまま（バッファの消費は基準線との差で見る）。\n【12-14 PMO】apply-plan.md 13 章（12-14、公開の版）の日数 1.75 日で引き直した。前の段の終わりから並べた。\n読み手は別セッション（wb-design-review が向く）。0.8.0 の独立の再レビューも 1 回にまとめる。【仮置き】日数は適用計画（apply-plan.md、temp/c-records/ndd-anms036-plan の下。temp/ は git の外）の値。1 日は約 6 時間の仕事の日数で、誤差は上下 30%。この計画は 1 日を 1 日として並べた。オーナーが計画を読むまで適用は始まらない（オーナーの命令 11-23）。develop の上だけで進め、main へは出さない（R-264）。push はオーナーの OK ごと。",
-        "siblingIndex": 166,
+        "siblingIndex": 205,
         "grs": {
           "style": {
             "taskShape": "rectangle",
@@ -7100,7 +8647,7 @@
         "milestone": false,
         "percentComplete": 100,
         "notes": "【12-20 PMO】終わった: コミット 2d4491d（仕様書、19:20）、d06f743（6 章、19:20）、ff5faeb（残り、19:35）。\n【12-20 PMO】直し役のサブエージェント 2 つ（A の分と C の分）が作業中。始まりは BOSS の知らせの届いた時刻。B（コード）の結果に High があれば、直しを足す。",
-        "siblingIndex": 167,
+        "siblingIndex": 206,
         "grs": {
           "style": {
             "taskShape": "rectangle",
@@ -7131,7 +8678,7 @@
         "milestone": false,
         "percentComplete": 100,
         "notes": "【12-20 PMO】終わった: 19:43（記録の最後のファイルの時刻）。\n【12-20 PMO】551 の名を初見の役に当てさせた。役に GRWB の道具の短い説明が見えていて完全な初見ではなかったので、86 の名と外れた名を、何も知らない役でもう一度行う。2 回目も終わり、判じて最後の名の一覧を作っている。終わりは推定。\n【12-20 PMO】R-291 の条件。用紙作り → 当てる役 → 判じる役 → 外れた名の直し → もう一度、の順。問 82 もここで見る。182（名の差し替え）の前の段。",
-        "siblingIndex": 168,
+        "siblingIndex": 207,
         "grs": {
           "style": {
             "taskShape": "rectangle",
@@ -7170,7 +8717,7 @@
         "milestone": false,
         "percentComplete": 100,
         "notes": "【12-21 PMO】終わった: 00:15（知らせの届いた時刻）。指摘の直しは別のタスクにした。\n【12-20 PMO】始まった: 23:57（知らせの届いた時刻）。長さを 30 分から 40 分にした（BOSS の推定）。\n【12-20 PMO】名の差分も見るので、182 の後へ動かした。\n【12-20 PMO】実績の速さに切り替えた日 12-20（BOSS の決め）。長さは推定。基準線は 12-14 の物のまま。\n【12-20 PMO】BOSS の決め（12-20）: N7-1 と N3b-2（190）の後。",
-        "siblingIndex": 169,
+        "siblingIndex": 208,
         "grs": {
           "style": {
             "taskShape": "rectangle",
@@ -7239,13 +8786,13 @@
       },
       {
         "uid": 212,
-        "name": "🌒 2 回目のレビューの指摘の直しと、別の役による見直し（推定）",
+        "name": "🌕 2 回目のレビューの指摘の直しと、別の役による見直し（推定）",
         "start": "2026-12-21T00:15:00",
-        "finish": "2026-12-21T02:12:00",
+        "finish": "2026-12-21T07:45:00",
         "milestone": false,
-        "percentComplete": 0,
-        "notes": "【12-21 PMO】BOSS の決め: 直した役と別の役が UAT の前に見直す。見直しが済むまで、このタスクは終わらない。00:15 に始まった。単体の試験 696 件: 合格 694、不合格 0。見直しで小さい指摘が 6 件出て、直しは書き終わり、試験中。",
-        "siblingIndex": 170,
+        "percentComplete": 100,
+        "notes": "【12-21 PMO】終わった: 07:45（10 代目 BOSS の知らせ）。見直しで出た直しの見直しまで含み、判定は「出してよい」。\n【12-21 PMO】BOSS の決め: 直した役と別の役が UAT の前に見直す。見直しが済むまで、このタスクは終わらない。00:15 に始まった。単体の試験 696 件: 合格 694、不合格 0。見直しで小さい指摘が 6 件出て、直しは書き終わり、試験中。",
+        "siblingIndex": 209,
         "grs": {
           "style": {
             "taskShape": "rectangle",
@@ -7273,7 +8820,8 @@
             "lagFormat": 7
           }
         ],
-        "actualStart": "2026-12-21T00:15:00"
+        "actualStart": "2026-12-21T00:15:00",
+        "actualFinish": "2026-12-21T07:45:00"
       }
     ],
     "taskGroups": [
@@ -9615,6 +11163,110 @@
         "name": "pmo-claude"
       },
       "changeDescription": "On 12-21, N7-2 (task 199) finished at 00:15, step 5 (tasks 204 and 210) at 00:45 and step 4d (task 203) at 01:42. Added task 212, the fixes of the second review with a check by another agent. Step 6 (task 205) started at 00:56: 92 of 99 scenarios are written, and 7 need a person on the LAN. The buffer is 13.3 h, the UAT starts on 12-21 at 19:00, and 0.8.0 ends 2026-12-22T19:00:00."
+    },
+    {
+      "changedAt": "2026-12-20T23:21:00Z",
+      "changedBy": {
+        "editorType": "agent",
+        "name": "pmo-claude"
+      },
+      "changeDescription": "On 12-21, step 7 (task 206) finished at 04:10, step 6 (task 205, 102 Playwright tests pass) at 07:05, and the fixes of the second review with their check (task 212) at 07:45. Added task 213 (final full run, started 08:21) and task 214 (UAT preparation). The buffer is 8.7 h, the UAT starts on 12-21 at 19:00, and 0.8.0 ends 2026-12-22T19:00:00."
+    },
+    {
+      "changedAt": "2026-12-20T23:46:00Z",
+      "changedBy": {
+        "editorType": "agent",
+        "name": "pmo-claude"
+      },
+      "changeDescription": "On 12-21, the final full run (task 213) finished at 08:44 with 1081 npm tests and 104 Playwright tests passing after one test fix, and the UAT preparation (task 214) at 08:45. Everything before the UAT is done; the UAT starts at 19:00 unless the owner picks an earlier time, and 0.8.0 ends 2026-12-22T19:00:00."
+    },
+    {
+      "changedAt": "2026-12-21T12:48:00Z",
+      "changedBy": {
+        "editorType": "agent",
+        "name": "pmo-claude"
+      },
+      "changeDescription": "Owner task 189 finished on 12-21 at 21:47: spike S1 reaches the Agent (R-299), so the hook ships in 0.8.1 or later. The UAT (task 207) did not start at 19:00; the owner is asked for a new time, and until then the UAT is placed from 12-21T21:48. 0.8.0 ends 2026-12-22T21:48:00 for now."
+    },
+    {
+      "changedAt": "2026-12-21T22:25:00Z",
+      "changedBy": {
+        "editorType": "agent",
+        "name": "pmo-claude"
+      },
+      "changeDescription": "Added task 215: 2 fixes and a final full run before the UAT, done on 12-21 at 22:53 (1083 unit and integration tests, 0 failures; 105 Playwright tests pass). The UAT (task 207) now starts on 12-22 at 21:00 at the earliest (provisional), and 0.8.0 ends 2026-12-23T21:00:00."
+    },
+    {
+      "changedAt": "2026-12-22T16:04:00Z",
+      "changedBy": {
+        "editorType": "agent",
+        "name": "pmo-claude"
+      },
+      "changeDescription": "The first UAT (task 207) ran on 12-22 from 20:03 to 22:38: U-01 to U-13 worked. The owner checks the 7 LAN scenarios and SVG in Word in a second UAT after the fixes; there is no verdict yet. Added owner task 216 (decide what 0.8.0 still fixes; placeholder), task 217 (the fixes, about 1 day), task 218 (new test copy) and owner task 219 (second UAT, 40 to 60 minutes). Dates follow the owner answer; 0.8.0 ends 2026-12-25T02:34:00 for now."
+    },
+    {
+      "changedAt": "2026-12-22T16:09:00Z",
+      "changedBy": {
+        "editorType": "agent",
+        "name": "pmo-claude"
+      },
+      "changeDescription": "The owner decided what 0.8.0 still fixes (R-302): every UAT finding before the next UAT, and every point that misses the NDD standard; owner task 216 finished at 01:09. Split the fixes into task 217 (spec), task 220 (NDD review, read only), owner task 221 (UI questions in one CGQA round), tasks 222 to 225 (four fix groups after the usage comes back at 19:00) and task 226 (full run). The second UAT is placed on 12-24 at 20:00 (provisional); 0.8.0 ends 2026-12-24T21:00:00."
+    },
+    {
+      "changedAt": "2026-12-23T14:41:00Z",
+      "changedBy": {
+        "editorType": "agent",
+        "name": "pmo-claude"
+      },
+      "changeDescription": "On 12-23, the spec fixes (task 217: 55 FR rows, 43 outside names) and the NDD review (task 220: 190 findings, about 160 MUST, plus 72 hidden comment findings) finished. The UI questions went out at 23:27 (task 221). Fix groups S, K and P and a second spec pass (task 227) started at 23:41; task 228 applies the UI answers to the Page, and group T (task 225) follows. The second UAT stays on 12-24 at 20:00 with 3.0 h of slack."
+    },
+    {
+      "changedAt": "2026-12-23T14:42:00Z",
+      "changedBy": {
+        "editorType": "agent",
+        "name": "pmo-claude"
+      },
+      "changeDescription": "Split test group T into task 225 (T1: tests that do not touch the Page UI, right after groups S and K) and task 229 (T2: Page, UI and e2e tests, after group P and the UI answers). The second UAT stays on 12-24 at 20:00 with 4.5 h of slack."
+    },
+    {
+      "changedAt": "2026-12-23T23:08:00Z",
+      "changedBy": {
+        "editorType": "agent",
+        "name": "pmo-claude"
+      },
+      "changeDescription": "On 12-24, fix groups K, P, S, S2 and L, the test groups T1 and T2, the UI part of the Page and spec passes 2 to 5 finished; unit and integration tests pass where they ran. The owner answered the UI questions at 06:36 (R-303 to R-312) and got 2 follow-up questions at 06:57 (task 234). Spec pass 6 runs; test group T3 (task 236), the full run and the new copy follow. The second UAT stays on 12-24 at 20:00 with 7.4 h of slack."
+    },
+    {
+      "changedAt": "2026-12-24T22:40:00Z",
+      "changedBy": {
+        "editorType": "agent",
+        "name": "pmo-claude"
+      },
+      "changeDescription": "On 12-24, test group T3 finished at 08:59, and the second full run had 0 failures in 2549 npm tests and 132 passes in 133 Playwright tests; the last one was fixed and passed 3 times (tasks 226, 237 and 238). The second UAT did not run on 12-24. The owner settled the last UI questions (R-313 to R-315), so spec pass 8 (task 239), code group N (task 240), its check (task 241), a full run (task 242) and a new copy (task 243) come first. The second UAT is split into a PC part (task 219) and an iPad and LAN part (task 244), placed from 2026-12-26T14:00 until the owner decides; 0.8.0 ends 2026-12-26T17:45:00 for now."
+    },
+    {
+      "changedAt": "2026-12-24T22:43:00Z",
+      "changedBy": {
+        "editorType": "agent",
+        "name": "pmo-claude"
+      },
+      "changeDescription": "Added the work after the second UAT: task 246 (split commits and pre-publish check), task 247 (full tests of the release), task 248 (Hyper-V install test), owner task 249 (check it and decide on lifting the main freeze, R-264), task 250 (push and PR) and owner task 251 (merge and tag). Added owner task 245 (CGQA questions 93 and 94). Task 126 now ends at the release, 2026-12-28T21:45:00 (provisional; fixes after the second UAT are not counted)."
+    },
+    {
+      "changedAt": "2026-12-24T23:19:00Z",
+      "changedBy": {
+        "editorType": "agent",
+        "name": "pmo-claude"
+      },
+      "changeDescription": "Task 239 (spec round 8) finished 2026-12-25 07:59; task 240 (group N) started 07:59. The owner set the second UAT (R-316): task 219 on 2026-12-26 14:00-16:30 and task 244 17:00-17:45; tasks 246-251 and 126 keep their dates. Owner task 245 now holds question 94 and 94-2 only."
+    },
+    {
+      "changedAt": "2026-12-24T23:40:00Z",
+      "changedBy": {
+        "editorType": "agent",
+        "name": "pmo-claude"
+      },
+      "changeDescription": "Owner task 245 finished 2026-12-25 08:40 (R-317: commit and push develop after group N, with a pre-publish check each time). No date moves."
     }
   ]
 }
