@@ -2,9 +2,9 @@
   "$schema": "https://goodrelax.github.io/gr-scheduler/spec/_source/grs-document.schema.json",
   "schemaVersionUtc": "2026-11-29T06:07:34Z",
   "documentStamp": {
-    "scheduleDataUpdatedAt": "2026-12-25T03:06:00Z",
+    "scheduleDataUpdatedAt": "2026-12-25T03:08:00Z",
     "documentUpdatedAt": "2026-10-30T19:40:00Z",
-    "fileSavedAt": "2026-12-25T03:06:00Z",
+    "fileSavedAt": "2026-12-25T03:08:00Z",
     "lastEditedBy": {
       "type": "agent",
       "name": "pmo-claude"
@@ -79,7 +79,7 @@
       "title": "ホワイトボードの計画",
       "subject": "ホワイトボード（excalidraw-room-chat → whiteboard-chat-for-claude）の、済み・今・次・その後",
       "creationDate": "2026-10-31T04:40:00",
-      "revision": 164,
+      "revision": 165,
       "startDate": "2026-10-29T22:44:00",
       "calendarUid": 1,
       "defaultStartTime": "00:00:00",
@@ -88,7 +88,7 @@
       "minutesPerWeek": 10080,
       "daysPerMonth": 30,
       "weekStartDay": 1,
-      "statusDate": "2026-12-25T12:06:00"
+      "statusDate": "2026-12-25T12:08:00"
     },
     "calendars": [
       {
@@ -6306,12 +6306,12 @@
       },
       {
         "uid": 256,
-        "name": "🌑 0.8.0 再 UAT の準備: 写しの起動の試し（15 分、推定）",
-        "start": "2026-12-25T12:00:00",
-        "finish": "2026-12-25T12:15:00",
+        "name": "🌕 0.8.0 再 UAT の準備: 写しの起動の試し（15 分、推定）",
+        "start": "2026-12-25T12:07:00",
+        "finish": "2026-12-25T12:08:00",
         "milestone": false,
-        "percentComplete": 0,
-        "notes": "【12-25 PMO】写しのボードは試験の枠（START・END）が要る。長さは PMO の推定。",
+        "percentComplete": 100,
+        "notes": "【12-25 PMO】12:07〜12:08 に済んだ（BOSS の知らせ）。捨てるデータの写しで起動し、0.7.x のデータの移しを確かめて片づけた。本番の UAT のデータは使っていない。\n【12-25 PMO】写しのボードは試験の枠（START・END）が要る。長さは PMO の推定。",
         "grs": {
           "style": {
             "taskShape": "rectangle",
@@ -6339,15 +6339,17 @@
             "linkLag": 0,
             "lagFormat": 7
           }
-        ]
+        ],
+        "actualStart": "2026-12-25T12:07:00",
+        "actualFinish": "2026-12-25T12:08:00"
       },
       {
         "uid": 257,
-        "name": "🌑 M1 再 UAT の準備完了",
-        "start": "2026-12-25T12:15:00",
-        "finish": "2026-12-25T12:15:00",
+        "name": "🌕 M1 再 UAT の準備完了",
+        "start": "2026-12-25T12:08:00",
+        "finish": "2026-12-25T12:08:00",
         "milestone": true,
-        "percentComplete": 0,
+        "percentComplete": 100,
         "grs": {
           "style": {
             "milestoneShape": "diamond",
@@ -6367,7 +6369,7 @@
           },
           "taskGroupId": "7c0e0000-0000-4000-8000-000000000033"
         },
-        "notes": "【12-25 PMO】マイルストーン（BOSS の決め 12-25、オーナーの通達: 達成した時に計画をコミットし push する）。",
+        "notes": "【12-25 PMO】12:08 に達成した。\n【12-25 PMO】マイルストーン（BOSS の決め 12-25、オーナーの通達: 達成した時に計画をコミットし push する）。",
         "predecessorLinks": [
           {
             "predecessorUid": 256,
@@ -6376,7 +6378,9 @@
             "lagFormat": 7
           }
         ],
-        "siblingIndex": 151
+        "siblingIndex": 151,
+        "actualStart": "2026-12-25T12:08:00",
+        "actualFinish": "2026-12-25T12:08:00"
       },
       {
         "uid": 219,
@@ -12269,6 +12273,14 @@
         "name": "pmo-claude"
       },
       "changeDescription": "Saved the plan of revision 163 as the baseline (former record) before this change, as the owner ordered on 2026-12-25; the 2026-12-14 baseline stays in the git history. Added milestones 257 (M1 second UAT ready), 258 (M2 second UAT passed), 259 (M3 pre-release checks done), 260 (M4 owner lifts the main freeze) and 261 (M5 0.8.0 released; merge and tag by the owner). From now on a plan change or a milestone is committed; a progress update is not."
+    },
+    {
+      "changedAt": "2026-12-25T03:08:00Z",
+      "changedBy": {
+        "editorType": "agent",
+        "name": "pmo-claude"
+      },
+      "changeDescription": "Task 256 (start-up trial of the UAT copy) finished 2026-12-25 12:08; milestone 257 (M1 second UAT ready) reached at 12:08. Actuals only: the baseline is not copied. No date moves."
     }
   ]
 }
