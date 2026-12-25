@@ -25,11 +25,19 @@ const TOKEN_BYTES = 18;
 const OWNER_ONLY_MODE = 0o600;
 const TOKEN_PATTERN = /^[A-Za-z0-9_-]{16,128}$/;
 
+// Summary: uniqueTempPathOf shall return a name for the temporary file of `filePath` that no other process and no other write uses.
+// Spec: FR-155, FR-860, IMPS-741
+// Why: Two runs of `setup.js --lan` side by side must never write into one temporary file (R4 race, review N No 1).
+// @purity semi-pure-mutable
+function uniqueTempPathOf(filePath) {
+  return `${filePath}.${process.pid}-${crypto.randomBytes(4).toString("hex")}.tmp`;
+}
+
 // Why: A temporary file first, so a crash never leaves half a file. The text reaches the disk before the rename, so a
 // power cut leaves the old file or the new one (Node.js below 20.10 ignores `flush`).
+// Why: `temp` is `<file>.tmp` unless the caller passes a unique name (uniqueTempPathOf).
 // @purity non-pure
-function writeFileAtomic(filePath, text) {
-  const temp = `${filePath}.tmp`;
+function writeFileAtomic(filePath, text, temp = `${filePath}.tmp`) {
   fs.writeFileSync(temp, text, { encoding: "utf8", flush: true });
   fs.renameSync(temp, filePath);
 }
@@ -38,8 +46,7 @@ function writeFileAtomic(filePath, text) {
 // Spec: FR-155, FR-860, FR-045, FR-1041, IMPS-593
 // Why: The mode counts only for a new file, so an old temporary file goes first.
 // @purity non-pure
-function writeSecretFile(filePath, text) {
-  const temp = `${filePath}.tmp`;
+function writeSecretFile(filePath, text, temp = `${filePath}.tmp`) {
   removeFile(temp);
   fs.writeFileSync(temp, text, { encoding: "utf8", mode: OWNER_ONLY_MODE, flag: "wx", flush: true });
   fs.renameSync(temp, filePath);
@@ -418,6 +425,7 @@ module.exports = {
   saveBaseline,
   saveBoard,
   saveFile,
+  uniqueTempPathOf,
   writeFileAtomic,
   writePictureFile,
   writeSecretFile,

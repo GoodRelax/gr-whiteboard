@@ -1,6 +1,6 @@
 # gr-whiteboard - Specification (Chapters 1 and 2)
 
-**Version:** 20261224T225648Z
+**Version:** 20261225T003628Z
 **Template:** ANMS v0.36
 **Changelog:** spec-changelog.md
 
@@ -220,7 +220,7 @@ The source of the glossary is `docs/data/glossary.json`. A tool generates the ta
 | TRM-62 | v1BoardsActivity | `/v1/boards/<id>/activity` | The Control API route by which a session posts the activity of the session. | — | /v1/boards/<id>/signal (20261223T145736Z) | R-291 |
 | TRM-63 | signalChanged | `signalChanged` | The stream event which tells a Page the new Signal. | — | signal (20261220T131515Z) | R-297 |
 | TRM-64 | lan | `--lan` | The flag of `setup.js` which makes the computer ready for LAN mode. `server.js` and `board.js start` take no flag of LAN mode; `board.js start-lan-mode` starts LAN mode. ADR-50 accepts the form of the name. | — | — | R-297 |
-| TRM-65 | isLanMode | `isLanMode` | In a tool input, the request to start LAN mode (only `true`); in a reply, a status, or an Event, the mark that LAN mode is on. | — | lan (20261220T131515Z) | R-297 |
+| TRM-65 | isLanMode | `isLanMode` | In a tool input, the request to start LAN mode (only `true`); in a reply, a status, an Event, or a stream event (`streamOpened`, `lanModeChanged`), the mark that LAN mode is on. | — | lan (20261220T131515Z) | R-297 |
 | TRM-67 | port | `--port`, `port` | The port of the Board API and the Page (`server.js --port`, the field `port`). | — | — | R-297 |
 | TRM-68 | controlPort | `--control-port`, `controlPort`, `GRWB_CONTROL_PORT` | The port of the Control API, which only the computer of the Board Server can reach. `server.js`, `board.js`, `mcp.js`, and `client.js` take the flag `--control-port`. | — | port (20261220T131515Z) | R-297 |
 | TRM-69 | boardPort | `--board-port`, `GRWB_BOARD_PORT` | The port of the Board API which the MCP Server puts into the Board URL of `open_board`. | — | — | R-297 |
@@ -425,7 +425,7 @@ The source of the glossary is `docs/data/glossary.json`. A tool generates the ta
 | TRM-268 | newBoardId | `newBoardId` | The new Board ID: in `rename_board`, the asked ID; in a Board ID Redirect and in `boardIdChanged`, the ID which the Board has now. | — | newId (20261220T131515Z), id (20261220T131515Z) | R-297 |
 | TRM-269 | expiresAtMs | `expiresAtMs` | The end time of a Board ID Redirect, in milliseconds since 1970. | — | — | R-297 |
 | TRM-270 | createdMs | `createdMs` | The time when the Board Server made the record, in milliseconds since 1970. | — | — | R-297 |
-| TRM-271 | lanAddressCount | `lanAddressCount` | The number of LAN addresses of the computer. | — | — | R-297 |
+| TRM-271 | lanAddressCount | `lanAddressCount` | The number of the LAN addresses for which FR-859 offers a Board URL. | — | — | R-297 |
 | TRM-272 | unloadAtMs | `unloadAtMs` | The time when the Board Server will unload the idle Board, in milliseconds since 1970. | — | stopAtMs (20261220T131515Z), idleStopAtMs (20261220T131515Z) | R-297 |
 | TRM-273 | messages | `messages` | The new Messages of a Send: `{id, text, x, y, isInShape, to}`. | — | — | R-297 |
 | TRM-274 | messageCount | `messageCount` | The number of new texts in a Send. | — | messages (20261220T131515Z) | R-297 |
@@ -627,7 +627,7 @@ The source of the glossary is `docs/data/glossary.json`. A tool generates the ta
 | TRM-468 | replyTimeout | `ReplyTimeout` | The error code when `client.js` gets no reply of `draw`, `edit`, or `mermaid` in time. | — | clientError (20261220T131515Z) | R-297 |
 | TRM-469 | noCurrentBoard | `NoCurrentBoard` | The error code when a tool call has no `board` and the session has no Current Board. | — | noBoard (20261220T131515Z) | R-297 |
 | TRM-470 | serverOutdated | `ServerOutdated` | The error code when the version of the Control API of the running Board Server differs from the version which the plugin needs (IMPS-344). | — | — | R-297 |
-| TRM-472 | lanSetupFailed | `LanSetupFailed` | The error code when the setup of LAN mode failed. | — | — | R-297 |
+| TRM-472 | lanSetupFailed | `LanSetupFailed` | The error code when the setup of LAN mode failed: in a tool reply, and in the result of `setup.js --lan` when `setup.js` cannot take the lock file `lan/setup.lock` (IMPS-740). | — | — | R-297 |
 | TRM-473 | unknownTool | `UnknownTool` | The error code when the MCP Server has no tool of the name. | — | — | R-297 |
 | TRM-474 | noServer | `NoServer` | The error code when nothing listens on the port of the Control API. | — | — | R-297 |
 | TRM-475 | invalidArguments | `InvalidArguments` | The error code when a tool input breaks the schema; the reply names the first wrong field (FR-141). | — | — | R-297 |
@@ -638,7 +638,7 @@ The source of the glossary is `docs/data/glossary.json`. A tool generates the ta
 | TRM-480 | migrationFailed | `MigrationFailed` | The error code when the migration of the Data Root failed (exit code 7). | — | — | R-297 |
 | TRM-481 | overlapCount | `overlapCount` | The number of Items which the new Items overlap. | — | overlaps (20261220T131515Z) | R-297 |
 | TRM-482 | overlappedIds | `overlappedIds` | The IDs of the Items which a new Item overlaps. | — | overlaps (20261220T131515Z) | R-297 |
-| TRM-483 | lanLinks | `lanLinks` | In `streamOpened` and `lanLinksChanged`, the list of the LAN addresses for the dialog Join, with one Board URL per address; an empty list while LAN mode is off. | — | join (20261220T131515Z) | R-297 |
+| TRM-483 | lanLinks | `lanLinks` | In `streamOpened` and `lanModeChanged`, the list of the LAN addresses for the dialog Join, with one Board URL per address that FR-859 offers; an empty list while LAN mode is off, and while LAN mode is on with no offered address. | — | join (20261220T131515Z) | R-297 |
 | TRM-484 | lanAddress | `lanAddress` | The LAN address of one entry of `lanLinks`. | — | address (20261220T131515Z) | R-297 |
 | TRM-485 | interfaceName | `interfaceName` | The name of the network interface of one entry of `lanLinks`. | — | name (20261220T131515Z) | R-297 |
 | TRM-486 | isRecommended | `isRecommended` | The mark that the default route of the computer uses the LAN address. | — | recommended (20261220T131515Z) | R-297 |
@@ -747,9 +747,10 @@ The source of the glossary is `docs/data/glossary.json`. A tool generates the ta
 | TRM-589 | originalText | `originalText` | The text of a Text Item before the line breaks of Excalidraw (the Excalidraw field `originalText`). | — | — | R-291 |
 | TRM-593 | lanPort | `--lan-port`, `lanPort` | The port on which the Board Server serves the Board API and the Page with https on all network addresses while LAN mode is on (`server.js --lan-port`, the field `lanPort`). | — | — | R-291 |
 | TRM-594 | v1StartLanMode | `/v1/start-lan-mode`, `start-lan-mode` | The request `POST /v1/start-lan-mode` which starts LAN mode beside the local address with no restart of the Board Server, and the command `board.js start-lan-mode` which sends the request. | — | — | R-291 |
-| TRM-595 | lanLinksChanged | `lanLinksChanged` | The stream event which gives each open Page the new `lanLinks` after the start of LAN mode. | — | — | R-291 |
+| TRM-595 | lanModeChanged | `lanModeChanged` | The stream event which gives each open Page `isLanMode` and the new `lanLinks` after the start and after the end of LAN mode. | — | lanLinksChanged (20261225T003628Z) | R-291 |
 | TRM-596 | lanModeStarted | `LanModeStarted` | The Event when the Board Server has started LAN mode. | — | — | R-291 |
 | TRM-597 | lanModeFailed | `LanModeFailed` | The Event when the Board Server could not start LAN mode; the Board Server serves the local address on. | — | — | R-291 |
+| TRM-598 | serverCertEnded | `ServerCertEnded` | The Event when the server certificate which LAN mode uses has ended while LAN mode is on; the Board Server has closed the ports of LAN mode and serves the local address on. | — | — | R-291 |
 <!-- generated:glossary:end -->
 
 ### 1.12 Notation

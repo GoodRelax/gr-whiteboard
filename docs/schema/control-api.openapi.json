@@ -116,7 +116,7 @@
             }
           },
           "500": {
-            "description": "An error reply with the code `Internal`. traces: FR-1222, FR-140",
+            "description": "An error reply with the code `Internal`: a fault of the code stopped the start of LAN mode; LAN mode stays off. traces: FR-1222, FR-1227, FR-140, IMPS-737",
             "content": {
               "application/json": {
                 "schema": {

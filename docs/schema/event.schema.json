@@ -13,6 +13,9 @@
       "$ref": "#/$defs/LanModeFailed"
     },
     {
+      "$ref": "#/$defs/ServerCertEnded"
+    },
+    {
       "$ref": "#/$defs/ServerStopped"
     },
     {
@@ -206,7 +209,7 @@
       "unevaluatedProperties": false
     },
     "LanModeFailed": {
-      "description": "The Event `LanModeFailed`: the Board Server could not start LAN mode and serves the local address on. traces: FR-1228",
+      "description": "The Event `LanModeFailed`: the Board Server could not start LAN mode and serves the local address on. The reason `Internal` stands for a fault of the code (IMPS-737). traces: FR-1228, IMPS-737",
       "allOf": [
         {
           "$ref": "#/$defs/eventBase"
@@ -225,11 +228,30 @@
         "reason": {
           "enum": [
             "CertMissing",
-            "PortInUse"
+            "PortInUse",
+            "Internal"
           ]
         },
         "problemText": {
           "type": "string"
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "ServerCertEnded": {
+      "description": "The Event `ServerCertEnded`: the server certificate which LAN mode uses has ended, and the Board Server has closed the ports of LAN mode and serves the local address on. traces: FR-1238, FR-1240",
+      "allOf": [
+        {
+          "$ref": "#/$defs/eventBase"
+        }
+      ],
+      "type": "object",
+      "required": [
+        "event"
+      ],
+      "properties": {
+        "event": {
+          "const": "ServerCertEnded"
         }
       },
       "unevaluatedProperties": false

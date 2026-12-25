@@ -11,6 +11,8 @@ const os = require("os");
 const path = require("path");
 const { spawn } = require("child_process");
 const { boardFolderPaths, dataLayout } = require("../../skills/debug-board-server/scripts/lib/board-folder");
+const { isPermittedAddress } = require("../../skills/debug-board-server/scripts/lib/cert");
+const { lanAddresses } = require("../../skills/debug-board-server/scripts/lib/lan");
 
 const SCRIPTS = path.join(__dirname, "..", "..", "skills");
 const SERVER = path.join(SCRIPTS, "debug-board-server", "scripts", "server.js");
@@ -617,11 +619,13 @@ async function stopDetachedServer(server) {
 
 // Section: LAN mode
 
-// Summary: writeLanFiles shall write a self-signed certificate for localhost and 127.0.0.1 into `lan/` of the Data Root as the server
-// certificate and as the CA, and return true; it returns false when node-forge is not in the skill folder.
+// Summary: writeLanFiles shall write a self-signed certificate for localhost, 127.0.0.1, and `addresses` into `lan/` of the Data Root as
+// the server certificate and as the CA, and return true; it returns false when node-forge is not in the skill folder.
 // Why: One RSA key of 2048 bits is quick; the Board Server reads `cert.pem`, `key.pem`, and `ca.crt` at the start of LAN mode.
+// Why: `addresses` defaults to the LAN addresses of this computer inside the networks of FR-155, as setup.js names them (FR-860), so
+// the Board Server offers a link on each of them (FR-859).
 // @purity non-pure
-function writeLanFiles(dataRoot, { notAfterMs = Date.UTC(2035, 0, 1) } = {}) {
+function writeLanFiles(dataRoot, { notAfterMs = Date.UTC(2035, 0, 1), addresses = permittedLanAddresses() } = {}) {
   let forge;
   try {
     forge = require(require.resolve("node-forge", { paths: [path.join(__dirname, "..", "..", "skills", "debug-board-server")] }));
@@ -638,7 +642,8 @@ function writeLanFiles(dataRoot, { notAfterMs = Date.UTC(2035, 0, 1) } = {}) {
   cert.validity.notAfter = new Date(notAfterMs);
   cert.setSubject([{ name: "commonName", value: "localhost" }]);
   cert.setIssuer([{ name: "commonName", value: "localhost" }]);
-  cert.setExtensions([{ name: "subjectAltName", altNames: [{ type: 2, value: "localhost" }, { type: 7, ip: "127.0.0.1" }] }]);
+  const altNames = [{ type: 2, value: "localhost" }, { type: 7, ip: "127.0.0.1" }, ...addresses.map((ip) => ({ type: 7, ip }))];
+  cert.setExtensions([{ name: "subjectAltName", altNames }]);
   cert.sign(forgeKey, forge.md.sha256.create());
   const certPem = forge.pki.certificateToPem(cert);
   const lan = dataLayout(dataRoot).lan;
@@ -649,12 +654,18 @@ function writeLanFiles(dataRoot, { notAfterMs = Date.UTC(2035, 0, 1) } = {}) {
   return true;
 }
 
-// Summary: httpsStatusOf shall resolve to the status of GET `target` over https on 127.0.0.1, or to the code of the error.
+// Summary: permittedLanAddresses shall return the LAN addresses of this computer inside the networks of FR-155.
+// @purity semi-pure-mutable
+function permittedLanAddresses() {
+  return lanAddresses(os.networkInterfaces()).filter(isPermittedAddress);
+}
+
+// Summary: httpsStatusOf shall resolve to the status of GET `target` over https on `host` (default 127.0.0.1), or to the code of the error.
 // Why: The certificate of the test is self-signed, so the check of the chain is off for this request only.
 // @purity non-pure
-function httpsStatusOf(port, target) {
+function httpsStatusOf(port, target, host = HOST) {
   return new Promise((resolve) => {
-    const req = require("https").get({ host: HOST, port, path: target, agent: false, rejectUnauthorized: false }, (res) => {
+    const req = require("https").get({ host, port, path: target, agent: false, rejectUnauthorized: false }, (res) => {
       res.resume();
       res.on("end", () => resolve(res.statusCode));
     });
@@ -688,5 +699,5 @@ function answerElement(id, job, extra = {}) {
 module.exports = {
   BOARD_CLI, CLIENT, MCP, SERVER, SETUP, TINY_PNG_BASE64, TINY_PNG_URL,
   answerElement, assertNoEventUntil, delay, element, freePorts, httpsStatusOf, prepareJobTimeoutBarrier, launchServer, noticesOf, onEnd, openPage, openWatch, readEvents, readJson, request, runProgram, serverOn, startFakeControl,
-  startMcp, startProgram, startServer, stopDetachedServer, tempFolder, textElement, textOf, until, withLimit, writeLanFiles,
+  startMcp, startProgram, startServer, stopDetachedServer, tempFolder, textElement, textOf, until, withLimit, writeLanFiles, permittedLanAddresses,
 };

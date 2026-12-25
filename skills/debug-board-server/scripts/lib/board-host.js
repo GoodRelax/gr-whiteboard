@@ -134,6 +134,16 @@ function createBoardHost({
     return { isLanMode: listened !== null, lanPort: config.lanPort, ...(listened || NO_LAN_NETWORK) };
   }
 
+  // Spec: FR-1238, IMPS-742
+  // Why: The ServerCertEndTimer is a TimerStateMachine of its own (4.4.12); it only raises ServerCertEndTimerExpired to the
+  // LanModeStateMachine. Each start gives the time to the end of the server certificate of that start.
+  const serverCertEndTimer = createTimer({
+    clock,
+    durationMs: 0,
+    // @purity non-pure
+    onExpired: () => lanMode.dispatch({ trigger: "ServerCertEndTimerExpired" }),
+  });
+
   const lanMode = createLanMode({
     openLanPorts: () => lanPorts.open(),
     closeLanPorts: () => lanPorts.close(),
@@ -148,30 +158,43 @@ function createBoardHost({
       const caPort = listened.caPort ? { caPort: listened.caPort } : {};
       events.emit({ event: "LanModeStarted", lanPort: config.lanPort, ...caPort, lanAddressCount: listened.addresses.length });
     },
-    // Spec: FR-1223, FR-1224, IMPS-731
-    // Why: No Board unloads and no stream closes; each Page only gets its new links.
+    // Spec: FR-1223, FR-1224, FR-1239, IMPS-731
+    // Why: No Board unloads and no stream closes; each Page only gets the new state of LAN mode and its new links.
     // @purity non-pure
-    sendLanLinksChanged() {
-      for (const session of sessions.values()) session.sendLanLinks();
+    sendLanModeChanged() {
+      for (const session of sessions.values()) session.sendLanMode();
     },
     // Spec: FR-1219, IMPS-726
     // @purity non-pure
     addDeprecationNotice(listened) {
-      if (listened.isDeprecated && !lanTexts.includes(CERT_DEPRECATED_TEXT)) lanTexts.push(CERT_DEPRECATED_TEXT);
+      if (listened.isDeprecated && ![...startTexts, ...lanTexts, ...untoldTexts].includes(CERT_DEPRECATED_TEXT)) lanTexts.push(CERT_DEPRECATED_TEXT);
     },
-    // Spec: FR-1228, IMPS-553, IMPS-733
+    // Spec: FR-1228, IMPS-553, IMPS-733, IMPS-737
     // @purity non-pure
     sendLanModeFailed(error) {
       if (error instanceof AppError) {
         events.emit({ event: "LanModeFailed", reason: error.code, problemText: String(error.message) });
         return;
       }
-      // Why: Any other error is a fault of the code; debug.log holds its code, and the Event names no inner detail (FR-869).
+      // Why: Any other error is a fault of the code: the reason is `Internal`, as the reply 500 says, so nobody runs the setup again for
+      // a fault that the setup cannot mend (one meaning per value, review N No 10). debug.log holds its code, and the Event names no
+      // inner detail (FR-869).
       debugLog.write({ component: "LanModeStateMachine", event: "ErrorCaught", errorCode: faultCodeOf(error) });
-      events.emit({ event: "LanModeFailed", reason: "CertMissing", problemText: INTERNAL_PROBLEM_TEXT });
+      events.emit({ event: "LanModeFailed", reason: "Internal", problemText: INTERNAL_PROBLEM_TEXT });
     },
+    // Spec: FR-1238, IMPS-742
+    // Why: A certificate that has ended already gives 0 ms, so LAN mode ends at the next turn.
+    // @purity non-pure
+    startServerCertEndTimer: (listened) => serverCertEndTimer.start(Math.max(0, listened.certEndMs - clock.now())),
+    // @purity non-pure
+    clearServerCertEndTimer: () => serverCertEndTimer.clear(),
+    // Spec: FR-1240
+    // @purity non-pure
+    sendServerCertEnded: () => events.emit({ event: "ServerCertEnded" }),
     // @purity non-pure
     onStateError: (eventName, stateName) => debugLog.write({ component: "LanModeStateMachine", event: eventName, errorCode: `UnexpectedIn${stateName}` }),
+    // @purity non-pure
+    onEffectError: (effectName, error) => debugLog.write({ component: "LanModeStateMachine", event: effectName, errorCode: faultCodeOf(error) }),
   });
 
   // Section: the state machine of the Server
@@ -202,7 +225,7 @@ function createBoardHost({
       if (cell !== "Waiting") emptyServerTimer.clear();
       if (cell === "Stopping" && sourceState !== "Stopping") raiseServerStopStarted();
       // Spec: FR-1229
-      // Why: LAN mode ends only with the Board Server; the ports of LAN mode close with the other ports at the end of Stopping.
+      // Why: At a stop, the ports of LAN mode close with the other ports at the end of Stopping (the end of the certificate is FR-1238).
       if (cell === "Stopping" && sourceState !== "Stopping") lanMode.dispatch({ trigger: "ServerStopStarted" });
     }
     return cell;
@@ -254,14 +277,21 @@ function createBoardHost({
   // Summary: takeNews shall return `{keptFolder, notices}` with what the user has to hear at the open of this Board, each thing once.
   // Spec: FR-1035, FR-1064, FR-1071, FR-1073, IMPS-586, IMPS-587, IMPS-631
   // Why: The notices of the opened Board come first, because they tell why Items are missing. What does not fit waits for the next open.
+  // Why: A notice of IMPS-726 that does not fit goes back to `lanTexts`, never to `untoldTexts`, so no file keeps it (IMPS-726).
   // @purity non-pure
   function takeNews(id) {
     const news = untoldFolder === null ? {} : { keptFolder: untoldFolder };
     const ownTexts = asideNotes.takeTexts(id);
-    const otherTexts = [...startTexts, ...lanTexts.splice(0), ...untoldTexts.splice(0)];
-    const notices = [...ownTexts, ...otherTexts].slice(0, MAX_NOTICES);
+    const lanNews = lanTexts.splice(0);
+    const formerTexts = untoldTexts.splice(0);
+    const notices = [...ownTexts, ...startTexts, ...lanNews, ...formerTexts].slice(0, MAX_NOTICES);
+    // Why: The other texts stand in the order start, LAN, former; the first `otherCount` of them went into the reply.
     const otherCount = Math.max(0, MAX_NOTICES - ownTexts.length);
-    untoldTexts.push(...ownTexts.slice(MAX_NOTICES).map((text) => textWithBoard(id, text)), ...otherTexts.slice(otherCount));
+    const lanToldCount = Math.max(0, otherCount - startTexts.length);
+    const formerToldCount = Math.max(0, lanToldCount - lanNews.length);
+    lanTexts.push(...lanNews.slice(lanToldCount));
+    untoldTexts.push(...ownTexts.slice(MAX_NOTICES).map((text) => textWithBoard(id, text)), ...startTexts.slice(otherCount),
+      ...formerTexts.slice(formerToldCount));
     untoldFolder = null;
     startTexts = [];
     if (news.keptFolder !== undefined || notices.length > 0) onKeptFolderTold(leftTexts());

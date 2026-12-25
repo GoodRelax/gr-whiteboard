@@ -326,6 +326,57 @@ test("SCN-639: A server certificate under a CA of an earlier version ends no lat
   assert.equal(fs.readFileSync(path.join(lan, "ca.crt"), "utf8"), before["ca.crt"], "ca.crt is unchanged");
 });
 
+// Spec: SCN-653, FR-155, FR-156, FR-860, IMPS-738, IMPS-739, IMPS-741
+// Why: Two sessions, or two tool calls, may run setup.js --lan at once on a new Data Root; the second run must take the CA of the first
+// one, and the key, the certificate, and the CA must fit each other (R4 race, review N No 1).
+test("SCN-653: Two runs of setup.js --lan side by side", {
+  skip: !CAN_MAKE_CERTS && "needs node-forge in the skill folder and a LAN address",
+}, async (t) => {
+  const { isCertPairMismatched } = require("../../skills/debug-board-server/scripts/lib/cert");
+  const root = makeRoot(t);
+  fs.writeFileSync(path.join(root, "data-version.json"), "{\"formatVersion\":2}");
+  const args = ["--lan", "--data-root", root, "--control-port", String(await freePort())];
+  const replies = await Promise.all([runSetup(args), runSetup(args)]);
+  assert.deepEqual(replies.map((reply) => [reply.code, reply.json.isOk]), [[0, true], [0, true]], JSON.stringify(replies.map((reply) => reply.json)));
+  assert.equal(replies.filter((reply) => reply.json.isCaCreated).length, 1, "only one run makes the CA");
+  const lan = path.join(root, "lan");
+  assert.deepEqual(fs.readdirSync(lan).sort(), ["ca-key.pem", "ca.crt", "cert-info.json", "cert.pem", "key.pem"], "no temporary file, no lock, no kept CA");
+  const textOf = (name) => fs.readFileSync(path.join(lan, name), "utf8");
+  assert.equal(isCertPairMismatched(textOf("cert.pem"), textOf("key.pem"), textOf("ca.crt")), false);
+});
+
+// Spec: SCN-654, FR-1243, IMPS-740
+test("SCN-654: setup.js --lan cannot take the lock of setup", async (t) => {
+  const root = makeRoot(t);
+  fs.writeFileSync(path.join(root, "data-version.json"), "{\"formatVersion\":2}");
+  const lan = path.join(root, "lan");
+  fs.mkdirSync(lan);
+  fs.writeFileSync(path.join(lan, "setup.lock"), "my notes");
+  const reply = await runSetup(["--lan", "--data-root", root, "--forge-dir", makeFakeForge(t), "--control-port", String(await freePort())]);
+  assert.deepEqual([reply.code, reply.json.isOk, reply.json.step, reply.json.errorCode], [1, false, "setup", "LanSetupFailed"], JSON.stringify(reply.json));
+  assert.match(reply.json.problemText, /lan\/setup\.lock/);
+  assert.deepEqual(fs.readdirSync(lan), ["setup.lock"], "no CA and no certificate");
+  assert.equal(fs.readFileSync(path.join(lan, "setup.lock"), "utf8"), "my notes", "the file of the user stays");
+});
+
+// Spec: FR-156, FR-861
+test("given a key.pem that does not fit cert.pem, when setup.js --lan runs, then it makes a new certificate that fits", {
+  skip: !CAN_MAKE_CERTS && "needs node-forge in the skill folder and a LAN address",
+}, (t) => {
+  const { isCertPairMismatched } = require("../../skills/debug-board-server/scripts/lib/cert");
+  const root = makeRoot(t);
+  const lan = path.join(root, "lan");
+  writeCaFiles(lan, { keyBits: 2048, notAfterMs: Date.parse("2035-06-30T00:00:00Z") });
+  const nowMs = Date.parse("2030-06-01T00:00:00Z");
+  assert.equal(setupLanAt(root, nowMs).isCertCreated, true);
+  const { privateKey } = require("crypto").generateKeyPairSync("rsa", { modulusLength: 2048 });
+  fs.writeFileSync(path.join(lan, "key.pem"), privateKey.export({ type: "pkcs1", format: "pem" }));
+  const reply = setupLanAt(root, nowMs);
+  assert.deepEqual([reply.isOk, reply.isCaCreated, reply.isCertCreated], [true, false, true], JSON.stringify(reply));
+  const textOf = (name) => fs.readFileSync(path.join(lan, name), "utf8");
+  assert.equal(isCertPairMismatched(textOf("cert.pem"), textOf("key.pem"), textOf("ca.crt")), false);
+});
+
 // Spec: SCN-503, UC-9.OK, FR-1059, IMPS-625
 test("SCN-503: The LAN setup beside later work", { skip: lanAddresses(os.networkInterfaces()).length === 0 && "this computer has no LAN address" }, async (t) => {
   const root = makeRoot(t);

@@ -187,10 +187,10 @@
       ],
       "properties": {
         "event": {
-          "const": "lanLinksChanged"
+          "const": "lanModeChanged"
         },
         "data": {
-          "$ref": "#/$defs/lanLinksChanged"
+          "$ref": "#/$defs/lanModeChanged"
         }
       },
       "additionalProperties": false
@@ -618,7 +618,7 @@
       "additionalProperties": false
     },
     "streamOpened": {
-      "description": "The data of the event `streamOpened`. traces: FR-022, FR-677, FR-320",
+      "description": "The data of the event `streamOpened`. traces: FR-022, FR-677, FR-320, IMPS-206, IMPS-743",
       "type": "object",
       "required": [
         "pageId",
@@ -631,6 +631,7 @@
         "sendStatus",
         "elements",
         "files",
+        "isLanMode",
         "lanLinks",
         "autoSendSettleMs"
       ],
@@ -670,6 +671,10 @@
           "items": {
             "$ref": "common.schema.json#/$defs/imageFile"
           }
+        },
+        "isLanMode": {
+          "description": "True while LAN mode is on, also when `lanLinks` is an empty list (IMPS-743). traces: IMPS-206, IMPS-743",
+          "type": "boolean"
         },
         "lanLinks": {
           "type": "array",
@@ -863,13 +868,18 @@
       },
       "additionalProperties": false
     },
-    "lanLinksChanged": {
-      "description": "The data of the stream event `lanLinksChanged`: the `lanLinks` of the Board of the Page after the start of LAN mode (FR-1224). traces: FR-1224, IMPS-731",
+    "lanModeChanged": {
+      "description": "The data of the stream event `lanModeChanged`: `isLanMode` and the `lanLinks` of the Board of the Page after the start of LAN mode (FR-1224) and after the end of LAN mode (FR-1239). traces: FR-1224, FR-1239, IMPS-731",
       "type": "object",
       "required": [
+        "isLanMode",
         "lanLinks"
       ],
       "properties": {
+        "isLanMode": {
+          "description": "True after the start of LAN mode, false after the end (IMPS-743). traces: IMPS-731, IMPS-743",
+          "type": "boolean"
+        },
         "lanLinks": {
           "type": "array",
           "items": {

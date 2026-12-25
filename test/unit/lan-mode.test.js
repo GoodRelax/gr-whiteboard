@@ -20,13 +20,19 @@ const EFFECT_TEXTS = Object.freeze({
   replyLanModeOn: "reply isLanMode true",
   replyServerStopping: "reply 503 ServerStopping",
   sendLanModeStarted: "send LanModeStarted",
-  sendLanLinksChanged: "send lanLinksChanged to every Page",
+  sendLanModeChanged: "send lanModeChanged to every Page",
   addDeprecationNotice: "add the notice of FR-1219",
-  closeLanPorts: "close the opened ports",
-  replyRefusal: "reply 409 with the reason",
+  closeLanPorts: "close the ports of LAN mode",
+  replyRefusal: "reply the error of the reason",
   sendLanModeFailed: "send LanModeFailed",
+  startServerCertEndTimer: "start the ServerCertEndTimer",
+  clearServerCertEndTimer: "clear the ServerCertEndTimer",
+  sendServerCertEnded: "send ServerCertEnded",
 });
-const LISTENED = Object.freeze({ caPort: 47832, addresses: ["10.0.0.2"], interfaces: [], routeAddress: null, isDeprecated: true });
+const CERT_END_MS = Date.UTC(2027, 0, 1);
+const LISTENED = Object.freeze({
+  caPort: 47832, addresses: ["10.0.0.2"], interfaces: [], routeAddress: null, isDeprecated: true, certEndMs: CERT_END_MS,
+});
 const REPLY = Object.freeze({ isLanMode: true, lanPort: 47833, caPort: 47832, lanAddressCount: 1 });
 
 // Summary: flush shall resolve after the Promise jobs that are due now, so the result of an open of the ports reaches the machine.
@@ -52,8 +58,9 @@ function tracked(promise) {
 }
 
 // Summary: lanModeWithLog shall return a LanModeStateMachine whose ports record each call, and whose open waits for `settleOpen`.
+// Why: `overrides` replaces ports, so a test can give an effect that throws.
 // @purity non-pure
-function lanModeWithLog() {
+function lanModeWithLog(overrides = {}) {
   const heard = [];
   const opens = [];
   const machine = createLanMode({
@@ -65,10 +72,15 @@ function lanModeWithLog() {
     closeLanPorts: () => heard.push("close"),
     replyOf: (listened) => ({ isLanMode: true, lanPort: 47833, caPort: listened.caPort, lanAddressCount: listened.addresses.length }),
     sendLanModeStarted: (listened) => heard.push(`started ${listened.addresses.length}`),
-    sendLanLinksChanged: () => heard.push("links"),
+    sendLanModeChanged: () => heard.push("links"),
     addDeprecationNotice: (listened) => heard.push(`notice ${listened.isDeprecated}`),
     sendLanModeFailed: (error) => heard.push(`failed ${error.code}`),
+    startServerCertEndTimer: (listened) => heard.push(`timer start ${listened.certEndMs}`),
+    clearServerCertEndTimer: () => heard.push("timer clear"),
+    sendServerCertEnded: () => heard.push("cert ended"),
     onStateError: (eventName, stateName) => heard.push(`error ${eventName} ${stateName}`),
+    onEffectError: (effectName, error) => heard.push(`effect error ${effectName} ${error.message}`),
+    ...overrides,
   });
   return { machine, heard, opens };
 }
@@ -92,7 +104,7 @@ test("should hold in the table of lan-mode.js the rows of the LanModeStateMachin
 // Spec: FR-1222
 test("should find a cell for every pair of a state and an event of the LanModeStateMachine", () => {
   assert.deepEqual(pairsWithoutCellOf(SPEC_MACHINE), []);
-  assert.equal(cellsOf(SPEC_MACHINE).length, 16, "9 transitions, 4 error cells, and 3 ignore cells");
+  assert.equal(cellsOf(SPEC_MACHINE).length, 20, "10 transitions, 6 error cells, and 4 ignore cells");
 });
 
 // Section: the cells
@@ -154,18 +166,21 @@ function expectedOf(cell, hasFirst) {
       if (acted !== null) acted = "rejected ServerStopping";
       else first = "rejected ServerStopping";
     } else if (part === EFFECT_TEXTS.sendLanModeStarted) heard.push("started 1");
-    else if (part === EFFECT_TEXTS.sendLanLinksChanged) heard.push("links");
+    else if (part === EFFECT_TEXTS.sendLanModeChanged) heard.push("links");
     else if (part === EFFECT_TEXTS.addDeprecationNotice) heard.push("notice true");
     else if (part === EFFECT_TEXTS.closeLanPorts) heard.push("close");
     else if (part === EFFECT_TEXTS.replyRefusal) first = "rejected CertMissing";
     else if (part === EFFECT_TEXTS.sendLanModeFailed) heard.push("failed CertMissing");
+    else if (part === EFFECT_TEXTS.startServerCertEndTimer) heard.push(`timer start ${CERT_END_MS}`);
+    else if (part === EFFECT_TEXTS.clearServerCertEndTimer) heard.push("timer clear");
+    else if (part === EFFECT_TEXTS.sendServerCertEnded) heard.push("cert ended");
     else assert.fail(`no check for the effect part "${part}"`);
   }
   if (cell.handling === "error") heard.push(`error ${cell.trigger} ${cell.source}`);
   return { heard, first, acted };
 }
 
-// Spec: FR-1222, FR-1224, FR-1225, FR-1226, FR-1227, FR-1228, FR-1229, FR-1219, IMPS-553, IMPS-732, IMPS-733
+// Spec: FR-1222, FR-1224, FR-1225, FR-1226, FR-1227, FR-1228, FR-1229, FR-1219, FR-1238, FR-1239, FR-1240, IMPS-553, IMPS-732, IMPS-733
 for (const cell of cellsOf(SPEC_MACHINE)) {
   test(cellTitleOf("LanModeStateMachine", cell), async () => {
     const fixture = lanModeWithLog();
@@ -194,7 +209,7 @@ test("LanModeStateMachine: given two requests in Starting, when the ports listen
   await flush();
   assert.deepEqual([first.settled, second.settled, fixture.machine.state()], ["resolved", "resolved", "On"]);
   assert.deepEqual([first.value, second.value], [REPLY, REPLY]);
-  assert.deepEqual(fixture.heard, ["open", "started 1", "links", "notice true"]);
+  assert.deepEqual(fixture.heard, ["open", "started 1", "links", "notice true", `timer start ${CERT_END_MS}`]);
   assert.deepEqual(fixture.machine.listened(), LISTENED);
 });
 
@@ -224,4 +239,43 @@ test("LanModeStateMachine: given a deferred request, when the Board Server stops
   await flush();
   assert.deepEqual([fixture.machine.state(), fixture.machine.listened()], ["Ending", null]);
   assert.deepEqual(fixture.heard, ["open"]);
+});
+
+// Section: the end of the server certificate
+
+// Spec: FR-1238, FR-1239, 4.4.14
+test("LanModeStateMachine: given LAN mode on, when the ServerCertEndTimer expires, then the listen result is gone before the Pages hear of it, and a new request opens again", async () => {
+  const seen = [];
+  const fixture = lanModeWithLog({
+    // @purity non-pure
+    sendLanModeChanged: () => seen.push(fixture.machine.listened()),
+  });
+  tracked(fixture.machine.request());
+  await flush();
+  fixture.opens.shift().resolve(LISTENED);
+  await flush();
+  fixture.machine.dispatch({ trigger: "ServerCertEndTimerExpired" });
+  assert.deepEqual([fixture.machine.state(), fixture.machine.listened(), seen], ["Off", null, [LISTENED, null]]);
+  const again = tracked(fixture.machine.request());
+  await flush();
+  assert.deepEqual([fixture.machine.state(), again.settled, fixture.heard.filter((word) => word === "open").length], ["Starting", "pending", 2]);
+});
+
+// Section: an effect that throws
+
+// Spec: FR-1226, 4.4.14
+test("LanModeStateMachine: given an effect of the start that throws, when the ports listen, then both requests get the reply of On and the error goes to the log", async () => {
+  const fixture = lanModeWithLog({
+    // @purity non-pure
+    sendLanModeStarted() {
+      throw new Error("broken sink");
+    },
+  });
+  const first = tracked(fixture.machine.request());
+  await flush();
+  const second = tracked(fixture.machine.request());
+  fixture.opens.shift().resolve(LISTENED);
+  await flush();
+  assert.deepEqual([first.settled, second.settled, fixture.machine.state()], ["resolved", "resolved", "On"]);
+  assert.deepEqual(fixture.heard, ["open", "effect error sendLanModeStarted broken sink", "links", "notice true", `timer start ${CERT_END_MS}`]);
 });

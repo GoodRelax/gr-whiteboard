@@ -10,7 +10,7 @@ const path = require("path");
 
 const LIB = path.join(__dirname, "..", "..", "skills", "debug-board-server", "scripts", "lib");
 const { BOARD_IDLE_STATE_MACHINE, createIdleTimer, warnTimeOf } = require(path.join(LIB, "idle-timer"));
-const { TIMER_STATE_MACHINE, createTimer } = require(path.join(LIB, "timer-state-machine"));
+const { MAX_CLOCK_PART_MS, TIMER_STATE_MACHINE, createTimer } = require(path.join(LIB, "timer-state-machine"));
 const { toExcalidrawFile, exportFileName } = require(path.join(LIB, "excalidraw-file"));
 const {
   CA_NOT_AFTER_MS, CERT_DEPRECATED_FROM_MS, createBoardCa, createServerCert, isCaValidAt, isCertDeprecatedAt, isCertUsable, isLanModeEnded,
@@ -263,6 +263,23 @@ for (const cell of cellsOf(TIMER_MACHINE)) {
     }
   });
 }
+
+// Spec: IMPS-742, FR-1238
+test("given a start with a time above 2^31-1 ms, when the time passes, then the clock of the runtime runs in parts that fit setTimeout and the timer ends once at the end", () => {
+  const clock = fakeClock();
+  let expiredCount = 0;
+  const timer = createTimer({ clock, durationMs: TIMER_MS, onExpired: () => { expiredCount += 1; } });
+  const longMs = 300 * 86400000;
+  timer.start(longMs);
+  assert.ok([...clock.timers.values()].every((each) => each.atMs - clock.now() <= MAX_CLOCK_PART_MS), "no part ends at once in setTimeout");
+  clock.advance(longMs - 1);
+  assert.deepEqual([expiredCount, timer.state()], [0, "Running"]);
+  clock.advance(1);
+  assert.deepEqual([expiredCount, timer.state()], [1, "Idle"]);
+  timer.start();
+  clock.advance(TIMER_MS);
+  assert.equal(expiredCount, 2, "a start without a time takes durationMs again");
+});
 
 // Spec: IMPS-200
 test("given the TimerStateMachine of state-machines.json, when its states and events are paired, then every pair has a cell", () => {

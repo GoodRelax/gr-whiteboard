@@ -11,7 +11,7 @@ const path = require("path");
 
 const { AppError } = require("./app-error");
 const { dataLayout } = require("./board-folder");
-const { isCertDeprecatedAt, isLanModeEnded } = require("./cert");
+const { certAddressesOf, isCertDeprecatedAt, isCertPairMismatched, isLanModeEnded } = require("./cert");
 const { faultCodeOf } = require("./debug-log");
 const { SCHEMA_VERSION, eventLine } = require("./event-sink");
 const { heldLogText, keepForeignLog } = require("./migration");
@@ -106,30 +106,44 @@ function logWriter(logFd) {
   };
 }
 
-// Summary: readLanStart shall return `{tls, caDer, isDeprecated}` for a start of LAN mode at `nowMs`, or throw the AppError
-// `CertMissing` when LAN mode may use no certificate: after `caNotAfter`, with no certificate, with one that cannot be read, or with
-// one that has ended.
+// Summary: readLanStart shall return `{tls, caDer, certAddresses, isDeprecated, certEndMs}` for a start of LAN mode at `nowMs`, or throw the AppError
+// `CertMissing` when LAN mode may use no certificate: after `caNotAfter`, with no certificate or no CA file, with one that cannot be read,
+// with a key or a CA that does not belong to the certificate, or with one that has ended.
 // Spec: FR-998, FR-1218, FR-1219, IMPS-208, IMPS-553, IMPS-729, ADR-55
 // Why: The check of the time belongs to the reads of the effect of `Off` (4.4.14), so no guard of the LanModeStateMachine reads the
-// clock. `caDer` is null when the CA file is missing; LAN mode then runs with no CA port.
+// clock.
+// Why: setup.js always makes the CA with the certificate, so a Data Root with no `ca.crt` was set up in part; LAN mode would show a
+// link of the CA file that gives 404 (FR-941, review N No 8), so setup must run again.
+// Why: `certAddresses` are the IPv4 addresses that the server certificate names; only these get a link (FR-859). `certEndMs` is the
+// end (`notAfter`) of the server certificate, where the ServerCertEndTimer ends LAN mode (FR-1238, IMPS-742).
 // @purity semi-pure-mutable
 function readLanStart(dataRoot, nowMs) {
   if (isLanModeEnded(nowMs)) throw new AppError("CertMissing", 409, LAN_MODE_ENDED_TEXT);
   const lanPaths = dataLayout(dataRoot).lan;
   let tls;
-  let caDer;
+  let caPem;
   let certEndMs;
   try {
     tls = readOrNull(() => ({ cert: fs.readFileSync(lanPaths.cert), key: fs.readFileSync(lanPaths.key) }));
-    caDer = readOrNull(() => new crypto.X509Certificate(fs.readFileSync(lanPaths.ca)).raw);
+    caPem = readOrNull(() => fs.readFileSync(lanPaths.ca));
     certEndMs = tls ? Date.parse(new crypto.X509Certificate(tls.cert).validTo) : null;
   } catch (error) {
     // Why: A certificate that exists but cannot be read or parsed names its cause, so the user sees more than "missing".
     throw new AppError("CertMissing", 409, `cannot read the certificate files of LAN mode (${faultCodeOf(error)}); run setup.js --lan again`);
   }
   if (!tls) throw new AppError("CertMissing", 409, "no certificate; run setup.js --lan first");
+  if (!caPem) throw new AppError("CertMissing", 409, "no CA file (ca.crt); run setup.js --lan again");
+  let caDer;
+  try {
+    caDer = new crypto.X509Certificate(caPem).raw;
+  } catch (error) {
+    throw new AppError("CertMissing", 409, `cannot read the certificate files of LAN mode (${faultCodeOf(error)}); run setup.js --lan again`);
+  }
+  if (isCertPairMismatched(tls.cert, tls.key, caPem)) {
+    throw new AppError("CertMissing", 409, "the key or the CA does not belong to the certificate of LAN mode; run setup.js --lan again");
+  }
   if (!(certEndMs > nowMs)) throw new AppError("CertMissing", 409, "the certificate of LAN mode has ended; run setup.js --lan again");
-  return { tls, caDer, isDeprecated: isCertDeprecatedAt(nowMs) };
+  return { tls, caDer, certAddresses: certAddressesOf(tls.cert), isDeprecated: isCertDeprecatedAt(nowMs), certEndMs };
 }
 
 module.exports = { LAN_MODE_ENDED_TEXT, logWriter, openServerLog, readLanStart, serverFailedLine };

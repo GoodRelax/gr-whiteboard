@@ -3,6 +3,8 @@
 // Summary: Lan (Entity) chooses the LAN addresses of this computer and makes the links of one Board.
 // Spec: FR-044, FR-046, FR-952, IMPS-206
 
+const { isPermittedAddress } = require("./cert");
+
 const MASKED_TOKEN = "***";
 
 // Summary: isLanAddress shall be true for an address entry of os.networkInterfaces() that is IPv4, not internal, and
@@ -79,6 +81,16 @@ function lanInterfaces(interfaces) {
   return [...seen].map(([address, name]) => ({ address, name })).sort((a, b) => (a.address < b.address ? -1 : 1));
 }
 
+// Summary: offeredInterfacesOf shall return the entries of `interfaces` (from lanInterfaces) whose address lies inside the permitted
+// networks of FR-155 and is named by the server certificate (`certAddresses`).
+// Spec: FR-859, FR-155, FR-860
+// Why: A link on any other address (a public address, CGNAT 100.64.0.0/10) always fails in TLS, so it is never offered (BOSS decision
+// under R-315, review N No 5).
+// @purity pure
+function offeredInterfacesOf(interfaces, certAddresses) {
+  return interfaces.filter(({ address }) => isPermittedAddress(address) && certAddresses.includes(address));
+}
+
 // Summary: lanLinksOf shall return what the "Join" dialog shows for each LAN address, the recommended address first, then by kind.
 // Spec: IMPS-206, IMPS-207, FR-941, 5.14
 // Why: The Board Server sends the code `networkKind` and no screen text; the Page shows the text of its wording ID (5.14).
@@ -98,4 +110,4 @@ function lanLinksOf({ interfaces, lanPort, caPort, token, routeAddress, boardId 
     || KIND_ORDER.indexOf(a.networkKind) - KIND_ORDER.indexOf(b.networkKind) || (a.lanAddress < b.lanAddress ? -1 : 1));
 }
 
-module.exports = { isLanAddress, lanAddresses, lanInterfaces, boardUrls, lanLinksOf, kindOf, maskedLink };
+module.exports = { isLanAddress, lanAddresses, lanInterfaces, boardUrls, lanLinksOf, kindOf, maskedLink, offeredInterfacesOf };

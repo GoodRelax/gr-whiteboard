@@ -10,7 +10,7 @@ const net = require("net");
 const path = require("path");
 const {
   SERVER, element, freePorts, httpsStatusOf, onEnd, readJson, request, serverOn, startFakeControl, startMcp, startProgram, startServer, tempFolder, textElement, until,
-  withLimit, writeLanFiles,
+  permittedLanAddresses, withLimit, writeLanFiles,
 } = require("./helpers");
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -657,26 +657,32 @@ async function lanServerOf(t) {
 
 const NEEDS_FORGE = "needs node-forge in the skill folder";
 
-// Spec: SCN-238, SC-060, FR-1222, FR-1223, FR-1224, FR-1225, FR-044, FR-046, IMPS-731, IMPS-732
+// Spec: SCN-238, SC-060, FR-1222, FR-1223, FR-1224, FR-1225, FR-044, FR-046, FR-859, IMPS-731, IMPS-732, ADR-57
+// Why: With a LAN address, the test also checks that `--lan-port` is closed on that address before the request and serves the Page
+// on it after the request (FR-046, FR-1222), and that each LAN link names an address of the certificate (FR-859).
 test("SCN-238 (Board Server): A LAN start while a Board Server with LAN mode off holds a Board", async (t) => {
   const server = await lanServerOf(t);
   if (server === null) return t.skip(NEEDS_FORGE);
+  const [address] = permittedLanAddresses();
   await server.createBoard("hiring", "Hiring");
+  if (address !== undefined) assert.equal(await httpsStatusOf(server.lanPort, "/b/hiring/", address), "ECONNREFUSED", "--lan-port is closed before the request");
   const page = await server.page("hiring");
   const watch = server.watch("hiring", { watcherName: "claude-2", session: "s2" });
   await watch.waitFor("WatchStarted");
   const started = await server.control("/v1/start-lan-mode", {});
   assert.deepEqual([started.status, started.json.isLanMode, started.json.lanPort], [200, true, server.lanPort], started.text);
-  await page.waitFor("lanLinksChanged");
+  await page.waitFor("lanModeChanged");
   assert.deepEqual([page.all("streamClosing").length, page.isClosed(), watch.all("WatchLost").length, watch.isClosed()], [0, false, 0, false]);
   assert.deepEqual([server.allEvents("LanModeStarted").length, server.allEvents("ServerStopped").length], [1, 0]);
   const status = await server.control("/v1/status");
   assert.deepEqual([status.json.isLanMode, status.json.lanPort, status.json.loadedCount], [true, server.lanPort, 1]);
   assert.equal(await httpsStatusOf(server.lanPort, "/b/hiring/"), 200, "the Page over https on --lan-port");
+  if (address !== undefined) assert.equal(await httpsStatusOf(server.lanPort, "/b/hiring/", address), 200, "the Page over https on the LAN address");
   assert.equal((await request(server.port, "GET", "/b/hiring/")).status, 200, "the Page over http on 127.0.0.1");
   const link = await server.board("hiring")("/url");
   assert.match(link.json.url, new RegExp(`^http://127\\.0\\.0\\.1:${server.port}/b/hiring/#t=`));
-  assert.ok(link.json.lanUrls.every((url) => url.startsWith("https://") && url.includes(`:${server.lanPort}/b/hiring/`)), link.text);
+  assert.deepEqual(link.json.lanUrls.map((url) => url.split("#")[0]), permittedLanAddresses().map((each) => `https://${each}:${server.lanPort}/b/hiring/`), link.text);
+  return undefined;
 });
 
 // Spec: SCN-648, FR-1229, FR-006

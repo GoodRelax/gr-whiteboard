@@ -7,7 +7,7 @@
 
 const crypto = require("crypto");
 const fs = require("fs");
-const { keepBrokenFile, writeFileAtomic, writeSecretFile } = require("./data-files");
+const { keepBrokenFile, uniqueTempPathOf, writeFileAtomic, writeSecretFile } = require("./data-files");
 
 // Spec: 5.1 serverCertValidityDays, FR-558
 // Why: Browsers refuse server certificates that are valid for longer than 398 days.
@@ -203,8 +203,38 @@ function saveBoardCa(paths, ca, nowMs) {
   for (const filePath of [paths.caKey, paths.ca]) {
     if (fs.existsSync(filePath)) keepBrokenFile(filePath, nowMs);
   }
-  writeSecretFile(paths.caKey, ca.caKeyPem);
-  writeFileAtomic(paths.ca, ca.caCertPem);
+  writeSecretFile(paths.caKey, ca.caKeyPem, uniqueTempPathOf(paths.caKey));
+  writeFileAtomic(paths.ca, ca.caCertPem, uniqueTempPathOf(paths.ca));
+}
+
+// Summary: isCertPairMismatched shall be true when the files read as a certificate, a private key, and a CA, and the key does not fit the
+// first certificate of `certPem`, or the CA did not issue and sign that certificate.
+// Spec: FR-156, FR-998
+// Why: Two runs of setup side by side could leave the key of one run beside the certificate of the other, or a certificate of
+// another CA (R4 race, review N No 1); such files are no certificate that LAN mode may use. A file that does not read is a case of
+// its own: the reads of the Board Server name it.
+// @purity semi-pure-mutable
+function isCertPairMismatched(certPem, keyPem, caPem) {
+  let cert;
+  let key;
+  let ca;
+  try {
+    cert = new crypto.X509Certificate(certPem);
+    key = crypto.createPrivateKey(keyPem);
+    ca = new crypto.X509Certificate(caPem);
+  } catch (error) {
+    return false;
+  }
+  return !cert.checkPrivateKey(key) || !cert.checkIssued(ca) || !cert.verify(ca.publicKey);
+}
+
+// Summary: certAddressesOf shall return the IPv4 addresses that the first certificate of `certPem` names (subjectAltName).
+// Spec: FR-859, FR-860
+// @purity semi-pure-mutable
+function certAddressesOf(certPem) {
+  const names = new crypto.X509Certificate(certPem).subjectAltName || "";
+  return names.split(/,\s*/).filter((name) => name.startsWith("IP Address:")).map((name) => name.slice("IP Address:".length))
+    .filter((address) => /^\d{1,3}(\.\d{1,3}){3}$/.test(address));
 }
 
 // Summary: isCertUsable shall be true when the certificate comes from this CA, names every LAN address, and does not end soon.
@@ -220,6 +250,7 @@ function isCertUsable(info, lanAddresses, nowMs, caSerial) {
 }
 
 module.exports = {
-  CA_KEY_BITS, CA_NOT_AFTER_MS, CERT_DEPRECATED_FROM_MS, CERT_INFO_VERSION, PERMITTED_NETWORKS, SERVER_CERT_KEY_BITS, addedDays, isCaValidAt,
-  isCertDeprecatedAt, isCertUsable, isLanModeEnded, createBoardCa, createServerCert, isPermittedAddress, saveBoardCa, serverCertNotAfter,
+  CA_KEY_BITS, CA_NOT_AFTER_MS, CERT_DEPRECATED_FROM_MS, CERT_INFO_VERSION, PERMITTED_NETWORKS, SERVER_CERT_KEY_BITS, addedDays, certAddressesOf,
+  isCaValidAt, isCertDeprecatedAt, isCertPairMismatched, isCertUsable, isLanModeEnded, createBoardCa, createServerCert, isPermittedAddress, saveBoardCa,
+  serverCertNotAfter,
 };

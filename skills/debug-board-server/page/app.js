@@ -18,7 +18,7 @@ import { createJobRunners } from "./page/claude-jobs.mjs";
 import { nextConnectionState } from "./page/connection-state.mjs";
 import { isTallerOrWider } from "./page/edit-plan.mjs";
 import { createPalette } from "./page/palette.mjs";
-import { paletteFactsOf, paletteViewOf } from "./page/palette-view.mjs";
+import { isServerComputerHost, paletteFactsOf, paletteViewOf } from "./page/palette-view.mjs";
 import { textOf, textsOf } from "./page/ui-text.mjs";
 import {
   REFUSED_IN_FILE, REFUSED_IN_JSON, cleanScene, isAboveBodyLimit, leftOutText, isPossibleSceneFile, pasteKindOf, refusalText,
@@ -85,8 +85,8 @@ let postAbort = new AbortController();
 // Why: The facts of the palette that come from the Server or from the Person; the view adds the connection, the Leader role, and the
 // held scroll from their own variables (palette-view.mjs).
 let paletteFacts = {
-  signal: "unwatched", watchers: { count: 0, names: [] }, title: "", unsentChangeCount: 0, isAutoSendOn: false, lanLinks: [], unloadAtMs: null,
-  isPanelShown: true, isHelpShown: true,
+  signal: "unwatched", watchers: { count: 0, names: [] }, title: "", unsentChangeCount: 0, isAutoSendOn: false, isLanMode: false, lanLinks: [], unloadAtMs: null,
+  isPanelShown: true, isHelpShown: true, isServerComputerPage: isServerComputerHost(window.location.hostname),
 };
 let paletteListener = () => {};
 
@@ -1202,7 +1202,7 @@ function onStreamOpened(data) {
   isFirstStream = false;
   takeTitle(data.title);
   setPaletteFacts({
-    ...paletteFactsOf(data, ["signal", "watchers", "unloadAtMs", "lanLinks"]),
+    ...paletteFactsOf(data, ["signal", "watchers", "unloadAtMs", "isLanMode", "lanLinks"]),
     ...paletteFactsOf(data.sendStatus, ["unsentChangeCount", "isAutoSendOn"]),
   });
 }
@@ -1250,9 +1250,9 @@ const STREAM_HANDLERS = Object.freeze({
   signalChanged: (data) => setPaletteFacts(paletteFactsOf(data, ["signal"])),
   unloadScheduled: (data) => setPaletteFacts(paletteFactsOf(data, ["unloadAtMs"])),
   watchersChanged: (data) => setPaletteFacts(paletteFactsOf({ watchers: data }, ["watchers"])),
-  // Spec: FR-1234, IMPS-731
-  // Why: LAN mode started beside this Page; the Join button comes with no reload.
-  lanLinksChanged: (data) => setPaletteFacts(paletteFactsOf(data, ["lanLinks"])),
+  // Spec: FR-1234, FR-1241, IMPS-731, IMPS-743
+  // Why: LAN mode started beside this Page, or ended with its certificate; the Join button comes or goes with no reload.
+  lanModeChanged: (data) => setPaletteFacts(paletteFactsOf(data, ["isLanMode", "lanLinks"])),
   // Spec: FR-922
   lineHeightChanged: (data) => {
     // @purity non-pure

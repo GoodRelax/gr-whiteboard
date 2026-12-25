@@ -10,6 +10,9 @@ const REDACTED = "[redacted]";
 // Why: The one table of the level of each Event kind; `docs/schema/event.schema.json` lists the same kinds.
 const EVENT_LEVELS = Object.freeze({
   ServerStarted: "info",
+  LanModeStarted: "info",
+  LanModeFailed: "warn",
+  ServerCertEnded: "warn",
   ServerStopped: "info",
   BoardUnloadScheduled: "info",
   ServerFailed: "error",

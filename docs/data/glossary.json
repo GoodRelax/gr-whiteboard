@@ -1118,7 +1118,7 @@
         "en": "isLanMode"
       },
       "definition": {
-        "en": "In a tool input, the request to start LAN mode (only `true`); in a reply, a status, or an Event, the mark that LAN mode is on."
+        "en": "In a tool input, the request to start LAN mode (only `true`); in a reply, a status, an Event, or a stream event (`streamOpened`, `lanModeChanged`), the mark that LAN mode is on."
       },
       "renames": [
         {
@@ -1136,6 +1136,7 @@
       "xKinds": [
         "controlApiField",
         "eventField",
+        "streamEventField",
         "toolInput",
         "toolReplyKey"
       ],
@@ -5644,7 +5645,7 @@
         "en": "lanAddressCount"
       },
       "definition": {
-        "en": "The number of LAN addresses of the computer."
+        "en": "The number of the LAN addresses for which FR-859 offers a Board URL."
       },
       "xForms": [
         "lanAddressCount"
@@ -9860,7 +9861,7 @@
         "en": "LanSetupFailed"
       },
       "definition": {
-        "en": "The error code when the setup of LAN mode failed."
+        "en": "The error code when the setup of LAN mode failed: in a tool reply, and in the result of `setup.js --lan` when `setup.js` cannot take the lock file `lan/setup.lock` (IMPS-740)."
       },
       "xForms": [
         "LanSetupFailed"
@@ -10068,7 +10069,7 @@
         "en": "lanLinks"
       },
       "definition": {
-        "en": "In `streamOpened` and `lanLinksChanged`, the list of the LAN addresses for the dialog Join, with one Board URL per address; an empty list while LAN mode is off."
+        "en": "In `streamOpened` and `lanModeChanged`, the list of the LAN addresses for the dialog Join, with one Board URL per address that FR-859 offers; an empty list while LAN mode is off, and while LAN mode is on with no offered address."
       },
       "renames": [
         {
@@ -12450,15 +12451,25 @@
     },
     {
       "id": "TRM-595",
-      "key": "lanLinksChanged",
+      "key": "lanModeChanged",
       "label": {
-        "en": "lanLinksChanged"
+        "en": "lanModeChanged"
       },
       "definition": {
-        "en": "The stream event which gives each open Page the new `lanLinks` after the start of LAN mode."
+        "en": "The stream event which gives each open Page `isLanMode` and the new `lanLinks` after the start and after the end of LAN mode."
       },
+      "renames": [
+        {
+          "from": "lanLinksChanged",
+          "version": "20261225T003628Z",
+          "reason": {
+            "en": "The event also tells the start of LAN mode with no offered address and the end of LAN mode, where `lanLinks` may stay an empty list; the new name names the state that the event carries, as `leaderChanged` and `signalChanged` do."
+          },
+          "basis": "R-291"
+        }
+      ],
       "xForms": [
-        "lanLinksChanged"
+        "lanModeChanged"
       ],
       "xKinds": [
         "streamEvent"
@@ -12493,6 +12504,23 @@
       },
       "xForms": [
         "LanModeFailed"
+      ],
+      "xKinds": [
+        "event"
+      ],
+      "checkedBasis": "R-291"
+    },
+    {
+      "id": "TRM-598",
+      "key": "serverCertEnded",
+      "label": {
+        "en": "ServerCertEnded"
+      },
+      "definition": {
+        "en": "The Event when the server certificate which LAN mode uses has ended while LAN mode is on; the Board Server has closed the ports of LAN mode and serves the local address on."
+      },
+      "xForms": [
+        "ServerCertEnded"
       ],
       "xKinds": [
         "event"

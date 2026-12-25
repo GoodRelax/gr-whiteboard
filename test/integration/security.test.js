@@ -7,7 +7,9 @@ const assert = require("node:assert/strict");
 const fs = require("fs");
 const net = require("net");
 const os = require("os");
-const { BOARD_CLI, TINY_PNG_URL, element, onEnd, readJson, request, runProgram, startServer, textElement, until, withLimit } = require("./helpers");
+const {
+  BOARD_CLI, TINY_PNG_URL, element, httpsStatusOf, onEnd, readJson, request, runProgram, startServer, tempFolder, textElement, until, withLimit, writeLanFiles,
+} = require("./helpers");
 const { lanAddresses } = require("../../skills/debug-board-server/scripts/lib/lan");
 
 const MB = 1024 * 1024;
@@ -159,6 +161,24 @@ test("SCN-327: The Control API listens on the local computer only - local mode",
   const server = await startServer(t);
   await server.createBoard("default");
   assert.equal(await canConnect(address, server.controlPort), false);
+  assert.equal((await server.control("/v1/status")).status, 200);
+  return undefined;
+});
+
+// Spec: SCN-327, UC-10.RJ1, FR-049, IMPS-424, ADR-57
+// Why: LAN mode opens only `--lan-port` and `--ca-port` on all addresses; the Control API stays on 127.0.0.1, and the LAN port has no
+// route of the Control API (review N No 3).
+test("SCN-327: The Control API listens on the local computer only - LAN mode on", async (t) => {
+  const [address] = lanAddresses(os.networkInterfaces());
+  if (address === undefined) return t.skip("this computer has no LAN address");
+  const dataRoot = tempFolder(t, "lan");
+  if (!writeLanFiles(dataRoot)) return t.skip("needs node-forge in the skill folder");
+  const server = await startServer(t, { dataRoot });
+  await server.createBoard("default");
+  const started = await server.control("/v1/start-lan-mode", {});
+  assert.equal(started.status, 200, started.text);
+  assert.equal(await canConnect(address, server.controlPort), false);
+  assert.equal(await httpsStatusOf(server.lanPort, "/v1/status", address), 404, "the LAN port has no route of the Control API");
   assert.equal((await server.control("/v1/status")).status, 200);
   return undefined;
 });

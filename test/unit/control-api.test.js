@@ -622,6 +622,18 @@ test("given a Host that refuses LAN mode after caNotAfter, when a client posts /
   });
 });
 
+// Spec: SCN-652, FR-1227, IMPS-737
+test("given a Host whose start of LAN mode fails with a fault of the code, when a client posts /v1/start-lan-mode, then the reply is 500 Internal", async () => {
+  await withApi(async ({ host, port }) => {
+    host.startLanMode = async () => {
+      throw new TypeError("networkInterfaces broke");
+    };
+    assert.deepEqual(await call(port, "POST", "/v1/start-lan-mode", {}), {
+      status: 500, json: { formatVersion: 2, errorCode: "Internal", problemText: "internal error; see debug.log" },
+    });
+  });
+});
+
 // Spec: IMPS-253
 test("given the list route, when a client calls it with and without includesArchived, then the Host gets the choice", async () => {
   await withApi(async ({ port, calls }) => {

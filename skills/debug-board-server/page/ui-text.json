@@ -666,6 +666,13 @@
         "en": "Ask Claude in the Claude Code chat to restart the whiteboard."
       },
       "provisional": "OPI-10"
+    },
+    {
+      "id": "TXT-110",
+      "text": {
+        "en": "No address of this computer can take another device now. Connect this computer to your home network, then ask Claude in the Claude Code chat to restart the whiteboard with LAN mode."
+      },
+      "provisional": "OPI-10"
     }
   ]
 }

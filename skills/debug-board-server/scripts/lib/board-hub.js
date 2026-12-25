@@ -78,8 +78,8 @@ function quietly(run) {
 // @purity non-pure
 function createBoardHub({
   elements, events, clock, jobTimeoutMs, gapPx, indentPx = 0, onBoardChanged, onAnswerWritten = () => {},
-  files = new Map(), onFilesAdded = () => {}, applyOperation = null, onOperationApplied = () => {}, lanLinks = () => [], unloadAtMs = () => null,
-  lineHeightOf = () => undefined, overlapsOf = () => [], streamOpenedFields = () => ({}),
+  files = new Map(), onFilesAdded = () => {}, applyOperation = null, onOperationApplied = () => {}, lanLinks = () => [], isLanMode = () => false,
+  unloadAtMs = () => null, lineHeightOf = () => undefined, overlapsOf = () => [], streamOpenedFields = () => ({}),
 }) {
   // Why: pageId -> { send(type, data), close(), editingId, isVisible }. A Map keeps the order in which pages joined.
   const pages = new Map();
@@ -280,7 +280,7 @@ function createBoardHub({
     const isLeader = leaderId() === pageId;
     send("streamOpened", {
       pageId, isLeader, sendStatus, elements: [...elements.values()], files: [...files.values()],
-      lanLinks: lanLinks(), ...unloadFieldOf(unloadAtMs()), ...streamOpenedFields(),
+      isLanMode: isLanMode(), lanLinks: lanLinks(), ...unloadFieldOf(unloadAtMs()), ...streamOpenedFields(),
     });
     events.emit({ event: "PageJoined", openPageCount: pages.size });
     announceLeader(before, pageId);
@@ -578,11 +578,12 @@ function createBoardHub({
     broadcast("lineHeightChanged", { lineHeight });
   }
 
-  // Summary: sendLanLinks shall send `lanLinksChanged {lanLinks}` with the LAN links of this Board to every Page, after LAN mode started.
-  // Spec: FR-1224, IMPS-731
+  // Summary: sendLanMode shall send `lanModeChanged {isLanMode, lanLinks}` with the LAN links of this Board to every Page, after LAN mode
+  // started or ended.
+  // Spec: FR-1224, FR-1239, IMPS-731, IMPS-743
   // @purity non-pure
-  function sendLanLinks() {
-    broadcast("lanLinksChanged", { lanLinks: lanLinks() });
+  function sendLanMode() {
+    broadcast("lanModeChanged", { isLanMode: isLanMode(), lanLinks: lanLinks() });
   }
 
   // Summary: rejectJobs shall end the running Job and every waiting Job with one error, and leave the Pages as they are.
@@ -641,7 +642,7 @@ function createBoardHub({
     sendScroll,
     sendTitle,
     sendLineHeight,
-    sendLanLinks,
+    sendLanMode,
     rejectJobs,
     closeStreams,
     openPageCount: () => pages.size,

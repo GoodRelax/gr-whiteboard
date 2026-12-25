@@ -38,6 +38,40 @@ export function isCertDeprecatedAt(nowMs) {
   return nowMs >= CERT_DEPRECATED_FROM_MS && !isLanModeEndedAt(nowMs);
 }
 
+// Summary: isServerComputerHost shall be true for the host name of the local address (FR-044), where the Page runs on the computer of the
+// Board Server.
+// Spec: FR-044, FR-154
+// Why: A device of the LAN opens the Page on the LAN address with https; the Join button belongs only to the Page on the computer
+// (review N No 9).
+// @purity pure
+export function isServerComputerHost(hostname) {
+  return hostname === "127.0.0.1" || hostname === "localhost";
+}
+
+// Summary: isLanModeOff shall be true while the Board Server has not told the Page that LAN mode is on; a press on the connection then
+// shows the dialog of FR-1149.
+// Spec: FR-1149, IMPS-743
+// @purity pure
+export function isLanModeOff(view) {
+  return view.isLanMode !== true;
+}
+
+// Summary: isJoinButtonShown shall be true while LAN mode is on, on the Page on the computer of the Board Server.
+// Spec: FR-154, FR-1234, FR-1241, IMPS-743
+// Why: The state of LAN mode comes from `isLanMode`, never from the count of `lanLinks`: LAN mode may be on with no offered address
+// (review N No 9).
+// @purity pure
+export function isJoinButtonShown(view) {
+  return view.isServerComputerPage === true && !isLanModeOff(view);
+}
+
+// Summary: hasOfferedLanLinks shall be true when FR-859 offers at least one Board URL, so the Join dialog has a link to show.
+// Spec: FR-576, FR-1242, IMPS-743
+// @purity pure
+export function hasOfferedLanLinks(view) {
+  return Array.isArray(view.lanLinks) && view.lanLinks.length > 0;
+}
+
 // Summary: paletteViewOf shall return the view of the palette from the connection state, the Leader role, the held scroll, and the facts
 // of the Server and of the Person.
 // @purity pure
@@ -111,6 +145,7 @@ const FACT_CHECKS = Object.freeze({
   unloadAtMs: (value) => value === null || Number.isFinite(value),
   watchers: isWatchers,
   title: (value) => typeof value === "string",
+  isLanMode: (value) => typeof value === "boolean",
   lanLinks: (value) => Array.isArray(value),
 });
 // Spec: IMPS-203, IMPS-204

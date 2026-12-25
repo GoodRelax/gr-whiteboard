@@ -247,6 +247,8 @@ function createBoardSession({ id, catalog, config, events, clock: serverClock, n
     indentPx: config.answerOutdentPx,
     unloadAtMs: () => idle.warnedUnloadAtMs(),
     lanLinks: lanLinksNow,
+    // Spec: IMPS-206, IMPS-743
+    isLanMode: () => networkOf().isLanMode,
     lineHeightOf: lineHeight,
     overlapsOf: (ids) => overlapIdsOf(elements, ids),
     streamOpenedFields,
@@ -550,7 +552,7 @@ function createBoardSession({ id, catalog, config, events, clock: serverClock, n
     endWatch: (line) => watchers.endAll(line),
     sendLineHeight: (value) => hub.sendLineHeight(value),
     // Spec: FR-1224, IMPS-731
-    sendLanLinks: () => hub.sendLanLinks(),
+    sendLanMode: () => hub.sendLanMode(),
     sendTitle: (title) => hub.sendTitle(title),
     watchers: () => watchers.view(),
     nameOfSession: (sessionKey) => watchers.nameOfSession(sessionKey),

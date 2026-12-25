@@ -2742,7 +2742,7 @@ Feature: Talk with Claude Code on a local whiteboard
       Given a Board Server with LAN mode off holds the Loaded Board "hiring", a Page of "hiring" on http://127.0.0.1:47830, and the Watcher "claude-2" of another session on "hiring"
       When the Agent calls open_board with board "ramen-costs" and isLanMode true
       Then the reply is ok with isLanMode=true, and server.log has LanModeStarted and no ServerStopped
-      And the Page of "hiring" keeps the stream, gets no streamClosing, gets lanLinksChanged, and shows Join with no reload
+      And the Page of "hiring" keeps the stream, gets no streamClosing, gets lanModeChanged, and shows Join with no reload
       And the Watcher "claude-2" prints no WatchLost, and read_status shows boardState=running for "hiring"
       And GET https://<LAN address>:47833/b/ramen-costs/ replies 200 with the Page
 
@@ -2766,6 +2766,35 @@ Feature: Talk with Claude Code on a local whiteboard
       When the Agent calls close_board with board "hiring", and the Board Server stops
       Then the Page on the other device gets streamClosing before the close of the port
       And a connection to port 47833 and to port 47832 fails after ServerStopped
+
+    @G-3 @FR-1238 @FR-1239 @FR-1240 @FR-1223 @IMPS-731 @IMPS-742
+    Scenario: SCN-651 The end of the server certificate ends LAN mode
+      Given a Board Server in LAN mode holds the Loaded Board "hiring" with a Page on http://127.0.0.1:47830, and the server certificate ends in 30 days
+      When 30 days pass on the clock of the Board Server
+      Then the Board Server closes port 47833 and port 47832, and sends ServerCertEnded
+      And the Page of "hiring" gets lanModeChanged with isLanMode false and no lanLinks, and keeps the stream
+      And "hiring" stays loaded, and GET /v1/status shows isLanMode false
+
+    @G-3 @FR-1227 @FR-1228 @IMPS-737
+    Scenario: SCN-652 A fault of the code in the start of LAN mode
+      Given a Board Server with LAN mode off, whose read of the network addresses throws
+      When a program posts /v1/start-lan-mode
+      Then the reply is 500 Internal, and server.log has LanModeFailed with reason Internal
+      And debug.log has the code of the fault, and GET /v1/status shows isLanMode false
+
+    @UC-9.OK @FR-155 @FR-860 @IMPS-738 @IMPS-739 @IMPS-741
+    Scenario: SCN-653 Two runs of setup.js --lan side by side
+      Given the Data Root holds no folder lan/
+      When two runs of setup.js --lan start at the same time on the Data Root
+      Then both results have isOk true, and exactly one result has isCaCreated true
+      And the key, the certificate, and the CA in lan/ belong together, and lan/ holds no temporary file and no setup.lock
+
+    @G-3 @FR-1243 @IMPS-740
+    Scenario: SCN-654 setup.js --lan cannot take the lock of setup
+      Given the Data Root holds a file lan/setup.lock with the text "my notes", which the whiteboard did not make
+      When setup.js --lan runs
+      Then the result has isOk false, step setup, and errorCode LanSetupFailed, with a problemText which names lan/setup.lock
+      And the exit code is 1, and lan/ holds no CA and no certificate
 
   Rule: Decisions of the user (use case marks without an earlier scenario)
 
@@ -4958,6 +4987,19 @@ Feature: Talk with Claude Code on a local whiteboard
       When the Agent of another session calls open_board with board "ramen-costs" and isLanMode true
       Then the Page of "hiring" shows Join with no reload
       And the dialog of Join shows the LAN Board URL of "hiring" on port 47833
+
+    @UC-10.OK @FR-1242 @IMPS-743
+    Scenario: SCN-655 Join while LAN mode is on with no offered address
+      Given a Page on http://127.0.0.1:47830 got streamOpened with isLanMode true and no lanLinks
+      When the Person presses Join
+      Then the Page shows the dialog with TXT-54 and TXT-110 in place of the dialog of FR-576
+      And a press on the connection shows no dialog of FR-1149
+
+    @UC-10.OK @FR-1241 @IMPS-743
+    Scenario: SCN-656 Join goes away at the end of LAN mode
+      Given a Page on http://127.0.0.1:47830 shows Join
+      When the Page gets lanModeChanged with isLanMode false and no lanLinks
+      Then the Page hides Join with no reload, and a press on the connection shows the dialog of FR-1149
 
     @UC-1.OK @UC-2.OK @FR-1150 @IMPS-684
     Scenario: SCN-605 A new Board in the dark theme

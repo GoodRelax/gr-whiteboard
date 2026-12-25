@@ -20,6 +20,9 @@ const MAX_ROUNDS = 4;
 // Why: A Server that ended between the status and the request is replaced by a new one, which lives on for a minute with no Board.
 const MAX_REQUEST_TRIES = 3;
 const ENDED_CODES = Object.freeze(["NoServer", "ServerStopping"]);
+// Spec: FR-1232, IMPS-737
+// Why: `Internal` has a general `next:` line; a refusal of LAN mode tells the Agent that the board still opens on this computer.
+const LAN_REFUSAL_NEXT = "tell the user; open_board without isLanMode opens the board on this computer";
 
 // @purity pure
 function isStopping(status) {
@@ -42,6 +45,7 @@ function scriptProblemText(run, fallback) {
 // @purity pure
 function createServerGate({ control, startServer, setupLan, clock }) {
   let startPromise = null;
+  let lanStartPromise = null;
 
   // Spec: IMPS-343
   // Why: null means that nothing listens on the Control port; any other error goes to the caller.
@@ -118,16 +122,37 @@ function createServerGate({ control, startServer, setupLan, clock }) {
 
   // Summary: startLanModeIfOff shall return the status of the Server with LAN mode on, after `setup.js --lan` and `POST /v1/start-lan-mode`
   // when LAN mode is off, or the status with `isLanModeEnded: true` after `caNotAfter`; it throws the ToolError of a refusal.
-  // Spec: FR-1216, FR-1230, FR-1231, FR-1232, FR-1233, IMPS-727, IMPS-734
+  // Spec: FR-1216, FR-1217, FR-1230, FR-1231, FR-1232, FR-1233, IMPS-727, IMPS-734
   // Why: After `caNotAfter` the Board opens on this computer only, with neither the setup nor the request (ADR-55). A refusal ends the call
   // before the open of the Board (FR-1233); the ToolError carries the `next:` line of FR-1232.
+  // Why: The end of LAN mode comes first, also while a Board Server that started LAN mode before `caNotAfter` still runs it, so the user
+  // hears of the end (review N No 7).
+  // Why: Tool calls run side by side, so a second call waits for the setup and the request of the first one, and setup.js never runs twice
+  // at once from one MCP Server (R4 race, review N No 1).
   // @purity non-pure
   async function startLanModeIfOff(status) {
-    if (status.isLanMode === true) return status;
     if (isLanModeEnded(clock.now())) return { ...status, isLanModeEnded: true };
-    await setupLan();
-    await control.call("POST", "/v1/start-lan-mode", {});
+    if (status.isLanMode === true) return status;
+    if (!lanStartPromise) {
+      lanStartPromise = setupAndRequestLanMode().finally(() => {
+        // @purity non-pure
+        lanStartPromise = null;
+      });
+    }
+    await lanStartPromise;
     return { ...status, ...(await readStatus()), isLanMode: true };
+  }
+
+  // Spec: FR-1230, FR-1231, FR-1232, IMPS-737
+  // @purity non-pure
+  async function setupAndRequestLanMode() {
+    await setupLan();
+    try {
+      await control.call("POST", "/v1/start-lan-mode", {});
+    } catch (error) {
+      if (error instanceof ToolError && error.code === "Internal") throw new ToolError(error.code, error.detail, LAN_REFUSAL_NEXT, error.reply);
+      throw error;
+    }
   }
 
   // Summary: withServer shall ensure a Server, starting one when needed, start LAN mode when `isLanMode` is true, and return what

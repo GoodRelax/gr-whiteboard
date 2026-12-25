@@ -1381,20 +1381,25 @@ test("given an archived Board, when the Agent opens it, then the open is refused
 
 // Section: LAN mode beside the local address (4.4.14, R-315)
 
+const DAY_MS = 86400000;
+// Why: The server certificate of the fake listen result ends 300 days after the start of the fake clock (FR-1238), after every test.
 const LAN_LISTENED = Object.freeze({
   caPort: 47832, addresses: ["10.0.0.2"], interfaces: [{ address: "10.0.0.2", name: "Wi-Fi" }], routeAddress: "10.0.0.2", isDeprecated: false,
+  certEndMs: START_MS + 300 * DAY_MS,
 });
 
 // Summary: lanPortsWith shall return fake ports of LAN mode that resolve to `listened`, or reject with `error`, and count the opens and closes.
 // @purity non-pure
+// Why: `listened` may change between two starts, so a test can give the next start another certificate.
 function lanPortsWith({ listened = LAN_LISTENED, error = null } = {}) {
   const calls = { opens: 0, closes: 0 };
   return {
     calls,
+    listened,
     // @purity non-pure
     open() {
       calls.opens += 1;
-      return error ? Promise.reject(error) : Promise.resolve(listened);
+      return error ? Promise.reject(error) : Promise.resolve(this.listened);
     },
     // @purity non-pure
     close() {
@@ -1404,7 +1409,7 @@ function lanPortsWith({ listened = LAN_LISTENED, error = null } = {}) {
 }
 
 // Spec: SCN-238, FR-1222, FR-1223, FR-1224, FR-1225, IMPS-731, IMPS-732, FR-044, FR-046
-test("SCN-238 (Host): given a Loaded Board with a Page and LAN mode off, when LAN mode starts, then the Page gets lanLinksChanged and the Board stays loaded", async (t) => {
+test("SCN-238 (Host): given a Loaded Board with a Page and LAN mode off, when LAN mode starts, then the Page gets lanModeChanged and the Board stays loaded", async (t) => {
   const lanPorts = lanPortsWith();
   const { host, eventsOf, loadBoards } = setup(t, { lanPorts });
   loadBoards("hiring");
@@ -1416,13 +1421,60 @@ test("SCN-238 (Host): given a Loaded Board with a Page and LAN mode off, when LA
   assert.deepEqual(eventsOf("LanModeStarted").map(({ lanPort, caPort, lanAddressCount }) => ({ lanPort, caPort, lanAddressCount })), [
     { lanPort: 47833, caPort: 47832, lanAddressCount: 1 },
   ]);
-  const changed = pageMessages.filter(([type]) => type === "lanLinksChanged").map(([, data]) => data.lanLinks.map((link) => [link.url.split("#")[0], link.caUrl]));
+  const changed = pageMessages.filter(([type]) => type === "lanModeChanged").map(([, data]) => data.lanLinks.map((link) => [link.url.split("#")[0], link.caUrl]));
   assert.deepEqual(changed, [[["https://10.0.0.2:47833/b/hiring/", "http://10.0.0.2:47832/ca.crt"]]]);
   assert.equal(pageMessages.some(([type]) => type === "streamClosing"), false, "the stream of the Page stays open");
   assert.deepEqual([host.status().isLanMode, host.status().lanPort, host.status().loadedCount, eventsOf("ServerStopped").length], [true, 47833, 1, 0]);
   const links = host.linkOf("hiring");
   assert.deepEqual([links.url.split("#")[0], links.lanUrls.map((url) => url.split("#")[0])], ["http://127.0.0.1:47830/b/hiring/", ["https://10.0.0.2:47833/b/hiring/"]]);
   assert.equal(host.sessionFor("hiring").status().isLanMode, true);
+});
+
+// Spec: SCN-651, FR-1238, FR-1239, FR-1240, FR-1223, IMPS-731, IMPS-742
+// Why: The certificate ends 30 s after the start of LAN mode, inside the idle time of the Board, so no idle unload ends the Board Server
+// first; the parts of a long time are the test of createTimer (idle-ca.test.js).
+test("SCN-651 (Host): given LAN mode on and a server certificate that ends in 30 s, when 30 s pass, then the ports close, ServerCertEnded goes out, and the Page and the Board stay", async (t) => {
+  const lanPorts = lanPortsWith();
+  const { host, clock, eventsOf, loadBoards } = setup(t, { lanPorts });
+  loadBoards("hiring");
+  lanPorts.listened = { ...LAN_LISTENED, certEndMs: clock.now() + 30000 };
+  const pageMessages = [];
+  host.sessionFor("hiring").addPage("page-0001", (type, data) => pageMessages.push([type, data]), true, () => {});
+  await host.startLanMode();
+  clock.advance(29999);
+  assert.deepEqual([host.status().isLanMode, lanPorts.calls.closes, eventsOf("ServerCertEnded").length], [true, 0, 0], "LAN mode runs until the end");
+  clock.advance(1);
+  assert.deepEqual([host.status().isLanMode, lanPorts.calls.closes, eventsOf("ServerCertEnded").length], [false, 1, 1]);
+  assert.equal(eventsOf("ServerCertEnded")[0].level, "warn");
+  const changed = pageMessages.filter(([type]) => type === "lanModeChanged").map(([, data]) => data);
+  assert.deepEqual(changed.map(({ isLanMode, lanLinks }) => [isLanMode, lanLinks.length]), [[true, 1], [false, 0]]);
+  assert.equal(pageMessages.some(([type]) => type === "streamClosing"), false, "the stream of the Page on the local address stays open");
+  assert.deepEqual([host.status().loadedCount, host.linkOf("hiring").lanUrls, host.sessionFor("hiring").status().isLanMode], [1, [], false]);
+  lanPorts.listened = LAN_LISTENED;
+  await host.startLanMode();
+  assert.deepEqual([lanPorts.calls.opens, host.status().isLanMode], [2, true], "a later request starts LAN mode again");
+});
+
+// Spec: SCN-651, FR-1229, FR-1238
+test("SCN-651 (Host): given LAN mode on, when the Board Server stops before the end of the certificate, then no ServerCertEnded goes out", async (t) => {
+  const lanPorts = lanPortsWith();
+  const { host, clock, eventsOf } = setup(t, { lanPorts });
+  lanPorts.listened = { ...LAN_LISTENED, certEndMs: clock.now() + 30000 };
+  await host.startLanMode();
+  host.stopAll("request");
+  clock.advance(60000);
+  assert.equal(eventsOf("ServerCertEnded").length, 0);
+});
+
+// Spec: SCN-652, FR-1227, FR-1228, IMPS-737
+test("SCN-652 (Host): given an open of the ports that throws a fault of the code, when LAN mode is asked for, then LanModeFailed has the reason Internal and LAN mode stays off", async (t) => {
+  const { host, eventsOf, faults } = setup(t, { lanPorts: lanPortsWith({ error: new TypeError("networkInterfaces broke") }) });
+  await assert.rejects(host.startLanMode(), (error) => error instanceof TypeError);
+  assert.deepEqual(eventsOf("LanModeFailed").map(({ reason, problemText, level }) => [reason, problemText, level]), [
+    ["Internal", "internal error; see debug.log", "warn"],
+  ]);
+  assert.equal(faults.some((fields) => fields.component === "LanModeStateMachine" && fields.event === "ErrorCaught"), true);
+  assert.equal(host.status().isLanMode, false);
 });
 
 // Spec: SCN-646, FR-1226
@@ -1449,6 +1501,26 @@ test("SCN-637 (Host): given the deprecated years, when LAN mode starts and two B
   assert.equal(secondReply.notices, undefined);
   host.stopAll("request");
   assert.equal(left.some((text) => text.includes("deprecated")), false, "untoldNotices never gets the text");
+  assert.equal(eventsOf("BoardFileSetAside").length, 0);
+});
+
+// Spec: SCN-637, FR-1219, IMPS-726, FR-1073
+test("SCN-637 (Host): given the deprecated years and three other notices, when LAN mode starts and two Boards open, then the notice waits for the second reply and no file keeps it", async (t) => {
+  const kept = [];
+  const { host, eventsOf } = setup(t, {
+    lanPorts: lanPortsWith({ listened: { ...LAN_LISTENED, isDeprecated: true } }), startNotices: ["s1", "s2", "s3"],
+    onNoticesLeft: (texts) => kept.push(...texts), onKeptFolderTold: (texts) => kept.push(...texts),
+  });
+  await host.startLanMode();
+  host.create({ id: "first", title: "First" });
+  host.create({ id: "second", title: "Second" });
+  assert.deepEqual((await host.open("first", {})).notices, ["s1", "s2", "s3"]);
+  assert.equal(kept.some((text) => text.includes("deprecated")), false, "the notice that did not fit stays out of untoldNotices");
+  const secondNotices = (await host.open("second", {})).notices;
+  assert.equal(secondNotices.length, 1);
+  assert.match(secondNotices[0], /^From 2031 on, this certificate is deprecated/);
+  host.stopAll("request");
+  assert.equal(kept.some((text) => text.includes("deprecated")), false, "untoldNotices never gets the text");
   assert.equal(eventsOf("BoardFileSetAside").length, 0);
 });
 

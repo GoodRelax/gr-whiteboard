@@ -2773,13 +2773,19 @@
           "source": "Starting",
           "target": "On",
           "trigger": "LanListenCompleted",
-          "effect": "reply isLanMode true, send LanModeStarted, send lanLinksChanged to every Page, add the notice of FR-1219"
+          "effect": "reply isLanMode true, send LanModeStarted, send lanModeChanged to every Page, add the notice of FR-1219, start the ServerCertEndTimer"
         },
         {
           "source": "Starting",
           "target": "Off",
           "trigger": "LanModeStartFailed",
-          "effect": "close the opened ports, reply 409 with the reason, send LanModeFailed"
+          "effect": "close the ports of LAN mode, reply the error of the reason, send LanModeFailed"
+        },
+        {
+          "source": "On",
+          "target": "Off",
+          "trigger": "ServerCertEndTimerExpired",
+          "effect": "close the ports of LAN mode, send lanModeChanged to every Page, send ServerCertEnded"
         },
         {
           "source": "Off",
@@ -2795,7 +2801,8 @@
         {
           "source": "On",
           "target": "Ending",
-          "trigger": "ServerStopStarted"
+          "trigger": "ServerStopStarted",
+          "effect": "clear the ServerCertEndTimer"
         }
       ],
       "unhandled": [
@@ -2830,6 +2837,21 @@
           "handling": "ignore"
         },
         {
+          "source": "Off",
+          "trigger": "ServerCertEndTimerExpired",
+          "handling": "error"
+        },
+        {
+          "source": "Starting",
+          "trigger": "ServerCertEndTimerExpired",
+          "handling": "error"
+        },
+        {
+          "source": "Ending",
+          "trigger": "ServerCertEndTimerExpired",
+          "handling": "ignore"
+        },
+        {
           "source": "Ending",
           "trigger": "ServerStopStarted",
           "handling": "ignore"
@@ -2838,7 +2860,8 @@
       "xTriggerNotes": {
         "LanModeRequested": "a request `POST /v1/start-lan-mode` (5.3)",
         "LanListenCompleted": "the port `--lan-port` listens; the port `--ca-port` may have failed (FR-578)",
-        "LanModeStartFailed": "no certificate which LAN mode may use (FR-998, FR-1218), or `--lan-port` in use (FR-1227)",
+        "LanModeStartFailed": "no certificate which LAN mode may use (FR-998, FR-1218), `--lan-port` in use (FR-1227), or any other error (`Internal`, IMPS-737)",
+        "ServerCertEndTimerExpired": "the server certificate which LAN mode uses has ended (4.4.12, FR-1238)",
         "ServerStopStarted": "raised by the ServerStateMachine (4.4.1)"
       }
     }

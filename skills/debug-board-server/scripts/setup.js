@@ -18,9 +18,12 @@ const { spawnSync } = require("child_process");
 const { AppError } = require("./lib/app-error");
 const { dataLayout } = require("./lib/board-folder");
 const { readFlags } = require("./lib/config");
-const { protectSecretFile, readVersionedJson, writeFileAtomic, writeSecretFile } = require("./lib/data-files");
+const { protectSecretFile, readVersionedJson, uniqueTempPathOf, writeFileAtomic, writeSecretFile } = require("./lib/data-files");
+const { realLockPorts, takeFileLock } = require("./lib/file-lock");
 const { lanAddresses } = require("./lib/lan");
-const { CERT_INFO_VERSION, isCaValidAt, isCertUsable, isLanModeEnded, createBoardCa, createServerCert, saveBoardCa } = require("./lib/cert");
+const {
+  CERT_INFO_VERSION, isCaValidAt, isCertPairMismatched, isCertUsable, isLanModeEnded, createBoardCa, createServerCert, saveBoardCa,
+} = require("./lib/cert");
 const { formerLanPaths } = require("./lib/former-data");
 const { renameFormerFlags } = require("./lib/former-names");
 const { migrateWithNoFormerServer } = require("./lib/former-server");
@@ -36,6 +39,12 @@ const DEFAULT_CONTROL_PORT = 47831;
 const RESULT_VERSION = 2;
 // Spec: IMPS-728
 const LAN_MODE_ENDED_TEXT = "LAN mode ended after 2035-12-31 (NIST IR 8547); nothing changed; the board works on this computer without LAN mode";
+// Spec: IMPS-738, IMPS-739, 5.1 setupLockWaitMs
+// Why: Another run of setup may make a CA of 3072 bits meanwhile, which takes some seconds on a slow computer; the MCP Server waits
+// up to 300 s for setup.js (R4 race, review N No 1).
+const SETUP_LOCK_NAME = "setup.lock";
+const SETUP_LOCK_WAIT_MS = 120000;
+const SETUP_LOCK_POLL_MS = 200;
 
 // @purity pure
 function isNodeNewEnough(version) {
@@ -127,9 +136,50 @@ function runNpm(args) {
   return spawnSync("npm", args, { cwd: forgeDir, encoding: "utf8", shell: process.platform === "win32" });
 }
 
+// Summary: hasMatchingCertFiles shall be true when the certificate files exist and do not belong to another key or to another CA.
+// Spec: FR-156, FR-861
+// Why: Two runs of an earlier version side by side may have left the key of one run beside the certificate of the other.
+// @purity semi-pure-mutable
+function hasMatchingCertFiles(paths) {
+  if (!fs.existsSync(paths.cert) || !fs.existsSync(paths.key)) return false;
+  return !isCertPairMismatched(fs.readFileSync(paths.cert, "utf8"), fs.readFileSync(paths.key, "utf8"), readCaFile(paths.ca) || "");
+}
+
+// Summary: setupLockFailed shall turn the fault of `lan/setup.lock` into the error `LanSetupFailed` with a text that names the cause and
+// the way out.
+// Spec: FR-1243, IMPS-615, IMPS-740
+// Why: Every fault of the lock is a failed setup of LAN mode, in the form of `MigrationFailed` for `migration.lock`; `DataRootInUse`
+// (another Board Server) and `Internal` (any other error) would name another thing (one meaning per value, review N No 1).
+// @purity pure
+function setupLockFailed(error) {
+  const { lockFault, pid, reason } = error.details || { lockFault: "unwritable", reason: error.code || error.message };
+  const texts = {
+    held: `another setup.js --lan (process ${pid === null || pid === undefined ? "unknown" : pid}) held lan/${SETUP_LOCK_NAME} for `
+      + `${SETUP_LOCK_WAIT_MS / 1000} s; try again when it ends`,
+    stale: `the old lock file lan/${SETUP_LOCK_NAME} cannot be removed (${reason}); close the program that holds it, or delete the file`,
+    foreign: `a file lan/${SETUP_LOCK_NAME} that the whiteboard did not make lies in the data folder; nothing changed. Move it away, then run again`,
+    unwritable: `the folder lan/ cannot be written (${reason}); check its rights and the free room of the disk; nothing changed`,
+  };
+  return new AppError("LanSetupFailed", 500, texts[lockFault] || texts.unwritable);
+}
+
+// Summary: takeSetupLock shall return the lock `lan/setup.lock` of this run, after another run released it, or throw `LanSetupFailed`.
+// Spec: FR-155, FR-860, FR-1243, IMPS-738, IMPS-739, IMPS-740
+// @purity non-pure
+function takeSetupLock(paths) {
+  try {
+    fs.mkdirSync(paths.folder, { recursive: true });
+    return takeFileLock(path.join(paths.folder, SETUP_LOCK_NAME), realLockPorts(), { waitMs: SETUP_LOCK_WAIT_MS, pollMs: SETUP_LOCK_POLL_MS });
+  } catch (error) {
+    throw setupLockFailed(error);
+  }
+}
+
 // Summary: setupLan shall make the CA and the server certificate of LAN mode in `paths` at the time `nowMs`, and return the result line.
 // Spec: FR-047, FR-155, FR-860, FR-1042, IMPS-593, FR-1214, FR-1215, IMPS-728
 // Why: `nowMs` comes in, so a test can run it at a time before or after `caNotAfter`.
+// Why: Two runs side by side (two sessions, or two tool calls) take turns on `lan/setup.lock`, so the second run reads what the first
+// one made and makes no CA of its own; each file goes in place through a temporary file of its own (R4 race, review N No 1).
 // @purity non-pure
 function setupLan(paths, nowMs) {
   if (!isNodeNewEnough(process.version)) {
@@ -146,15 +196,24 @@ function setupLan(paths, nowMs) {
       return { formatVersion: RESULT_VERSION, isOk: false, step: "npm", tail: tail(`${npm.stdout}\n${npm.stderr}\n${npm.error || ""}`, TAIL_LINES) };
     }
   }
-  const forge = loadForge();
-  // Spec: FR-155, FR-559
+  const lock = takeSetupLock(paths);
+  try {
+    return makeLanFiles(paths, loadForge(), nowMs);
+  } finally {
+    lock.release();
+  }
+}
+
+// Summary: makeLanFiles shall make what `lan/` lacks, under the lock of setup, and return the result line.
+// Spec: FR-155, FR-156, FR-559, FR-860, FR-861, FR-1042, IMPS-539, IMPS-593, IMPS-741
+// @purity non-pure
+function makeLanFiles(paths, forge, nowMs) {
   // Why: The CA is made once and kept, because the user trusts it once.
   let caSerial = validCaSerialOf(paths, forge, nowMs);
   const addresses = lanAddresses(os.networkInterfaces());
   if (addresses.length === 0) {
     return { formatVersion: RESULT_VERSION, isOk: false, step: "address", tail: ["this computer has no LAN address (IPv4); connect it to a network first"] };
   }
-  fs.mkdirSync(path.dirname(paths.cert), { recursive: true });
   protectSecretFile(paths.caKey);
   protectSecretFile(paths.key);
   const isCaCreated = caSerial === null;
@@ -164,16 +223,14 @@ function setupLan(paths, nowMs) {
     caSerial = ca.serial;
   }
   const info = readCertInfo(paths);
-  const hasCertFiles = fs.existsSync(paths.cert) && fs.existsSync(paths.key);
   const result = { formatVersion: RESULT_VERSION, isOk: true, step: "done", isCaCreated, isCertCreated: false, caPath: paths.ca, lanAddresses: addresses, tail: [] };
-  if (hasCertFiles && isCertUsable(info, addresses, nowMs, caSerial)) return result;
-  // Spec: FR-156, FR-861, IMPS-539
+  if (hasMatchingCertFiles(paths) && isCertUsable(info, addresses, nowMs, caSerial)) return result;
   const made = createServerCert(forge, {
     caCertPem: fs.readFileSync(paths.ca, "utf8"), caKeyPem: fs.readFileSync(paths.caKey, "utf8"), lanAddresses: addresses, nowMs,
   });
-  writeSecretFile(paths.key, made.keyPem);
-  writeFileAtomic(paths.cert, made.certPem);
-  writeFileAtomic(paths.certInfo, JSON.stringify(made.info) + "\n");
+  writeSecretFile(paths.key, made.keyPem, uniqueTempPathOf(paths.key));
+  writeFileAtomic(paths.cert, made.certPem, uniqueTempPathOf(paths.cert));
+  writeFileAtomic(paths.certInfo, JSON.stringify(made.info) + "\n", uniqueTempPathOf(paths.certInfo));
   return { ...result, isCertCreated: true, certAddresses: made.info.certAddresses };
 }
 

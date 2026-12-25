@@ -9,7 +9,7 @@ const http = require("http");
 const path = require("path");
 
 const LIB = path.join(__dirname, "..", "..", "skills", "debug-board-server", "scripts", "lib");
-const { lanInterfaces, lanLinksOf, kindOf } = require(path.join(LIB, "lan"));
+const { lanInterfaces, lanLinksOf, kindOf, offeredInterfacesOf } = require(path.join(LIB, "lan"));
 const { createCaHttpServer, defaultRouteAddress } = require(path.join(LIB, "ca-http"));
 const { parseConfig } = require(path.join(LIB, "config"));
 
@@ -33,6 +33,16 @@ test("given the interfaces of a computer, when lanInterfaces reads them, then it
     { address: "192.168.10.3", name: "Wi-Fi" },
     { address: "192.168.100.1", name: "vEthernet (Onboard-Internal)" },
   ]);
+});
+
+// Spec: FR-859, FR-155, FR-860
+test("given addresses inside and outside the networks of FR-155, when the links are chosen, then only the addresses inside them that the certificate names get a link", () => {
+  const interfaces = [
+    { address: "10.0.0.2", name: "Ethernet" }, { address: "100.64.1.2", name: "Tailscale" }, { address: "172.16.5.4", name: "vEthernet" },
+    { address: "192.168.10.3", name: "Wi-Fi" }, { address: "203.0.113.7", name: "Ethernet 2" },
+  ];
+  const certAddresses = ["127.0.0.1", "10.0.0.2", "100.64.1.2", "192.168.10.3", "203.0.113.7"];
+  assert.deepEqual(offeredInterfacesOf(interfaces, certAddresses).map(({ address }) => address), ["10.0.0.2", "192.168.10.3"]);
 });
 
 // Spec: IMPS-206, FR-952

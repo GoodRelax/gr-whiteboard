@@ -4,7 +4,9 @@
 import React from "react";
 import { CopyButton, JoinDialog } from "./join-dialog.mjs";
 import { textOf } from "./ui-text.mjs";
-import { autoSendTipOf, connectionTipOf, isLanModeEndedAt, sendTipOf, statusMarkOf, statusTipOf } from "./palette-view.mjs";
+import {
+  autoSendTipOf, connectionTipOf, hasOfferedLanLinks, isJoinButtonShown, isLanModeEndedAt, isLanModeOff, sendTipOf, statusMarkOf, statusTipOf,
+} from "./palette-view.mjs";
 
 const h = React.createElement;
 const IDLE_BANNER_TICK_MS = 15000;
@@ -104,17 +106,16 @@ function StatusMark({ texts, view }) {
 }
 
 // Summary: ConnectionMark shall show the chain of the connection; without LAN mode, a press opens the note about LAN mode.
-// Spec: FR-173, FR-1147, FR-1149, IMPS-683
+// Spec: FR-173, FR-1147, FR-1149, IMPS-683, IMPS-743
 // Provisional: OPI-10
 // @purity pure
 function ConnectionMark({ texts, view, onLanNoteOpen }) {
   const chain = view.isConnected ? (view.isLeader ? "leader" : "member") : "off";
-  const isLanModeOff = view.lanLinks.length === 0;
   return h("div", {
     className: `wbp-btn wbp-conn wbp-${chain}`, role: "status", tabIndex: 0, ...tipProps(connectionTipOf(texts, view)),
     ...pressPropsOf(() => {
       // @purity non-pure
-      if (isLanModeOff) onLanNoteOpen();
+      if (isLanModeOff(view)) onLanNoteOpen();
     }),
   }, h(Glyph, { name: chain === "off" ? "unlink" : "link", strokeWidth: chain === "leader" ? 3 : 2 }));
 }
@@ -133,6 +134,25 @@ function LanModeDialog({ texts, onClose, nowMs = Date.now() }) {
       h("button", { type: "button", className: "wbp-text-button", onClick: onClose }, textOf(texts, "TXT-43"))));
 }
 
+// Summary: NoLanAddressDialog shall show `TXT-110` while LAN mode is on and no address is offered, in place of the Join dialog.
+// Spec: FR-1242, IMPS-743
+// Provisional: OPI-10
+// @purity pure
+function NoLanAddressDialog({ texts, onClose }) {
+  return h("div", { className: "wbp-dialog-backdrop", onClick: onClose },
+    h("div", { className: "wbp-dialog", role: "dialog", "aria-modal": "true", onClick: (event) => event.stopPropagation() },
+      h("strong", null, textOf(texts, "TXT-54")),
+      h("div", null, textOf(texts, "TXT-110")),
+      h("button", { type: "button", className: "wbp-text-button", onClick: onClose }, textOf(texts, "TXT-43"))));
+}
+
+// Summary: joinDialogOf shall return the Join dialog with the offered links, or the dialog of `TXT-110` when no link is offered.
+// Spec: FR-576, FR-1242, IMPS-743
+// @purity pure
+function joinDialogOf(texts, view, onClose) {
+  return hasOfferedLanLinks(view) ? h(JoinDialog, { texts, targets: view.lanLinks, onClose }) : h(NoLanAddressDialog, { texts, onClose });
+}
+
 // Summary: IdleBanner shall show that the Board stops soon because nobody uses it, with the minutes that are left.
 // Spec: FR-568
 // @purity non-pure
@@ -148,7 +168,8 @@ function IdleBanner({ texts, unloadAtMs }) {
   return h("div", { className: "wbp-banner", role: "status" }, textOf(texts, "TXT-52", { time, minutes }));
 }
 
-// Spec: FR-251, FR-568, FR-745, FR-747, FR-778, FR-1151
+// Spec: FR-251, FR-568, FR-745, FR-747, FR-778, FR-1151, FR-1241, FR-1242
+// Why: A Join dialog that is open when LAN mode ends goes away with the Join button (FR-1241).
 // @purity pure
 function Overlays({ texts, view, actions, isJoinOpen, onJoinClose, isLanNoteOpen, onLanNoteClose }) {
   return h(React.Fragment, null,
@@ -158,7 +179,7 @@ function Overlays({ texts, view, actions, isJoinOpen, onJoinClose, isLanNoteOpen
     view.hasHeldItem
       ? h("button", { type: "button", className: "wbp-text-button wbp-new-answer", onClick: actions.showHeldItem }, h(Glyph, { name: "down" }), textOf(texts, "TXT-53"))
       : null,
-    isJoinOpen ? h(JoinDialog, { texts, targets: view.lanLinks, onClose: onJoinClose }) : null,
+    isJoinOpen && isJoinButtonShown(view) ? joinDialogOf(texts, view, onJoinClose) : null,
     isLanNoteOpen ? h(LanModeDialog, { texts, onClose: onLanNoteClose }) : null);
 }
 
@@ -223,7 +244,7 @@ export function createPalette({ texts, actions, subscribe, initialView }) {
       h("div", { className: "wbp-sep" }),
       h(StatusMark, { texts, view }),
       h(ConnectionMark, { texts, view, onLanNoteOpen: () => setLanNoteOpen(true) }),
-      view.lanLinks.length > 0
+      isJoinButtonShown(view)
         ? h("button", { type: "button", className: "wbp-btn wbp-join", ...tipProps(textOf(texts, "TXT-18")), onClick: () => setJoinOpen(true) },
           h(Glyph, { name: "qr" }))
         : null,

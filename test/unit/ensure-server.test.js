@@ -136,6 +136,13 @@ for (const code of ["CertMissing", "PortInUse"]) {
   });
 }
 
+// Spec: SCN-652, FR-1232, FR-1233, IMPS-737
+test("given a Board Server whose start of LAN mode fails with Internal, when a tool calls with isLanMode true, then it gets Internal with the next line of FR-1232", async () => {
+  const refused = makeGate(RUNNING, { lanRefusal: "Internal" });
+  await assert.rejects(refused.gate.withServer({ isLanMode: true }, async () => assert.fail("no request")),
+    (error) => isCode("Internal")(error) && error.next === "tell the user; open_board without isLanMode opens the board on this computer");
+});
+
 // Spec: FR-1231, FR-047
 test("given a setup.js that fails, when a tool calls with isLanMode true, then it gets LanSetupFailed and no request for LAN mode goes out", async () => {
   const failing = makeGate(RUNNING, { setupFailure: true });
@@ -151,6 +158,20 @@ test("SCN-641: given the clock at 2036-01-01, when a tool calls with isLanMode t
   const plain = makeGate(RUNNING, { nowMs: Date.parse("2040-01-01T00:00:00Z") });
   const local = await plain.gate.withServer({}, async (running) => running);
   assert.deepEqual([local.isLanMode, local.isLanModeEnded], [false, undefined], "SCN-644: without isLanMode nothing changes");
+});
+
+// Spec: FR-1216, FR-1217, IMPS-727
+test("given a Board Server that still runs LAN mode after caNotAfter, when a tool calls with isLanMode true, then the status says that LAN mode has ended and nothing runs", async () => {
+  const late = makeGate({ ...RUNNING, isLanMode: true }, { nowMs: Date.parse("2036-01-01T00:00:00Z") });
+  const status = await late.gate.withServer({ isLanMode: true }, async (running) => running);
+  assert.deepEqual([status.isLanModeEnded, late.server.setups, late.server.lanRequests], [true, 0, 0]);
+});
+
+// Spec: FR-1230, FR-1231, IMPS-734
+test("given LAN mode off, when two tool calls with isLanMode true run side by side, then setup.js runs once and one request for LAN mode goes out", async () => {
+  const { server, gate } = makeGate(RUNNING);
+  const seen = await Promise.all([1, 2].map(() => gate.withServer({ isLanMode: true }, async (status) => status.isLanMode)));
+  assert.deepEqual([seen, server.setups, server.lanRequests], [[true, true], 1, 1]);
 });
 
 const STOPPING = Object.freeze({ ...RUNNING, state: "Stopping" });

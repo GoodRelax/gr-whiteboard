@@ -134,6 +134,12 @@ test("given the clock of the Page, when it is compared with the copies of certDe
   assert.deepEqual(times.map(isLanModeEndedAt), [false, false, false, false, true]);
 });
 
+// Spec: FR-154, FR-044
+test("given the host name of a Page, when the palette decides on the Join button, then only the Page on the local address of the computer gets it", async () => {
+  const { isServerComputerHost } = await loadPageModule("palette-view.mjs");
+  assert.deepEqual(["127.0.0.1", "localhost", "192.168.10.3", "10.0.0.2"].map(isServerComputerHost), [true, true, false, false]);
+});
+
 // Spec: 5.14, FR-1148, FR-1149, FR-1220, FR-1221, OPI-10
 test("should hold the texts TXT-56 and TXT-107 to TXT-109 of 5.14, with the provisional mark on all but TXT-107", () => {
   const rowOf = (id) => TEXTS_DOCUMENT.texts.find((entry) => entry.id === id);
@@ -143,6 +149,42 @@ test("should hold the texts TXT-56 and TXT-107 to TXT-109 of 5.14, with the prov
     ["LAN mode ended at the end of 2035. The board works on this computer only.", "OPI-10"],
     ["Ask Claude in the Claude Code chat to restart the whiteboard.", "OPI-10"],
   ]);
+});
+
+// Spec: 5.14, FR-1242, OPI-10
+test("should hold the text TXT-110 of 5.14 with the provisional mark", () => {
+  const row = TEXTS_DOCUMENT.texts.find((entry) => entry.id === "TXT-110");
+  assert.deepEqual([row.text.en, row.provisional], [
+    "No address of this computer can take another device now. Connect this computer to your home network, then ask Claude in the Claude Code chat to restart the whiteboard with LAN mode.",
+    "OPI-10",
+  ]);
+});
+
+// Section: LAN mode in the palette (IMPS-743)
+
+// Spec: SCN-655, FR-1242, FR-154, FR-1149, IMPS-743
+test("SCN-655: Join while LAN mode is on with no offered address", async () => {
+  const { hasOfferedLanLinks, isJoinButtonShown, isLanModeOff, paletteFactsOf } = await loadPageModule("palette-view.mjs");
+  const view = { isServerComputerPage: true, ...paletteFactsOf({ isLanMode: true, lanLinks: [] }, ["isLanMode", "lanLinks"]) };
+  assert.deepEqual([isJoinButtonShown(view), hasOfferedLanLinks(view), isLanModeOff(view)], [true, false, false],
+    "Join stands and opens the dialog of TXT-110, and the connection opens no dialog of FR-1149");
+  assert.equal(isJoinButtonShown({ ...view, isServerComputerPage: false }), false, "a device of the LAN gets no Join");
+});
+
+// Spec: SCN-656, FR-1241, FR-1149, IMPS-743
+test("SCN-656: Join goes away at the end of LAN mode", async () => {
+  const { hasOfferedLanLinks, isJoinButtonShown, isLanModeOff, paletteFactsOf } = await loadPageModule("palette-view.mjs");
+  const before = { isServerComputerPage: true, isLanMode: true, lanLinks: [{ url: "https://10.0.0.2:47833/b/a/" }] };
+  assert.deepEqual([isJoinButtonShown(before), hasOfferedLanLinks(before)], [true, true]);
+  const after = { ...before, ...paletteFactsOf({ isLanMode: false, lanLinks: [] }, ["isLanMode", "lanLinks"]) };
+  assert.deepEqual([isJoinButtonShown(after), isLanModeOff(after)], [false, true]);
+});
+
+// Spec: IMPS-21, IMPS-743
+test("given a stream event with isLanMode that is no boolean, when the facts are read, then isLanMode stays out", async () => {
+  const { isLanModeOff, paletteFactsOf } = await loadPageModule("palette-view.mjs");
+  assert.deepEqual(paletteFactsOf({ isLanMode: "true" }, ["isLanMode"]), {});
+  assert.equal(isLanModeOff({ lanLinks: [{ url: "x" }] }), true, "links alone never turn LAN mode on");
 });
 
 // Section: the palette

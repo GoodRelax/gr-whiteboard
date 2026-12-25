@@ -21,6 +21,10 @@ const TIMER_STATE_MACHINE = Object.freeze({
   ]),
 });
 
+// Spec: IMPS-742
+// Why: `setTimeout` takes at most 2^31-1 ms and ends at once for a longer time, so a longer time runs in parts of this size.
+const MAX_CLOCK_PART_MS = 2147483647;
+
 // Summary: transitionOf shall return the transition of `machine` for the state and the event, or null for a pair that the table ignores.
 // @purity pure
 function transitionOf(machine, stateName, eventName) {
@@ -28,11 +32,21 @@ function transitionOf(machine, stateName, eventName) {
 }
 
 // Summary: createTimer shall return { start, clear, state } of one TimerStateMachine that calls `onExpired()` `durationMs` after its last start.
-// Spec: IMPS-200
+// Spec: IMPS-200, IMPS-742
+// Why: `start(ms)` gives the duration of this start in place of `durationMs`, for a timer whose time comes from data (the
+// ServerCertEndTimer counts to the end of a certificate).
 // @purity non-pure
 function createTimer({ clock, durationMs, onExpired }) {
   let currentTimerState = TIMER_STATE_MACHINE.initial;
   let handle = null;
+  let startedDurationMs = durationMs;
+
+  // Summary: setClockPart shall set the clock of the runtime for the time that is left, in parts of at most MAX_CLOCK_PART_MS.
+  // @purity non-pure
+  function setClockPart(leftMs) {
+    const partMs = Math.min(Math.max(0, leftMs), MAX_CLOCK_PART_MS);
+    handle = clock.setTimeout(() => (leftMs > partMs ? setClockPart(leftMs - partMs) : dispatch("DurationElapsed")), partMs);
+  }
 
   // @purity non-pure
   function clearClock() {
@@ -44,7 +58,7 @@ function createTimer({ clock, durationMs, onExpired }) {
     // @purity non-pure
     setClock() {
       clearClock();
-      handle = clock.setTimeout(() => dispatch("DurationElapsed"), durationMs);
+      setClockPart(startedDurationMs);
     },
     clearClock,
     // @purity non-pure
@@ -56,7 +70,8 @@ function createTimer({ clock, durationMs, onExpired }) {
 
   // Summary: dispatch shall move the timer by the table and run the effect of the transition after the state changed.
   // @purity non-pure
-  function dispatch(eventName) {
+  function dispatch(eventName, eventDurationMs) {
+    if (eventName === "TimerStarted") startedDurationMs = eventDurationMs === undefined ? durationMs : eventDurationMs;
     const transition = transitionOf(TIMER_STATE_MACHINE, currentTimerState, eventName);
     if (transition === null) return;
     currentTimerState = transition.target;
@@ -64,10 +79,10 @@ function createTimer({ clock, durationMs, onExpired }) {
   }
 
   return Object.freeze({
-    start: () => dispatch("TimerStarted"),
+    start: (startDurationMs) => dispatch("TimerStarted", startDurationMs),
     clear: () => dispatch("TimerCleared"),
     state: () => currentTimerState,
   });
 }
 
-module.exports = { TIMER_STATE_MACHINE, createTimer, transitionOf };
+module.exports = { MAX_CLOCK_PART_MS, TIMER_STATE_MACHINE, createTimer, transitionOf };

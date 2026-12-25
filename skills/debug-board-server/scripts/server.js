@@ -18,7 +18,7 @@ const { createControlApi } = require("./lib/control-api");
 const { createDebugLog, faultCodeOf } = require("./lib/debug-log");
 const { createEventSink, redact } = require("./lib/event-sink");
 const { renameFormerFlags } = require("./lib/former-names");
-const { lanAddresses, lanInterfaces } = require("./lib/lan");
+const { lanInterfaces, offeredInterfacesOf } = require("./lib/lan");
 const { migrateWithNoFormerServer } = require("./lib/former-server");
 const { forgetKeptFolder, readKeptFolder, readKeptFolderNotices, rememberNotices } = require("./lib/migration");
 const { logWriter, openServerLog, readLanStart, serverFailedLine } = require("./lib/server-start");
@@ -100,19 +100,22 @@ function checkStart({ parsed }, { migrationError }, { heldServerLogText }, fail)
 
 // Summary: lanPortsOf shall return `{open, close}` of LAN mode for the Host: `open()` reads the certificate files at the time of the
 // clock, binds the ports of LAN mode, and resolves to the listen result; it rejects with CertMissing or PortInUse.
-// Spec: FR-046, FR-166, FR-998, FR-1218, FR-1227, IMPS-206, IMPS-208
+// Spec: FR-046, FR-166, FR-859, FR-998, FR-1218, FR-1227, FR-1238, IMPS-206, IMPS-208
 // Why: The CA port and the address of the default route are known before LAN mode is on, so no Page or Agent sees a link with no
 // CA address in between (R4 glitch).
+// Why: The addresses and the default route are read before the bind, so no step after the bind can fail and close a port that has
+// just opened, and the ports never take a connection while the links are still unknown (R4 glitch, review N No 11).
 // @purity non-pure
 function lanPortsOf({ dataRoot, events, hide, boardApiOf }) {
   return Object.freeze({
     // @purity non-pure
     async open() {
-      const { tls, caDer, isDeprecated } = readLanStart(dataRoot, clock.now());
+      const { tls, caDer, certAddresses, isDeprecated, certEndMs } = readLanStart(dataRoot, clock.now());
+      const interfaces = offeredInterfacesOf(lanInterfaces(os.networkInterfaces()), certAddresses);
+      const routeAddress = await defaultRouteAddress();
       const { caPort, caProblemText } = await boardApiOf().listenLan({ tls, caDer });
       if (caProblemText) events.emit({ event: "CaPortFailed", problemText: hide(caProblemText) });
-      const interfaces = os.networkInterfaces();
-      return { caPort, addresses: lanAddresses(interfaces), interfaces: lanInterfaces(interfaces), routeAddress: await defaultRouteAddress(), isDeprecated };
+      return { caPort, addresses: interfaces.map(({ address }) => address), interfaces, routeAddress, isDeprecated, certEndMs };
     },
     // @purity non-pure
     close: () => boardApiOf().closeLan(),

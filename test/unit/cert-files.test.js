@@ -138,6 +138,7 @@ function writeSelfSignedLan(dataRoot, notAfterMs) {
   cert.validity.notAfter = new Date(notAfterMs);
   cert.setSubject([{ name: "commonName", value: "localhost" }]);
   cert.setIssuer([{ name: "commonName", value: "localhost" }]);
+  cert.setExtensions([{ name: "subjectAltName", altNames: [{ type: 2, value: "localhost" }, ...["127.0.0.1", "192.168.10.3"].map((ip) => ({ type: 7, ip }))] }]);
   cert.sign(forgeKey, forge.md.sha256.create());
   const lan = dataLayout(dataRoot).lan;
   fs.mkdirSync(path.dirname(lan.cert), { recursive: true });
@@ -170,6 +171,34 @@ test("SCN-637 and SCN-638 (reads): given good certificate files, when LAN mode s
   assert.deepEqual(["2030-12-31T23:59:59Z", "2031-01-01T00:00:00Z", "2031-06-01T00:00:00Z", "2035-12-31T23:59:58Z"].map(deprecatedOf), [false, true, true, true]);
   const read = readLanStart(root, Date.parse("2031-06-01T00:00:00Z"));
   assert.deepEqual([Buffer.isBuffer(read.tls.cert), Buffer.isBuffer(read.tls.key), Buffer.isBuffer(read.caDer)], [true, true, true]);
+});
+
+// Spec: FR-998, FR-156
+// Why: Two runs of setup side by side could leave the key of one run beside the certificate of the other, or a CA file of another run
+// (review N No 1); a Data Root with no CA file shows a link of the CA file that gives 404 (review N No 8).
+test("given a key of another certificate, a CA file of another CA, or no CA file, when LAN mode starts, then the reads throw CertMissing", { skip: realForge() === null && "needs node-forge in the skill folder" }, (t) => {
+  const otherKey = makeFolder(t);
+  writeSelfSignedLan(otherKey, CA_END_MS);
+  const { privateKey } = require("crypto").generateKeyPairSync("rsa", { modulusLength: 2048 });
+  fs.writeFileSync(dataLayout(otherKey).lan.key, privateKey.export({ type: "pkcs1", format: "pem" }));
+  assert.throws(() => readLanStart(otherKey, Date.UTC(2027, 0, 1)), { code: "CertMissing", message: /does not belong to the certificate/ });
+  const otherCa = makeFolder(t);
+  writeSelfSignedLan(otherCa, CA_END_MS);
+  const elsewhere = makeFolder(t);
+  writeSelfSignedLan(elsewhere, CA_END_MS);
+  fs.copyFileSync(dataLayout(elsewhere).lan.ca, dataLayout(otherCa).lan.ca);
+  assert.throws(() => readLanStart(otherCa, Date.UTC(2027, 0, 1)), { code: "CertMissing", message: /does not belong to the certificate/ });
+  const noCa = makeFolder(t);
+  writeSelfSignedLan(noCa, CA_END_MS);
+  fs.rmSync(dataLayout(noCa).lan.ca);
+  assert.throws(() => readLanStart(noCa, Date.UTC(2027, 0, 1)), { code: "CertMissing", message: "no CA file (ca.crt); run setup.js --lan again" });
+});
+
+// Spec: FR-859, FR-860
+test("given good certificate files, when LAN mode starts, then the reads give the addresses that the server certificate names", { skip: realForge() === null && "needs node-forge in the skill folder" }, (t) => {
+  const root = makeFolder(t);
+  writeSelfSignedLan(root, CA_END_MS);
+  assert.deepEqual(readLanStart(root, Date.UTC(2027, 0, 1)).certAddresses, ["127.0.0.1", "192.168.10.3"]);
 });
 
 // Spec: FR-998
