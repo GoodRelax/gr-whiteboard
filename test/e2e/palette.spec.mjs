@@ -1,7 +1,16 @@
 // Summary: Playwright tests of the palette: its place, the order of its controls, the Status mark, the help bubble, the panel button, and the dark theme.
-// Why: The Server of the tests runs in local mode, so the palette has no Join button here. A person checks the LAN mode.
+// Why: The shared Server of the tests runs with LAN mode off, so the palette has no Join button here; lan.spec.mjs checks Join in LAN mode.
 
-import { box, expect, settlePageTasks, test } from "./helpers.mjs";
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { boardOf, box, expect, integrationHelpers, settlePageTasks, test } from "./helpers.mjs";
+import { textOf, textsOf } from "../../skills/debug-board-server/page/lib/ui-text.mjs";
+
+const UI_TEXT_FILE = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "skills", "debug-board-server", "page", "ui-text.json");
+const TEXTS = textsOf(JSON.parse(fs.readFileSync(UI_TEXT_FILE, "utf8")));
+// Why: The day lies after `caNotAfter` of 5.1 (FR-1221).
+const ENDED_DAY = new Date("2036-01-01T00:00:00Z");
 
 // Why: The Page hides the help bubble HELP_MS (5 s, `helpBubbleMs` of 5.1, page/app.js) after it shows.
 const HELP_MS = 5000;
@@ -273,4 +282,70 @@ test("SCN-364: The dark theme", async ({ board }) => {
   const [darkBack, darkText] = (await colors()).map(luminance);
   expect(darkBack).toBeLessThan(80);
   expect(darkText).toBeGreaterThan(150);
+});
+
+// Summary: markLookOf shall return the frame, the background, the shadow, and the cursor of a mark of the palette.
+// @purity non-pure
+function markLookOf(locator) {
+  return locator.evaluate((node) => {
+    // @purity non-pure
+    const style = getComputedStyle(node);
+    return { border: `${style.borderStyle} ${style.borderWidth}`, background: style.backgroundColor, shadow: style.boxShadow, outline: style.outlineStyle, cursor: style.cursor };
+  });
+}
+
+// Spec: SCN-603, UC-19.OK, UC-1.OK, FR-1147, FR-1170, FR-1148, IMPS-683
+// Why: The test stops a Board Server of its own, so the shared Board Server of the worker keeps serving.
+test("SCN-603: The stopped mark is a mark", async ({ scope, openOn }) => {
+  const server = await integrationHelpers.startServer(scope.t, { flags: ["--job-timeout-ms", "40000"] });
+  const control = await server.createBoard("default", "Notes");
+  const board = boardOf({ server, mcp: null, id: "default", control, scope, open: (options) => openOn(server, "default", options) });
+  const person = await board.open();
+  expect(await server.stop()).toBe(0);
+  await expect(person.mark).toHaveClass(/wbp-stopped/);
+  await expect(person.mark.locator("svg path").first()).toHaveAttribute("d", "M12 3 V11.5");
+  await person.page.mouse.move(300, 500);
+  const resting = await markLookOf(person.mark);
+  await person.mark.hover();
+  const hovered = await markLookOf(person.mark);
+  expect(hovered, "no change on hover").toEqual(resting);
+  expect(hovered).toEqual({ border: "none 0px", background: "rgba(0, 0, 0, 0)", shadow: "none", outline: "none", cursor: "default" });
+  expect(await person.mark.evaluate((node) => node.tagName), "the mark is no button element").not.toBe("BUTTON");
+  for (const button of [person.sendButton, person.autoButton, person.panelButton, person.foldButton]) {
+    expect(await button.evaluate((node) => node.tagName), "Send, auto send, the panel button, and Fold are buttons (FR-1170)").toBe("BUTTON");
+  }
+  await person.mark.click();
+  const note = person.mark.locator(".wbp-note");
+  await expect(note).toBeVisible();
+  await expect(note).toContainText(textOf(TEXTS, "TXT-109"));
+  const copy = note.getByRole("button");
+  await expect(copy).toHaveText(textOf(TEXTS, "TXT-48"));
+  await copy.click();
+  await expect(copy).toHaveText(textOf(TEXTS, "TXT-49"));
+  expect(await person.page.evaluate(() => navigator.clipboard.readText())).toBe(textOf(TEXTS, "TXT-57", { title: "Notes" }));
+});
+
+// Spec: SCN-604, UC-9.OK, FR-1149, IMPS-683
+test("SCN-604: The chain without LAN mode", async ({ board }) => {
+  const person = await board.open();
+  await expect(person.page.locator(".wbp-join")).toHaveCount(0);
+  await person.chain.click();
+  const dialog = person.page.getByRole("dialog");
+  await expect(dialog).toBeVisible();
+  await expect(dialog).toContainText(textOf(TEXTS, "TXT-55"));
+  await expect(dialog).toContainText(textOf(TEXTS, "TXT-56"));
+  expect(await dialog.textContent(), "the dialog says nothing of a stop of the boards").not.toMatch(/\bstop/i);
+});
+
+// Spec: SCN-645, UC-9.RJ2, FR-1221
+// Why: The fake clock of the Page jumps to 2036 after the load; the dialog reads the clock of the Page when it opens (IMPS-730).
+test("SCN-645: The connection after the end of LAN mode", async ({ board }) => {
+  const person = await board.open({ hasFakeClock: true });
+  await person.page.clock.setSystemTime(ENDED_DAY);
+  await person.chain.click();
+  const dialog = person.page.getByRole("dialog");
+  await expect(dialog).toBeVisible();
+  await expect(dialog).toContainText(textOf(TEXTS, "TXT-108"));
+  await expect(dialog).not.toContainText(textOf(TEXTS, "TXT-55"));
+  await expect(dialog).not.toContainText(textOf(TEXTS, "TXT-56"));
 });

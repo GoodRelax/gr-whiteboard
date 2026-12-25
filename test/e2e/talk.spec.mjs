@@ -259,3 +259,56 @@ test("SCN-318: Auto send counts an edited text as a Send", async ({ board }) => 
   expect((await board.status()).sendCount).toBe(before + 1);
   expect(await board.tool("read_messages")).toContain("hello > Z");
 });
+
+// Summary: recordMarks shall make the Page note each Status mark that the palette shows from now on, in order.
+// @purity non-pure
+function recordMarks(person) {
+  return person.page.evaluate(() => {
+    // @purity non-pure
+    window.grwbE2eMarks = [];
+    const markOf = () => [...(document.querySelector(".wbp-mark")?.classList || [])].find((name) => name.startsWith("wbp-") && name !== "wbp-btn" && name !== "wbp-mark");
+    const note = () => {
+      // @purity non-pure
+      const mark = markOf();
+      if (mark && window.grwbE2eMarks[window.grwbE2eMarks.length - 1] !== mark) window.grwbE2eMarks.push(mark);
+    };
+    note();
+    new MutationObserver(note).observe(document.querySelector(".wbp"), { subtree: true, attributes: true, attributeFilter: ["class"], childList: true });
+  });
+}
+
+// Spec: SCN-570, UC-19.OK, FR-180, FR-1113, IMPS-678
+// Why: The 1000 ms of the eye is a timer of the Board Server (4.4.11, the unit tests of signal-timer); this test checks on the real
+// Page the order of the marks after a read with no other tool: waiting, the eye, then the turning arc, with nothing between.
+test("SCN-570: The eye, then the spinner after a read", async ({ board }) => {
+  // Why: read_messages needs a Send to read (UnknownSend before the first Send).
+  await board.seed([note("q1", "What next?", 500, 100)], { isSent: true });
+  const person = await board.open();
+  const watch = board.watch();
+  await expect(person.mark).toHaveClass(/wbp-waiting/);
+  await recordMarks(person);
+  await board.tool("read_messages");
+  await expect(person.mark).toHaveClass(/wbp-working/);
+  expect(await person.page.evaluate(() => window.grwbE2eMarks)).toEqual(["wbp-waiting", "wbp-reading", "wbp-working"]);
+  watch.close();
+});
+
+// Spec: SCN-575, UC-11.OK, FR-254, FR-1117, IMPS-680
+test("SCN-575: An Answer at the lower left of the text of the Person", async ({ board }) => {
+  // Why: note() gives a text of one line 25 px high, so a top of 275 puts the bottom at 300.
+  await board.seed([note("why", "Why?", 500, 275)], { isSent: true });
+  const person = await board.open();
+  await board.tool("read_messages");
+  await board.tool("write_answer", { text: "Because.", answeredId: "why" });
+  let answer;
+  await expect.poll(async () => {
+    // @purity non-pure
+    answer = (await person.elements()).find((element) => element.text === "Because.");
+    return Boolean(answer);
+  }).toBe(true);
+  const why = await board.item("why");
+  expect([why.x, why.y + why.height], "the text of the Person on the Board Server").toEqual([500, 300]);
+  expect([answer.x, answer.y]).toEqual([460, 308]);
+  const onServer = await board.item(answer.id);
+  expect([onServer.x, onServer.y]).toEqual([460, 308]);
+});

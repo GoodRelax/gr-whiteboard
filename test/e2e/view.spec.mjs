@@ -245,3 +245,82 @@ test("SCN-269: The next Leader Page measures the Answers again (a Page that is t
   await expect(other.page.locator(".wbp-member")).toBeVisible();
   await expectWholeAnswers(board, person, other);
 });
+
+// Summary: figureOf shall return the figure id of the reply of a drawing tool.
+// @purity pure
+function figureOf(reply) {
+  const found = /figure=(fig-[0-9]+)/.exec(reply);
+  expect(found, "the figure id in the reply").not.toBeNull();
+  return found[1];
+}
+
+// Summary: drawnRectangle shall draw one rectangle of the Agent with draw_skeletons at a Board Point and return its figure id.
+// @purity non-pure
+async function drawnRectangle(board, id, at) {
+  return figureOf(await board.tool("draw_skeletons", { elements: [{ id, type: "rectangle", x: 0, y: 0, width: 200, height: 100 }], at }));
+}
+
+// Spec: SCN-599, UC-11.OK, UC-13.OK, FR-1143, IMPS-700
+// Why: The first drawing lies far from the second one; each Page scrolls to the second one, so the first one is outside both views.
+test("SCN-599: The Agent shows a figure to the Person", async ({ board }) => {
+  const first = await board.open({ hasFakeClock: true });
+  const second = await board.open({ hasFakeClock: true });
+  const figure = await drawnRectangle(board, "fig-box", { x: 6000, y: 4000 });
+  await boxOnBoard(first, (element) => element.id === "fig-box");
+  await drawnRectangle(board, "near-box", { x: 0, y: 0 });
+  const figureBox = { x: 6000, y: 4000, width: 200, height: 100 };
+  for (const person of [first, second]) {
+    await boxOnBoard(person, (element) => element.id === "near-box");
+    expect(isInside(figureBox, await settledView(person)), "the figure before scroll_view").toBe(false);
+  }
+  const reply = await board.tool("scroll_view", { figure });
+  expect(reply).toBe("ok scroll openPageCount=2");
+  for (const person of [first, second]) {
+    await expect.poll(async () => isInside(figureBox, await person.view())).toBe(true);
+    expect(isInside(figureBox, await settledView(person)), "the whole figure after scroll_view").toBe(true);
+  }
+});
+
+// Summary: newAnswerButtonPlaceOf shall return the box of the "new answer" button, the width of the window, and the top of the lowest
+// controls of Excalidraw.
+// @purity non-pure
+function newAnswerButtonPlaceOf(person) {
+  return person.page.evaluate(() => {
+    // @purity non-pure
+    const button = document.querySelector(".wbp-new-answer").getBoundingClientRect();
+    const controls = [...document.querySelectorAll(".excalidraw .layer-ui__wrapper__footer-left, .excalidraw .layer-ui__wrapper__footer-right, .excalidraw .App-bottom-bar .Island")]
+      .map((node) => node.getBoundingClientRect()).filter((at) => at.width > 0 && at.height > 0);
+    return {
+      buttonMiddle: button.left + button.width / 2, buttonBottom: button.bottom, windowWidth: window.innerWidth, windowHeight: window.innerHeight,
+      controlCount: controls.length, controlsTop: Math.min(...controls.map((at) => at.top)),
+    };
+  });
+}
+
+// Spec: SCN-601, UC-11.OK, FR-1145, FR-1151
+// Why: The Answer lies far from the later drawing at (0, 0), so the Page shows the drawing and the Answer is outside the view when the
+// Person starts to type.
+test("SCN-601: A held scroll of scroll_view", async ({ board }) => {
+  const person = await board.open({ hasFakeClock: true });
+  await board.tool("write_answer", { text: "far answer", at: { x: 3000, y: 3000 } });
+  const answerId = (await person.elements()).find((element) => element.text === "far answer")?.id;
+  expect(answerId, "the Answer on the Page").toBeTruthy();
+  await drawnRectangle(board, "near-box", { x: 0, y: 0 });
+  await boxOnBoard(person, (element) => element.id === "near-box");
+  const shown = await settledView(person);
+  expect(isInside({ x: 3000, y: 3000, width: 10, height: 10 }, shown)).toBe(false);
+  await expect(person.newAnswerButton).toHaveCount(0);
+  await person.startText({ x: shown.left + CLEAR_X, y: shown.top + 300 }, "still typ");
+  const before = await person.view();
+  expect(await board.tool("scroll_view", { focusId: answerId })).toBe("ok scroll openPageCount=1");
+  await expect(person.newAnswerButton).toBeVisible();
+  await person.page.clock.fastForward(SCROLL_MS);
+  await settlePageTasks(person.page);
+  expect(await person.view(), "the Page keeps the view").toEqual(before);
+  await expect(person.editor).toHaveValue("still typ");
+  const place = await newAnswerButtonPlaceOf(person);
+  expect(Math.abs(place.buttonMiddle - place.windowWidth / 2), "the button in the middle").toBeLessThanOrEqual(2);
+  expect(place.controlCount, "the controls of Excalidraw at the bottom").toBeGreaterThan(0);
+  expect(place.buttonBottom, "the button above the controls of Excalidraw").toBeLessThanOrEqual(place.controlsTop);
+  expect(place.windowHeight - place.buttonBottom, "the button at the bottom edge").toBeLessThan(150);
+});

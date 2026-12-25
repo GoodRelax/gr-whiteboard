@@ -107,9 +107,10 @@ async function serveLibrary(route) {
 // Summary: newTabs shall open a browser context whose Pages take the libraries of esm.sh from the library cache.
 // Why: `hasFakeClock` installs the fake clock of Playwright before any Page loads; the clock then runs with the real time
 // until a test moves it, and it holds for every Page of the context.
+// Why: `isTestCertTrusted` lets the context take the self-signed certificate of a test of LAN mode, as a device that trusts the CA does.
 // @purity non-pure
-export async function newTabs(browser, { hasFakeClock = false, isCacheUsed = true } = {}) {
-  const context = await browser.newContext({ viewport: VIEW, permissions: [...BROWSER_PERMISSIONS] });
+export async function newTabs(browser, { hasFakeClock = false, isCacheUsed = true, isTestCertTrusted = false } = {}) {
+  const context = await browser.newContext({ viewport: VIEW, permissions: [...BROWSER_PERMISSIONS], ignoreHTTPSErrors: isTestCertTrusted });
   if (isCacheUsed) await context.route(LIBRARY_ADDRESSES, serveLibrary);
   if (hasFakeClock) await context.clock.install();
   return context;

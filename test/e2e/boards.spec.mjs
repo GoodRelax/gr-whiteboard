@@ -339,3 +339,16 @@ test("SCN-626: No answer to the alive check (the error mark of the Page)", async
   await expect(person.mark).toHaveClass(/wbp-reading/);
   watch.close();
 });
+
+// Spec: SCN-605, UC-1.OK, UC-2.OK, FR-1150, IMPS-684
+test("SCN-605: A new Board in the dark theme", async ({ board, host, openOn }) => {
+  const first = await board.open();
+  await first.page.keyboard.press("Alt+Shift+D");
+  await expect(first.page.locator(".excalidraw.theme--dark").first()).toBeVisible();
+  const newId = `${board.id}-b`;
+  const reply = await host.mcp.tool("create_board", { id: newId, title: "Second" });
+  expect(reply.isError, reply.text.split("\n")[0]).toBe(false);
+  const second = await openOn(host.server, newId);
+  await expect(second.page.locator(".excalidraw.theme--dark").first()).toBeVisible();
+  expect(await second.boardIdInAddress()).toBe(`/b/${newId}/`);
+});

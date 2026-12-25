@@ -1,6 +1,6 @@
 // Summary: Playwright tests of the drawings of the Agent on the real Page: Mermaid, tables that grow, and changed shapes.
 
-import { CLEAR_X, expect, integrationHelpers, test } from "./helpers.mjs";
+import { CLEAR_X, expect, integrationHelpers, note, test } from "./helpers.mjs";
 import { countColor, readPng } from "./pictures.mjs";
 
 const PIE = "pie\n  \"Apples\" : 50\n  \"Pears\" : 30\n  \"Plums\" : 20";
@@ -197,3 +197,149 @@ test("SCN-407: The line height of tables and Mermaid drawings", async ({ board }
   await board.tool("draw_mermaid", { source: "graph LR; A-->B" });
   await expect.poll(lineHeights).toEqual([1.25, 1.25, 1.25, 1.25, 1.25, 1.25]);
 });
+
+// Summary: drawnShapeOf shall draw one shape with a tool key of Excalidraw (o: ellipse, l: line) by a drag, and return its id after the
+// Board Server holds it.
+// Why: The shape on the Board Server shows that the Page took the drawing as a change of the Person (FR-1126 keeps only those in the
+// history).
+// @purity non-pure
+async function drawnShapeOf(board, person, key, type, from, to) {
+  const before = new Set((await person.elements()).map((element) => element.id));
+  await person.page.keyboard.press(key);
+  await expect.poll(() => person.activeTool()).toBe(type);
+  await person.drag(from, to);
+  let made;
+  await expect.poll(async () => {
+    // @purity non-pure
+    made = (await person.elements()).find((element) => element.type === type && !before.has(element.id));
+    return Boolean(made);
+  }).toBe(true);
+  await person.page.keyboard.press("Escape");
+  await expect.poll(async () => Boolean(await board.item(made.id)), { message: "the shape on the Board Server" }).toBe(true);
+  return made.id;
+}
+
+// Summary: idsOnPage shall return the ids of the Items that the Page shows now.
+// @purity non-pure
+async function idsOnPage(person) {
+  return (await person.elements()).map((element) => element.id);
+}
+
+// Why: Each row makes one change that does not come from the Person on this Page, and returns the id of the Item that must stay.
+const CHANGES_NOT_OF_THE_PERSON = Object.freeze([
+  ["the Agent writes an Answer", async (board, person) => {
+    await board.tool("write_answer", { text: "the answer", at: { x: CLEAR_X, y: 400 } });
+    let id;
+    await expect.poll(async () => {
+      // @purity non-pure
+      id = (await person.elements()).find((element) => element.text === "the answer")?.id;
+      return Boolean(id);
+    }).toBe(true);
+    return id;
+  }],
+  ["the Agent draws a box with draw_skeletons", async (board, person) => {
+    await board.tool("draw_skeletons", { elements: [{ id: "agent-box", type: "rectangle", x: 0, y: 0, width: 120, height: 60 }], at: { x: CLEAR_X, y: 400 } });
+    await expect.poll(async () => (await idsOnPage(person)).includes("agent-box")).toBe(true);
+    return "agent-box";
+  }],
+  ["a Person on another Page writes the text \"x\"", async (board, person) => {
+    await board.seed([note("x-text", "x", CLEAR_X, 400)]);
+    await expect.poll(async () => (await idsOnPage(person)).includes("x-text")).toBe(true);
+    return "x-text";
+  }],
+]);
+
+// Summary: pageOfPerson shall open the Page on which the Person works: the first Page, which is the Leader Page, or a second Page, which is
+// not the Leader Page.
+// Why: The Leader Page answers the Jobs of the Agent and the other Page only takes the result, so both kinds of Page must keep the
+// changes of the Agent out of the history (UAT 0.8.0 second round, V-02).
+// @purity non-pure
+async function pageOfPerson(board, isLeader) {
+  const leader = await board.open();
+  if (isLeader) return leader;
+  const other = await board.open();
+  await expect(other.page.locator(".wbp-member")).toBeVisible();
+  return other;
+}
+
+const PAGE_KINDS = Object.freeze([["the Leader Page", true], ["a Page which is not the Leader", false]]);
+
+// Spec: SCN-584, UC-17.OK, FR-1126, IMPS-682
+for (const [change, makeChange] of CHANGES_NOT_OF_THE_PERSON) for (const [pageKind, isLeader] of PAGE_KINDS) {
+  test(`SCN-584: Ctrl+Z takes back only the changes of the Person (${change}, on ${pageKind})`, async ({ board }) => {
+    const person = await pageOfPerson(board, isLeader);
+    const circle = await drawnShapeOf(board, person, "o", "ellipse", { x: CLEAR_X, y: 100 }, { x: CLEAR_X + 120, y: 200 });
+    const kept = await makeChange(board, person);
+    await expect.poll(() => person.hasBoardFocus(), { message: "the keys reach the Board" }).toBe(true);
+    await person.page.keyboard.press("Control+Z");
+    await expect.poll(async () => (await idsOnPage(person)).includes(circle), { message: "the circle on the Page" }).toBe(false);
+    expect(await idsOnPage(person)).toContain(kept);
+    await expect.poll(async () => Boolean(await board.item(circle)), { message: "the circle on the Board Server" }).toBe(false);
+    expect(Boolean(await board.item(kept)), "the kept Item on the Board Server").toBe(true);
+  });
+}
+
+// Spec: SCN-585, UC-17.OK, FR-1126, IMPS-682
+for (const [pageKind, isLeader] of PAGE_KINDS) test(`SCN-585: Ctrl+Y after a write of the Agent (on ${pageKind})`, async ({ board }) => {
+  const person = await pageOfPerson(board, isLeader);
+  const lines = [
+    await drawnShapeOf(board, person, "l", "line", { x: CLEAR_X, y: 100 }, { x: CLEAR_X + 200, y: 100 }),
+    await drawnShapeOf(board, person, "l", "line", { x: CLEAR_X, y: 200 }, { x: CLEAR_X + 200, y: 200 }),
+  ];
+  await person.page.keyboard.press("Control+Z");
+  await person.page.keyboard.press("Control+Z");
+  await expect.poll(async () => (await idsOnPage(person)).filter((id) => lines.includes(id))).toEqual([]);
+  const answer = await CHANGES_NOT_OF_THE_PERSON[0][1](board, person);
+  await expect.poll(() => person.hasBoardFocus(), { message: "the keys reach the Board" }).toBe(true);
+  await person.page.keyboard.press("Control+Y");
+  await person.page.keyboard.press("Control+Y");
+  await expect.poll(async () => (await idsOnPage(person)).filter((id) => lines.includes(id)).sort()).toEqual([...lines].sort());
+  expect(await idsOnPage(person)).toContain(answer);
+  await expect.poll(async () => (await board.items()).filter((item) => lines.includes(item.id)).length, { message: "the lines on the Board Server" }).toBe(2);
+});
+
+// Summary: outerEdgesOf shall return which of the four outer edges of the lines of a drawing a line runs along over the whole length.
+// Why: The outer edges are the smallest and largest x and y of the lines; a frame has an outer frame when a line covers each edge.
+// @purity pure
+function outerEdgesOf(lines) {
+  const segments = lines.flatMap((line) => line.points.slice(1).map((point, index) => ({
+    x1: line.x + line.points[index][0], y1: line.y + line.points[index][1], x2: line.x + point[0], y2: line.y + point[1],
+  })));
+  const xs = segments.flatMap(({ x1, x2 }) => [x1, x2]);
+  const ys = segments.flatMap(({ y1, y2 }) => [y1, y2]);
+  const [left, right, top, bottom] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+  const near = (a, b) => Math.abs(a - b) <= 1;
+  const covers = (low, high, from, to) => Math.min(from, to) <= low + 1 && Math.max(from, to) >= high - 1;
+  return {
+    top: segments.some(({ x1, y1, x2, y2 }) => near(y1, top) && near(y2, top) && covers(left, right, x1, x2)),
+    bottom: segments.some(({ x1, y1, x2, y2 }) => near(y1, bottom) && near(y2, bottom) && covers(left, right, x1, x2)),
+    left: segments.some(({ x1, y1, x2, y2 }) => near(x1, left) && near(x2, left) && covers(top, bottom, y1, y2)),
+    right: segments.some(({ x1, y1, x2, y2 }) => near(x1, right) && near(x2, right) && covers(top, bottom, y1, y2)),
+  };
+}
+
+const OUTER_FRAMES = Object.freeze([
+  ["mandalart", true], ["business-model-canvas", false], ["brainwriting", false], ["decision-matrix", false], ["morphological", false],
+  ["psychological-safety", false], ["raci", false],
+]);
+
+// Spec: SCN-609, UC-25.OK, FR-1166, FR-1174, FR-1167, IMPS-712
+// Why: The builder of each frame has its unit test (consult-frame.test.js); this test reads the lines that the real Page shows.
+for (const [framework, hasOuterFrame] of OUTER_FRAMES) {
+  test(`SCN-609: Only Mandalart has an outer frame (${framework})`, async ({ board }) => {
+    const person = await board.open();
+    const reply = await board.tool("draw_framework", { framework, subject: "Hiring", at: { x: CLEAR_X, y: 100 } });
+    expect(reply, "the reply of draw_framework").toMatch(/figure=fig-[0-9]+/);
+    // Why: The title holds the subject, so the frame is on the Page when the Page shows the title.
+    await expect.poll(async () => (await person.texts()).some((text) => text.includes("Hiring")), { message: "the title on the Page" }).toBe(true);
+    const lines = (await person.elements()).filter((element) => element.type === "line");
+    if (lines.length === 0) {
+      expect(hasOuterFrame, `${framework} shows no line`).toBe(false);
+      return;
+    }
+    const edges = outerEdgesOf(lines);
+    expect(edges, `the outer edges of ${framework}`).toEqual(hasOuterFrame
+      ? { top: true, bottom: true, left: true, right: true }
+      : expect.not.objectContaining({ top: true, bottom: true, left: true, right: true }));
+  });
+}
