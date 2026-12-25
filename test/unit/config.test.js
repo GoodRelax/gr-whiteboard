@@ -92,5 +92,5 @@ test("given one value of a port, when parsedSetting checks it by the rule of --c
 // Spec: IMPS-14
 test("given no value, when parsedSetting reads a port, then it gives the default that DEFAULT_PORTS holds", () => {
   assert.equal(parsedSetting("controlPort", undefined).value, 47831);
-  assert.deepEqual(DEFAULT_PORTS, { port: 47830, controlPort: 47831, caPort: 47832 });
+  assert.deepEqual(DEFAULT_PORTS, { port: 47830, controlPort: 47831, caPort: 47832, lanPort: 47833 });
 });

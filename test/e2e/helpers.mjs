@@ -25,6 +25,8 @@ export const VIEW = Object.freeze({ width: 1000, height: 700 });
 // selection shows it, so a Person clicks a new Board (no scroll, zoom 1) right of it, at this Board x.
 export const CLEAR_X = 300;
 const LIBRARY_HOST = "esm.sh";
+// Why: The Page keeps the theme under this key of the storage of the browser (app.js THEME_KEY); the context of `tabs` lives for the whole worker.
+const THEME_KEY = "grwb-theme";
 const LIBRARY_ADDRESSES = "https://esm.sh/**";
 // Why: `.gitignore` of the repository lists `.run/`, so the cached libraries stay out of git.
 const LIBRARY_CACHE_DIR = path.join(E2E_DIR, "..", "..", ".run", "e2e-library-cache");
@@ -389,7 +391,11 @@ export const test = base.extend({
       return person;
     });
     const others = people.flatMap((person) => person.hosts().filter((host) => host !== LIBRARY_HOST && host !== `127.0.0.1:${person.server.port}`));
-    for (const { page } of people) await page.close();
+    // Why: A test that turns on the dark theme would leave it in the storage of the shared context, and the next test would open in the dark theme.
+    for (const { page } of people) {
+      if (!page.isClosed()) await page.evaluate((key) => window.localStorage.removeItem(key), THEME_KEY);
+      await page.close();
+    }
     if (clockTabs !== null) await clockTabs.close();
     expect(others, "hosts beside the Board Server and esm.sh").toEqual([]);
   },
