@@ -170,7 +170,7 @@ Details: [docs/spec-ch1-2.md](docs/spec-ch1-2.md) (the first file of the spec) a
 
 ## Limits
 
-- The libraries of the page (about 48 MB) do not come with the plugin. The first start needs the internet; without it, Claude tells you that the libraries of the page are unavailable (`PageLibrariesUnavailable`). On a computer with no internet, copy the folder `vendor/<16 hex digits>/` of the data folder of another computer, and point the environment variable `GRWB_VENDOR_SOURCE` at it. A fix of a library comes with a new version of gr-whiteboard.
+- The libraries of the page (about 48 MB) do not come with the plugin. The first start needs the internet; without it, Claude tells you that the libraries of the page are unavailable (`PageLibrariesUnavailable`). On a computer with no internet, copy the folder `vendor/<16 hex digits>/` of the data folder of another computer, and point the environment variable `GRWB_VENDOR_COPIES_FOLDER` at it. A fix of a library comes with a new version of gr-whiteboard.
 - Answers, drawings, and exports need an open page of the board. An answer waits for a page; a drawing does not.
 - Claude draws these Mermaid types: flowchart, sequence, class, state, ER, and pie. A pie becomes one picture. Colors and styles inside the Mermaid source are not taken.
 - Undo by Claude takes back only what Claude did, up to the last 20 steps. For your own changes, press Ctrl+Z.

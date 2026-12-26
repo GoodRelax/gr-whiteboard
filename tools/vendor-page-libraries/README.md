@@ -31,13 +31,13 @@ node tools/vendor-page-libraries/cli.js --check                        # walk an
   module stops the run.
 - `npmFiles`: files that come from an npm tarball (the CSS and the fonts of Excalidraw). The tool checks each tarball
   against `dist.integrity` of the registry.
-- `esmShLicense`: the npm package whose license covers the Node.js shims of esm.sh under `packages/node/`.
+- `esmShLicensePackage`: the npm package whose license covers the Node.js shims of esm.sh under `packages/node/`.
 
 ## The list
 
 `vendor-manifest.json` (schema `docs/schema/vendor-manifest.schema.json`, format version 2) holds the import map, the
 packages with their versions and licenses, the tarballs with their `integrity`, the `addressAliases` of the stubs and
-the redirects, and each file with its path, its source (`esmShAddress`, or `tarballPackage` with `tarballPath`), its
+the redirects, and each file with its path, its source (`esmShAddress`, or `tarballPackage` with `pathInTarball`), its
 size, and the SHA-256 of the bytes that the Board Server serves (after the writing of the imports). The Board API serves
 only the files of this list.
 
@@ -60,7 +60,7 @@ The tool sends a generic user agent and no data of the user. It reads only `regi
    `<link>`. A unit test (`test/unit/page-lib.test.js`) fails while the import map and the list differ.
 4. Write the versions into NFR-009, the README ("Libraries of the page"), and NOTICE.
 5. Run the unit tests, the integration tests, and the Playwright tests; they take the copies from `.run/vendor-cache/`
-   through `GRWB_VENDOR_SOURCE` (`test/vendor-cache.js`). `test/e2e/library-hosts.spec.mjs` checks that a Page with every
+   through `GRWB_VENDOR_COPIES_FOLDER` (`test/vendor-cache.js`). `test/e2e/library-hosts.spec.mjs` checks that a Page with every
    other host refused still opens.
 
 esm.sh resolves the version ranges of the inner packages when the tool runs, so a new run may take newer inner

@@ -35,6 +35,9 @@ const VENDOR_MANIFEST_PATH = path.join(SKILL_DIR, VENDOR_MANIFEST_NAME);
 const EXIT_CODE = Object.freeze({ ok: 0, InvalidConfig: 2, PortInUse: 4, DataRootInUse: 5, Internal: 6, MigrationFailed: 7 });
 // Why: `now` is the wall clock for times that are saved or exchanged; `monoNowMs` is the monotonic clock for durations (R3 time).
 const clock = Object.freeze({ now: Date.now, monoNowMs: () => performance.now(), setTimeout, clearTimeout, setInterval, clearInterval });
+// Spec: IMPS-765
+// Why: `fail` of the server log once the log is open, so an unexpected throw of the start leaves its ServerFailed line in the log.
+let failInLog = null;
 
 // Summary: readStart shall read the flags of the start and return the parsed settings and the Data Root.
 // @purity non-pure
@@ -129,14 +132,14 @@ function lanPortsOf({ dataRoot, events, hide, boardApiOf }) {
 // Summary: pageLibraryFetcherOf shall return the PageLibraryFetcher of the Data Root, or end the start with ServerFailed Internal
 // that names `vendor-manifest.json` when the list is missing or cannot be read.
 // Spec: IMPS-754, IMPS-758, IMPS-764
-// Why: `GRWB_VENDOR_SOURCE` names a folder of checked copies for a computer with no internet, and for the tests. The failure goes
+// Why: `GRWB_VENDOR_COPIES_FOLDER` names a folder of checked copies for a computer with no internet, and for the tests. The failure goes
 // into the log through `fail`, so board.js and the user read the cause and not an exit with no line.
 // @purity non-pure
 function pageLibraryFetcherOf({ dataRoot, debugLog, fail }) {
   try {
     return createPageLibraryFetcher({
       manifestPath: VENDOR_MANIFEST_PATH, vendorRoot: dataRootPaths(dataRoot).vendor,
-      sourceFolder: process.env.GRWB_VENDOR_SOURCE ? path.resolve(process.env.GRWB_VENDOR_SOURCE) : null, clock,
+      sourceFolder: process.env.GRWB_VENDOR_COPIES_FOLDER ? path.resolve(process.env.GRWB_VENDOR_COPIES_FOLDER) : null, clock,
       // Spec: FR-1054, IMPS-601
       onStateError: (eventName, stateName) => debugLog.write({ component: "PageLibraryFetchStateMachine", event: eventName, errorCode: `UnexpectedIn${stateName}` }),
     });
@@ -212,6 +215,7 @@ async function main() {
   const { dataRoot, logPath } = start;
   const log = openServerLog({ isConfigValid: start.parsed.isValid, dataRoot, logPath, migrationError: migration.migrationError });
   const { events, hide, fail } = createServerEvents(log.logFd);
+  failInLog = fail;
   checkStart(start, migration, log, fail);
   const { config } = start.parsed;
   const debugLog = createDebugLog(dataRoot, clock.now, { isOff: log.heldDebugLogText !== null });
@@ -231,8 +235,12 @@ function startNoticesOf(dataRoot, migrationResult, heldDebugLogText) {
   return [...new Set([...readKeptFolderNotices(dataRoot), migrationResult.problemText, heldDebugLogText].filter(Boolean))];
 }
 
+// Spec: IMPS-765
+// Why: Before the log is open, only the output can carry the line; board.js then tells the exit code (IMPS-617).
 main().catch((error) => {
   // @purity non-pure
-  process.stdout.write(serverFailedLine("Internal", String(error && error.stack), clock.now()));
+  const problemText = String(error && error.stack);
+  if (failInLog !== null) failInLog("Internal", problemText);
+  process.stdout.write(serverFailedLine("Internal", problemText, clock.now()));
   process.exit(EXIT_CODE.Internal);
 });

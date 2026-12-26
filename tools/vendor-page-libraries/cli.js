@@ -140,8 +140,8 @@ async function npmFilesOf(npmSources, packages) {
     tarballs.push({ package: key, address: record.dist.tarball, integrity: record.dist.integrity });
     for (const entry of entries) {
       const inner = entry.name.replace(/^package\//, "");
-      if (source.files.some((file) => (file.endsWith("/") ? inner.startsWith(file) : inner === file))) {
-        files.set(`${source.to}${inner}`, Object.assign(Buffer.from(entry.data), { source: { tarballPackage: key, tarballPath: entry.name } }));
+      if (source.filePaths.some((file) => (file.endsWith("/") ? inner.startsWith(file) : inner === file))) {
+        files.set(`${source.targetFolder}${inner}`, Object.assign(Buffer.from(entry.data), { source: { tarballPackage: key, pathInTarball: entry.name } }));
       }
     }
   }
@@ -196,10 +196,10 @@ function licenseFieldTextOf(licenseField) {
 
 // Summary: licenseFilesOf shall return the license files of every vendored package, and the list of the packages for the manifest.
 // @purity non-pure
-async function licenseFilesOf(packageKeys, packages, esmShLicense) {
+async function licenseFilesOf(packageKeys, packages, esmShLicensePackage) {
   const files = new Map();
   const list = [];
-  const keys = [...new Set([...packageKeys, `${esmShLicense.name}@${esmShLicense.version}`])].sort();
+  const keys = [...new Set([...packageKeys, `${esmShLicensePackage.name}@${esmShLicensePackage.version}`])].sort();
   for (const key of keys) {
     const at = key.lastIndexOf("@");
     const name = key.slice(0, at);
@@ -218,8 +218,8 @@ async function licenseFilesOf(packageKeys, packages, esmShLicense) {
     list.push({
       name, version, license: licenseFieldTextOf(record.license),
       licenseFiles: licensePaths,
-      ...(licenseEntries.length === 0 ? { isLicenseNote: true } : {}),
-      ...(key === `${esmShLicense.name}@${esmShLicense.version}` ? { covers: "the Node.js shims of esm.sh under packages/node/" } : {}),
+      ...(licenseEntries.length === 0 ? { hasLicenseNote: true } : {}),
+      ...(key === `${esmShLicensePackage.name}@${esmShLicensePackage.version}` ? { licenseScope: "the Node.js shims of esm.sh under packages/node/" } : {}),
     });
   }
   return { files, list };
@@ -280,11 +280,11 @@ async function main(argv) {
     const owner = esmModuleRules.packageOfHeader(text);
     if (owner) packageKeys.add(`${owner.name}@${owner.version}`);
   }
-  const licenses = await licenseFilesOf(packageKeys, packages, sources.esmShLicense);
-  const missing = licenses.list.filter((entry) => entry.isLicenseNote === true).map((entry) => `${entry.name}@${entry.version}`);
+  const licenses = await licenseFilesOf(packageKeys, packages, sources.esmShLicensePackage);
+  const missing = licenses.list.filter((entry) => entry.hasLicenseNote === true).map((entry) => `${entry.name}@${entry.version}`);
   const importMap = Object.fromEntries(importMapKeys.map((key) => [key, `${URL_PREFIX}${esmModuleRules.vendorPathOf(finalAddressOf(sources.importMap[key], aliases))}`]));
-  const fileList = [...servedFiles].map(([vendorPath, bytes]) => ({ path: vendorPath, bytes: bytes.length, sha256: sha256Of(bytes), ...bytes.source }))
-    .sort((a, b) => (a.path < b.path ? -1 : 1));
+  const fileList = [...servedFiles].map(([vendorPath, bytes]) => ({ vendorPath, byteCount: bytes.length, servedSha256: sha256Of(bytes), ...bytes.source }))
+    .sort((a, b) => (a.vendorPath < b.vendorPath ? -1 : 1));
   const manifest = {
     formatVersion: 2,
     madeBy: "tools/vendor-page-libraries/cli.js",
@@ -294,13 +294,13 @@ async function main(argv) {
     packages: licenses.list,
     tarballs,
     addressAliases: Object.fromEntries([...aliases].sort((a, b) => (a[0] < b[0] ? -1 : 1))),
-    servedBytes: fileList.reduce((sum, file) => sum + file.bytes, 0),
-    files: fileList,
+    servedByteCount: fileList.reduce((sum, file) => sum + file.byteCount, 0),
+    servedFiles: fileList,
   };
   const manifestBytes = Buffer.from(`${JSON.stringify(manifest, null, 2)}\n`, "utf8");
   const manifestId = manifestIdOf(manifestBytes);
   await checkCopies(manifest, manifestId, options.isCheck ? null : options.copiesFolder);
-  const summary = `${fileList.length} files, ${manifest.servedBytes} bytes, ${licenses.list.length} packages, ${missing.length} with a license note in place of a license file, manifest ID ${manifestId}`;
+  const summary = `${fileList.length} files, ${manifest.servedByteCount} bytes, ${licenses.list.length} packages, ${missing.length} with a license note in place of a license file, manifest ID ${manifestId}`;
   if (options.isCheck) {
     process.stdout.write(`check: ${summary}\n${JSON.stringify(importMap, null, 2)}\n`);
     return 0;

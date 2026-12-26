@@ -1,7 +1,7 @@
 "use strict";
 
 // Summary: The cache of the libraries of the Page for the tests: the folder `.run/vendor-cache/<manifest ID>/`, which each Board
-// Server of the tests takes through GRWB_VENDOR_SOURCE in place of the internet (IMPS-758).
+// Server of the tests takes through GRWB_VENDOR_COPIES_FOLDER in place of the internet (IMPS-758).
 // Why: A test never fetches 48 MB. The cache comes once from the network, by the tool or by this file:
 //   node tools/vendor-page-libraries/cli.js --copies-folder .run/vendor-cache   (also writes the list)
 //   node test/vendor-cache.js                                            (only the cache, by the fetch of the Board Server)

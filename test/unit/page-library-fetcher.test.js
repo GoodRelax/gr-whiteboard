@@ -58,11 +58,11 @@ function sourcesOf() {
     formatVersion: 2,
     tarballs: [{ package: "lib@1.0.0", address: TARBALL_ADDRESS, integrity: `sha512-${crypto.createHash("sha512").update(tarball).digest("base64")}` }],
     addressAliases: { [new URL(stub).href]: `${ESM}/dep@1.2.0/es2022/dep.mjs` },
-    files: [
-      { path: "packages/app@1.0.0/es2022/app.mjs", esmShAddress: `${ESM}/app@1.0.0/es2022/app.mjs` },
-      { path: "packages/dep@1.2.0/es2022/dep.mjs", esmShAddress: `${ESM}/dep@1.2.0/es2022/dep.mjs` },
-      { path: "packages/lib@1.0.0/dist/index.css", tarballPackage: "lib@1.0.0", tarballPath: "package/dist/index.css" },
-    ].map((file) => ({ ...file, bytes: Buffer.byteLength(served[file.path]), sha256: sha256Of(served[file.path]) })),
+    servedFiles: [
+      { vendorPath: "packages/app@1.0.0/es2022/app.mjs", esmShAddress: `${ESM}/app@1.0.0/es2022/app.mjs` },
+      { vendorPath: "packages/dep@1.2.0/es2022/dep.mjs", esmShAddress: `${ESM}/dep@1.2.0/es2022/dep.mjs` },
+      { vendorPath: "packages/lib@1.0.0/dist/index.css", tarballPackage: "lib@1.0.0", pathInTarball: "package/dist/index.css" },
+    ].map((file) => ({ ...file, byteCount: Buffer.byteLength(served[file.vendorPath]), servedSha256: sha256Of(served[file.vendorPath]) })),
   };
   const replies = new Map([...Object.entries(raw).map(([address, text]) => [address, Buffer.from(text, "utf8")]), [TARBALL_ADDRESS, tarball]]);
   return { manifest, replies, served };
@@ -149,7 +149,7 @@ test("SCN-660: A fetch that fails keeps nothing and names the cause", async (t) 
 });
 
 // Spec: SCN-661, FR-1251, IMPS-758
-test("SCN-661: The libraries come from the folder of GRWB_VENDOR_SOURCE", async (t) => {
+test("SCN-661: The libraries come from the folder of GRWB_VENDOR_COPIES_FOLDER", async (t) => {
   const { manifest, served } = sourcesOf();
   const sourceFolder = tempFolder(t);
   writeFiles(sourceFolder, served);
@@ -401,7 +401,7 @@ test("given the folder of the manifest ID in the Data Root, when the copies star
 // Spec: IMPS-764
 test("given a list that is missing, broken, or holds no files, when it is read, then the error is Internal and names vendor-manifest.json and the install of the plugin", (t) => {
   const folder = tempFolder(t);
-  const cases = [["missing", null, /\(ENOENT\)/], ["broken", "{\"files\":", /\(.*JSON.*\)/], ["no files", "{\"files\":{}}", /\(no list of files\)/]];
+  const cases = [["missing", null, /\(ENOENT\)/], ["broken", "{\"servedFiles\":", /\(.*JSON.*\)/], ["no files", "{\"servedFiles\":{}}", /\(no list servedFiles\)/]];
   for (const [label, text, reason] of cases) {
     const manifestPath = path.join(folder, `${label.replace(" ", "-")}.json`);
     if (text !== null) fs.writeFileSync(manifestPath, text);
@@ -414,6 +414,6 @@ test("given a list that is missing, broken, or holds no files, when it is read, 
     });
   }
   const goodPath = path.join(folder, "good.json");
-  fs.writeFileSync(goodPath, "{\"files\":[]}");
-  assert.deepEqual(readVendorManifest(goodPath).manifest, { files: [] });
+  fs.writeFileSync(goodPath, "{\"servedFiles\":[]}");
+  assert.deepEqual(readVendorManifest(goodPath).manifest, { servedFiles: [] });
 });

@@ -14,9 +14,9 @@
     {
       "name": "@excalidraw/excalidraw",
       "version": "0.18.1",
-      "files": ["dist/prod/index.css", "dist/prod/fonts/"],
-      "to": "packages/@excalidraw/excalidraw@0.18.1/"
+      "filePaths": ["dist/prod/index.css", "dist/prod/fonts/"],
+      "targetFolder": "packages/@excalidraw/excalidraw@0.18.1/"
     }
   ],
-  "esmShLicense": { "name": "esm.sh", "version": "0.2.0" }
+  "esmShLicensePackage": { "name": "esm.sh", "version": "0.2.0" }
 }

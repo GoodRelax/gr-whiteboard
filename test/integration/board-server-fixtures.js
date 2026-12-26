@@ -23,7 +23,7 @@ const MCP = path.join(SCRIPTS, "talk-on-board", "scripts", "mcp.js");
 // Spec: IMPS-758
 // Why: Each Board Server of the tests (also through board.js and mcp.js) takes the libraries of the Page from the cache of the
 // tests, never from the internet; `node test/vendor-cache.js` fills the cache once.
-process.env.GRWB_VENDOR_SOURCE = readVendorCacheFolder();
+process.env.GRWB_VENDOR_COPIES_FOLDER = readVendorCacheFolder();
 const HOST = "127.0.0.1";
 // Why: Below the dynamic range (49152 and up on Windows and macOS, 32768 and up on Linux), so no outgoing connection takes
 // a port between the probe and the use, and far below 47830 to 47832 of a real Board Server.

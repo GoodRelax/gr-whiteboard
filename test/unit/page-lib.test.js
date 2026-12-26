@@ -1051,7 +1051,7 @@ test("should list every module of the Page in the Board API", () => {
 test("should load every library of the Page from a copy in the list vendor-manifest.json, and nothing from another host", () => {
   const html = fs.readFileSync(path.join(PAGE, "index.html"), "utf8");
   const manifest = JSON.parse(fs.readFileSync(path.join(PAGE, "..", "vendor-manifest.json"), "utf8"));
-  const listed = new Set(manifest.files.map((file) => `/vendor/${file.path}`));
+  const listed = new Set(manifest.servedFiles.map((file) => `/vendor/${file.vendorPath}`));
   const { imports } = JSON.parse(/<script type="importmap">([\s\S]*?)<\/script>/.exec(html)[1]);
   const stylesheets = [...html.matchAll(/<link rel="stylesheet" href="([^"]+)">/g)].map((match) => match[1]);
   const assetPath = /EXCALIDRAW_ASSET_PATH = "([^"]+)"/.exec(fs.readFileSync(path.join(PAGE, "lib", "excalidraw-asset-path.mjs"), "utf8"))[1];

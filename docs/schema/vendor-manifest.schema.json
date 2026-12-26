@@ -1,9 +1,9 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "skills/debug-board-server/vendor-manifest.json",
-  "description": "The list of the libraries of the Page, written by `tools/vendor-page-libraries/cli.js` (IMPS-752). The plugin holds this list and no copy (R-332): at the first start the Board Server fetches each file from its source, checks the file against `sha256`, and keeps it in `<Data Root>/vendor/<manifest ID>/` (IMPS-754 to IMPS-757); the Board API serves only these paths under `/vendor/` (IMPS-749). traces: FR-1246, FR-1248, NFR-009, IMPS-749, IMPS-752, IMPS-756, IMPS-757",
+  "description": "The list of the libraries of the Page, written by `tools/vendor-page-libraries/cli.js` (IMPS-752). The plugin holds this list and no copy (R-332): at the first start the Board Server fetches each file from its source, checks the file against `servedSha256`, and keeps it in `<Data Root>/vendor/<manifest ID>/` (IMPS-754 to IMPS-757); the Board API serves only these paths under `/vendor/` (IMPS-749). traces: FR-1246, FR-1248, NFR-009, IMPS-749, IMPS-752, IMPS-756, IMPS-757",
   "type": "object",
-  "required": ["formatVersion", "madeBy", "esmTarget", "importMap", "packagesWithLicenseNote", "packages", "tarballs", "addressAliases", "servedBytes", "files"],
+  "required": ["formatVersion", "madeBy", "esmTarget", "importMap", "packagesWithLicenseNote", "packages", "tarballs", "addressAliases", "servedByteCount", "servedFiles"],
   "properties": {
     "formatVersion": { "description": "2 since R-332: the sources, the tarballs, and the address aliases; version 1 (R-325) listed copies in the plugin.", "const": 2 },
     "madeBy": { "description": "The tool that wrote the file.", "const": "tools/vendor-page-libraries/cli.js" },
@@ -25,12 +25,12 @@
         "type": "object",
         "required": ["name", "version", "license", "licenseFiles"],
         "properties": {
-          "name": { "type": "string", "minLength": 1 },
-          "version": { "type": "string", "minLength": 1 },
+          "name": { "description": "The field `name` of the package.json of npm, copied as npm names the field.", "type": "string", "minLength": 1 },
+          "version": { "description": "The field `version` of the package.json of npm (the version of the package, not of gr-whiteboard).", "type": "string", "minLength": 1 },
           "license": { "description": "The `license` field of the package.json, as text (an SPDX expression, or the JSON text of a former license object); `null` when the package.json has none.", "type": ["string", "null"] },
           "licenseFiles": { "description": "The paths under `skills/debug-board-server/`.", "type": "array", "minItems": 1, "items": { "type": "string", "pattern": "^vendor-licenses/" } },
-          "isLicenseNote": { "description": "Present and true when the license file is the note of the tool.", "const": true },
-          "covers": { "description": "What else the license covers (the Node.js shims of esm.sh).", "type": "string" }
+          "hasLicenseNote": { "description": "Present and true when the license file is the note of the tool.", "const": true },
+          "licenseScope": { "description": "What else the license covers (the Node.js shims of esm.sh).", "type": "string" }
         },
         "additionalProperties": false
       }
@@ -54,24 +54,24 @@
       "type": "object",
       "additionalProperties": { "type": "string", "pattern": "^https://esm\\.sh/" }
     },
-    "servedBytes": { "description": "The sum of `bytes` of `files`.", "type": "integer", "minimum": 0 },
-    "files": {
-      "description": "Each file that the Board API serves under `/vendor/`, in the order of `path`. Each file has exactly one source: `esmShAddress`, or `tarballPackage` with `tarballPath`. traces: IMPS-749, IMPS-750, IMPS-756",
+    "servedByteCount": { "description": "The sum of `byteCount` of `servedFiles`.", "type": "integer", "minimum": 0 },
+    "servedFiles": {
+      "description": "Each file that the Board API serves under `/vendor/`, in the order of `vendorPath`. Each file has exactly one source: `esmShAddress`, or `tarballPackage` with `pathInTarball`. traces: IMPS-749, IMPS-750, IMPS-756",
       "type": "array",
       "items": {
         "type": "object",
-        "required": ["path", "bytes", "sha256"],
+        "required": ["vendorPath", "byteCount", "servedSha256"],
         "properties": {
-          "path": { "description": "The path under `<Data Root>/vendor/<manifest ID>/` and under the URL `/vendor/`.", "type": "string", "pattern": "^packages/[A-Za-z0-9@._\\-/+~]+\\.(mjs|js|css|woff2)$" },
-          "bytes": { "type": "integer", "minimum": 0 },
-          "sha256": { "description": "The SHA-256 of the bytes that the Board Server serves: for `esmShAddress`, after the writing of IMPS-756; for a tarball file, the bytes in the tarball. traces: IMPS-757", "type": "string", "pattern": "^[0-9a-f]{64}$" },
+          "vendorPath": { "description": "The path under `<Data Root>/vendor/<manifest ID>/` and under the URL `/vendor/`.", "type": "string", "pattern": "^packages/[A-Za-z0-9@._\\-/+~]+\\.(mjs|js|css|woff2)$" },
+          "byteCount": { "description": "The size of the file in bytes.", "type": "integer", "minimum": 0 },
+          "servedSha256": { "description": "The SHA-256 of the bytes that the Board Server serves: for `esmShAddress`, after the writing of IMPS-756; for a tarball file, the bytes in the tarball. traces: IMPS-757", "type": "string", "pattern": "^[0-9a-f]{64}$" },
           "esmShAddress": { "description": "The address of esm.sh of the module.", "type": "string", "pattern": "^https://esm\\.sh/" },
           "tarballPackage": { "description": "The `package` of the entry of `tarballs` that holds the file.", "type": "string", "minLength": 3 },
-          "tarballPath": { "description": "The path of the file in the tarball.", "type": "string", "pattern": "^package/" }
+          "pathInTarball": { "description": "The path of the file in the tarball.", "type": "string", "pattern": "^package/" }
         },
         "oneOf": [
-          { "required": ["esmShAddress"], "not": { "anyOf": [{ "required": ["tarballPackage"] }, { "required": ["tarballPath"] }] } },
-          { "required": ["tarballPackage", "tarballPath"], "not": { "required": ["esmShAddress"] } }
+          { "required": ["esmShAddress"], "not": { "anyOf": [{ "required": ["tarballPackage"] }, { "required": ["pathInTarball"] }] } },
+          { "required": ["tarballPackage", "pathInTarball"], "not": { "required": ["esmShAddress"] } }
         ],
         "additionalProperties": false
       }

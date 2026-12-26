@@ -615,8 +615,8 @@ Feature: Talk with Claude Code on a local whiteboard
       And no folder vendor/<manifest ID>/ and no folder vendor/.fetching-<manifest ID>/ is left
 
     @FR-1251 @IMPS-758
-    Scenario: SCN-661 The libraries come from the folder of GRWB_VENDOR_SOURCE
-      Given GRWB_VENDOR_SOURCE names a folder with the files of the list
+    Scenario: SCN-661 The libraries come from the folder of GRWB_VENDOR_COPIES_FOLDER
+      Given GRWB_VENDOR_COPIES_FOLDER names a folder with the files of the list
       When the fetch of the libraries runs
       Then the fetch sends no request
       And vendor/<manifest ID>/ holds each file of the list
@@ -635,6 +635,13 @@ Feature: Talk with Claude Code on a local whiteboard
       When board.js start runs, and when server.js starts
       Then board.js prints Internal with the problemText that names vendor-manifest.json and tells to install the plugin again, and the data folder does not change
       And server.js writes ServerFailed Internal with the same problemText into server.log and ends with the exit code 6
+
+    @FR-001 @IMPS-765
+    Scenario: SCN-668 An unexpected error of the start leaves its line in server.log
+      Given the Board API of server.js meets an error that no rule of the start handles, after server.log is open
+      When server.js starts
+      Then server.js writes ServerFailed Internal with the error in the problemText into server.log
+      And server.js ends with the exit code 6
 
     @UC-10.RJ1 @NFR-005
     Scenario: SC-042 Board Token not in the log

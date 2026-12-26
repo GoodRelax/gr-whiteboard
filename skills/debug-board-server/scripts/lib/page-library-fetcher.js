@@ -46,7 +46,7 @@ function manifestIdOf(manifestBytes) {
 }
 
 // Summary: readVendorManifest shall return the bytes and the list of `vendor-manifest.json` at `manifestPath`, or throw the AppError
-// Internal that names the list as the cause when the file is missing, cannot be read, or holds no list of files.
+// Internal that names the list as the cause when the file is missing, cannot be read, or holds no list `servedFiles`.
 // Spec: IMPS-764
 // Why: The list is part of the plugin, so the cause is a broken install of the plugin and not the data folder; board.js and
 // server.js tell the same sentence.
@@ -55,7 +55,7 @@ function readVendorManifest(manifestPath) {
   try {
     const manifestBytes = fs.readFileSync(manifestPath);
     const manifest = JSON.parse(manifestBytes.toString("utf8"));
-    if (manifest === null || typeof manifest !== "object" || !Array.isArray(manifest.files)) throw new Error("no list of files");
+    if (manifest === null || typeof manifest !== "object" || !Array.isArray(manifest.servedFiles)) throw new Error("no list servedFiles");
     return { manifestBytes, manifest };
   } catch (error) {
     const reason = error.code || error.message;
@@ -107,9 +107,9 @@ async function fetchBytes(address) {
 async function readServedBytes(file, sources) {
   if (sources.sourceFolder !== null) {
     try {
-      return await fs.promises.readFile(filePathOf(sources.sourceFolder, file.path));
+      return await fs.promises.readFile(filePathOf(sources.sourceFolder, file.vendorPath));
     } catch (error) {
-      throw unavailableError(`GRWB_VENDOR_SOURCE holds no readable file ${file.path} (${error.code || error.name})`);
+      throw unavailableError(`GRWB_VENDOR_COPIES_FOLDER holds no readable file ${file.vendorPath} (${error.code || error.name})`);
     }
   }
   if (file.esmShAddress !== undefined) {
@@ -117,8 +117,8 @@ async function readServedBytes(file, sources) {
     return Buffer.from(servedModuleOf(fetched.toString("utf8"), file.esmShAddress, sources.manifest.addressAliases), "utf8");
   }
   const entries = await sources.readTarballEntries(file.tarballPackage);
-  const data = entries.get(file.tarballPath);
-  if (data === undefined) throw unavailableError(`the npm tarball ${file.tarballPackage} holds no file ${file.tarballPath}`);
+  const data = entries.get(file.pathInTarball);
+  if (data === undefined) throw unavailableError(`the npm tarball ${file.tarballPackage} holds no file ${file.pathInTarball}`);
   return data;
 }
 
@@ -161,7 +161,7 @@ function removeOtherFolders(vendorRoot, keptName) {
   }
 }
 
-// Summary: writeCopy shall write one checked file, as a hard link to the checked file of GRWB_VENDOR_SOURCE when the disk allows it.
+// Summary: writeCopy shall write one checked file, as a hard link to the checked file of GRWB_VENDOR_COPIES_FOLDER when the disk allows it.
 // Spec: IMPS-758
 // Why: Each Board Server of the tests takes the copies from one cache; a link saves the 48 MB of a copy at each start. The fetch
 // only reads the copies, so the link and the cache never differ.
@@ -191,15 +191,15 @@ async function fetchVendorCopies({ manifest, manifestId, vendorRoot, fetcher = f
   fs.mkdirSync(workFolder);
   const sources = { manifest, sourceFolder, fetchBytes: fetcher, readTarballEntries: tarballReaderOf(manifest, fetcher) };
   try {
-    for (let start = 0; start < manifest.files.length; start += PARALLEL_FETCH_COUNT) {
+    for (let start = 0; start < manifest.servedFiles.length; start += PARALLEL_FETCH_COUNT) {
       // Why: Every write of the batch ends before a failure removes the working folder, so no late write makes the folder again.
-      const results = await Promise.allSettled(manifest.files.slice(start, start + PARALLEL_FETCH_COUNT).map(async (file) => {
+      const results = await Promise.allSettled(manifest.servedFiles.slice(start, start + PARALLEL_FETCH_COUNT).map(async (file) => {
         // @purity non-pure
         const bytes = await readServedBytes(file, sources);
-        if (sha256Of(bytes) !== file.sha256) throw unavailableError(`a fetched library differs from vendor-manifest.json: ${file.path}`);
-        const target = filePathOf(workFolder, file.path);
+        if (sha256Of(bytes) !== file.servedSha256) throw unavailableError(`a fetched library differs from vendor-manifest.json: ${file.vendorPath}`);
+        const target = filePathOf(workFolder, file.vendorPath);
         await fs.promises.mkdir(path.dirname(target), { recursive: true });
-        await writeCopy(target, bytes, sourceFolder === null ? null : filePathOf(sourceFolder, file.path));
+        await writeCopy(target, bytes, sourceFolder === null ? null : filePathOf(sourceFolder, file.vendorPath));
       }));
       const failed = results.find((result) => result.status === "rejected");
       if (failed !== undefined) throw failed.reason;
@@ -291,7 +291,7 @@ function createPageLibraryFetcher({ manifestPath, vendorRoot, sourceFolder = nul
   const { manifestBytes, manifest } = readVendorManifest(manifestPath);
   const manifestId = manifestIdOf(manifestBytes);
   const readyFolder = path.join(vendorRoot, manifestId);
-  const listedPaths = new Set(manifest.files.map((file) => file.path));
+  const listedPaths = new Set(manifest.servedFiles.map((file) => file.vendorPath));
   const runFetch = fetchCopies || (() => fetchVendorCopies({ manifest, manifestId, vendorRoot, fetcher, sourceFolder }));
   let currentPageLibraryFetchState = initialStateOf(fs.existsSync(readyFolder));
   // Why: The cause of the last failed fetch; it holds a value only in `Unavailable` (OMPV).

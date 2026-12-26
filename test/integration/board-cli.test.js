@@ -403,6 +403,21 @@ test("SCN-667: A missing list of the libraries names the install of the plugin a
   assert.equal(ended.code, 6);
 });
 
+// Spec: SCN-668, IMPS-765
+test("SCN-668: An unexpected error of the start leaves its line in server.log", async (t) => {
+  const root = fixtures.tempFolder(t, "cli-unexpected");
+  // Why: The Board API makes its http server after the log is open, and no rule of the start handles a throw there.
+  const env = preloadOptions(root, `
+    if (/server\\.js$/.test(process.argv[1])) require("http").createServer = () => { throw new Error("unexpected error of the test"); };`);
+  const serverRoot = path.join(root, "data");
+  const ports = ["--port", String(await freePortOf()), "--control-port", String(await freePortOf())];
+  const ended = await fixtures.runProgram(t, fixtures.SERVER, ["--data-root", serverRoot, ...ports], { env, limitMs: 15000 });
+  const logged = fixtures.readEvents(path.join(serverRoot, "server.log")).filter((event) => event.event === "ServerFailed");
+  assert.deepEqual(logged.map((event) => event.reason), ["Internal"]);
+  assert.match(logged[0].problemText, /unexpected error of the test/);
+  assert.equal(ended.code, 6);
+});
+
 // Spec: SCN-540, FR-1021, IMPS-617
 test("SCN-540: Another Board Server takes the Data Root during the start", async (t) => {
   const root = fixtures.tempFolder(t, "cli-beaten");
