@@ -24,6 +24,13 @@ const AT_TRY_LIMIT = "tries = `folderMoveTryCount`";
 const NEW_ID_FREE = "new ID free";
 const NEW_ID_IN_USE = "new ID in use";
 const NO_NEW_ID = "no new ID";
+// Spec: IMPS-277, ADR-013
+// Why: In spike S7, a virus scanner held a file of the folder for up to 176 ms. Five tries cover 400 ms; three cover only 200 ms.
+// The guards UNDER_TRY_LIMIT and AT_TRY_LIMIT count against FOLDER_MOVE_TRIES (`folderMoveTryCount`).
+const FOLDER_MOVE_TRIES = 5;
+// Spec: IMPS-277
+// Why: The time of the FolderMoveRetryTimer between two tries (4.4.12), also between the tries of one synchronous move.
+const FOLDER_MOVE_GAP_MS = 100;
 
 // @purity pure
 function transition(source, trigger, target, effect, guard = "") {
@@ -219,5 +226,6 @@ function createBoardLifecycle({ initialState, guards, effects, onStateError, onE
 }
 
 module.exports = {
-  AT_TRY_LIMIT, BOARD_LIFECYCLE_STATE_MACHINE, NEW_ID_FREE, NEW_ID_IN_USE, NO_NEW_ID, UNDER_TRY_LIMIT, createBoardLifecycle,
+  AT_TRY_LIMIT, BOARD_LIFECYCLE_STATE_MACHINE, FOLDER_MOVE_GAP_MS, FOLDER_MOVE_TRIES, NEW_ID_FREE, NEW_ID_IN_USE, NO_NEW_ID, UNDER_TRY_LIMIT,
+  createBoardLifecycle,
 };

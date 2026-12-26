@@ -4,10 +4,12 @@
 // the wait is not written over (R4).
 
 import { convertToExcalidrawElements, exportToBlob, exportToSvg, getCommonBounds } from "@excalidraw/excalidraw";
-import { ANSWER_FONT_SIZE, ANSWER_MARK, CLAUDE_COLOR, CLAUDE_MARK, SHAPE_TYPES } from "./board-look.mjs";
+import { ANSWER_FONT_SIZE, CLAUDE_COLOR } from "./board-look.mjs";
 import {
-  boxOf, editPlanOf, fittedLabelsOf, fontTextsOfEdit, freeSpaceShiftOf, mergedBoundElementsOf, sizeFromPoints, versionFloorOf,
+  SHAPE_TYPES, aboveTombstoneOf, editPlanOf, fittedLabelsOf, fontTextsOfEdit, freeSpacePlacementOf, mergedBoundElementsOf, sizeFromPoints,
+  versionFloorOf,
 } from "./edit-plan.mjs";
+import { markedAsClaude } from "./item-origin.mjs";
 import { boardSkeleton, mermaidLookOf, mermaidOptionsOf } from "./mermaid-look.mjs";
 import { elementsOfJob, exportOptionsOf, pictureSizeOf } from "./region-render.mjs";
 import { svgSizeOf, svgWithSize } from "./svg-size.mjs";
@@ -98,37 +100,13 @@ async function pngOfSvg(dataUrl) {
 }
 
 // @purity pure
-function isPersonText(element) {
-  const kind = element.customData && element.customData.grwbKind;
-  return element.type === "text" && !element.isDeleted && kind !== ANSWER_MARK && kind !== CLAUDE_MARK;
-}
-
-// Summary: placedInFreeSpace shall return `{elements, shift}`: the new Elements of a drawing moved down below the texts of Persons, and
-// `{isShifted: true, drawingStartPoint}` for a moved drawing or `{isShifted: false}`.
-// Spec: FR-1135, FR-1136, IMPS-695
-// Why: Only a drawing with a point that the Agent asked moves; the Server chose the place of any other drawing in free space.
-// @purity pure
-function placedInFreeSpace(job, fresh, scene) {
-  if (!job.requestedPoint || fresh.length === 0) return { elements: fresh, shift: { isShifted: false } };
-  const freshIds = new Set(fresh.map((element) => element.id));
-  const obstacles = [...scene.values()].filter((element) => isPersonText(element) && !freshIds.has(element.id)).map(boxOf);
-  const [minX, minY, maxX, maxY] = getCommonBounds(fresh);
-  const shiftY = freeSpaceShiftOf({ x: minX, y: minY, width: maxX - minX, height: maxY - minY }, obstacles);
-  if (shiftY <= 0) return { elements: fresh, shift: { isShifted: false } };
-  return {
-    elements: fresh.map((element) => ({ ...element, y: element.y + shiftY })),
-    shift: { isShifted: true, drawingStartPoint: { x: job.x, y: job.y + shiftY } },
-  };
-}
-
-// @purity pure
 function shiftReplyOf(shift) {
   return shift.isShifted ? { isShiftedToFreeSpace: true, drawingStartPoint: shift.drawingStartPoint } : {};
 }
 
 // Summary: createJobRunners shall return the runner of each kind of Job, which works through the ports of the Page.
-// Why: `ports` holds the scene and the bookkeeping of app.js: `getApi`, `putInScene`, `putAnswer`, `addFiles`, `showNew`,
-// `randomId`, `randomNonce`, and `noteFailure`.
+// Why: `ports` holds the scene and its bookkeeping (scene-sync.mjs), the view (view-scroller.mjs), and app.js: `getApi`, `putInScene`,
+// `putAnswer`, `addFiles`, `showNew`, `randomId`, `randomNonce`, and `noteFailure`.
 // @purity non-pure
 export function createJobRunners(ports) {
   let mermaidModule = null;
@@ -169,14 +147,6 @@ export function createJobRunners(ports) {
     return out;
   }
 
-  // Summary: aboveTombstone shall return the Element with a version above the floor of a deleted Element of the same id.
-  // Spec: FR-930, IMPS-99
-  // @purity non-pure
-  function aboveTombstone(element, floor) {
-    if (floor === 0 || element.version > floor) return element;
-    return { ...element, version: floor + 1, versionNonce: ports.randomNonce() };
-  }
-
   // Spec: FR-460, FR-930, FR-119, FR-454, FR-1135, IMPS-695
   // @purity non-pure
   async function drawSkeletons(job) {
@@ -195,9 +165,9 @@ export function createJobRunners(ports) {
     const madeById = new Map(made.map((element) => [element.id, element]));
     const targetIds = new Set(targets.map((shape) => shape.id));
     const reused = job.reusedElementVersions || {};
-    const placed = placedInFreeSpace(job, made.filter((element) => !targetIds.has(element.id)).map(sizeFromPoints), scene);
+    const placed = freeSpacePlacementOf(job, made.filter((element) => !targetIds.has(element.id)).map(sizeFromPoints), scene, getCommonBounds);
     const fresh = placed.elements.map(markedAsClaude)
-      .map((element) => aboveTombstone(element, versionFloorOf(scene.get(element.id), reused[element.id])));
+      .map((element) => aboveTombstoneOf(element, versionFloorOf(scene.get(element.id), reused[element.id]), ports.randomNonce()));
     const bound = targets.map((shape) => ({ ...shape, boundElements: mergedBoundElementsOf(shape, madeById.get(shape.id)) }));
     const written = ports.putInScene([...fresh, ...bound], { changedIds: new Set(targetIds) });
     ports.showNew("drawing", fresh);
@@ -281,7 +251,8 @@ export function createJobRunners(ports) {
     const atOrigin = made.map((element) => markedAsClaude({
       ...element, ...look.shape, x: element.x + shiftX, y: element.y + shiftY, frameId: null, ...(element.type === "image" ? { status: "saved" } : {}),
     }));
-    const placed = placedInFreeSpace(job, atOrigin, new Map(ports.getApi().getSceneElementsIncludingDeleted().map((element) => [element.id, element])));
+    const scene = new Map(ports.getApi().getSceneElementsIncludingDeleted().map((element) => [element.id, element]));
+    const placed = freeSpacePlacementOf(job, atOrigin, scene, getCommonBounds);
     if (files.length > 0) ports.addFiles(files);
     const written = ports.putInScene(placed.elements, { changedIds: new Set() });
     ports.showNew("drawing", written);
@@ -313,10 +284,4 @@ export function createJobRunners(ports) {
     mermaid: drawMermaid,
     import: importPicture,
   });
-}
-
-// Summary: markedAsClaude shall return the Element with no link and with the mark of an Item of Claude.
-// @purity pure
-export function markedAsClaude(element) {
-  return { ...element, link: null, customData: { ...(element.customData || {}), grwbKind: CLAUDE_MARK } };
 }

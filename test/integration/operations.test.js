@@ -8,7 +8,7 @@ const assert = require("node:assert/strict");
 const crypto = require("crypto");
 const fs = require("fs");
 const path = require("path");
-const helpers = require("./helpers");
+const fixtures = require("./board-server-fixtures");
 
 const BYTE_ORDER_MARK = String.fromCharCode(0xfeff);
 const BOX = Object.freeze([Object.freeze({ id: "box", type: "rectangle", x: 0, y: 0, width: 160, height: 80 })]);
@@ -23,7 +23,7 @@ const UNDO_DEPTH_FLAGS = Object.freeze(["--undo-depth", "2"]);
 // Summary: startBoard shall start a Server with the Loaded Board "default" and `pageCount` open Pages.
 // @purity non-pure
 async function startBoard(t, pageCount, options) {
-  const server = await helpers.startServer(t, options);
+  const server = await fixtures.startServer(t, options);
   const board = await server.createBoard("default");
   const pages = [];
   for (let i = 0; i < pageCount; i += 1) pages.push(await server.page("default"));
@@ -34,10 +34,10 @@ async function startBoard(t, pageCount, options) {
 // @purity semi-pure-mutable
 function drawnFor({ x, y }) {
   return [
-    helpers.element("web", { x, y, boundElements: [{ id: "web-l", type: "text" }, { id: "w2d", type: "arrow" }] }),
-    helpers.textElement("web-l", "Web", { containerId: "web", x: x + 60, y: y + 28, width: 40 }),
-    helpers.element("db", { x: x + 300, y, boundElements: [{ id: "w2d", type: "arrow" }] }),
-    helpers.element("w2d", {
+    fixtures.element("web", { x, y, boundElements: [{ id: "web-l", type: "text" }, { id: "w2d", type: "arrow" }] }),
+    fixtures.textElement("web-l", "Web", { containerId: "web", x: x + 60, y: y + 28, width: 40 }),
+    fixtures.element("db", { x: x + 300, y, boundElements: [{ id: "w2d", type: "arrow" }] }),
+    fixtures.element("w2d", {
       type: "arrow", x: x + 160, y: y + 40, width: 140, height: 0, points: [[0, 0], [140, 0]],
       startBinding: { elementId: "web", focus: 0, gap: 1 }, endBinding: { elementId: "db", focus: 0, gap: 1 },
     }),
@@ -78,9 +78,9 @@ async function itemOf(board, id) {
 // @purity non-pure
 async function boardWhosePageLeft(t) {
   const { board, pages: [page] } = await startBoard(t, 1);
-  await page.elements([helpers.element("web")]);
+  await page.elements([fixtures.element("web")]);
   page.close();
-  await helpers.until(async () => (await board("/status")).json.openPageCount === 0, "the Page to leave");
+  await fixtures.until(async () => (await board("/status")).json.openPageCount === 0, "the Page to leave");
   return board;
 }
 
@@ -88,7 +88,7 @@ async function boardWhosePageLeft(t) {
 // @purity non-pure
 async function boardWithTypedText(t) {
   const started = await startBoard(t, 1);
-  await started.pages[0].elements([helpers.element("web"), helpers.textElement("t1", "typing", { x: 900 })], "t1");
+  await started.pages[0].elements([fixtures.element("web"), fixtures.textElement("t1", "typing", { x: 900 })], "t1");
   return started;
 }
 
@@ -106,7 +106,7 @@ async function boardWithMovedDrawing(t) {
 async function boardWith25ItemsAndTypedText(t) {
   const started = await startBoard(t, 1);
   const [page] = started.pages;
-  await page.elements([...Array.from({ length: 25 }, (_, i) => helpers.element(`p${i}`, { x: i * 10 })), helpers.textElement("t1", "typing", { y: 900 })], "t1");
+  await page.elements([...Array.from({ length: 25 }, (_, i) => fixtures.element(`p${i}`, { x: i * 10 })), fixtures.textElement("t1", "typing", { y: 900 })], "t1");
   await page.send();
   return started;
 }
@@ -115,7 +115,7 @@ async function boardWith25ItemsAndTypedText(t) {
 // @purity non-pure
 async function boardWithoutSnapshotFolder(t) {
   const started = await startBoard(t, 1);
-  await started.pages[0].elements([helpers.element("db")]);
+  await started.pages[0].elements([fixtures.element("db")]);
   const { snapshots } = started.server.pathsOf("default");
   fs.rmSync(snapshots, { recursive: true, force: true });
   // Why: A file where the folder has to be, so every write there fails on each operating system.
@@ -126,15 +126,15 @@ async function boardWithoutSnapshotFolder(t) {
 // Summary: fakeControlClient shall start a fake Control API and return it with a runner of client.js against it and a maker of input files.
 // @purity non-pure
 async function fakeControlClient(t, reply = () => ({ formatVersion: 2, opId: 1 })) {
-  const fake = await helpers.startFakeControl(t, reply);
-  const folder = helpers.tempFolder(t, "client");
+  const fake = await fixtures.startFakeControl(t, reply);
+  const folder = fixtures.tempFolder(t, "client");
   const fileWith = (name, text) => {
     // @purity non-pure
     const file = path.join(folder, name);
     fs.writeFileSync(file, text);
     return file;
   };
-  const runClient = (args, input) => helpers.runProgram(t, helpers.CLIENT, [...args, "--control-port", String(fake.port)], { input });
+  const runClient = (args, input) => fixtures.runProgram(t, fixtures.CLIENT, [...args, "--control-port", String(fake.port)], { input });
   return { fake, fileWith, runClient };
 }
 
@@ -154,12 +154,12 @@ async function assertClientPosts({ fake, runClient }, rows) {
 // Summary: briefControlClient shall start a fake Control API that answers sent, board, and shot, and return the runner and the fake.
 // @purity non-pure
 async function briefControlClient(t, sentContent, items) {
-  const fake = await helpers.startFakeControl(t, ({ target }) => {
+  const fake = await fixtures.startFakeControl(t, ({ target }) => {
     // @purity pure
     if (target.includes("/sends")) return { formatVersion: 2, sends: [{ seq: 1, atMs: 7, sentContent }], sendCount: 1 };
     return target.endsWith("/board") ? { formatVersion: 2, items, openPageCount: 1 } : { formatVersion: 2, path: "shot.png" };
   });
-  const printed = async (args) => (await helpers.runProgram(t, helpers.CLIENT, [...args, "--control-port", String(fake.port)])).json;
+  const printed = async (args) => (await fixtures.runProgram(t, fixtures.CLIENT, [...args, "--control-port", String(fake.port)])).json;
   return { fake, printed };
 }
 
@@ -182,8 +182,8 @@ async function drawnTenBoxesWithLabel(t) {
   const started = await startBoard(t, 1);
   const ids = Array.from({ length: 10 }, (_, i) => `b${i}`);
   const skeletons = ids.map((id, i) => ({ id, type: "rectangle", x: i * 200, y: 0, width: 160, height: 80 }));
-  const label = (extra) => helpers.textElement("b0-l", "Web", { containerId: "b0", x: 60, y: 28, ...extra });
-  await runJob(started.board, started.pages[0], "draw", "/draw", { elements: skeletons, at: { x: 0, y: 0 } }, (job) => [...job.elements.map(({ id, x }) => helpers.element(id, { x })), label()]);
+  const label = (extra) => fixtures.textElement("b0-l", "Web", { containerId: "b0", x: 60, y: 28, ...extra });
+  await runJob(started.board, started.pages[0], "draw", "/draw", { elements: skeletons, at: { x: 0, y: 0 } }, (job) => [...job.elements.map(({ id, x }) => fixtures.element(id, { x })), label()]);
   return { ...started, ids, label };
 }
 
@@ -192,8 +192,8 @@ async function drawnTenBoxesWithLabel(t) {
 async function movedTenBoxesSend(t) {
   const { server, pages: [page], ids, label } = await drawnTenBoxesWithLabel(t);
   await page.elements([
-    ...ids.map((id, i) => helpers.element(id, { version: 2, x: i * 200 + 300, y: 200 })),
-    label({ version: 3, x: 355, y: 228, width: 50 }), helpers.textElement("m1", "hello", { y: 900 }),
+    ...ids.map((id, i) => fixtures.element(id, { version: 2, x: i * 200 + 300, y: 200 })),
+    label({ version: 3, x: 355, y: 228, width: 50 }), fixtures.textElement("m1", "hello", { y: 900 }),
   ]);
   await page.waitFor("sendStatusChanged", (status) => status.unsentChangeCount === 2);
   const reply = await page.send();
@@ -206,7 +206,7 @@ async function drawnLine(t) {
   const started = await startBoard(t, 1);
   const points = [[0, 0], [0, 730]];
   await runJob(started.board, started.pages[0], "draw", "/draw", { elements: [{ id: "l1", type: "line", x: 0, y: 0, points }], at: { x: 100, y: 100 } }, ({ x, y }) => [
-    helpers.element("l1", { type: "line", x, y, width: 0, height: 730, points }),
+    fixtures.element("l1", { type: "line", x, y, width: 0, height: 730, points }),
   ]);
   return { ...started, points };
 }
@@ -215,7 +215,7 @@ async function drawnLine(t) {
 // @purity non-pure
 async function boardWithThreeDeletions(t) {
   const started = await startBoard(t, 1, { flags: UNDO_DEPTH_FLAGS });
-  await started.pages[0].elements(["e1", "e2", "e3"].map((id) => helpers.element(id)));
+  await started.pages[0].elements(["e1", "e2", "e3"].map((id) => fixtures.element(id)));
   for (const id of ["e1", "e2", "e3"]) await started.board("/delete-items", { ids: [id] });
   const { snapshots } = started.server.pathsOf("default");
   const numbered = () => fs.readdirSync(snapshots).filter((name) => /^\d+\.json/.test(name)).sort();
@@ -231,7 +231,7 @@ test("SC-070: Two boxes and an arrow", async (t) => {
   const { elements } = await other.waitFor("elementsChanged");
   assert.equal(elements.length, 4);
   assert.ok(elements.every((element) => element.customData.grwbKind === "claudeItem"));
-  assert.deepEqual(helpers.readJson(path.join(server.pathsOf("default").snapshots, "1.json")).opKind, "draw");
+  assert.deepEqual(fixtures.readJson(path.join(server.pathsOf("default").snapshots, "1.json")).opKind, "draw");
   const web = await itemOf(board, "web");
   assert.deepEqual([web.isByClaude, web.strokeColor, web.figure], [true, "#1971c2", "fig-1"]);
   assert.equal((await board("/status")).json.undoCount, 1);
@@ -262,7 +262,7 @@ test("SCN-334: A Send after a drawing by Claude", async (t) => {
 // Spec: SC-071, FR-088, IMPS-88
 test("SC-071: A Skeleton breaks a rule", async (t) => {
   const { board, pages: [page] } = await startBoard(t, 1);
-  await page.elements([helpers.element("web")]);
+  await page.elements([fixtures.element("web")]);
   for (const [field, skeleton] of [
     ["type", { type: "image" }], ["type", { type: "embeddable" }], ["type", { type: "iframe" }], ["type", { type: "frame" }],
     ["link", { type: "rectangle", link: "https://x.example" }], ["customData", { type: "rectangle", customData: {} }], ["width", { type: "rectangle", width: 20001 }],
@@ -342,11 +342,11 @@ test("SC-099: Delete refused", async (t) => {
 // Spec: SC-082, FR-099, IMPS-132, IMPS-133, IMPS-134
 test("SC-082: A moved shape keeps the arrow of the shape", async (t) => {
   const { board, pages: [page] } = await drawnBoard(t, 1);
-  await page.elements([helpers.textElement("note", "note", { x: 900, y: 900 })]);
+  await page.elements([fixtures.textElement("note", "note", { x: 900, y: 900 })]);
   const edited = await runJob(board, page, "edit", "/edit", { changes: [{ id: "db", deltaYPx: 200 }] }, () => [
-    helpers.element("db", { version: 2, x: 500, y: 500, boundElements: [{ id: "w2d", type: "arrow" }], customData: { grwbKind: "answer" } }),
-    helpers.element("w2d", { type: "arrow", version: 2, x: 360, y: 340, points: [[0, 0], [140, 200]], startBinding: { elementId: "web" }, endBinding: { elementId: "db" } }),
-    helpers.textElement("note", "changed", { version: 9 }),
+    fixtures.element("db", { version: 2, x: 500, y: 500, boundElements: [{ id: "w2d", type: "arrow" }], customData: { grwbKind: "answer" } }),
+    fixtures.element("w2d", { type: "arrow", version: 2, x: 360, y: 340, points: [[0, 0], [140, 200]], startBinding: { elementId: "web" }, endBinding: { elementId: "db" } }),
+    fixtures.textElement("note", "changed", { version: 9 }),
   ]);
   assert.deepEqual(edited.job.changes, [{ id: "db", deltaYPx: 200 }]);
   assert.deepEqual([edited.status, edited.json.opId, [...edited.json.ids].sort()], [200, 2, ["db", "w2d"]]);
@@ -384,12 +384,12 @@ test("SC-077: Mermaid cannot read the source", async (t) => {
 test("SC-078: A Mermaid type without shapes", async (t) => {
   const { server, board, pages: [page, other] } = await startBoard(t, 2);
   const pictureOf = (id, file) => (job) => ({
-    isOk: true, elements: [helpers.element(id, { type: "image", fileId: file.id, x: job.x, y: job.y, width: 400, height: 300, status: "saved" })], files: [{ created: 1, ...file }],
+    isOk: true, elements: [fixtures.element(id, { type: "image", fileId: file.id, x: job.x, y: job.y, width: 400, height: 300, status: "saved" })], files: [{ created: 1, ...file }],
   });
   const source = "pie title Pets\n \"Dogs\" : 3\n \"Cats\" : 2";
-  const pie = await runJob(board, page, "mermaid", "/mermaid", { source }, pictureOf("pic1", { id: "pngfile0001", mimeType: "image/png", dataURL: helpers.TINY_PNG_URL }));
+  const pie = await runJob(board, page, "mermaid", "/mermaid", { source }, pictureOf("pic1", { id: "pngfile0001", mimeType: "image/png", dataURL: fixtures.TINY_PNG_URL }));
   assert.deepEqual([pie.status, pie.json.isImage, pie.json.ids], [200, true, ["pic1"]]);
-  assert.equal(helpers.readJson(path.join(server.pathsOf("default").files, "pngfile0001.json")).mimeType, "image/png");
+  assert.equal(fixtures.readJson(path.join(server.pathsOf("default").files, "pngfile0001.json")).mimeType, "image/png");
   assert.equal((await other.waitFor("filesAdded")).files[0].id, "pngfile0001");
 
   const svg = await runJob(board, page, "mermaid", "/mermaid", { source }, pictureOf("pic2", { id: "svgfile0001", mimeType: "image/svg+xml", dataURL: "data:image/svg+xml;base64,PHN2Zz4=" }));
@@ -401,12 +401,12 @@ test("SC-078: A Mermaid type without shapes", async (t) => {
 // Spec: SC-079, FR-915
 test("SC-079: The first Mermaid Job loads Mermaid", async (t) => {
   const { server, board, pages: [page] } = await startBoard(t, 1, { flags: SHORT_JOB_TIMEOUT_FLAGS });
-  const waitPastJobTimeout = await helpers.prepareJobTimeoutBarrier(server);
+  const waitPastJobTimeout = await fixtures.prepareJobTimeoutBarrier(server);
   const drawing = board("/mermaid", { source: "graph LR; A --> B" });
   const job = await page.takeJob("mermaid");
   // Why: The barrier ends by the Server's own JobTimer, so the Mermaid Job has run longer than jobTimeoutMs when the Page answers.
   await waitPastJobTimeout();
-  assert.equal((await page.post("/api/job", { jobId: job.jobId, isOk: true, elements: [helpers.element("m1", { x: job.x, y: job.y })] })).status, 200);
+  assert.equal((await page.post("/api/job", { jobId: job.jobId, isOk: true, elements: [fixtures.element("m1", { x: job.x, y: job.y })] })).status, 200);
   assert.equal((await drawing).status, 200);
 });
 
@@ -438,7 +438,7 @@ test("SC-084: Delete two Items", async (t) => {
   page.close();
   const removed = await board("/delete-items", { ids: ["web", "w2d"] });
   assert.deepEqual([removed.status, removed.json.deletedCount, [...removed.json.ids].sort()], [200, 2, ["w2d", "web", "web-l"]]);
-  const snapshot = helpers.readJson(path.join(server.pathsOf("default").snapshots, `${removed.json.opId}.json`));
+  const snapshot = fixtures.readJson(path.join(server.pathsOf("default").snapshots, `${removed.json.opId}.json`));
   assert.equal(snapshot.elements.find((element) => element.id === "web").isDeleted, false, "the Snapshot is the Board before the delete");
   assert.equal((await board("/status")).json.unsentChangeCount, 0);
   const [opened] = (await server.page("default")).all("streamOpened");
@@ -502,13 +502,13 @@ test("SC-090: Undo after a restart", async (t) => {
   await board("/undo", {});
   await server.stop();
 
-  const later = await helpers.startServer(t, { dataRoot: server.dataRoot });
+  const later = await fixtures.startServer(t, { dataRoot: server.dataRoot });
   const again = await later.openBoard("default");
   assert.equal((await again("/status")).json.undoCount, 1);
   const undone = await again("/undo", {});
   assert.deepEqual([undone.status, undone.json.opId, undone.json.opKind], [200, 1, "draw"]);
   const newPage = await later.page("default");
-  await newPage.elements([helpers.element("p1")]);
+  await newPage.elements([fixtures.element("p1")]);
   assert.equal((await again("/delete-items", { ids: ["p1"] })).json.opId, 3, "the undone opId 2 is not given again");
 });
 
@@ -516,11 +516,11 @@ test("SC-090: Undo after a restart", async (t) => {
 test("SC-074a: DrawingAdded does not count Claude Items", async (t) => {
   const { server, board, pages: [page] } = await startBoard(t, 1);
   await page.post("/api/auto-send", { isAutoSendOn: true });
-  await page.elements([helpers.element("pen1")]);
+  await page.elements([fixtures.element("pen1")]);
   await server.waitForEvent("DrawingAdded", (event) => event.totalDrawingCount === 1);
   await drawThree(board, page);
   // Why: The pen line pen2 comes after the drawing of Claude, so its DrawingAdded shows whether the drawing was counted.
-  await page.elements([helpers.element("pen2", { x: 900 })]);
+  await page.elements([fixtures.element("pen2", { x: 900 })]);
   const added = await server.waitForEvent("DrawingAdded", (event) => event.totalDrawingCount === 2);
   assert.equal(added.addedDrawingCount, 1);
   assert.deepEqual(server.allEvents("DrawingAdded").map((event) => event.totalDrawingCount), [1, 2]);
@@ -532,9 +532,9 @@ test("SCN-335: The label of a drawing by Claude is no Message", async (t) => {
   await page.post("/api/auto-send", { isAutoSendOn: true });
   await drawThree(board, page);
   // Why: The text m9 comes after the label "Web" of Claude, so when m9 is reported, a report of the label would have come too.
-  await helpers.assertNoEventUntil(
+  await fixtures.assertNoEventUntil(
     async () => {
-      await page.elements([helpers.textElement("m9", "after the drawing", { y: 900 })]);
+      await page.elements([fixtures.textElement("m9", "after the drawing", { y: 900 })]);
       await server.waitForEvent("MessageReceived", (event) => event.id === "m9");
     },
     () => server.allEvents("MessageReceived").filter((event) => event.id !== "m9").length,
@@ -545,7 +545,7 @@ test("SCN-335: The label of a drawing by Claude is no Message", async (t) => {
 // Spec: FR-929, FR-930
 test("given a deleted Item, when the Agent draws its id again, then only a version above the deleted one is taken", async (t) => {
   const { board, pages: [page, other] } = await startBoard(t, 2);
-  const drawBox = (version) => runJob(board, page, "draw", "/draw", { elements: BOX }, (job) => [helpers.element("box", { x: job.x, y: job.y, version })]);
+  const drawBox = (version) => runJob(board, page, "draw", "/draw", { elements: BOX }, (job) => [fixtures.element("box", { x: job.x, y: job.y, version })]);
   assert.equal((await drawBox(1)).status, 200);
   assert.equal((await board("/draw", { elements: BOX })).json.errorCode, "DuplicateId", "a live id stays taken");
   assert.equal((await board("/delete-items", { ids: ["box"] })).json.deletedCount, 1);
@@ -574,7 +574,7 @@ test("SCN-338: A deletion without a Snapshot", async (t) => {
 // Spec: SC-103, FR-106
 test("SC-103: The Snapshot fails for a Job", async (t) => {
   const { server, board, pages: [page] } = await boardWithoutSnapshotFolder(t);
-  const edited = await runJob(board, page, "edit", "/edit", { changes: [{ id: "db", deltaXPx: 10 }] }, () => [helpers.element("db", { version: 2, x: 10 })]);
+  const edited = await runJob(board, page, "edit", "/edit", { changes: [{ id: "db", deltaXPx: 10 }] }, () => [fixtures.element("db", { version: 2, x: 10 })]);
   assert.deepEqual([edited.pageReply.status, edited.pageReply.json.errorCode], [409, "SnapshotFailed"]);
   assert.deepEqual([edited.status, edited.json.errorCode], [500, "SnapshotFailed"]);
   assert.equal((await itemOf(board, "db")).x, 0, "the Page takes its change off");
@@ -584,8 +584,8 @@ test("SC-103: The Snapshot fails for a Job", async (t) => {
 // Spec: SC-111, FR-120
 test("SC-111: An Answer that had to move", async (t) => {
   const { board, pages: [page] } = await startBoard(t, 1);
-  await page.elements([helpers.textElement("m1", "hello there", { x: 0, y: 100, width: 100 })]);
-  const answerOf = (id) => (job) => [helpers.answerElement(id, job, { width: 20 })];
+  await page.elements([fixtures.textElement("m1", "hello there", { x: 0, y: 100, width: 100 })]);
+  const answerOf = (id) => (job) => [fixtures.answerElement(id, job, { width: 20 })];
   for (const [id, askedY, isShiftedToFreeSpace] of [["a1", 110, true], ["a2", 900, false]]) {
     const { json } = await runJob(board, page, "answer", "/answer", { text: "ok", at: { x: 10, y: askedY } }, answerOf(id));
     assert.deepEqual([json.requestedPoint, json.isShiftedToFreeSpace, json.x], [{ x: 10, y: askedY }, isShiftedToFreeSpace, 10]);
@@ -626,7 +626,7 @@ test("SC-104: The client commands", async (t) => {
 // Spec: FR-109
 test("given a real Server with no Page, when client.js sends a command, then it exits with 1 and prints the error reply", async (t) => {
   const { server } = await startBoard(t, 0);
-  const runClient = (args, input) => helpers.runProgram(t, helpers.CLIENT, [...args, "--control-port", String(server.controlPort)], { input });
+  const runClient = (args, input) => fixtures.runProgram(t, fixtures.CLIENT, [...args, "--control-port", String(server.controlPort)], { input });
   const draw = await runClient(["draw"], JSON.stringify(BOX));
   assert.deepEqual([draw.code, draw.json.errorCode, draw.json.board], [1, "NoPage", "default"]);
   const undo = await runClient(["undo"]);
@@ -638,7 +638,7 @@ test("given a real Server with no Page, when client.js sends a command, then it 
 // Spec: SC-112, FR-121, FR-122, FR-535
 test("SC-112: Smaller replies for the Agent", async (t) => {
   const { fake, printed } = await briefControlClient(t, BRIEF_SENT_CONTENT, BRIEF_ITEMS);
-  assert.deepEqual(await printed(["sent", "--brief"]), {
+  assert.deepEqual(await printed(["sent", "--prints-brief-fields"]), {
     formatVersion: 2, event: "MessagesSent", atMs: 7,
     messages: [{ id: "m1", text: "draw it" }],
     boardChanges: [
@@ -646,7 +646,7 @@ test("SC-112: Smaller replies for the Agent", async (t) => {
       { id: "a1", changeKind: "changed", type: "arrow", changedAspects: ["moved"], moveDistance: [9, 9], isByClaude: true },
     ],
   });
-  assert.deepEqual(await printed(["sent"]), { formatVersion: 2, ...BRIEF_SENT_CONTENT, atMs: 7 }, "without --brief, the whole Send");
+  assert.deepEqual(await printed(["sent"]), { formatVersion: 2, ...BRIEF_SENT_CONTENT, atMs: 7 }, "without --prints-brief-fields, the whole Send");
   await printed(["shot", "r1", "--scale", "0.5"]);
   await printed(["shot"]);
   assert.deepEqual(fake.requests.filter((each) => each.target.endsWith("/screenshot")).map((each) => each.body), [{ focusId: "r1", scale: 0.5 }, {}]);
@@ -663,11 +663,11 @@ test("SCN-344: The chosen fields of the Board", async (t) => {
 // Spec: SC-072, FR-460
 test("SC-072: An arrow to a shape that a Person drew", async (t) => {
   const { board, pages: [page, other] } = await startBoard(t, 2);
-  await page.elements([helpers.element("p1", { x: 500 })]);
+  await page.elements([fixtures.element("p1", { x: 500 })]);
   const arrow = { id: "a1", type: "arrow", x: 0, y: 0, points: [[0, 0], [400, 0]], end: { id: "p1" } };
   const { job, status, json } = await runJob(board, page, "draw", "/draw", { elements: [arrow], at: { x: 100, y: 40 } }, ({ x, y }) => [
-    helpers.element("a1", { type: "arrow", x, y, width: 400, height: 0, points: [[0, 0], [400, 0]], endBinding: { elementId: "p1", focus: 0, gap: 1 } }),
-    helpers.element("p1", { x: 500, version: 2, boundElements: [{ id: "a1", type: "arrow" }] }),
+    fixtures.element("a1", { type: "arrow", x, y, width: 400, height: 0, points: [[0, 0], [400, 0]], endBinding: { elementId: "p1", focus: 0, gap: 1 } }),
+    fixtures.element("p1", { x: 500, version: 2, boundElements: [{ id: "a1", type: "arrow" }] }),
   ]);
   assert.deepEqual([job.connectedItemIds, status, json.ids], [["p1"], 200, ["a1"]]);
   const { elements } = await other.waitFor("elementsChanged", (data) => data.elements.some((element) => element.id === "a1"));
@@ -679,8 +679,8 @@ test("SC-072: An arrow to a shape that a Person drew", async (t) => {
 // Spec: SC-075, FR-302
 test("SC-075: A Person moves a shape by Claude", async (t) => {
   const { server, board, pages: [page] } = await startBoard(t, 1);
-  await runJob(board, page, "draw", "/draw", { elements: BOX, at: { x: 0, y: 0 } }, () => [helpers.element("box")]);
-  await page.elements([helpers.element("box", { version: 2, x: 100, customData: { grwbKind: "claudeItem" } })]);
+  await runJob(board, page, "draw", "/draw", { elements: BOX, at: { x: 0, y: 0 } }, () => [fixtures.element("box")]);
+  await page.elements([fixtures.element("box", { version: 2, x: 100, customData: { grwbKind: "claudeItem" } })]);
   await page.send();
   const [{ boardChanges }] = server.allEvents("MessagesSent");
   assert.deepEqual(boardChanges.map((change) => [change.changeKind, change.figure, change.movedItemCount, change.moveDistance, change.isPartialMove]), [
@@ -711,8 +711,8 @@ test("SCN-415: A Send has the lines of the number", async (t) => {
 // Spec: SCN-435, FR-992
 test("SCN-435: A Page cannot change the figure id", async (t) => {
   const { board, pages: [page] } = await startBoard(t, 1);
-  await runJob(board, page, "draw", "/draw", { elements: BOX, at: { x: 0, y: 0 } }, () => [helpers.element("box")]);
-  await page.elements([helpers.element("box", { version: 2, x: 50, customData: { grwbKind: "claudeItem", grwbFigure: "fig-9" } })]);
+  await runJob(board, page, "draw", "/draw", { elements: BOX, at: { x: 0, y: 0 } }, () => [fixtures.element("box")]);
+  await page.elements([fixtures.element("box", { version: 2, x: 50, customData: { grwbKind: "claudeItem", grwbFigure: "fig-9" } })]);
   const box = await itemOf(board, "box");
   assert.deepEqual([box.x, box.figure], [50, "fig-1"]);
 });
@@ -727,7 +727,7 @@ test("SC-110: Points of arrows and lines", async (t) => {
 // Spec: SCN-343, FR-119
 test("SCN-343: An Answer on a line", async (t) => {
   const { board, pages: [page] } = await drawnLine(t);
-  const { json } = await runJob(board, page, "answer", "/answer", { text: "hello", at: { x: 90, y: 200 } }, (job) => [helpers.answerElement("a1", job)]);
+  const { json } = await runJob(board, page, "answer", "/answer", { text: "hello", at: { x: 90, y: 200 } }, (job) => [fixtures.answerElement("a1", job)]);
   assert.equal(json.x, 90);
   assert.ok(json.y > 830);
 });
@@ -735,8 +735,8 @@ test("SCN-343: An Answer on a line", async (t) => {
 // Spec: SC-216, FR-309
 test("SC-216: A drawing that overlaps", async (t) => {
   const { board, pages: [page] } = await startBoard(t, 1);
-  await page.elements([helpers.textElement("m1", "in the way", { x: 100, y: 100 })]);
-  const { json } = await runJob(board, page, "draw", "/draw", { elements: BOX, at: { x: 90, y: 90 } }, ({ x, y }) => [helpers.element("box", { x, y })]);
+  await page.elements([fixtures.textElement("m1", "in the way", { x: 100, y: 100 })]);
+  const { json } = await runJob(board, page, "draw", "/draw", { elements: BOX, at: { x: 90, y: 90 } }, ({ x, y }) => [fixtures.element("box", { x, y })]);
   assert.deepEqual(json.overlappedIds, ["m1"]);
 });
 
@@ -758,7 +758,7 @@ test("SC-102: A broken Snapshot file", async (t) => {
   const { server, snapshots, numbered } = await boardWithThreeDeletions(t);
   await server.stop();
   fs.writeFileSync(path.join(snapshots, "3.json"), "not json");
-  const later = await helpers.startServer(t, { dataRoot: server.dataRoot, flags: UNDO_DEPTH_FLAGS });
+  const later = await fixtures.startServer(t, { dataRoot: server.dataRoot, flags: UNDO_DEPTH_FLAGS });
   const again = await later.openBoard("default");
   assert.match(numbered().join(" "), /^2\.json 3\.json\.broken-\d+$/);
   assert.equal((await later.waitForEvent("BoardFileSetAside")).board, "default");
@@ -769,41 +769,41 @@ test("SC-102: A broken Snapshot file", async (t) => {
 // Spec: SC-087a, FR-103
 test("SC-087a: The Answer after an undo goes below the newest Message", async (t) => {
   const { board, pages: [page] } = await startBoard(t, 1);
-  await page.elements([helpers.textElement("m1", "first", { y: 0, updated: Date.now() - 5000 })]);
-  await page.elements([helpers.textElement("m2", "undo that", { y: 400 })]);
+  await page.elements([fixtures.textElement("m1", "first", { y: 0, updated: Date.now() - 5000 })]);
+  await page.elements([fixtures.textElement("m2", "undo that", { y: 400 })]);
   await page.send();
   await board("/delete-items", { ids: ["m1", "m2"] });
   await board("/undo", {});
-  const { json } = await runJob(board, page, "answer", "/answer", { text: "done" }, (job) => [helpers.answerElement("a1", job)]);
+  const { json } = await runJob(board, page, "answer", "/answer", { text: "done" }, (job) => [fixtures.answerElement("a1", job)]);
   assert.equal(json.y, 400 + 25 + 8);
 });
 
 // Spec: SCN-418, FR-1001
 test("SCN-418: An export which takes longer than jobTimeoutMs", async (t) => {
   const { server, board, pages: [page] } = await startBoard(t, 1, { flags: SHORT_JOB_TIMEOUT_FLAGS });
-  const waitPastJobTimeout = await helpers.prepareJobTimeoutBarrier(server);
-  await page.elements([helpers.element("r1")]);
+  const waitPastJobTimeout = await fixtures.prepareJobTimeoutBarrier(server);
+  await page.elements([fixtures.element("r1")]);
   const exporting = board("/export", { format: "png" });
   const exportJob = await page.takeJob("export");
   // Why: The barrier ends by the Server's own JobTimer, so the export Job has run longer than jobTimeoutMs when the Page answers.
   await waitPastJobTimeout();
-  await page.post("/api/job", { jobId: exportJob.jobId, isOk: true, png: helpers.TINY_PNG_BASE64 });
+  await page.post("/api/job", { jobId: exportJob.jobId, isOk: true, png: fixtures.TINY_PNG_BASE64 });
   const exported = await exporting;
-  assert.deepEqual([exported.status, exported.json.png], [200, helpers.TINY_PNG_BASE64]);
+  assert.deepEqual([exported.status, exported.json.png], [200, fixtures.TINY_PNG_BASE64]);
 });
 
 // Spec: SCN-419, FR-1001
 test("SCN-419: An import which takes longer than jobTimeoutMs", async (t) => {
   const { server, board, pages: [page] } = await startBoard(t, 1, { flags: SHORT_JOB_TIMEOUT_FLAGS });
-  const waitPastJobTimeout = await helpers.prepareJobTimeoutBarrier(server);
-  const importing = board("/import-image", { mimeType: "image/png", dataUrl: helpers.TINY_PNG_URL });
+  const waitPastJobTimeout = await fixtures.prepareJobTimeoutBarrier(server);
+  const importing = board("/import-image", { mimeType: "image/png", dataUrl: fixtures.TINY_PNG_URL });
   const importJob = await page.takeJob("import");
   await waitPastJobTimeout();
   // Why: The file id is the SHA-1 of the text of the dataURL (IMPS-404), and the Server checks that.
-  const fileId = crypto.createHash("sha1").update(helpers.TINY_PNG_URL).digest("hex");
+  const fileId = crypto.createHash("sha1").update(fixtures.TINY_PNG_URL).digest("hex");
   await page.post("/api/job", {
-    jobId: importJob.jobId, isOk: true, elements: [helpers.element("pic", { type: "image", fileId, ...importJob.at })],
-    files: [{ id: fileId, mimeType: "image/png", dataURL: helpers.TINY_PNG_URL, created: 1 }],
+    jobId: importJob.jobId, isOk: true, elements: [fixtures.element("pic", { type: "image", fileId, ...importJob.at })],
+    files: [{ id: fileId, mimeType: "image/png", dataURL: fixtures.TINY_PNG_URL, created: 1 }],
   });
   const imported = await importing;
   assert.deepEqual([imported.status, imported.json.ids], [200, ["pic"]], JSON.stringify(imported.json));
@@ -815,14 +815,14 @@ test("SCN-482: The last Page leaves before a drawing", async (t) => {
   const shot = board("/screenshot", {});
   await page.takeJob("screenshot");
   const drawing = board("/draw", { elements: BOX });
-  await helpers.until(async () => (await board("/status")).json.queueLength === 2, "the drawing in the queue");
+  await fixtures.until(async () => (await board("/status")).json.queueLength === 2, "the drawing in the queue");
   page.close();
   const reply = await drawing;
   assert.deepEqual([reply.status, reply.json.errorCode, (await shot).json.errorCode], [503, "NoPage", "NoPage"]);
   const later = await server.page("default");
   // Why: The queue gives Jobs in order, so when the later Page gets a new Screenshot Job, an old drawing Job would have come first.
-  await helpers.assertNoEventUntil(
-    () => Promise.all([board("/screenshot", {}), later.answerJob("screenshot", () => ({ isOk: true, png: helpers.TINY_PNG_BASE64 }))]),
+  await fixtures.assertNoEventUntil(
+    () => Promise.all([board("/screenshot", {}), later.answerJob("screenshot", () => ({ isOk: true, png: fixtures.TINY_PNG_BASE64 }))]),
     () => later.jobs().filter((job) => job.jobKind !== "screenshot").length,
     "the drawing never appears later",
   );
@@ -834,8 +834,8 @@ test("SC-081: New color and new label", async (t) => {
   const { board, pages: [page, other] } = await drawnBoard(t, 2);
   const changes = [{ id: "web", backgroundColor: "#ffc9c9", text: "Web server" }];
   const { status, json } = await runJob(board, page, "edit", "/edit", { changes }, () => [
-    helpers.element("web", { x: 200, y: 300, version: 2, backgroundColor: "#ffc9c9", boundElements: [{ id: "web-l", type: "text" }, { id: "w2d", type: "arrow" }] }),
-    helpers.textElement("web-l", "Web server", { containerId: "web", x: 230, y: 328, width: 100, version: 2 }),
+    fixtures.element("web", { x: 200, y: 300, version: 2, backgroundColor: "#ffc9c9", boundElements: [{ id: "web-l", type: "text" }, { id: "w2d", type: "arrow" }] }),
+    fixtures.textElement("web-l", "Web server", { containerId: "web", x: 230, y: 328, width: 100, version: 2 }),
   ]);
   assert.deepEqual([status, json.opId, [...json.ids].sort()], [200, 2, ["web", "web-l"]]);
   const { elements } = await other.waitFor("elementsChanged", (data) => data.elements.some((element) => element.id === "web" && element.version === 2));

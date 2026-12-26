@@ -9,7 +9,7 @@ const fs = require("fs");
 const http = require("http");
 const net = require("net");
 const path = require("path");
-const helpers = require("./helpers");
+const fixtures = require("./board-server-fixtures");
 
 const TOKEN = "token-that-must-not-show";
 const LINK = `http://127.0.0.1:47830/b/a/#t=${TOKEN}`;
@@ -22,12 +22,12 @@ const BARRIER_LIMIT_MS = 20000;
 
 // Summary: runCli shall run a script of debug-board-server to its end, with a limit, and return { code, stdout, stderr, json }.
 function runCli(t, script, args, env = {}) {
-  return helpers.runProgram(t, script, args, { env });
+  return fixtures.runProgram(t, script, args, { env });
 }
 
 // Summary: freePortOf shall return one port that no program of this computer uses now.
 async function freePortOf() {
-  const [port] = await helpers.freePorts(1);
+  const [port] = await fixtures.freePorts(1);
   return port;
 }
 
@@ -49,7 +49,7 @@ async function startFakeControlApi(t, answers) {
     });
   });
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
-  helpers.onEnd(t, () => {
+  fixtures.onEnd(t, () => {
     server.closeAllConnections();
     return new Promise((resolve) => server.close(resolve));
   });
@@ -94,15 +94,15 @@ function lockBarrierPreload(folder, markFolder, lockName) {
 
 // Summary: waitForBarrier shall resolve when `count` children stand at the barrier of `markFolder`, or throw after a limit.
 function waitForBarrier(markFolder, count) {
-  return helpers.until(
+  return fixtures.until(
     () => fs.readdirSync(markFolder).filter((name) => name.startsWith("reached-")).length >= count,
     `${count} board.js at the lock`, BARRIER_LIMIT_MS,
   );
 }
 
-// Summary: startArgsOn shall return the arguments of `board.js start --no-board` on `dataRoot` and free ports.
+// Summary: startArgsOn shall return the arguments of `board.js start --skips-board` on `dataRoot` and free ports.
 async function startArgsOn(dataRoot, controlPort) {
-  return ["start", "--no-board", "--data-root", dataRoot, "--port", String(await freePortOf()), "--control-port", String(controlPort)];
+  return ["start", "--skips-board", "--data-root", dataRoot, "--port", String(await freePortOf()), "--control-port", String(controlPort)];
 }
 
 // Section: start and status on a running Board Server
@@ -110,7 +110,7 @@ async function startArgsOn(dataRoot, controlPort) {
 // Spec: FR-002, FR-242, FR-266, FR-766
 test("given a running Server, when board.js start opens a Board, then the reply masks the Token in each link", async (t) => {
   const { flags, asked } = await startFakeControlApi(t, { "GET /v1/status": [200, SERVING], "POST /v1/boards/a/open": [200, OPENED] });
-  const masked = await runCli(t, helpers.BOARD_CLI, ["start", "--board", "a", ...flags]);
+  const masked = await runCli(t, fixtures.BOARD_CLI, ["start", "--board", "a", ...flags]);
   assert.equal(masked.code, 0);
   assert.ok(!masked.stdout.includes(TOKEN));
   assert.deepEqual([masked.json.isAlreadyRunning, masked.json.board, masked.json.url, masked.json.lanUrls], [true, "a", MASKED, [MASKED]]);
@@ -118,9 +118,9 @@ test("given a running Server, when board.js start opens a Board, then the reply 
 });
 
 // Spec: FR-267
-test("given a running Server, when board.js start runs with --show-link, then the reply holds the whole link", async (t) => {
+test("given a running Server, when board.js start runs with --shows-link, then the reply holds the whole link", async (t) => {
   const { flags } = await startFakeControlApi(t, { "GET /v1/status": [200, SERVING], "POST /v1/boards/a/open": [200, OPENED] });
-  assert.equal((await runCli(t, helpers.BOARD_CLI, ["start", "--board", "a", "--show-link", ...flags])).json.url, LINK);
+  assert.equal((await runCli(t, fixtures.BOARD_CLI, ["start", "--board", "a", "--shows-link", ...flags])).json.url, LINK);
 });
 
 // Spec: FR-242, FR-765
@@ -131,30 +131,38 @@ test("given no default Board, when board.js start runs, then it creates the defa
     "POST /v1/boards": [201, { id: "default" }],
   };
   const { flags, asked } = await startFakeControlApi(t, answers);
-  const reply = await runCli(t, helpers.BOARD_CLI, ["start", ...flags]);
+  const reply = await runCli(t, fixtures.BOARD_CLI, ["start", ...flags]);
   assert.deepEqual([reply.code, reply.json.board], [0, "default"]);
   assert.equal(asked.length, 4);
   assert.match(asked[2], /^POST \/v1\/boards \{"id":"default","title":"[^"]+"\}$/);
 });
 
 // Spec: FR-767
-test("given a running Server, when board.js start runs with --no-board, then it opens no Board", async (t) => {
+test("given a running Server, when board.js start runs with --skips-board, then it opens no Board", async (t) => {
   const { flags, asked } = await startFakeControlApi(t, { "GET /v1/status": [200, SERVING] });
-  const none = await runCli(t, helpers.BOARD_CLI, ["start", "--no-board", ...flags]);
+  const none = await runCli(t, fixtures.BOARD_CLI, ["start", "--skips-board", ...flags]);
   assert.deepEqual([none.code, none.json.isOk, none.json.url], [0, true, undefined]);
+  assert.deepEqual(asked, ["GET /v1/status"]);
+});
+
+// Spec: FR-767, FR-1017, R-327
+test("given a running Server, when board.js start runs with the former switch --no-board of 0.8.0, then it opens no Board and tells the new name", async (t) => {
+  const { flags, asked } = await startFakeControlApi(t, { "GET /v1/status": [200, SERVING] });
+  const none = await runCli(t, fixtures.BOARD_CLI, ["start", "--no-board", ...flags]);
+  assert.deepEqual([none.code, none.json.isOk, none.json.url, none.stderr], [0, true, undefined, "renamed: --no-board is now --skips-board\n"]);
   assert.deepEqual(asked, ["GET /v1/status"]);
 });
 
 // Why: Each row is [the flags, the error]; every refusal asks at most for the status and starts nothing.
 const START_REFUSALS = [
   [["--board", "../a"], "InvalidBoardId"],
-  [["--board", "a", "--no-board"], "InvalidConfig"],
+  [["--board", "a", "--skips-board"], "InvalidConfig"],
 ];
 // Spec: FR-242, FR-767
 for (const [args, errorCode] of START_REFUSALS) {
   test(`given a running Server, when board.js start gets ${args.join(" ")}, then it refuses with ${errorCode} and starts nothing`, async (t) => {
     const { flags, asked } = await startFakeControlApi(t, { "GET /v1/status": [200, SERVING] });
-    const reply = await runCli(t, helpers.BOARD_CLI, ["start", ...args, ...flags]);
+    const reply = await runCli(t, fixtures.BOARD_CLI, ["start", ...args, ...flags]);
     assert.deepEqual([reply.code, reply.json.errorCode], [1, errorCode]);
     assert.ok(asked.every((line) => line === "GET /v1/status"));
   });
@@ -163,7 +171,7 @@ for (const [args, errorCode] of START_REFUSALS) {
 // Spec: FR-002, FR-375, ADR-57
 test("given a running Server with LAN mode on, when board.js start runs, then it joins the Server with isAlreadyRunning true and compares no mode", async (t) => {
   const { flags, asked } = await startFakeControlApi(t, { "GET /v1/status": [200, { ...SERVING, isLanMode: true }] });
-  const joined = await runCli(t, helpers.BOARD_CLI, ["start", "--no-board", ...flags]);
+  const joined = await runCli(t, fixtures.BOARD_CLI, ["start", "--skips-board", ...flags]);
   assert.deepEqual([joined.code, joined.json.isOk, joined.json.isAlreadyRunning, joined.json.isLanMode], [0, true, true, true]);
   assert.deepEqual(asked, ["GET /v1/status"]);
 });
@@ -179,7 +187,7 @@ test("SCN-650: board.js starts LAN mode on a running Board Server", async (t) =>
     "POST /v1/start-lan-mode": [200, { isLanMode: true, lanPort: 47833, lanAddressCount: 1 }],
     "POST /v1/boards/hiring/open": [200, { ...OPENED, id: "hiring", url: "http://127.0.0.1:47830/b/hiring/#t=" + TOKEN, lanUrls: [LAN_LINK] }],
   });
-  const reply = await runCli(t, helpers.BOARD_CLI, ["start-lan-mode", "--board", "hiring", ...flags]);
+  const reply = await runCli(t, fixtures.BOARD_CLI, ["start-lan-mode", "--board", "hiring", ...flags]);
   assert.deepEqual([reply.code, reply.json.isOk, reply.json.isAlreadyRunning, reply.json.isLanMode], [0, true, true, true], reply.stdout);
   assert.deepEqual(reply.json.lanUrls, ["https://10.0.0.2:47833/b/hiring/#t=***"]);
   assert.equal(reply.stdout.includes(TOKEN), false);
@@ -192,7 +200,7 @@ test("SCN-643: board.js asks for LAN mode after the end of LAN mode", async (t) 
     "GET /v1/status": [200, SERVING],
     "POST /v1/start-lan-mode": [409, { errorCode: "CertMissing", problemText: "LAN mode ended after 2035-12-31; the board works on this computer" }],
   });
-  const reply = await runCli(t, helpers.BOARD_CLI, ["start-lan-mode", ...flags]);
+  const reply = await runCli(t, fixtures.BOARD_CLI, ["start-lan-mode", ...flags]);
   assert.deepEqual([reply.code, reply.json.isOk, reply.json.errorCode, reply.json.isLanMode], [1, false, "CertMissing", false]);
   assert.match(reply.json.problemText, /^LAN mode ended/);
   assert.deepEqual(asked, ["GET /v1/status", "POST /v1/start-lan-mode {}"], "no Board opens after a refusal");
@@ -204,7 +212,7 @@ test("given board.js start --lan of 0.7.x, when it runs, then it runs as start-l
     "GET /v1/status": [[200, SERVING], [200, { ...SERVING, isLanMode: true }]],
     "POST /v1/start-lan-mode": [200, { isLanMode: true, lanPort: 47833, lanAddressCount: 1 }],
   });
-  const reply = await runCli(t, helpers.BOARD_CLI, ["start", "--lan", "--no-board", ...flags]);
+  const reply = await runCli(t, fixtures.BOARD_CLI, ["start", "--lan", "--skips-board", ...flags]);
   assert.deepEqual([reply.code, reply.json.isLanMode, reply.stderr], [0, true, "renamed: --lan is now start-lan-mode\n"]);
   assert.ok(asked.includes("POST /v1/start-lan-mode {}"), asked.join(" | "));
 });
@@ -212,7 +220,7 @@ test("given board.js start --lan of 0.7.x, when it runs, then it runs as start-l
 // Spec: FR-770
 test("given a Server of 0.7.x, when board.js start runs, then it refuses with ServerOutdated and shows no Token", async (t) => {
   const { flags } = await startFakeControlApi(t, { "GET /v1/status": [200, { state: "Ready", lan: false, url: LINK }] });
-  const old = await runCli(t, helpers.BOARD_CLI, ["start", ...flags]);
+  const old = await runCli(t, fixtures.BOARD_CLI, ["start", ...flags]);
   assert.deepEqual([old.code, old.json.errorCode, old.stdout.includes(TOKEN)], [1, "ServerOutdated", false]);
 });
 
@@ -220,7 +228,7 @@ test("given a Server of 0.7.x, when board.js start runs, then it refuses with Se
 test("given an archived Board, when board.js start opens it, then it prints BoardIsArchived", async (t) => {
   const answers = { "GET /v1/status": [200, SERVING], "POST /v1/boards/a/open": [409, { errorCode: "BoardIsArchived", problemText: "archived" }] };
   const { flags } = await startFakeControlApi(t, answers);
-  assert.equal((await runCli(t, helpers.BOARD_CLI, ["start", "--board", "a", ...flags])).json.errorCode, "BoardIsArchived");
+  assert.equal((await runCli(t, fixtures.BOARD_CLI, ["start", "--board", "a", ...flags])).json.errorCode, "BoardIsArchived");
 });
 
 // Why: Board `a` is loaded and `b` is not; the Server of 0.7.x puts the link into its status too.
@@ -233,23 +241,23 @@ const STATUS_ANSWERS = Object.freeze({
 // Spec: FR-266, FR-768, IMPS-341
 test("given a Loaded and an Unloaded Board, when board.js status runs, then it shows only the Loaded Board with a masked link", async (t) => {
   const { flags, asked } = await startFakeControlApi(t, { ...STATUS_ANSWERS });
-  const reply = await runCli(t, helpers.BOARD_CLI, ["status", ...flags]);
+  const reply = await runCli(t, fixtures.BOARD_CLI, ["status", ...flags]);
   assert.ok(!reply.stdout.includes(TOKEN));
   assert.deepEqual(reply.json.boards.map((board) => [board.id, board.url]), [["a", MASKED]]);
   assert.ok(!asked.includes("GET /v1/boards/b/url"));
 });
 
 // Spec: FR-267, IMPS-341
-test("given a Loaded Board, when board.js status runs with --show-link, then it shows the whole link", async (t) => {
+test("given a Loaded Board, when board.js status runs with --shows-link, then it shows the whole link", async (t) => {
   const { flags } = await startFakeControlApi(t, { ...STATUS_ANSWERS });
-  assert.equal((await runCli(t, helpers.BOARD_CLI, ["status", "--show-link", ...flags])).json.boards[0].url, LINK);
+  assert.equal((await runCli(t, fixtures.BOARD_CLI, ["status", "--shows-link", ...flags])).json.boards[0].url, LINK);
 });
 
 // Section: the migration first
 
 // Summary: newerDataRoot shall return a Data Root whose data-version.json is newer than the product knows.
 function newerDataRoot(t) {
-  const root = helpers.tempFolder(t, "cli-newer");
+  const root = fixtures.tempFolder(t, "cli-newer");
   fs.writeFileSync(path.join(root, "data-version.json"), JSON.stringify({ formatVersion: 3 }));
   return root;
 }
@@ -258,35 +266,35 @@ function newerDataRoot(t) {
 test("given a newer Data Root and another program on the control port, when board.js start runs, then it names PortInUse before any migration", async (t) => {
   const root = newerDataRoot(t);
   const { flags } = await startFakeControlApi(t, {});
-  const busy = await runCli(t, helpers.BOARD_CLI, ["start", "--data-root", root, ...flags]);
+  const busy = await runCli(t, fixtures.BOARD_CLI, ["start", "--data-root", root, ...flags]);
   assert.equal(busy.json.errorCode, "PortInUse");
 });
 
 // Spec: IMPS-256, IMPS-270, IMPS-347, FR-968, FR-969
 test("given a newer Data Root, when board.js start runs, then it ends with code 7 MigrationFailed and changes nothing", async (t) => {
   const root = newerDataRoot(t);
-  const board = await runCli(t, helpers.BOARD_CLI, ["start", "--no-board", "--data-root", root, "--control-port", String(await freePortOf())]);
+  const board = await runCli(t, fixtures.BOARD_CLI, ["start", "--skips-board", "--data-root", root, "--control-port", String(await freePortOf())]);
   assert.deepEqual([board.code, board.json.errorCode], [7, "MigrationFailed"]);
   assert.deepEqual(fs.readdirSync(root), ["data-version.json"]);
 });
 
 // Spec: IMPS-256, IMPS-270, IMPS-347, FR-968, FR-969
-for (const mode of ["--check", "--lan"]) {
+for (const mode of ["--checks-lan-mode", "--prepares-lan-mode"]) {
   test(`given a newer Data Root, when setup.js ${mode} runs, then it ends with code 7 MigrationFailed at the step migration and changes nothing`, async (t) => {
     const root = newerDataRoot(t);
-    const setup = await runCli(t, helpers.SETUP, [mode, "--data-root", root, "--forge-dir", path.join(root, "forge")]);
+    const setup = await runCli(t, fixtures.SETUP, [mode, "--data-root", root, "--forge-dir", path.join(root, "forge")]);
     assert.deepEqual([setup.code, setup.json.errorCode, setup.json.step], [7, "MigrationFailed", "migration"]);
     assert.deepEqual(fs.readdirSync(root), ["data-version.json"]);
   });
 }
 
 // Spec: IMPS-544, IMPS-545
-test("given a cert-info.json of a newer version, when setup.js --check runs, then it refuses with UnsupportedDataVersion and leaves the file as it is", async (t) => {
-  const root = helpers.tempFolder(t, "cli-cert");
+test("given a cert-info.json of a newer version, when setup.js --checks-lan-mode runs, then it refuses with UnsupportedDataVersion and leaves the file as it is", async (t) => {
+  const root = fixtures.tempFolder(t, "cli-cert");
   fs.mkdirSync(path.join(root, "lan"));
   const file = path.join(root, "lan", "cert-info.json");
   fs.writeFileSync(file, "{\"formatVersion\":3}");
-  const reply = await runCli(t, helpers.SETUP, ["--check", "--data-root", root]);
+  const reply = await runCli(t, fixtures.SETUP, ["--checks-lan-mode", "--data-root", root]);
   assert.deepEqual([reply.code, reply.json.errorCode, reply.json.step], [1, "UnsupportedDataVersion", "setup"]);
   assert.equal(fs.readFileSync(file, "utf8"), "{\"formatVersion\":3}");
 });
@@ -295,8 +303,8 @@ test("given a cert-info.json of a newer version, when setup.js --check runs, the
 
 // Spec: FR-009, ADR-57
 test("given the retired flag --mode, when board.js start runs, then it refuses with InvalidConfig and starts no Server", async (t) => {
-  const root = helpers.tempFolder(t, "cli-mode");
-  const reply = await runCli(t, helpers.BOARD_CLI, ["start", "--mode", "lan", "--data-root", root, "--control-port", String(await freePortOf())]);
+  const root = fixtures.tempFolder(t, "cli-mode");
+  const reply = await runCli(t, fixtures.BOARD_CLI, ["start", "--mode", "lan", "--data-root", root, "--control-port", String(await freePortOf())]);
   assert.deepEqual([reply.code, reply.json.errorCode], [1, "InvalidConfig"]);
   assert.equal(fs.existsSync(path.join(root, "server.log")), false);
 });
@@ -305,45 +313,45 @@ test("given the retired flag --mode, when board.js start runs, then it refuses w
 // end of the test, and return the reply, the control port, and the log path.
 // @purity non-pure
 async function lanStartOn(t, root, command) {
-  const [port, controlPort, caPort, lanPort] = await helpers.freePorts(4);
+  const [port, controlPort, caPort, lanPort] = await fixtures.freePorts(4);
   const ports = ["--port", String(port), "--control-port", String(controlPort), "--ca-port", String(caPort), "--lan-port", String(lanPort)];
-  t.after(() => helpers.stopDetachedServer({ dataRoot: root, controlPort }));
-  const reply = await runCli(t, helpers.BOARD_CLI, [...command, "--no-board", ...ports]);
+  t.after(() => fixtures.stopDetachedServer({ dataRoot: root, controlPort }));
+  const reply = await runCli(t, fixtures.BOARD_CLI, [...command, "--skips-board", ...ports]);
   return { reply, port, controlPort, lanPort };
 }
 
 // Spec: SCN-413, FR-998, FR-1227, FR-1228, FR-1236, IMPS-553
 test("SCN-413: LAN mode without a certificate", async (t) => {
-  const root = helpers.tempFolder(t, "cli-lan");
+  const root = fixtures.tempFolder(t, "cli-lan");
   const { reply, port, controlPort } = await lanStartOn(t, root, ["start-lan-mode", "--data-root", root]);
   assert.deepEqual([reply.code, reply.json.errorCode, reply.json.isAlreadyRunning], [1, "CertMissing", false], reply.stdout);
-  const status = await helpers.request(controlPort, "GET", "/v1/status");
+  const status = await fixtures.request(controlPort, "GET", "/v1/status");
   assert.deepEqual([status.status, status.json.isLanMode, "lanPort" in status.json], [200, false, false]);
-  assert.equal((await helpers.request(port, "GET", "/b/default/")).status, 200, "the local address serves on");
-  const failed = helpers.readEvents(path.join(root, "server.log")).filter((event) => event.event === "LanModeFailed");
+  assert.equal((await fixtures.request(port, "GET", "/b/default/")).status, 200, "the local address serves on");
+  const failed = fixtures.readEvents(path.join(root, "server.log")).filter((event) => event.event === "LanModeFailed");
   assert.deepEqual(failed.map((event) => event.reason), ["CertMissing"]);
 });
 
 // Spec: FR-001
 test("given a wrong command, when board.js or setup.js runs, then it ends with code 2", async (t) => {
-  assert.deepEqual([(await runCli(t, helpers.BOARD_CLI, ["dance"])).code, (await runCli(t, helpers.SETUP, [])).code], [2, 2]);
+  assert.deepEqual([(await runCli(t, fixtures.BOARD_CLI, ["dance"])).code, (await runCli(t, fixtures.SETUP, [])).code], [2, 2]);
 });
 
 // Spec: FR-1021, IMPS-615
 test("given a data folder that takes no write, when board.js start runs, then it prints Internal that names the data folder", async (t) => {
-  const root = helpers.tempFolder(t, "cli-blocked");
+  const root = fixtures.tempFolder(t, "cli-blocked");
   const file = path.join(root, "a-file");
   fs.writeFileSync(file, "");
-  const blocked = await runCli(t, helpers.BOARD_CLI, ["start", "--no-board", "--data-root", path.join(file, "data"), "--control-port", String(await freePortOf())]);
+  const blocked = await runCli(t, fixtures.BOARD_CLI, ["start", "--skips-board", "--data-root", path.join(file, "data"), "--control-port", String(await freePortOf())]);
   assert.deepEqual([blocked.code, blocked.json.errorCode], [1, "Internal"]);
   assert.match(blocked.json.problemText, /^the data folder cannot be written /);
 });
 
 // Spec: SCN-508, FR-001, IMPS-617
 test("SCN-508: A Board Server which ends with no line in the log", async (t) => {
-  const root = helpers.tempFolder(t, "cli-ended");
+  const root = fixtures.tempFolder(t, "cli-ended");
   const env = serverExitPreload(root, 6);
-  const ended = await runCli(t, helpers.BOARD_CLI, await startArgsOn(path.join(root, "data"), await freePortOf()), env);
+  const ended = await runCli(t, fixtures.BOARD_CLI, await startArgsOn(path.join(root, "data"), await freePortOf()), env);
   // Why: Internal with the exit code shows the reply of the exit; a reply after the 15 s limit would be StartTimeout.
   assert.deepEqual([ended.code, ended.json.errorCode], [1, "Internal"]);
   assert.match(ended.json.problemText, /exit code 6/);
@@ -351,23 +359,23 @@ test("SCN-508: A Board Server which ends with no line in the log", async (t) => 
 
 // Spec: SCN-540, FR-1021, IMPS-617
 test("SCN-540: Another Board Server takes the Data Root during the start", async (t) => {
-  const root = helpers.tempFolder(t, "cli-beaten");
+  const root = fixtures.tempFolder(t, "cli-beaten");
   const env = serverExitPreload(root, 5);
-  const beaten = await runCli(t, helpers.BOARD_CLI, await startArgsOn(path.join(root, "free"), await freePortOf()), env);
+  const beaten = await runCli(t, fixtures.BOARD_CLI, await startArgsOn(path.join(root, "free"), await freePortOf()), env);
   assert.deepEqual([beaten.code, beaten.json.errorCode], [1, "DataRootInUse"]);
 });
 
 // Spec: IMPS-617
 test("given a server.js that ends with code 4 and no line in its log, when board.js start runs, then it prints PortInUse", async (t) => {
-  const root = helpers.tempFolder(t, "cli-taken");
+  const root = fixtures.tempFolder(t, "cli-taken");
   const env = serverExitPreload(root, 4);
-  const taken = await runCli(t, helpers.BOARD_CLI, await startArgsOn(path.join(root, "taken"), await freePortOf()), env);
+  const taken = await runCli(t, fixtures.BOARD_CLI, await startArgsOn(path.join(root, "taken"), await freePortOf()), env);
   assert.deepEqual([taken.code, taken.json.errorCode], [1, "PortInUse"], "exit code 4 is PortInUse only (OMPV)");
 });
 
 // Spec: SCN-565, FR-1090, IMPS-672
 test("SCN-565: A server.log of the user which another program holds", async (t) => {
-  const root = helpers.tempFolder(t, "cli-held");
+  const root = fixtures.tempFolder(t, "cli-held");
   const folder = path.join(root, "data");
   fs.mkdirSync(folder);
   fs.writeFileSync(path.join(folder, "data-version.json"), "{\"formatVersion\":2}");
@@ -379,7 +387,7 @@ test("SCN-565: A server.log of the user which another program holds", async (t) 
       if (String(from).endsWith("server.log")) throw Object.assign(new Error("EBUSY"), { code: "EBUSY" });
       return realRenameSync(from, ...rest);
     };`);
-  const held = await runCli(t, helpers.BOARD_CLI, await startArgsOn(folder, await freePortOf()), env);
+  const held = await runCli(t, fixtures.BOARD_CLI, await startArgsOn(folder, await freePortOf()), env);
   assert.deepEqual([held.code, held.json.errorCode], [1, "Internal"]);
   assert.equal(held.json.problemText, "server.log in the data folder cannot be read or renamed (EBUSY); nothing changed; close the program that holds it, then start again");
   assert.deepEqual(fs.readdirSync(folder).sort(), ["data-version.json", "server.log"]);
@@ -388,7 +396,7 @@ test("SCN-565: A server.log of the user which another program holds", async (t) 
 
 // Summary: dataRootTakenByThisProcess shall return a Data Root whose server.lock names this test process, which runs.
 function dataRootTakenByThisProcess(t) {
-  const root = helpers.tempFolder(t, "cli-taken-root");
+  const root = fixtures.tempFolder(t, "cli-taken-root");
   fs.writeFileSync(path.join(root, "data-version.json"), "{\"formatVersion\":2}");
   fs.writeFileSync(path.join(root, "server.lock"), JSON.stringify({ pid: process.pid, startedMs: Date.now() }));
   return root;
@@ -397,13 +405,13 @@ function dataRootTakenByThisProcess(t) {
 // Spec: SCN-561, FR-002, FR-1021, IMPS-573, IMPS-664
 test("SCN-561: A start beside another start on the Data Root (the Board Server of the other start answers soon)", async (t) => {
   const root = dataRootTakenByThisProcess(t);
-  const markFolder = helpers.tempFolder(t, "cli-marks");
+  const markFolder = fixtures.tempFolder(t, "cli-marks");
   const controlPort = await freePortOf();
-  const starting = runCli(t, helpers.BOARD_CLI, await startArgsOn(root, controlPort), lockBarrierPreload(markFolder, markFolder, "server.lock"));
+  const starting = runCli(t, fixtures.BOARD_CLI, await startArgsOn(root, controlPort), lockBarrierPreload(markFolder, markFolder, "server.lock"));
   await waitForBarrier(markFolder, 1);
   const faster = http.createServer((request, response) => response.end(JSON.stringify({ formatVersion: 2, ...SERVING })));
   await new Promise((resolve) => faster.listen(controlPort, "127.0.0.1", resolve));
-  helpers.onEnd(t, () => {
+  fixtures.onEnd(t, () => {
     faster.closeAllConnections();
     return new Promise((resolve) => faster.close(resolve));
   });
@@ -415,24 +423,24 @@ test("SCN-561: A start beside another start on the Data Root (the Board Server o
 // Spec: SCN-561, FR-1021, IMPS-573, IMPS-664
 test("SCN-561: A start beside another start on the Data Root (no Board Server answers)", async (t) => {
   const root = dataRootTakenByThisProcess(t);
-  const alone = await runCli(t, helpers.BOARD_CLI, await startArgsOn(root, await freePortOf()));
+  const alone = await runCli(t, fixtures.BOARD_CLI, await startArgsOn(root, await freePortOf()));
   assert.deepEqual([alone.code, alone.json.errorCode], [1, "DataRootInUse"]);
 });
 
 // Spec: SCN-507, IMPS-264, IMPS-256, FR-1020, IMPS-616
 test("SCN-507: A second start during a long migration", async (t) => {
-  const root = helpers.tempFolder(t, "cli-migration");
+  const root = fixtures.tempFolder(t, "cli-migration");
   fs.mkdirSync(path.join(root, "board"));
   fs.writeFileSync(path.join(root, "board", "board.json"), JSON.stringify({ formatVersion: 1, elements: [] }));
   fs.writeFileSync(path.join(root, "board", "token.txt"), "token-0123456789-abcdef\n");
   const lockPath = path.join(root, "migration.lock");
   fs.writeFileSync(lockPath, JSON.stringify({ pid: process.pid, startedMs: Date.now() }));
-  const markFolder = helpers.tempFolder(t, "cli-marks");
+  const markFolder = fixtures.tempFolder(t, "cli-marks");
   const controlPort = await freePortOf();
-  helpers.onEnd(t, () => helpers.stopDetachedServer({ dataRoot: root, controlPort }));
+  fixtures.onEnd(t, () => fixtures.stopDetachedServer({ dataRoot: root, controlPort }));
   const args = await startArgsOn(root, controlPort);
   const env = lockBarrierPreload(markFolder, markFolder, "migration.lock");
-  const starts = [runCli(t, helpers.BOARD_CLI, args, env), runCli(t, helpers.BOARD_CLI, args, env)];
+  const starts = [runCli(t, fixtures.BOARD_CLI, args, env), runCli(t, fixtures.BOARD_CLI, args, env)];
   // Why: Both starts stand at migration.lock, so both gave server.lock back; a start that held it would block the other one here.
   await waitForBarrier(markFolder, 2);
   fs.unlinkSync(lockPath);
@@ -446,7 +454,7 @@ test("SCN-507: A second start during a long migration", async (t) => {
 
 // Spec: SCN-444, FR-1016, FR-1017, IMPS-565
 test("SCN-444: A former flag or environment variable (board.js start --data)", async (t) => {
-  const root = helpers.tempFolder(t, "cli-former");
+  const root = fixtures.tempFolder(t, "cli-former");
   const { reply } = await lanStartOn(t, root, ["start", "--lan", "--data", root]);
   assert.deepEqual([reply.code, reply.json.errorCode], [1, "CertMissing"], "--lan asks for LAN mode, and the Data Root has no certificate");
   assert.equal(reply.stderr, "renamed: --lan is now start-lan-mode\nrenamed: --data is now --data-root\n");
@@ -454,17 +462,24 @@ test("SCN-444: A former flag or environment variable (board.js start --data)", a
 });
 
 // Spec: FR-1016, FR-1017, IMPS-565
-test("given the former flag --data, when setup.js --check runs, then standard error names --data-root and standard output stays JSON", async (t) => {
-  const root = helpers.tempFolder(t, "cli-former-setup");
-  const setup = await runCli(t, helpers.SETUP, ["--check", "--data", root]);
+test("given the former flag --data, when setup.js --checks-lan-mode runs, then standard error names --data-root and standard output stays JSON", async (t) => {
+  const root = fixtures.tempFolder(t, "cli-former-setup");
+  const setup = await runCli(t, fixtures.SETUP, ["--checks-lan-mode", "--data", root]);
   assert.deepEqual([setup.code, setup.json.formatVersion, setup.stderr], [0, 2, "renamed: --data is now --data-root\n"]);
+});
+
+// Spec: FR-064, FR-1017, R-327
+test("given the former switch --check of 0.8.0, when setup.js runs, then it checks as --checks-lan-mode and tells the new name", async (t) => {
+  const root = fixtures.tempFolder(t, "cli-former-check");
+  const setup = await runCli(t, fixtures.SETUP, ["--check", "--data-root", root]);
+  assert.deepEqual([setup.code, setup.json.formatVersion, setup.stderr], [0, 2, "renamed: --check is now --checks-lan-mode\n"]);
 });
 
 // Summary: takenPortOf shall return a port that a server of this test holds until the end of the test.
 async function takenPortOf(t) {
   const taken = net.createServer();
   await new Promise((resolve) => taken.listen(0, "127.0.0.1", resolve));
-  helpers.onEnd(t, () => new Promise((resolve) => taken.close(resolve)));
+  fixtures.onEnd(t, () => new Promise((resolve) => taken.close(resolve)));
   return taken.address().port;
 }
 
@@ -476,8 +491,8 @@ const SERVER_FAILURES = [
 // Spec: IMPS-12, IMPS-13, IMPS-14, IMPS-15
 for (const [label, flagsOf, reason, exitCode] of SERVER_FAILURES) {
   test(`given ${label}, when server.js starts, then it sends ServerFailed ${reason} and exits with ${exitCode}`, async (t) => {
-    const root = helpers.tempFolder(t, "cli-server");
-    const started = await helpers.runProgram(t, helpers.SERVER, ["--data-root", root, ...(await flagsOf(t))], { limitMs: 15000 });
+    const root = fixtures.tempFolder(t, "cli-server");
+    const started = await fixtures.runProgram(t, fixtures.SERVER, ["--data-root", root, ...(await flagsOf(t))], { limitMs: 15000 });
     const failed = started.stdout.trim().split("\n").map((line) => JSON.parse(line)).find((event) => event.event === "ServerFailed");
     assert.deepEqual([failed && failed.reason, started.code], [reason, exitCode]);
   });
@@ -486,7 +501,7 @@ for (const [label, flagsOf, reason, exitCode] of SERVER_FAILURES) {
 // Spec: IMPS-14
 test("given a --control-port out of 1024 to 65535, when board.js status runs, then it refuses with InvalidConfig", async (t) => {
   for (const bad of ["70000", "0", "abc"]) {
-    const result = await runCli(t, helpers.BOARD_CLI, ["status", "--control-port", bad]);
+    const result = await runCli(t, fixtures.BOARD_CLI, ["status", "--control-port", bad]);
     assert.deepEqual([result.code, result.json.errorCode], [1, "InvalidConfig"], bad);
     assert.match(result.json.problemText, /--control-port must be an integer from 1024 to 65535/);
   }

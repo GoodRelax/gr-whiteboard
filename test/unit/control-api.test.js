@@ -1,6 +1,6 @@
 "use strict";
 
-// Summary: Tests of the Control API over real HTTP on a free port, with a fake BoardHost and a fake BoardSession.
+// Summary: Tests of the Control API over real HTTP on a free port, with a fake HostBoards and a fake RunLoadedBoard.
 // Why: Each timer of the Control API comes from a manual clock, so no test waits for real time (spec 6.1); a test fires a timer itself.
 
 const test = require("node:test");
@@ -14,7 +14,7 @@ const { CONTROL_BOARD_ROUTES } = require(path.join(LIB, "route-table"));
 const { AppError } = require(path.join(LIB, "app-error"));
 
 const MB = 1024 * 1024;
-// Why: The times of the Control API (control-api.js and http-util.js) that the tests fire by hand.
+// Why: The times of the Control API (control-api.js and http-request-reply.js) that the tests fire by hand.
 const ANSWER_WAIT_MS = 8000;
 const CLOSE_LIMIT_MS = 2000;
 const CLOSE_SWEEP_MS = 50;
@@ -82,7 +82,7 @@ function recorder(calls) {
   };
 }
 
-// Summary: fakeSession shall return a BoardSession whose calls go into `calls`, with the watch streams in `watchers`.
+// Summary: fakeSession shall return a RunLoadedBoard whose calls go into `calls`, with the watch streams in `watchers`.
 function fakeSession(calls) {
   const note = recorder(calls);
   const watchers = [];
@@ -124,7 +124,7 @@ function fakeSession(calls) {
   };
 }
 
-// Summary: fakeHost shall return a BoardHost whose calls go into `calls`.
+// Summary: fakeHost shall return a HostBoards whose calls go into `calls`.
 // Why: Board `a` is loaded (old ID `old-a`), `b` is unloaded, and `none` does not exist. A test may change `boards`.
 function fakeHost() {
   const calls = [];
@@ -144,7 +144,7 @@ function fakeHost() {
       if (id !== "a") throw new AppError("BoardNotLoaded", 409, "not loaded");
       return session;
     },
-    storedView: (id) => ({
+    readStoredBoard: (id) => ({
       status: note(`stored status ${id}`, { id, openPageCount: 0 }),
       sends: note(`stored sends ${id}`, { sends: [], expiredSendCount: 0 }),
       excalidrawFile: note(`stored file ${id}`, { type: "excalidraw" }),

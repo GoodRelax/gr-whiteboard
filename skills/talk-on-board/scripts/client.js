@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 "use strict";
 
-// Summary: BoardClient (Driver) is the command line of the Control API: for debugging, for tests, and for the watch that the Monitor tool runs.
+// Summary: BoardClient (Framework) is the command line of the Control API: for debugging, for tests, and for the watch that the Monitor tool runs.
 // Spec: FR-109, FR-152, IMPS-194, IMPS-297, FR-715
 // Why: It works the same in bash, PowerShell, and cmd (no curl, tail, grep, or heredoc). The Agent uses the MCP
 // tools instead (mcp.js); it only starts `watch`, with the `watch:` line of open_board.
@@ -13,7 +13,7 @@
 //   draw, mermaid, edit [--file PATH] [--at X,Y]   from PATH, or from stdin; they wait up to --timeout-ms (default 65000)
 //   delete ID [ID ...] [--deletion-permitted]      --deletes-all-items in place of IDs: every Item
 //   undo [--overrides-conflict]              takes back the last Operation of Claude
-//   sent [--sent-at-ms N] [--brief]          one Send (default the last one); --brief: the chosen fields
+//   sent [--sent-at-ms N] [--prints-brief-fields]          one Send (default the last one); --prints-brief-fields: the chosen fields
 //   watch --watcher-name NAME --session KEY  prints the Events of the Board, one per line, until its stream ends
 //   wait [--timeout-ms N] [--log PATH]       waits for ServerStarted or ServerFailed in the log
 //   stop                                     stops the Board Server with all its Boards
@@ -25,8 +25,10 @@ const path = require("path");
 
 const { OPERATION_TIMEOUT_MS, openLineStream, request, requestJson } = require("./lib/control-client");
 const { renameFormerFlags } = require("../../debug-board-server/scripts/lib/former-names");
-const { SCHEMA_VERSION, eventLevelOf } = require("../../debug-board-server/scripts/lib/event-sink");
-const { createTimer, transitionOf } = require("../../debug-board-server/scripts/lib/timer-state-machine");
+const { SCHEMA_VERSION } = require("../../debug-board-server/scripts/lib/event-format");
+const { eventLevelOf } = require("../../debug-board-server/scripts/lib/event-sink");
+const { createTimer } = require("../../debug-board-server/scripts/lib/timer-state-machine");
+const { WATCH_CLIENT_STATE_MACHINE, missedSendsOf, watchClientCellOf } = require("./lib/watch-client-state");
 const { briefSent, pickFields } = require("./lib/brief");
 
 const DEFAULT_PORT = 47831;
@@ -55,43 +57,11 @@ const SEND_EVENTS = Object.freeze(new Set(["MessagesSent", "MessageReceived", "M
 // Spec: FR-219, FR-940
 const LAST_LINES = Object.freeze(new Set(["ServerStopped", "BoardUnloaded", "WatchReplaced"]));
 
-// Spec: FR-219, FR-723, IMPS-305, IMPS-306, IMPS-307, IMPS-308
-// Why: The table is the WatchClientStateMachine of `docs/data/state-machines.json` (4.4.9). `ignored` pairs change
-// nothing; `errors` are pairs that cannot come there, so they write a warning and change nothing.
-const WATCH_CLIENT_STATE_MACHINE = Object.freeze({
-  name: "WatchClientStateMachine",
-  initial: "Connecting",
-  transitions: Object.freeze([
-    Object.freeze({ source: "Connecting", trigger: "StreamOpened", target: "Streaming", effect: "printWatchStartedLine" }),
-    Object.freeze({ source: "Retrying", trigger: "StreamOpened", target: "Streaming", effect: "clearRetryTimer" }),
-    Object.freeze({ source: "Streaming", trigger: "LastLineReceived", target: "Ended", effect: "exitOk" }),
-    Object.freeze({ source: "Connecting", trigger: "StreamBroken", target: "Retrying", effect: "startBothTimers" }),
-    Object.freeze({ source: "Streaming", trigger: "StreamBroken", target: "Retrying", effect: "startBothTimers" }),
-    Object.freeze({ source: "Retrying", trigger: "StreamBroken", target: "Retrying", effect: "startDelayTimer" }),
-    Object.freeze({ source: "Connecting", trigger: "ConnectRefused", target: "Ended", effect: "printRefusal" }),
-    Object.freeze({ source: "Retrying", trigger: "ConnectRefused", target: "Ended", effect: "printLost" }),
-    Object.freeze({ source: "Retrying", trigger: "WatchRetryTimerExpired", target: "Ended", effect: "printLost" }),
-    Object.freeze({ source: "Retrying", trigger: "RetryDelayExpired", target: "Retrying", effect: "openStreamAgain" }),
-  ]),
-  ignored: Object.freeze([
-    Object.freeze({ source: "Connecting", trigger: "WatchRetryTimerExpired" }),
-    Object.freeze({ source: "Streaming", trigger: "WatchRetryTimerExpired" }),
-    Object.freeze({ source: "Connecting", trigger: "RetryDelayExpired" }),
-    Object.freeze({ source: "Streaming", trigger: "RetryDelayExpired" }),
-  ]),
-  errors: Object.freeze([
-    Object.freeze({ source: "Streaming", trigger: "StreamOpened" }),
-    Object.freeze({ source: "Connecting", trigger: "LastLineReceived" }),
-    Object.freeze({ source: "Retrying", trigger: "LastLineReceived" }),
-    Object.freeze({ source: "Streaming", trigger: "ConnectRefused" }),
-  ]),
-});
-
 // @purity pure
 function parseArgs(argv) {
   const args = {
     command: argv[0], port: DEFAULT_PORT, board: DEFAULT_BOARD, watcherName: "cli", session: "cli", log: DEFAULT_LOG, at: null, sentAtMs: null, file: null,
-    timeoutMs: null, rest: [], isDeletionPermitted: false, overridesConflict: false, deletesAllItems: false, isBrief: false, fields: null, scale: null,
+    timeoutMs: null, rest: [], isDeletionPermitted: false, overridesConflict: false, deletesAllItems: false, printsBriefFields: false, fields: null, scale: null,
   };
   for (let i = 1; i < argv.length; i += 1) {
     const arg = argv[i];
@@ -102,7 +72,7 @@ function parseArgs(argv) {
     else if (arg === "--deletion-permitted") args.isDeletionPermitted = true;
     else if (arg === "--overrides-conflict") args.overridesConflict = true;
     else if (arg === "--deletes-all-items") args.deletesAllItems = true;
-    else if (arg === "--brief") args.isBrief = true;
+    else if (arg === "--prints-brief-fields") args.printsBriefFields = true;
     else if (arg === "--fields") args.fields = String(argv[(i += 1)]).split(",").map((f) => f.trim()).filter(Boolean);
     else if (arg === "--scale") args.scale = Number(argv[(i += 1)]);
     else if (arg === "--log") args.log = argv[(i += 1)];
@@ -300,15 +270,11 @@ function createWatchClient({ board, openStream, readSends, print, exit, warn, cl
   // Summary: dispatch shall move the watch by the table and run the effect of the transition after the state changed.
   // @purity non-pure
   function dispatch(eventName, detail) {
-    if (currentWatchClientState === "Ended") return;
-    const transition = transitionOf(WATCH_CLIENT_STATE_MACHINE, currentWatchClientState, eventName);
-    if (transition === null) {
-      const isError = WATCH_CLIENT_STATE_MACHINE.errors.some((each) => each.source === currentWatchClientState && each.trigger === eventName);
-      if (isError) warn(`${eventName} in the state ${currentWatchClientState}`);
-      return;
-    }
-    currentWatchClientState = transition.target;
-    effects[transition.effect](detail);
+    const cell = watchClientCellOf(currentWatchClientState, eventName);
+    if (cell === "error") warn(`${eventName} in the state ${currentWatchClientState}`);
+    if (typeof cell !== "object") return;
+    currentWatchClientState = cell.target;
+    effects[cell.effect](detail);
   }
 
   // @purity non-pure
@@ -327,8 +293,7 @@ function createWatchClient({ board, openStream, readSends, print, exit, warn, cl
       warn(`the Sends of the broken time could not be read: ${error.message}`);
     }
     if (currentWatchClientState === "Ended") return;
-    for (const { atMs, sentContent } of records) {
-      if (atMs <= fromMs || atMs > untilMs) continue;
+    for (const { atMs, sentContent } of missedSendsOf(records, fromMs, untilMs)) {
       const event = { formatVersion: SCHEMA_VERSION, ...sentContent, atMs };
       printEvent(event, JSON.stringify(event));
     }
@@ -397,7 +362,7 @@ async function printSent(args) {
     process.exit(1);
   }
   const event = { formatVersion: SCHEMA_VERSION, ...record.sentContent, atMs: record.atMs };
-  process.stdout.write(`${JSON.stringify(args.isBrief ? briefSent(event) : event)}\n`);
+  process.stdout.write(`${JSON.stringify(args.printsBriefFields ? briefSent(event) : event)}\n`);
   process.exit(0);
 }
 
@@ -476,7 +441,7 @@ async function sendHttp(args) {
     default:
       process.stderr.write("usage: client.js say|shot|board|post-activity|stop|wait|watch|sent|draw|mermaid|edit|delete|undo"
         + " [--board ID] [--watcher-name NAME] [--session KEY] [--control-port N] [--log PATH] [--file PATH] [--at X,Y] [--sent-at-ms N] [--timeout-ms N] [--deletion-permitted] [--deletes-all-items] [--overrides-conflict]"
-        + " [--brief] [--fields F,...] [--scale S] [ID ...]\n");
+        + " [--prints-brief-fields] [--fields F,...] [--scale S] [ID ...]\n");
       process.exit(2);
   }
   process.stdout.write(reply.text + "\n");
@@ -503,4 +468,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { WATCH_CLIENT_STATE_MACHINE, createWatchClient, shortSent, parseArgs, boardPath };
+module.exports = { createWatchClient, shortSent, parseArgs, boardPath };

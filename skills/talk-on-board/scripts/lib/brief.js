@@ -1,12 +1,14 @@
 "use strict";
 
-// Summary: Brief (Entity) chooses the few fields that the Agent needs and writes them as JSON (the CLI) or as short text lines (the MCP Server).
+// Summary: Brief (Adapter) chooses the few fields that the Agent needs and writes them as JSON (the CLI) or as short text lines (the MCP Server).
 // Spec: FR-152, IMPS-194, NFR-015, NFR-016
 // Why: Each text is cut to the budget of its tool, because every character of a reply stays in the context of the Agent.
 
 const { boundsOf } = require("../../../debug-board-server/scripts/lib/board-store");
-const { SCHEMA_VERSION } = require("../../../debug-board-server/scripts/lib/event-sink");
+const { SCHEMA_VERSION } = require("../../../debug-board-server/scripts/lib/event-format");
 const { overlapsRegion } = require("../../../debug-board-server/scripts/lib/region");
+const { safeWord } = require("./reply-word");
+const { messagesOf, personTextOf } = require("./sent-messages");
 
 const OLD_TEXT_MAX_CHARS = 80;
 const MESSAGE_MAX_CHARS = 500;
@@ -39,14 +41,6 @@ function cut(text, max) {
   return value.length > max ? `${value.slice(0, max)}...(+${value.length - max})` : value;
 }
 
-// Summary: personTextOf shall return the text of a Text Item as the Person wrote it: `originalText`, else `text`.
-// Spec: FR-1119, IMPS-691
-// Why: Excalidraw adds line breaks to `text` where a bound text wraps; `originalText` holds none of them.
-// @purity pure
-function personTextOf(holder) {
-  return typeof holder.originalText === "string" ? holder.originalText : holder.text;
-}
-
 // @purity pure
 function round(value) {
   return Math.round(Number(value) || 0);
@@ -58,15 +52,6 @@ function round(value) {
 // @purity pure
 function quoted(text) {
   return JSON.stringify(String(text));
-}
-
-// Spec: FR-937, FR-938
-// Why: An id or a type from the Board in a text line. The Board takes any 1 to 64 characters as an id, so an
-// id with a line break could make a line of its own. A plain id stays as it is; any other becomes a JSON string.
-// @purity pure
-function safeWord(value) {
-  const text = String(value);
-  return /^[A-Za-z0-9_.:-]{1,64}$/.test(text) ? text : JSON.stringify(text);
 }
 
 // Spec: FR-143
@@ -218,14 +203,6 @@ function briefMessage(message) {
 }
 
 // Summary: messagesOf shall return the Messages of a Send, also of one that auto send made.
-// Spec: FR-299
-// Why: Auto send stores `MessageReceived` or `MessageEdited`, which hold one Message in their own fields.
-// @purity pure
-function messagesOf(event) {
-  if (Array.isArray(event.messages)) return event.messages;
-  return typeof event.text === "string" && event.id !== undefined ? [event] : [];
-}
-
 // Summary: briefSent shall return a Send with the chosen fields: the new texts, and the short form of each change.
 // Spec: FR-121
 // @purity pure
@@ -482,6 +459,6 @@ function itemsText(reply, options) {
 }
 
 module.exports = {
-  BUDGET, ITEM_FIELDS, DEFAULT_READ_FIELDS, briefChange, briefSent, sentLines, messagesOf, messagesText, wholeText, pickFields,
-  itemsText, partOf, personTextOf, drawnLine, opIdText, overlapsText, listIds, boxText, extras, quoted, cell, cut, safeWord,
+  BUDGET, ITEM_FIELDS, DEFAULT_READ_FIELDS, briefChange, briefSent, sentLines, messagesText, wholeText, pickFields,
+  itemsText, partOf, drawnLine, opIdText, overlapsText, listIds, boxText, extras, quoted, cell, cut,
 };

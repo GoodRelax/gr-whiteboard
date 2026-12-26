@@ -2,9 +2,12 @@
 // shapes, and the free place of a new drawing.
 // Spec: FR-117, FR-119, IMPS-108, FR-1135, IMPS-695
 // Why: The plans read the scene and return new Elements; the Page writes them in one step (R7: the decision apart from the write).
-// Why: `measure` is the port that measures a text and lays out a label with the fonts of the browser (see app.js).
+// Why: `measure` is the port that measures a text and lays out a label with the fonts of the browser (TEXT_MEASURE of text-measure.mjs).
 
-import { SHAPE_TYPES } from "./board-look.mjs";
+import { isPersonText } from "./item-origin.mjs";
+
+// Why: The shapes of Excalidraw that hold a label.
+export const SHAPE_TYPES = Object.freeze(["rectangle", "ellipse", "diamond"]);
 
 // Why: A segment that changes x or y by less than this is level or upright.
 const AXIS_PX = 1;
@@ -323,6 +326,25 @@ export function freeSpaceShiftOf(box, obstacles) {
   return y - box.y;
 }
 
+// Summary: freeSpacePlacementOf shall return `{elements, shift}`: the new Elements of a drawing moved down below the texts of Persons, and
+// `{isShifted: true, drawingStartPoint}` for a moved drawing or `{isShifted: false}`.
+// Spec: FR-1135, FR-1136, IMPS-695
+// Why: Only a drawing with a point that the Agent asked moves; the Server chose the place of any other drawing in free space.
+// Why: `boundsOf` is the port that returns `[minX, minY, maxX, maxY]` of Elements as Excalidraw measures them (getCommonBounds).
+// @purity pure
+export function freeSpacePlacementOf(job, fresh, scene, boundsOf) {
+  if (!job.requestedPoint || fresh.length === 0) return { elements: fresh, shift: { isShifted: false } };
+  const freshIds = new Set(fresh.map((element) => element.id));
+  const obstacles = [...scene.values()].filter((element) => isPersonText(element) && !freshIds.has(element.id)).map(boxOf);
+  const [minX, minY, maxX, maxY] = boundsOf(fresh);
+  const shiftY = freeSpaceShiftOf({ x: minX, y: minY, width: maxX - minX, height: maxY - minY }, obstacles);
+  if (shiftY <= 0) return { elements: fresh, shift: { isShifted: false } };
+  return {
+    elements: fresh.map((element) => ({ ...element, y: element.y + shiftY })),
+    shift: { isShifted: true, drawingStartPoint: { x: job.x, y: job.y + shiftY } },
+  };
+}
+
 // Summary: mergedBoundElementsOf shall return the bound Elements of a Board shape with the new ones of its copy in a drawing.
 // Spec: FR-460
 // @purity pure
@@ -338,4 +360,13 @@ export function mergedBoundElementsOf(shape, copy) {
 // @purity pure
 export function versionFloorOf(old, serverVersion) {
   return Math.max(old && old.isDeleted ? old.version : 0, Number.isFinite(Number(serverVersion)) ? Number(serverVersion) : 0);
+}
+
+// Summary: aboveTombstoneOf shall return the Element with a version above the floor of a deleted Element of the same id.
+// Spec: FR-930, IMPS-99
+// Why: `versionNonce` is a new random number for the raised version, as Excalidraw gives one to each version.
+// @purity pure
+export function aboveTombstoneOf(element, floor, versionNonce) {
+  if (floor === 0 || element.version > floor) return element;
+  return { ...element, version: floor + 1, versionNonce };
 }

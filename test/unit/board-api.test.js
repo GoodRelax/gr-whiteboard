@@ -1,6 +1,6 @@
 "use strict";
 
-// Summary: Tests of the Board API over real HTTP on a free port, with a fake BoardHost and a fake BoardSession.
+// Summary: Tests of the Board API over real HTTP on a free port, with a fake HostBoards and a fake RunLoadedBoard.
 // Why: Each timer of the Board API comes from a manual clock, so no test waits for real time (spec 6.1); a test fires a timer itself.
 
 const test = require("node:test");
@@ -13,14 +13,14 @@ const path = require("path");
 const LIB = path.join(__dirname, "..", "..", "skills", "debug-board-server", "scripts", "lib");
 const { createBoardApi, pageDebugEvents } = require(path.join(LIB, "board-api"));
 const { AppError } = require(path.join(LIB, "app-error"));
-const { sameSecret } = require(path.join(LIB, "http-util"));
+const { sameSecret } = require(path.join(LIB, "http-request-reply"));
 
 const MB = 1024 * 1024;
 const TOKEN_A = "token-of-board-a-0001";
 const TOKEN_B = "token-of-board-b-0002";
 const PAGE_ID = "pageAAAA1";
 const PAGE = Object.freeze({ pageId: PAGE_ID });
-// Why: The times of the Board API (board-api.js and http-util.js) that the tests fire by hand.
+// Why: The times of the Board API (board-api.js and http-request-reply.js) that the tests fire by hand.
 const CLOSE_LIMIT_MS = 1000;
 const CLOSE_SWEEP_MS = 50;
 const DROP_LIMIT_MS = 2000;
@@ -97,7 +97,7 @@ async function closeWithSweeps(api, clock) {
   return clock.firedCount(CLOSE_LIMIT_MS) === 0;
 }
 
-// Summary: fakeSession shall return a BoardSession that records each call, with a promise for the next calls of a name.
+// Summary: fakeSession shall return a RunLoadedBoard that records each call, with a promise for the next calls of a name.
 function fakeSession(id) {
   const calls = [];
   const waiters = [];
@@ -146,7 +146,7 @@ function fakeSession(id) {
   };
 }
 
-// Summary: fakeHost shall return a BoardHost with four Boards.
+// Summary: fakeHost shall return a HostBoards with four Boards.
 // Why: Board `a` is loaded (old ID `old-a`), `b` is unloaded, `c` is archived, and `none` does not exist.
 function fakeHost() {
   const session = fakeSession("a");
@@ -402,7 +402,7 @@ test("given no LAN mode, when a device asks for /ca.crt, then it gets 404", asyn
 let madeTls = null;
 
 // Summary: testTls shall return `{cert, key}` of a self-signed certificate for localhost made with node-forge, or null when node-forge
-// is not installed (it comes with setup.js --lan).
+// is not installed (it comes with setup.js --prepares-lan-mode).
 // @purity non-pure
 function testTls() {
   if (madeTls !== null) return madeTls;
@@ -741,16 +741,16 @@ test("given an open stream, when the same Page opens a second stream, then the o
 });
 
 // Spec: IMPS-200
-test("given an open stream, when the session ends it, then nothing follows streamClosing", async () => {
+test("given an open stream, when the session ends it, then nothing follows streamCloseAnnounced", async () => {
   await withApi(async ({ port, session }) => {
     const stream = await openedStreamOf(port);
     const page = session.pages.get(PAGE_ID);
-    page.send("streamClosing", { reason: "idle" });
+    page.send("streamCloseAnnounced", { reason: "idle" });
     page.close();
     page.close();
     page.send("elementsChanged", {});
     await withLimit(stream.ended, "the end of the stream");
-    assert.ok(stream.text.endsWith("event: streamClosing\ndata: {\"reason\":\"idle\"}\n\n"), "nothing follows the end");
+    assert.ok(stream.text.endsWith("event: streamCloseAnnounced\ndata: {\"reason\":\"idle\"}\n\n"), "nothing follows the end");
   });
 });
 
@@ -840,13 +840,13 @@ test("SCN-481: A Page which does not take the last data", async () => {
 });
 
 // Spec: IMPS-26, FR-748
-test("given an open event stream, when 20 s pass, then the stream gets a ping after streamOpened", async () => {
+test("given an open event stream, when 20 s pass, then the stream gets a heartbeatSent after streamOpened", async () => {
   await withApi(async ({ port, clock }) => {
     const stream = await openedStreamOf(port);
     assert.deepEqual(clock.repeatingMs(), [KEEP_ALIVE_MS]);
     clock.fire(KEEP_ALIVE_MS);
-    await stream.waitForText((text) => text.includes("event: ping"), "the ping");
-    assert.ok(stream.text.indexOf("event: streamOpened") < stream.text.indexOf("event: ping"));
+    await stream.waitForText((text) => text.includes("event: heartbeatSent"), "the heartbeatSent");
+    assert.ok(stream.text.indexOf("event: streamOpened") < stream.text.indexOf("event: heartbeatSent"));
     stream.close();
   });
 });

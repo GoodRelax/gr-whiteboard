@@ -15,7 +15,8 @@ const path = require("path");
 const LIB = path.join(__dirname, "..", "..", "skills", "debug-board-server", "scripts", "lib");
 const { ALIVE_CHECK_AFTER_MS, ALIVE_REPLY_TIMEOUT_MS } = require(path.join(LIB, "board-signal"));
 const { createBoardCatalog } = require(path.join(LIB, "board-folder"));
-const { createBoardHost } = require(path.join(LIB, "board-host"));
+const { createHostBoards } = require(path.join(LIB, "host-boards"));
+const { BOARD_SERVER_PORTS } = require(path.join(LIB, "board-server-ports"));
 const { parseConfig } = require(path.join(LIB, "config"));
 const { createControlApi } = require(path.join(LIB, "control-api"));
 const { createEventSink } = require(path.join(LIB, "event-sink"));
@@ -123,8 +124,8 @@ async function aliveApi(t) {
   const clock = fakeClock(START_MS);
   const log = [];
   const events = createEventSink({ write: (line) => log.push(JSON.parse(line)), nowMs: clock.now, secrets: [] });
-  const host = createBoardHost({
-    catalog: createBoardCatalog(folder, clock.now), config, events, clock, onEmpty: () => {},
+  const host = createHostBoards({
+    catalog: createBoardCatalog(folder, clock.now), config, events, clock, ports: BOARD_SERVER_PORTS, onEmpty: () => {},
     networkOf: () => ({ addresses: [], interfaces: [], caPort: null, routeAddress: null }),
   });
   host.start();

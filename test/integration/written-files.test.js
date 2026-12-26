@@ -7,10 +7,10 @@ const assert = require("node:assert/strict");
 const crypto = require("crypto");
 const fs = require("fs");
 const path = require("path");
-const helpers = require("./helpers");
+const fixtures = require("./board-server-fixtures");
 
 const TINY_SVG = "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 10 10\" width=\"10\" height=\"10\"><rect x=\"0\" y=\"0\" width=\"10\" height=\"10\" fill=\"#ffffff\"></rect></svg>";
-const FILE_ID = crypto.createHash("sha1").update(helpers.TINY_PNG_URL).digest("hex");
+const FILE_ID = crypto.createHash("sha1").update(fixtures.TINY_PNG_URL).digest("hex");
 // Why: The test ends within 3 minutes; the Page answers no longer than the test runs, so a stream that never closes cannot hang the run.
 const TEST_LIMIT_MS = 170000;
 const ANSWER_LIMIT_MS = 160000;
@@ -20,15 +20,15 @@ const ANSWER_LIMIT_MS = 160000;
 function resultOf(job) {
   const done = (elements) => ({ isOk: true, elements });
   switch (job.jobKind) {
-    case "answer": return done([helpers.answerElement(`answer-${job.jobId}`, job)]);
-    case "draw": return done(job.elements.map(({ id, type, x, y, text }) => helpers.element(id, { type, x: job.x + x, y: job.y + y, ...(text ? { text, originalText: text, containerId: null } : {}) })));
-    case "mermaid": return done([helpers.element(`mermaid-${job.jobId}`, { x: job.x, y: job.y })]);
-    case "edit": return done(job.changes.map((change) => helpers.element(change.id, { ...change, version: 2 })));
+    case "answer": return done([fixtures.answerElement(`answer-${job.jobId}`, job)]);
+    case "draw": return done(job.elements.map(({ id, type, x, y, text }) => fixtures.element(id, { type, x: job.x + x, y: job.y + y, ...(text ? { text, originalText: text, containerId: null } : {}) })));
+    case "mermaid": return done([fixtures.element(`mermaid-${job.jobId}`, { x: job.x, y: job.y })]);
+    case "edit": return done(job.changes.map((change) => fixtures.element(change.id, { ...change, version: 2 })));
     case "import": return {
-      ...done([helpers.element(`image-${job.jobId}`, { type: "image", fileId: FILE_ID, ...job.at })]),
-      files: [{ id: FILE_ID, mimeType: "image/png", dataURL: helpers.TINY_PNG_URL, created: 1 }],
+      ...done([fixtures.element(`image-${job.jobId}`, { type: "image", fileId: FILE_ID, ...job.at })]),
+      files: [{ id: FILE_ID, mimeType: "image/png", dataURL: fixtures.TINY_PNG_URL, created: 1 }],
     };
-    default: return { isOk: true, png: helpers.TINY_PNG_BASE64, svg: TINY_SVG };
+    default: return { isOk: true, png: fixtures.TINY_PNG_BASE64, svg: TINY_SVG };
   }
 }
 
@@ -40,7 +40,7 @@ async function answerEveryJob(page) {
   while (!page.isClosed() && Date.now() < deadlineMs) {
     const job = page.jobs()[answeredCount];
     if (job === undefined) {
-      await helpers.delay(10);
+      await fixtures.delay(10);
       continue;
     }
     answeredCount += 1;
@@ -57,7 +57,7 @@ function filesIn(folder) {
 
 // Spec: SCN-426, FR-554, NFR-012
 test("SCN-426: The files which the Skills write", { timeout: TEST_LIMIT_MS }, async (t) => {
-  const root = helpers.tempFolder(t, "written");
+  const root = fixtures.tempFolder(t, "written");
   const folderOf = (name) => {
     // @purity non-pure
     const folder = path.join(root, name);
@@ -71,11 +71,11 @@ test("SCN-426: The files which the Skills write", { timeout: TEST_LIMIT_MS }, as
     fs.writeFileSync(file, data);
     return file;
   };
-  const scene = { type: "excalidraw", version: 2, source: "test", elements: [helpers.element("loaded")], appState: {}, files: {} };
+  const scene = { type: "excalidraw", version: 2, source: "test", elements: [fixtures.element("loaded")], appState: {}, files: {} };
   const files = {
-    scene: inputFile("a.excalidraw", JSON.stringify(scene)), png: inputFile("a.png", Buffer.from(helpers.TINY_PNG_BASE64, "base64")), svg: inputFile("a.svg", TINY_SVG),
+    scene: inputFile("a.excalidraw", JSON.stringify(scene)), png: inputFile("a.png", Buffer.from(fixtures.TINY_PNG_BASE64, "base64")), svg: inputFile("a.svg", TINY_SVG),
   };
-  const mcp = await helpers.startMcp(t, {
+  const mcp = await fixtures.startMcp(t, {
     env: { HOME: user, USERPROFILE: user, APPDATA: user, LOCALAPPDATA: user, TEMP: temp, TMP: temp, TMPDIR: temp, npm_config_cache: path.join(root, "npm-cache") },
   });
   const calls = [
@@ -97,7 +97,7 @@ test("SCN-426: The files which the Skills write", { timeout: TEST_LIMIT_MS }, as
     if (name !== "create_board" || args.id !== "default") continue;
     const page = await mcp.server.page("default");
     void answerEveryJob(page);
-    await page.elements([helpers.textElement("m1", "hello", { x: 3000 })]);
+    await page.elements([fixtures.textElement("m1", "hello", { x: 3000 })]);
     await page.send();
   }
   assert.deepEqual(filesIn(user), []);

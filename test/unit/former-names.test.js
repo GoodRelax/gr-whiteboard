@@ -119,17 +119,29 @@ test("given --lan of server.js, when the flags are renamed, then --lan stays as 
 
 // Spec: FR-1016, FR-1017, 5.13, FR-1235
 test("given board.js start --lan of 0.7.x, when the command is renamed, then it runs as start-lan-mode without --lan and a renamed line tells it", () => {
-  assert.deepEqual(renameFormerCommand("board.js", "start", ["--lan", "--no-board"]), {
-    command: "start-lan-mode", argv: ["--no-board"], renamedLines: ["renamed: --lan is now start-lan-mode"],
+  assert.deepEqual(renameFormerCommand("board.js", "start", ["--lan", "--skips-board"]), {
+    command: "start-lan-mode", argv: ["--skips-board"], renamedLines: ["renamed: --lan is now start-lan-mode"],
   });
-  assert.deepEqual(renameFormerCommand("board.js", "start", ["--no-board"]), { command: "start", argv: ["--no-board"], renamedLines: [] });
+  assert.deepEqual(renameFormerCommand("board.js", "start", ["--skips-board"]), { command: "start", argv: ["--skips-board"], renamedLines: [] });
   assert.deepEqual(renameFormerCommand("board.js", "status", ["--lan"]).command, "status");
 });
 
 // Spec: FR-1016
-test("given --lan of setup.js and --port of server.js, which are no former names there, when the flags are renamed, then both stay as they are", () => {
-  assert.deepEqual(renameFormerFlags("setup.js", ["--lan", "--data", "D"]).argv, ["--lan", "--data-root", "D"], "--lan of setup.js is its own command");
+test("given --port of server.js, which is no former name there, when the flags are renamed, then it stays as it is", () => {
   assert.deepEqual(renamedServerFlags("--port", "5"), { argv: ["--port", "5"], renamedLines: [] }, "the port of the Board keeps its flag");
+});
+
+// Spec: FR-1016, FR-1017, R-327
+test("given the five switches of 0.8.0, when the flags are renamed, then each one runs as its new switch, takes no value, and a renamed line tells it", () => {
+  assert.deepEqual(renameFormerFlags("setup.js", ["--lan", "--data", "D"]), {
+    argv: ["--prepares-lan-mode", "--data-root", "D"], renamedLines: ["renamed: --lan is now --prepares-lan-mode", "renamed: --data is now --data-root"],
+  });
+  assert.deepEqual(renameFormerFlags("setup.js", ["--check", "--data-root", "D"]).argv, ["--checks-lan-mode", "--data-root", "D"]);
+  assert.deepEqual(renameFormerFlags("board.js", ["--no-board", "--port", "5", "--show-link"]), {
+    argv: ["--skips-board", "--port", "5", "--shows-link"], renamedLines: ["renamed: --no-board is now --skips-board", "renamed: --show-link is now --shows-link"],
+  });
+  assert.deepEqual(renameFormerFlags("client.js", ["sent", "--brief", "--sent-at-ms", "7"]).argv, ["sent", "--prints-brief-fields", "--sent-at-ms", "7"]);
+  assert.deepEqual(renameFormerFlags("board.js", ["--skips-board", "--no-board"]).argv, ["--skips-board"], "the new switch wins");
 });
 
 // Spec: FR-1016, FR-1017, IMPS-564

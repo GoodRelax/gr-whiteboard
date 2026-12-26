@@ -9,10 +9,10 @@
   ],
   "properties": {
     "formatVersion": {
-      "$ref": "common.schema.json#/$defs/formatVersion1"
+      "$ref": "board-types.schema.json#/$defs/formatVersion1"
     },
     "readyMs": {
-      "$ref": "common.schema.json#/$defs/epochMs"
+      "$ref": "board-types.schema.json#/$defs/epochMs"
     },
     "isLater": {
       "type": "boolean"
@@ -30,7 +30,7 @@
     "boardId": {
       "anyOf": [
         {
-          "$ref": "common.schema.json#/$defs/boardId"
+          "$ref": "board-types.schema.json#/$defs/boardId"
         },
         {
           "type": "null"
@@ -38,12 +38,12 @@
       ]
     },
     "keptFolder": {
-      "$ref": "common.schema.json#/$defs/keptFolderName"
+      "$ref": "board-types.schema.json#/$defs/keptFolderName"
     },
     "olderFolder": {
       "anyOf": [
         {
-          "$ref": "common.schema.json#/$defs/keptFolderName"
+          "$ref": "board-types.schema.json#/$defs/keptFolderName"
         },
         {
           "type": "null"

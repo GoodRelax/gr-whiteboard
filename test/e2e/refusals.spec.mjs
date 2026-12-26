@@ -1,8 +1,8 @@
 // Summary: Playwright tests of what a Person sees when the Server does not take a change or gives no reply.
 // Why: The tests without a reply wait for the real limit of the Page: a jump of the fake clock over 60 s would also pass the
-// stall time of the stream (STREAM_STALL_MS, 50 s, page/app.js) and open the stream again, which these scenarios do not have.
+// stall time of the stream (STREAM_STALL_MS, 50 s, page/lib/stream-connection.mjs) and open the stream again, which these scenarios do not have.
 
-import { CLEAR_X, expect, settlePageTasks, staysOpen, test } from "./helpers.mjs";
+import { CLEAR_X, expect, settlePageTasks, staysOpen, test } from "./page-actions.mjs";
 import { noisePngOf } from "./pictures.mjs";
 
 // Why: The Page gives up a request without a reply after 60 s.

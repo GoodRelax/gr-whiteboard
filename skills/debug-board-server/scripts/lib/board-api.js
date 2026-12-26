@@ -10,11 +10,10 @@ const fs = require("fs");
 const http = require("http");
 const https = require("https");
 const path = require("path");
-const { AppError } = require("./app-error");
+const { AppError, faultCodeOf } = require("./app-error");
 const { isBoardId } = require("./board-id");
 const { createCaHttpServer } = require("./ca-http");
-const { faultCodeOf } = require("./debug-log");
-const { sendJson, readBody, parseJsonBody, sameSecret, refuse, listenOn, closeServer } = require("./http-util");
+const { sendJson, readBody, parseJsonBody, sameSecret, refuse, listenOn, closeServer } = require("./http-request-reply");
 const { matchBoard, splitTarget } = require("./route-table");
 
 const PAGE_ID_PATTERN = /^[A-Za-z0-9_-]{8,64}$/;
@@ -37,10 +36,11 @@ const HOME_PATH = "/b/default/";
 // Spec: IMPS-254
 // Why: A name from a request never becomes a path; only these files are read, once, at the start (ADR-022).
 const PAGE_MODULE_NAMES = Object.freeze([
-  "board-look.mjs", "board-path.mjs", "change-sync.mjs", "claude-jobs.mjs", "connection-state.mjs", "edit-plan.mjs",
-  "export-source.mjs", "join-dialog.mjs", "mermaid-look.mjs", "palette-view.mjs", "palette.mjs", "region-render.mjs",
-  "scene-import.mjs", "size-limits.mjs", "svg-size.mjs", "text-measure.mjs", "toast-list.mjs", "ui-text.mjs",
-  "view-guard.mjs",
+  "board-api-client.mjs", "board-look.mjs", "board-path.mjs", "cert-lifetime.mjs", "change-sync.mjs",
+  "claude-jobs.mjs", "connection-state.mjs", "edit-plan.mjs", "export-source.mjs", "item-origin.mjs",
+  "join-dialog.mjs", "mermaid-look.mjs", "palette-view.mjs", "palette.mjs", "region-render.mjs", "scene-import.mjs",
+  "scene-intake.mjs", "scene-sync.mjs", "size-limits.mjs", "stream-connection.mjs", "svg-size.mjs", "text-measure.mjs",
+  "toast-list.mjs", "ui-text.mjs", "view-guard.mjs", "view-scroller.mjs",
 ]);
 const UI_TEXT_NAME = "ui-text.json";
 
@@ -295,7 +295,7 @@ function createBoardApi({ host, config, clock, pageDir, redact, debugLog }) {
     if (!isOpen) return;
     writeHead();
     // Why: A real event, not a comment, so the Page can see that the stream is alive (IMPS-25).
-    keepAlive = clock.setInterval(() => send("ping", {}), KEEP_ALIVE_MS);
+    keepAlive = clock.setInterval(() => send("heartbeatSent", {}), KEEP_ALIVE_MS);
     res.on("close", () => {
       // @purity non-pure
       isOpen = false;
@@ -436,7 +436,7 @@ function createBoardApi({ host, config, clock, pageDir, redact, debugLog }) {
         lanServer = https.createServer({ cert: tls.cert, key: tls.key }, serveOrRefuse);
       } catch (error) {
         // Why: A key that does not fit the certificate, or a file that is no PEM, is a certificate that LAN mode cannot use (FR-998).
-        throw new AppError("CertMissing", 409, `cannot use the certificate files of LAN mode (${faultCodeOf(error)}); run setup.js --lan again`);
+        throw new AppError("CertMissing", 409, `cannot use the certificate files of LAN mode (${faultCodeOf(error)}); run setup.js --prepares-lan-mode again`);
       }
       lanServers.push(lanServer);
       let lanPort;

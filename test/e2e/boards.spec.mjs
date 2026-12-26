@@ -1,11 +1,11 @@
 // Summary: Playwright tests of the life of a Board on the screen: two Boards in two tabs, a rename, a stop, a restart, and a Board that is gone.
 // Why: The tests that stop a Board Server start their own one, so the shared Board Server of the worker keeps serving.
 
-import { CLEAR_X, boardOf, box, expect, integrationHelpers, settlePageTasks, test } from "./helpers.mjs";
+import { CLEAR_X, boardOf, box, expect, integrationHelpers, settlePageTasks, test } from "./page-actions.mjs";
 
 const RETRY_LIMIT_MS = 20000;
 const GRACE_MS = 10000;
-// Why: The Page opens its stream again after PAGE_RETRY_MS (5 s, page/app.js).
+// Why: The Page opens its stream again after PAGE_RETRY_MS (5 s, page/lib/stream-connection.mjs).
 const PAGE_RETRY_MS = 5000;
 const EVENT_SOURCE_CLOSED = 2;
 
@@ -298,7 +298,7 @@ for (const [tool, words] of [["archive_board", /archived/], ["delete_board", /de
 }
 
 // Spec: SCN-305, UC-19.OK, FR-230, FR-742, IMPS-323
-// Why: The Board Server holds the grace of 10 s (WATCHER_GRACE_MS), and the unit test of watcher-registry checks its length with a
+// Why: The Board Server holds the grace of 10 s (WATCHER_GRACE_MS), and the unit test of track-watchers checks its length with a
 // fake clock; this test checks that the Page keeps the mark at the end of the Watcher and shows unwatched after the grace.
 test("SCN-305: The last Watcher ends", async ({ board }) => {
   const person = await board.open();

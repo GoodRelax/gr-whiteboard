@@ -2,11 +2,11 @@
 // Why: How fast a change arrives (NFR-38) is a performance check in sync-latency.spec.mjs.
 
 import fs from "node:fs";
-import { CLEAR_X, box, expect, integrationHelpers, test } from "./helpers.mjs";
+import { CLEAR_X, box, expect, integrationHelpers, test } from "./page-actions.mjs";
 import { plainSvg, pngOf, pngUrl } from "./pictures.mjs";
 
 const PNG = pngOf(20, 10, [47, 158, 68, 255]);
-// Why: The Page posts a failed change again after POST_RETRY_MS (1 s, page/app.js, IMPS-24).
+// Why: The Page posts a failed change again after POST_RETRY_MS (1 s, page/lib/scene-sync.mjs, IMPS-24).
 const POST_RETRY_MS = 1000;
 const RETRY_NOTE = "retry note";
 

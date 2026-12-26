@@ -2,7 +2,7 @@
 // Spec: FR-154, FR-158, FR-576, FR-164, FR-165, FR-167, FR-939, IMPS-195
 
 import React from "react";
-import { isCertDeprecatedAt } from "./palette-view.mjs";
+import { isCertDeprecatedAt } from "./cert-lifetime.mjs";
 import { textOf } from "./ui-text.mjs";
 
 const h = React.createElement;

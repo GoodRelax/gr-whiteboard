@@ -1,13 +1,15 @@
 "use strict";
 
-// Summary: Cert makes and checks the certificates of LAN mode: a small CA of this plugin signs the server certificate.
+// Summary: Cert (Adapter) makes and checks the certificates of LAN mode: a small CA of this plugin signs the server certificate.
 // Spec: FR-047, FR-155, FR-156, FR-158
 // Why: The CA may sign only for localhost, 127.0.0.0/8, and the private networks (nameConstraints, R-040), so the user
 // trusts it once and a new LAN address needs only a new server certificate. Node makes the keys; node-forge signs.
 
 const crypto = require("crypto");
 const fs = require("fs");
-const { keepBrokenFile, uniqueTempPathOf, writeFileAtomic, writeSecretFile } = require("./data-files");
+const { keepBrokenFile, uniqueTempPathOf, writeFileAtomic, writeSecretFile } = require("./board-folder-file-store");
+const { PERMITTED_NETWORKS, isPermittedAddress } = require("./lan");
+const { CA_NOT_AFTER_MS } = require("./cert-lifetime");
 
 // Spec: 5.1 serverCertValidityDays, FR-558
 // Why: Browsers refuse server certificates that are valid for longer than 398 days.
@@ -17,10 +19,6 @@ const SERVER_CERT_RENEW_DAYS = 7;
 // Spec: 5.1 caKeyBits, 5.1 caNotAfter, ADR-55, FR-155, R-314
 // Why: NIST IR 8547 disallows every RSA signature after 2035 (R8), and node-forge signs RSA only. `caNotAfter` is also the end of LAN mode.
 const CA_KEY_BITS = 3072;
-const CA_NOT_AFTER_MS = Date.parse("2035-12-31T23:59:59Z");
-// Spec: 5.1 certDeprecatedFrom, FR-1219, FR-1220, ADR-55, R-314
-// Why: From this time to `caNotAfter`, NIST IR 8547 deprecates the keys of LAN mode, and the user hears it at each start of LAN mode.
-const CERT_DEPRECATED_FROM_MS = Date.parse("2031-01-01T00:00:00Z");
 // Spec: 5.1 serverCertKeyBits, FR-558, ADR-55
 // Why: The certificate never outlives the CA nor `caNotAfter` (FR-558), so the key of 2048 bits ends at the end of 2035 at the latest.
 const SERVER_CERT_KEY_BITS = 2048;
@@ -28,33 +26,7 @@ const SERVER_CERT_KEY_BITS = 2048;
 const CERT_INFO_VERSION = 2;
 const CA_NAME = "gr-whiteboard local CA";
 const SERVER_NAME = "gr-whiteboard board";
-// Why: The CA may sign only for these networks (R-040); each entry is [address, mask].
-const PERMITTED_NETWORKS = Object.freeze([
-  ["127.0.0.0", "255.0.0.0"],
-  ["10.0.0.0", "255.0.0.0"],
-  ["172.16.0.0", "255.240.0.0"],
-  ["192.168.0.0", "255.255.0.0"],
-]);
 const PERMITTED_HOSTS = Object.freeze(["localhost"]);
-
-// @purity pure
-function ipToNumber(ip) {
-  return ip.split(".").reduce((sum, part) => sum * 256 + Number(part), 0);
-}
-
-// Summary: isPermittedAddress shall be true for an IPv4 address inside one of PERMITTED_NETWORKS.
-// Why: An address outside the name constraints would make the whole server certificate invalid.
-// Spec: FR-860
-// @purity pure
-function isPermittedAddress(ip) {
-  if (!/^\d{1,3}(\.\d{1,3}){3}$/.test(ip)) return false;
-  const value = ipToNumber(ip);
-  return PERMITTED_NETWORKS.some(([net, mask]) => {
-    // @purity pure
-    const size = 2 ** 32 - ipToNumber(mask);
-    return Math.floor(value / size) === Math.floor(ipToNumber(net) / size);
-  });
-}
 
 // @purity pure
 function ipBytes(ip) {
@@ -104,20 +76,6 @@ function newSerial() {
 // @purity pure
 function isCaValidAt(caNotAfterMs, nowMs) {
   return Number.isFinite(caNotAfterMs) && caNotAfterMs > nowMs;
-}
-
-// Summary: isLanModeEnded shall be true when `nowMs` lies after `caNotAfter`, the end of LAN mode.
-// Spec: FR-1214, FR-1216, FR-1218, ADR-55, R-314
-// @purity pure
-function isLanModeEnded(nowMs) {
-  return nowMs > CA_NOT_AFTER_MS;
-}
-
-// Summary: isCertDeprecatedAt shall be true from `certDeprecatedFrom` until `caNotAfter`, both included.
-// Spec: FR-1219, ADR-55, R-314
-// @purity pure
-function isCertDeprecatedAt(nowMs) {
-  return nowMs >= CERT_DEPRECATED_FROM_MS && !isLanModeEnded(nowMs);
 }
 
 // Summary: serverCertNotAfter shall return the end of a server certificate made at `nowMs`: the earliest of
@@ -250,7 +208,7 @@ function isCertUsable(info, lanAddresses, nowMs, caSerial) {
 }
 
 module.exports = {
-  CA_KEY_BITS, CA_NOT_AFTER_MS, CERT_DEPRECATED_FROM_MS, CERT_INFO_VERSION, PERMITTED_NETWORKS, SERVER_CERT_KEY_BITS, addedDays, certAddressesOf,
-  isCaValidAt, isCertDeprecatedAt, isCertPairMismatched, isCertUsable, isLanModeEnded, createBoardCa, createServerCert, isPermittedAddress, saveBoardCa,
+  CA_KEY_BITS, CERT_INFO_VERSION, SERVER_CERT_KEY_BITS, addedDays, certAddressesOf,
+  isCaValidAt, isCertPairMismatched, isCertUsable, createBoardCa, createServerCert, saveBoardCa,
   serverCertNotAfter,
 };

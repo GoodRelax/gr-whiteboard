@@ -1,4 +1,4 @@
-// Summary: MermaidLook (Entity) shall give the options of Mermaid and the look of each Skeleton of a Mermaid drawing.
+// Summary: MermaidLook (Adapter) shall give the options of Mermaid and the look of each Skeleton of a Mermaid drawing.
 // Spec: FR-116, FR-264, FR-522, FR-921, FR-1141, FR-1142, IMPS-107, IMPS-163, IMPS-164, IMPS-165, IMPS-697
 
 import { CLAUDE_COLOR, FONT_NAMES } from "./board-look.mjs";

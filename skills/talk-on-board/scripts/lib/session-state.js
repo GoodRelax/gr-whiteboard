@@ -1,12 +1,12 @@
 "use strict";
 
-// Summary: SessionState (Use Case) keeps what one Claude Code session knows: the Current Board, the seen Sends, and the Tokens to hide.
+// Summary: SessionState (Entity) keeps what one Claude Code session knows: the Current Board, the seen Sends, and the Tokens to hide.
 // Spec: FR-221, ADR-021
 // Why: One object per MCP Server process; no module-level state, so a test makes its own.
 
 const { isBoardId } = require("../../../debug-board-server/scripts/lib/board-id");
-const { safeWord } = require("./brief");
-const { ToolError } = require("./control-client");
+const { safeWord } = require("./reply-word");
+const { ToolError } = require("./tool-error");
 
 const NAME_KEY_CHARS = 4;
 const MIN_TOKEN_CHARS = 8;

@@ -2,12 +2,12 @@
 // Why: A fresh Page has no key and no click yet, so it counts as a Person who has done nothing for 5 s.
 // Why: The Pages here have the fake clock, so a test moves the time of a scroll instead of waiting for it.
 
-import { CLEAR_X, box, expect, integrationHelpers, isInside, note, settlePageTasks, test } from "./helpers.mjs";
+import { CLEAR_X, box, expect, integrationHelpers, isInside, note, settlePageTasks, test } from "./page-actions.mjs";
 
 const PADDING_PX = 40;
-// Why: One scroll of the Page takes SCROLL_MS (300 ms, page/app.js).
+// Why: One scroll of the Page takes SCROLL_MS (300 ms, page/lib/view-scroller.mjs).
 const SCROLL_MS = 300;
-// Why: For LAYOUT_SETTLE_MS (2.5 s, page/app.js) after a load, the Page takes some changes as the layout of Excalidraw.
+// Why: For LAYOUT_SETTLE_MS (2.5 s, page/lib/change-sync.mjs) after a load, the Page takes some changes as the layout of Excalidraw.
 const LAYOUT_SETTLE_MS = 2500;
 const SETTLE_ROUND_LIMIT = 5;
 const FIGURE = Object.freeze({ type: "rectangle", x: 0, y: 0, strokeColor: "#1971c2" });

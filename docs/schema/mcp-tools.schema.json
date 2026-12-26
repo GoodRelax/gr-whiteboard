@@ -564,10 +564,10 @@
           "const": true
         },
         "watcherName": {
-          "$ref": "common.schema.json#/$defs/watcherName"
+          "$ref": "board-types.schema.json#/$defs/watcherName"
         },
         "lineHeight": {
-          "$ref": "common.schema.json#/$defs/lineHeight"
+          "$ref": "board-types.schema.json#/$defs/lineHeight"
         }
       },
       "additionalProperties": false
@@ -584,14 +584,14 @@
           "type": "string"
         },
         "title": {
-          "$ref": "common.schema.json#/$defs/boardTitle"
+          "$ref": "board-types.schema.json#/$defs/boardTitle"
         },
         "isLanMode": {
           "description": "The request to start LAN mode beside the local address; only `true` (ADR-57, R-315). Without the key, LAN mode of a running Board Server stays as LAN mode is. traces: FR-698, FR-1230",
           "const": true
         },
         "watcherName": {
-          "$ref": "common.schema.json#/$defs/watcherName"
+          "$ref": "board-types.schema.json#/$defs/watcherName"
         }
       },
       "additionalProperties": false
@@ -620,7 +620,7 @@
           "type": "string"
         },
         "title": {
-          "$ref": "common.schema.json#/$defs/boardTitle"
+          "$ref": "board-types.schema.json#/$defs/boardTitle"
         }
       },
       "additionalProperties": false,
@@ -854,7 +854,7 @@
       ],
       "properties": {
         "activity": {
-          "$ref": "common.schema.json#/$defs/activity"
+          "$ref": "board-types.schema.json#/$defs/activity"
         },
         "board": {
           "$ref": "#/$defs/board"

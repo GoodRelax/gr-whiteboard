@@ -83,7 +83,7 @@ function resolved(schema, files) {
 // InvalidIds); watcherName gets its pattern after the form NFC (FR-1022), so its pattern stays in the run function too.
 // @purity semi-pure-mutable
 function assertSchemaMatched(toolName, skipped = []) {
-  const files = Object.fromEntries(["mcp-tools.schema.json", "common.schema.json"].map((file) => [file, require(path.join(SCHEMA_DIR, file))]));
+  const files = Object.fromEntries(["mcp-tools.schema.json", "board-types.schema.json"].map((file) => [file, require(path.join(SCHEMA_DIR, file))]));
   const runChecks = new Set(["oneOf", "anyOf", "not"]);
   const spec = resolved(files["mcp-tools.schema.json"].$defs[toolName], files);
   const code = resolved(byName.get(toolName).inputSchema, files);

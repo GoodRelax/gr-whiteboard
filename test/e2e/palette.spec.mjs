@@ -4,7 +4,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { boardOf, box, expect, integrationHelpers, settlePageTasks, test } from "./helpers.mjs";
+import { boardOf, box, expect, integrationHelpers, settlePageTasks, test } from "./page-actions.mjs";
 import { textOf, textsOf } from "../../skills/debug-board-server/page/lib/ui-text.mjs";
 
 const UI_TEXT_FILE = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "skills", "debug-board-server", "page", "ui-text.json");

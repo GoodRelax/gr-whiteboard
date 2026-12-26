@@ -7,7 +7,7 @@ const assert = require("node:assert/strict");
 const fs = require("fs");
 const net = require("net");
 const path = require("path");
-const { CLIENT, assertNoEventUntil, onEnd, readJson, runProgram, startMcp, startProgram, startServer, textElement, until, withLimit } = require("./helpers");
+const { CLIENT, assertNoEventUntil, onEnd, readJson, runProgram, startMcp, startProgram, startServer, textElement, until, withLimit } = require("./board-server-fixtures");
 
 const GRACE_MS = 10000;
 const GRACE_LIMIT_MS = 14000;

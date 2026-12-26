@@ -14,7 +14,7 @@ Spec: `docs/spec-ch1-2.md` (the first file of the spec) in the repository.
 ## Check Node.js
 
 ```
-node "SKILL_DIR/scripts/setup.js" --check
+node "SKILL_DIR/scripts/setup.js" --checks-lan-mode
 ```
 
 If `node` is not found, or the result has `"isNodeSupported": false`: Node.js 20 or later is needed. Show the user the official install command for their OS (Windows: `winget install OpenJS.NodeJS.LTS`, macOS: `brew install node`, Linux: see https://nodejs.org/). Run it only after a permission: a clear agreement of the user in this chat. <!-- Spec: FR-057, FR-885 -->
@@ -29,12 +29,12 @@ These commands are for developers and for tests. `DIR` is the data folder of the
 | Command | What it does |
 | ------- | ------------ |
 | `node "SKILL_DIR/scripts/board.js" status` | The state of the running Board Server (`state`, `isLanMode`, `logPath`, `dataRoot`) and each loaded board in `boards` (`id`, `title`, `openPageCount`, `watchers`). |
-| `node "SKILL_DIR/scripts/board.js" start --data-root DIR` | Starts the Board Server in the background and loads the board `default`, or the one of `--board ID`; `--no-board` loads none. The board is served on this computer only (http on 127.0.0.1). |
-| `node "SKILL_DIR/scripts/board.js" start-lan-mode --data-root DIR` | Starts LAN mode beside the board on this computer, on port 47833, with no restart (after `setup.js --lan --data-root DIR`); starts the Board Server first when none runs. The result has `isLanMode` and the LAN links. |
+| `node "SKILL_DIR/scripts/board.js" start --data-root DIR` | Starts the Board Server in the background and loads the board `default`, or the one of `--board ID`; `--skips-board` loads none. The board is served on this computer only (http on 127.0.0.1). |
+| `node "SKILL_DIR/scripts/board.js" start-lan-mode --data-root DIR` | Starts LAN mode beside the board on this computer, on port 47833, with no restart (after `setup.js --prepares-lan-mode --data-root DIR`); starts the Board Server first when none runs. The result has `isLanMode` and the LAN links. |
 | `node "SKILL_DIR/scripts/board.js" stop` | Saves the boards and stops the Board Server. |
-| `node "SKILL_DIR/scripts/setup.js" --lan --data-root DIR --forge-dir DIR2` | Installs node-forge into DIR2 and makes the LAN certificate in DIR. |
+| `node "SKILL_DIR/scripts/setup.js" --prepares-lan-mode --data-root DIR --forge-dir DIR2` | Installs node-forge into DIR2 and makes the LAN certificate in DIR. |
 
-The results of `start` and `status` show `***` in place of the Board Token of a link. `--show-link` prints the whole link, which is a key to the board: never paste it into the chat or onto the board.
+The results of `start` and `status` show `***` in place of the Board Token of a link. `--shows-link` prints the whole link, which is a key to the board: never paste it into the chat or onto the board.
 
 Read `debug.log` in the data folder only when the user asks for it. <!-- Spec: FR-870 -->
 
@@ -47,5 +47,5 @@ Read `debug.log` in the data folder only when the user asks for it. <!-- Spec: F
 | `ServerOutdated` | A Board Server of an older version runs. Stop it after a permission, then start again. |
 | `DataRootInUse` | Another Board Server works on this data folder. Stop it first. |
 | `MigrationFailed` | The data of the older version is unchanged. Tell the user the `problemText`. |
-| `CertMissing` | From `start-lan-mode`: run `setup.js --lan` first. After 2035-12-31 LAN mode has ended; the board on this computer keeps working. |
+| `CertMissing` | From `start-lan-mode`: run `setup.js --prepares-lan-mode` first. After 2035-12-31 LAN mode has ended; the board on this computer keeps working. |
 | `StartTimeout` | Read the log (`logPath`) and tell the user. |

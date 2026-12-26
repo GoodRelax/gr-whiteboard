@@ -1,6 +1,6 @@
 "use strict";
 
-// Summary: TimerStateMachine (4.4.12) is one timer of the Board Server: it raises the event of its owner machine once its duration
+// Summary: TimerStateMachine (Entity, 4.4.12) is one timer of the Board Server: it raises the event of its owner machine once its duration
 // has passed after its last start.
 // Spec: IMPS-200, IMPS-202
 // Why: R4 asks for each timer as a state machine of its own, outside the effects of its owner machine.

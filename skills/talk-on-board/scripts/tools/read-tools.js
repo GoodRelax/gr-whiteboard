@@ -4,15 +4,18 @@
 // Spec: NFR-016
 
 const fs = require("fs");
-const { boardFolderPaths, dataLayout } = require("../../../debug-board-server/scripts/lib/board-folder");
+const { boardFolderPaths, dataRootPaths } = require("../../../debug-board-server/scripts/lib/board-folder");
 const { removeFile } = require("../../../debug-board-server/scripts/lib/file-tree");
 const { isRegion } = require("../../../debug-board-server/scripts/lib/region");
 const { publicRecord, sendsSince, storedLogOf, unreadStartPointOf } = require("../../../debug-board-server/scripts/lib/sent-log");
 const { locateCell } = require("../../../debug-board-server/scripts/lib/table-grid");
 const {
-  ITEM_FIELDS, boxText, itemsText, messagesOf, messagesText, personTextOf, quoted, safeWord, wholeText,
+  ITEM_FIELDS, boxText, itemsText, messagesText, quoted, wholeText,
 } = require("../lib/brief");
-const { OPERATION_TIMEOUT_MS, ToolError } = require("../lib/control-client");
+const { safeWord } = require("../lib/reply-word");
+const { newestMessageId, sendsInReadRange, shownSeqsOf, textOfMessage, withoutRead } = require("../lib/sent-messages");
+const { OPERATION_TIMEOUT_MS } = require("../lib/control-client");
+const { ToolError } = require("../lib/tool-error");
 const { FIELDS, inputOf } = require("../lib/json-schema");
 const { titleText, watchersText } = require("./board-tools");
 
@@ -51,7 +54,7 @@ async function readStatus(args, context) {
 // and the caller reports that no Server runs. A file that cannot be read for another reason is FileUnreadable.
 // @purity semi-pure-mutable
 function storedSends(dataRoot, id) {
-  const filePath = boardFolderPaths(dataLayout(dataRoot).boardFolder(id)).sends;
+  const filePath = boardFolderPaths(dataRootPaths(dataRoot).boardFolder(id)).sends;
   let data;
   try {
     data = JSON.parse(fs.readFileSync(filePath, "utf8"));
@@ -107,44 +110,10 @@ async function sendsReader(id, context) {
   };
 }
 
-// Spec: FR-254
-// Why: The newest Message stands last in a Send.
-// @purity pure
-function newestMessageId(sends) {
-  for (const record of [...sends].reverse()) {
-    const messages = messagesOf(record.sentContent);
-    if (messages.length > 0) return messages[messages.length - 1].id;
-  }
-  return null;
-}
-
 // @purity pure
 function partTextOf(found, partNumber) {
   if (!found.isPartFound) throw new ToolError("InvalidPartNumber", `partNumber=${partNumber} last=${found.partCount}`);
   return found.text;
-}
-
-// Spec: FR-388
-// Why: The newest Send that holds the id wins; an edited text counts too, because its line is cut as well.
-// @purity pure
-function textOfMessage(sends, id) {
-  for (const record of [...sends].reverse()) {
-    const message = messagesOf(record.sentContent).find((entry) => entry.id === id)
-      || (record.sentContent.boardChanges || []).find((change) => change.id === id && change.changeKind === "edited");
-    if (message) return String(personTextOf(message));
-  }
-  throw new ToolError("UnknownItem", `ids=${safeWord(id)}`, "give the id of a msg line of the last 20 Sends");
-}
-
-// Summary: withoutRead shall leave out the Sends whose `seq` is in `readSeqs`, and count them in no number.
-// Spec: FR-757, FR-759
-// Why: When only expired Sends are unread, the newest ones stay, so the reply can still tell how many are lost.
-// @purity pure
-function withoutRead(found, readSeqs) {
-  const sends = found.sends.filter((record) => !readSeqs.includes(record.seq));
-  if (sends.length === 0) return found;
-  const expiredReadCount = readSeqs.length - (found.sends.length - sends.length);
-  return { ...found, sends, expiredSendCount: Math.max(0, found.expiredSendCount - expiredReadCount) };
 }
 
 // Summary: unreadSends shall return the Sends that a read without `sentAtMs` shows: { sends, expiredSendCount, sendCount }.
@@ -158,8 +127,7 @@ async function unreadSends(id, partNumber, reader, context) {
   const range = partNumber > 1 ? session.readRangeOf(boardNow()) : null;
   if (range) {
     const found = await reader.bySeq(range.since);
-    const sends = found.sends.filter((record) => record.seq <= range.until && range.seqs.includes(record.seq));
-    return { ...found, sends, expiredSendCount: range.expiredSendCount };
+    return sendsInReadRange(found, range);
   }
   let since = session.seenCountOf(boardNow());
   let found = await reader.bySeq(since);
@@ -185,7 +153,7 @@ function shownByPart(found, sendPartNumbers, { board, partNumber, isByTime }, se
   const key = JSON.stringify([isByTime, found.expiredSendCount, found.sends.map((record) => record.seq)]);
   session.noteShownPart(board, key, partNumber);
   const shownPartNumbers = session.shownPartNumbersOf(board, key);
-  const seqs = found.sends.filter((_, index) => sendPartNumbers[index].every((each) => shownPartNumbers.has(each))).map((record) => record.seq);
+  const seqs = shownSeqsOf(found.sends, sendPartNumbers, shownPartNumbers);
   return { seqs, ...(partNumber === 1 && found.expiredSendCount > 0 ? { expiredSendCount: found.expiredSendCount } : {}) };
 }
 

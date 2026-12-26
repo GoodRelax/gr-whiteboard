@@ -25,7 +25,7 @@
       }
     },
     "board": {
-      "$ref": "common.schema.json#/$defs/boardId"
+      "$ref": "board-types.schema.json#/$defs/boardId"
     }
   },
   "additionalProperties": false,
@@ -42,7 +42,7 @@
       ],
       "properties": {
         "id": {
-          "$ref": "common.schema.json#/$defs/elementId"
+          "$ref": "board-types.schema.json#/$defs/elementId"
         },
         "text": {
           "type": "string"
@@ -60,7 +60,7 @@
           "description": "The names of the Mention; left out when the text has no Mention. traces: FR-737, FR-1024, FR-1025",
           "type": "array",
           "items": {
-            "$ref": "common.schema.json#/$defs/mentionName"
+            "$ref": "board-types.schema.json#/$defs/mentionName"
           },
           "minItems": 1,
           "maxItems": 20
@@ -141,7 +141,7 @@
       "description": "The first IDs of the Items of the change, from top to bottom, at most 5. traces: FR-302, FR-445",
       "type": "array",
       "items": {
-        "$ref": "common.schema.json#/$defs/elementId"
+        "$ref": "board-types.schema.json#/$defs/elementId"
       },
       "minItems": 1,
       "maxItems": 5
@@ -155,7 +155,7 @@
       ],
       "properties": {
         "id": {
-          "$ref": "common.schema.json#/$defs/elementId"
+          "$ref": "board-types.schema.json#/$defs/elementId"
         },
         "text": {
           "type": "string"
@@ -182,7 +182,7 @@
           "const": "added"
         },
         "id": {
-          "$ref": "common.schema.json#/$defs/elementId"
+          "$ref": "board-types.schema.json#/$defs/elementId"
         },
         "type": {
           "type": "string"
@@ -227,7 +227,7 @@
           "const": "edited"
         },
         "id": {
-          "$ref": "common.schema.json#/$defs/elementId"
+          "$ref": "board-types.schema.json#/$defs/elementId"
         },
         "type": {
           "type": "string"
@@ -254,7 +254,7 @@
           "$ref": "#/$defs/changeParts"
         },
         "oldPosition": {
-          "$ref": "common.schema.json#/$defs/point"
+          "$ref": "board-types.schema.json#/$defs/point"
         },
         "styleFields": {
           "$ref": "#/$defs/styleNames"
@@ -279,7 +279,7 @@
           "const": "deleted"
         },
         "id": {
-          "$ref": "common.schema.json#/$defs/elementId"
+          "$ref": "board-types.schema.json#/$defs/elementId"
         },
         "type": {
           "type": "string"
@@ -320,7 +320,7 @@
           "const": "changed"
         },
         "id": {
-          "$ref": "common.schema.json#/$defs/elementId"
+          "$ref": "board-types.schema.json#/$defs/elementId"
         },
         "type": {
           "type": "string"
@@ -341,7 +341,7 @@
           "$ref": "#/$defs/changeParts"
         },
         "oldPosition": {
-          "$ref": "common.schema.json#/$defs/point"
+          "$ref": "board-types.schema.json#/$defs/point"
         },
         "styleFields": {
           "$ref": "#/$defs/styleNames"
@@ -367,7 +367,7 @@
           "const": "movedTogether"
         },
         "figure": {
-          "$ref": "common.schema.json#/$defs/figureId"
+          "$ref": "board-types.schema.json#/$defs/figureId"
         },
         "movedItemCount": {
           "type": "integer",
@@ -419,7 +419,7 @@
           "const": "rewired"
         },
         "id": {
-          "$ref": "common.schema.json#/$defs/elementId"
+          "$ref": "board-types.schema.json#/$defs/elementId"
         },
         "type": {
           "type": "string"
@@ -437,7 +437,7 @@
           "type": "boolean"
         },
         "figure": {
-          "$ref": "common.schema.json#/$defs/figureId"
+          "$ref": "board-types.schema.json#/$defs/figureId"
         },
         "oldArrowStartItem": {
           "$ref": "#/$defs/arrowEnd"
@@ -471,7 +471,7 @@
           "const": "reordered"
         },
         "figure": {
-          "$ref": "common.schema.json#/$defs/figureId"
+          "$ref": "board-types.schema.json#/$defs/figureId"
         },
         "firstIds": {
           "$ref": "#/$defs/firstIds"
@@ -498,10 +498,10 @@
           "const": "mermaidChanged"
         },
         "figure": {
-          "$ref": "common.schema.json#/$defs/figureId"
+          "$ref": "board-types.schema.json#/$defs/figureId"
         },
         "mermaidKind": {
-          "$ref": "common.schema.json#/$defs/diagramKind"
+          "$ref": "board-types.schema.json#/$defs/diagramKind"
         },
         "removedLineTexts": {
           "type": "array",

@@ -219,10 +219,10 @@
       ],
       "properties": {
         "event": {
-          "const": "ping"
+          "const": "heartbeatSent"
         },
         "data": {
-          "$ref": "#/$defs/ping"
+          "$ref": "#/$defs/heartbeatSent"
         }
       },
       "additionalProperties": false
@@ -235,10 +235,10 @@
       ],
       "properties": {
         "event": {
-          "const": "streamClosing"
+          "const": "streamCloseAnnounced"
         },
         "data": {
-          "$ref": "#/$defs/streamClosing"
+          "$ref": "#/$defs/streamCloseAnnounced"
         }
       },
       "additionalProperties": false
@@ -347,7 +347,7 @@
       ],
       "properties": {
         "jobId": {
-          "$ref": "common.schema.json#/$defs/jobId"
+          "$ref": "board-types.schema.json#/$defs/jobId"
         },
         "jobKind": {
           "const": "answer"
@@ -362,7 +362,7 @@
           "type": "number"
         },
         "lineHeight": {
-          "$ref": "common.schema.json#/$defs/lineHeight"
+          "$ref": "board-types.schema.json#/$defs/lineHeight"
         }
       },
       "additionalProperties": false
@@ -384,16 +384,16 @@
       ],
       "properties": {
         "jobId": {
-          "$ref": "common.schema.json#/$defs/jobId"
+          "$ref": "board-types.schema.json#/$defs/jobId"
         },
         "jobKind": {
           "const": "draw"
         },
         "opId": {
-          "$ref": "common.schema.json#/$defs/opId"
+          "$ref": "board-types.schema.json#/$defs/opId"
         },
         "figure": {
-          "$ref": "common.schema.json#/$defs/figureId"
+          "$ref": "board-types.schema.json#/$defs/figureId"
         },
         "elements": {
           "$ref": "drawing.schema.json#/$defs/skeletonList"
@@ -405,13 +405,13 @@
           "type": "number"
         },
         "lineHeight": {
-          "$ref": "common.schema.json#/$defs/lineHeight"
+          "$ref": "board-types.schema.json#/$defs/lineHeight"
         },
         "connectedItemIds": {
           "description": "The Items on the Board to which an arrow of the Job binds. traces: FR-460",
           "type": "array",
           "items": {
-            "$ref": "common.schema.json#/$defs/elementId"
+            "$ref": "board-types.schema.json#/$defs/elementId"
           }
         },
         "reusedElementVersions": {
@@ -424,7 +424,7 @@
         },
         "requestedPoint": {
           "description": "The point of `at` of the call; the Leader Page moves the drawing down to free space from the point (FR-1135). The key is absent without `at`. traces: FR-1135, IMPS-695",
-          "$ref": "common.schema.json#/$defs/point"
+          "$ref": "board-types.schema.json#/$defs/point"
         }
       },
       "additionalProperties": false
@@ -443,16 +443,16 @@
       ],
       "properties": {
         "jobId": {
-          "$ref": "common.schema.json#/$defs/jobId"
+          "$ref": "board-types.schema.json#/$defs/jobId"
         },
         "jobKind": {
           "const": "mermaid"
         },
         "opId": {
-          "$ref": "common.schema.json#/$defs/opId"
+          "$ref": "board-types.schema.json#/$defs/opId"
         },
         "figure": {
-          "$ref": "common.schema.json#/$defs/figureId"
+          "$ref": "board-types.schema.json#/$defs/figureId"
         },
         "source": {
           "type": "string",
@@ -472,7 +472,7 @@
         },
         "requestedPoint": {
           "description": "The point of `at` of the call; the Leader Page moves the drawing down to free space from the point (FR-1135). The key is absent without `at`. traces: FR-1135, IMPS-695",
-          "$ref": "common.schema.json#/$defs/point"
+          "$ref": "board-types.schema.json#/$defs/point"
         },
         "font": {
           "description": "The font of the texts; without the key, the Page decides by FR-1142. traces: FR-1141, FR-1142",
@@ -496,13 +496,13 @@
       ],
       "properties": {
         "jobId": {
-          "$ref": "common.schema.json#/$defs/jobId"
+          "$ref": "board-types.schema.json#/$defs/jobId"
         },
         "jobKind": {
           "const": "edit"
         },
         "opId": {
-          "$ref": "common.schema.json#/$defs/opId"
+          "$ref": "board-types.schema.json#/$defs/opId"
         },
         "changes": {
           "type": "array",
@@ -524,13 +524,13 @@
       ],
       "properties": {
         "jobId": {
-          "$ref": "common.schema.json#/$defs/jobId"
+          "$ref": "board-types.schema.json#/$defs/jobId"
         },
         "jobKind": {
           "const": "screenshot"
         },
         "region": {
-          "$ref": "common.schema.json#/$defs/region"
+          "$ref": "board-types.schema.json#/$defs/region"
         },
         "scale": {
           "type": "number",
@@ -552,7 +552,7 @@
       ],
       "properties": {
         "jobId": {
-          "$ref": "common.schema.json#/$defs/jobId"
+          "$ref": "board-types.schema.json#/$defs/jobId"
         },
         "jobKind": {
           "const": "export"
@@ -564,12 +564,12 @@
           ]
         },
         "region": {
-          "$ref": "common.schema.json#/$defs/region"
+          "$ref": "board-types.schema.json#/$defs/region"
         },
         "elementIds": {
           "type": "array",
           "items": {
-            "$ref": "common.schema.json#/$defs/elementId"
+            "$ref": "board-types.schema.json#/$defs/elementId"
           }
         },
         "scale": {
@@ -593,7 +593,7 @@
       ],
       "properties": {
         "jobId": {
-          "$ref": "common.schema.json#/$defs/jobId"
+          "$ref": "board-types.schema.json#/$defs/jobId"
         },
         "jobKind": {
           "const": "import"
@@ -609,10 +609,10 @@
           "pattern": "^data:image/(png|svg\\+xml);base64,"
         },
         "at": {
-          "$ref": "common.schema.json#/$defs/point"
+          "$ref": "board-types.schema.json#/$defs/point"
         },
         "figure": {
-          "$ref": "common.schema.json#/$defs/figureId"
+          "$ref": "board-types.schema.json#/$defs/figureId"
         }
       },
       "additionalProperties": false
@@ -643,19 +643,19 @@
           "type": "boolean"
         },
         "boardId": {
-          "$ref": "common.schema.json#/$defs/boardId"
+          "$ref": "board-types.schema.json#/$defs/boardId"
         },
         "title": {
-          "$ref": "common.schema.json#/$defs/boardTitle"
+          "$ref": "board-types.schema.json#/$defs/boardTitle"
         },
         "watchers": {
-          "$ref": "common.schema.json#/$defs/watchers"
+          "$ref": "board-types.schema.json#/$defs/watchers"
         },
         "lineHeight": {
-          "$ref": "common.schema.json#/$defs/lineHeight"
+          "$ref": "board-types.schema.json#/$defs/lineHeight"
         },
         "signal": {
-          "$ref": "common.schema.json#/$defs/signal"
+          "$ref": "board-types.schema.json#/$defs/signal"
         },
         "sendStatus": {
           "$ref": "#/$defs/sendStatusChanged"
@@ -663,13 +663,13 @@
         "elements": {
           "type": "array",
           "items": {
-            "$ref": "common.schema.json#/$defs/element"
+            "$ref": "board-types.schema.json#/$defs/element"
           }
         },
         "files": {
           "type": "array",
           "items": {
-            "$ref": "common.schema.json#/$defs/imageFile"
+            "$ref": "board-types.schema.json#/$defs/imageFile"
           }
         },
         "isLanMode": {
@@ -683,7 +683,7 @@
           }
         },
         "unloadAtMs": {
-          "$ref": "common.schema.json#/$defs/epochMs",
+          "$ref": "board-types.schema.json#/$defs/epochMs",
           "description": "The stop time of the idle unload; the key is absent while no warning shows (OMPV). traces: FR-568, FR-569"
         },
         "autoSendSettleMs": {
@@ -704,7 +704,7 @@
         "elements": {
           "type": "array",
           "items": {
-            "$ref": "common.schema.json#/$defs/element"
+            "$ref": "board-types.schema.json#/$defs/element"
           }
         }
       },
@@ -720,7 +720,7 @@
         "files": {
           "type": "array",
           "items": {
-            "$ref": "common.schema.json#/$defs/imageFile"
+            "$ref": "board-types.schema.json#/$defs/imageFile"
           }
         }
       },
@@ -765,7 +765,7 @@
       ],
       "properties": {
         "signal": {
-          "$ref": "common.schema.json#/$defs/signal"
+          "$ref": "board-types.schema.json#/$defs/signal"
         }
       },
       "additionalProperties": false
@@ -776,7 +776,7 @@
       "required": [],
       "properties": {
         "unloadAtMs": {
-          "$ref": "common.schema.json#/$defs/epochMs",
+          "$ref": "board-types.schema.json#/$defs/epochMs",
           "description": "The stop time of the idle unload; the key is absent while no warning shows (OMPV). traces: FR-568, FR-569"
         }
       },
@@ -790,14 +790,14 @@
       ],
       "properties": {
         "lineHeight": {
-          "$ref": "common.schema.json#/$defs/lineHeight"
+          "$ref": "board-types.schema.json#/$defs/lineHeight"
         }
       },
       "additionalProperties": false
     },
     "watchersChanged": {
       "description": "The data of the event `watchersChanged`. traces: FR-230",
-      "$ref": "common.schema.json#/$defs/watchers"
+      "$ref": "board-types.schema.json#/$defs/watchers"
     },
     "boardIdChanged": {
       "description": "The data of the event `boardIdChanged`. traces: FR-671",
@@ -807,7 +807,7 @@
       ],
       "properties": {
         "newBoardId": {
-          "$ref": "common.schema.json#/$defs/boardId"
+          "$ref": "board-types.schema.json#/$defs/boardId"
         }
       },
       "additionalProperties": false
@@ -820,7 +820,7 @@
       ],
       "properties": {
         "title": {
-          "$ref": "common.schema.json#/$defs/boardTitle"
+          "$ref": "board-types.schema.json#/$defs/boardTitle"
         }
       },
       "additionalProperties": false
@@ -842,14 +842,14 @@
       },
       "additionalProperties": false
     },
-    "ping": {
-      "description": "The data of the event `ping`. traces: FR-748",
+    "heartbeatSent": {
+      "description": "The data of the event `heartbeatSent`. traces: FR-748",
       "type": "object",
       "properties": {},
       "additionalProperties": false
     },
-    "streamClosing": {
-      "description": "The data of the event `streamClosing`. traces: FR-226, FR-745, FR-006",
+    "streamCloseAnnounced": {
+      "description": "The data of the event `streamCloseAnnounced`. traces: FR-226, FR-745, FR-006",
       "type": "object",
       "required": [
         "reason"
@@ -861,7 +861,7 @@
               "const": "stopped"
             },
             {
-              "$ref": "common.schema.json#/$defs/unloadReason"
+              "$ref": "board-types.schema.json#/$defs/unloadReason"
             }
           ]
         }
@@ -897,7 +897,7 @@
       ],
       "properties": {
         "region": {
-          "$ref": "common.schema.json#/$defs/region"
+          "$ref": "board-types.schema.json#/$defs/region"
         }
       },
       "additionalProperties": false

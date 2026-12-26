@@ -3,7 +3,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
-import { box, expect, note, test } from "./helpers.mjs";
+import { box, expect, note, test } from "./page-actions.mjs";
 import { countColor, isNear, plainSvg, readPng } from "./pictures.mjs";
 
 const RED = Object.freeze([224, 49, 49]);

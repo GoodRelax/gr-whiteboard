@@ -13,21 +13,21 @@
   ],
   "properties": {
     "formatVersion": {
-      "$ref": "common.schema.json#/$defs/formatVersion2"
+      "$ref": "board-types.schema.json#/$defs/formatVersion2"
     },
     "opId": {
-      "$ref": "common.schema.json#/$defs/opId"
+      "$ref": "board-types.schema.json#/$defs/opId"
     },
     "opKind": {
-      "$ref": "common.schema.json#/$defs/operationKind"
+      "$ref": "board-types.schema.json#/$defs/operationKind"
     },
     "atMs": {
-      "$ref": "common.schema.json#/$defs/epochMs"
+      "$ref": "board-types.schema.json#/$defs/epochMs"
     },
     "elements": {
       "type": "array",
       "items": {
-        "$ref": "common.schema.json#/$defs/element"
+        "$ref": "board-types.schema.json#/$defs/element"
       }
     },
     "changedElements": {
@@ -41,7 +41,7 @@
         ],
         "properties": {
           "id": {
-            "$ref": "common.schema.json#/$defs/elementId"
+            "$ref": "board-types.schema.json#/$defs/elementId"
           },
           "version": {
             "type": "integer",

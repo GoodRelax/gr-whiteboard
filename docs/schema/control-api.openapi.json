@@ -1227,7 +1227,7 @@
             "required": true,
             "description": "The wished name of the Watcher. traces: FR-720",
             "schema": {
-              "$ref": "common.schema.json#/$defs/watcherName"
+              "$ref": "board-types.schema.json#/$defs/watcherName"
             }
           },
           {
@@ -1429,7 +1429,7 @@
             "in": "query",
             "description": "The time of one Send. traces: FR-762",
             "schema": {
-              "$ref": "common.schema.json#/$defs/epochMs"
+              "$ref": "board-types.schema.json#/$defs/epochMs"
             }
           }
         ],
@@ -3673,7 +3673,7 @@
         "required": true,
         "description": "The Board ID. An old ID of a Board ID Redirect works too. traces: FR-200, FR-207",
         "schema": {
-          "$ref": "common.schema.json#/$defs/boardId"
+          "$ref": "board-types.schema.json#/$defs/boardId"
         }
       }
     },
@@ -3687,20 +3687,20 @@
         ],
         "properties": {
           "formatVersion": {
-            "$ref": "common.schema.json#/$defs/formatVersion2"
+            "$ref": "board-types.schema.json#/$defs/formatVersion2"
           },
           "board": {
-            "$ref": "common.schema.json#/$defs/boardId"
+            "$ref": "board-types.schema.json#/$defs/boardId"
           },
           "sendCount": {
             "type": "integer",
             "minimum": 0
           },
           "oldBoardId": {
-            "$ref": "common.schema.json#/$defs/boardId"
+            "$ref": "board-types.schema.json#/$defs/boardId"
           },
           "unreadStartPoint": {
-            "$ref": "common.schema.json#/$defs/unreadStartPoint"
+            "$ref": "board-types.schema.json#/$defs/unreadStartPoint"
           },
           "isSendLogUnreadable": {
             "description": "True when the Board Server cannot open `sends.json`; `sendCount` is then absent (OMPV). traces: FR-221",
@@ -3716,7 +3716,7 @@
         ],
         "properties": {
           "formatVersion": {
-            "$ref": "common.schema.json#/$defs/formatVersion2"
+            "$ref": "board-types.schema.json#/$defs/formatVersion2"
           }
         },
         "additionalProperties": false
@@ -3743,7 +3743,7 @@
         ],
         "properties": {
           "formatVersion": {
-            "$ref": "common.schema.json#/$defs/formatVersion2"
+            "$ref": "board-types.schema.json#/$defs/formatVersion2"
           },
           "isLanMode": {
             "const": true
@@ -3782,7 +3782,7 @@
         ],
         "properties": {
           "formatVersion": {
-            "$ref": "common.schema.json#/$defs/formatVersion2"
+            "$ref": "board-types.schema.json#/$defs/formatVersion2"
           },
           "state": {
             "enum": [
@@ -3858,7 +3858,7 @@
             "minimum": 0
           },
           "board": {
-            "$ref": "common.schema.json#/$defs/boardId"
+            "$ref": "board-types.schema.json#/$defs/boardId"
           }
         },
         "additionalProperties": false
@@ -3877,10 +3877,10 @@
         ],
         "properties": {
           "id": {
-            "$ref": "common.schema.json#/$defs/boardId"
+            "$ref": "board-types.schema.json#/$defs/boardId"
           },
           "title": {
-            "$ref": "common.schema.json#/$defs/boardTitle"
+            "$ref": "board-types.schema.json#/$defs/boardTitle"
           },
           "isLoaded": {
             "type": "boolean"
@@ -3893,10 +3893,10 @@
             "minimum": 0
           },
           "watchers": {
-            "$ref": "common.schema.json#/$defs/watchers"
+            "$ref": "board-types.schema.json#/$defs/watchers"
           },
           "lastUsedMs": {
-            "$ref": "common.schema.json#/$defs/epochMs"
+            "$ref": "board-types.schema.json#/$defs/epochMs"
           }
         },
         "additionalProperties": false
@@ -3910,7 +3910,7 @@
         ],
         "properties": {
           "formatVersion": {
-            "$ref": "common.schema.json#/$defs/formatVersion2"
+            "$ref": "board-types.schema.json#/$defs/formatVersion2"
           },
           "boards": {
             "type": "array",
@@ -3930,10 +3930,10 @@
         ],
         "properties": {
           "id": {
-            "$ref": "common.schema.json#/$defs/boardId"
+            "$ref": "board-types.schema.json#/$defs/boardId"
           },
           "title": {
-            "$ref": "common.schema.json#/$defs/boardTitle"
+            "$ref": "board-types.schema.json#/$defs/boardTitle"
           }
         },
         "additionalProperties": false
@@ -3948,13 +3948,13 @@
         ],
         "properties": {
           "formatVersion": {
-            "$ref": "common.schema.json#/$defs/formatVersion2"
+            "$ref": "board-types.schema.json#/$defs/formatVersion2"
           },
           "id": {
-            "$ref": "common.schema.json#/$defs/boardId"
+            "$ref": "board-types.schema.json#/$defs/boardId"
           },
           "title": {
-            "$ref": "common.schema.json#/$defs/boardTitle"
+            "$ref": "board-types.schema.json#/$defs/boardTitle"
           }
         },
         "additionalProperties": false
@@ -3971,7 +3971,7 @@
             "minLength": 1
           },
           "lineHeight": {
-            "$ref": "common.schema.json#/$defs/lineHeight"
+            "$ref": "board-types.schema.json#/$defs/lineHeight"
           }
         },
         "additionalProperties": false
@@ -3997,26 +3997,26 @@
         ],
         "properties": {
           "id": {
-            "$ref": "common.schema.json#/$defs/boardId"
+            "$ref": "board-types.schema.json#/$defs/boardId"
           },
           "title": {
-            "$ref": "common.schema.json#/$defs/boardTitle"
+            "$ref": "board-types.schema.json#/$defs/boardTitle"
           },
           "openPageCount": {
             "type": "integer",
             "minimum": 0
           },
           "watchers": {
-            "$ref": "common.schema.json#/$defs/watchers"
+            "$ref": "board-types.schema.json#/$defs/watchers"
           },
           "watcherName": {
-            "$ref": "common.schema.json#/$defs/watcherName"
+            "$ref": "board-types.schema.json#/$defs/watcherName"
           },
           "isLoadedBeforeOpen": {
             "type": "boolean"
           },
           "lineHeight": {
-            "$ref": "common.schema.json#/$defs/lineHeight"
+            "$ref": "board-types.schema.json#/$defs/lineHeight"
           },
           "url": {
             "type": "string",
@@ -4030,7 +4030,7 @@
             }
           },
           "keptFolder": {
-            "$ref": "common.schema.json#/$defs/keptFolderName"
+            "$ref": "board-types.schema.json#/$defs/keptFolderName"
           },
           "notices": {
             "type": "array",
@@ -4097,10 +4097,10 @@
         "type": "object",
         "properties": {
           "newBoardId": {
-            "$ref": "common.schema.json#/$defs/boardId"
+            "$ref": "board-types.schema.json#/$defs/boardId"
           },
           "title": {
-            "$ref": "common.schema.json#/$defs/boardTitle"
+            "$ref": "board-types.schema.json#/$defs/boardTitle"
           }
         },
         "additionalProperties": false,
@@ -4120,10 +4120,10 @@
         ],
         "properties": {
           "id": {
-            "$ref": "common.schema.json#/$defs/boardId"
+            "$ref": "board-types.schema.json#/$defs/boardId"
           },
           "title": {
-            "$ref": "common.schema.json#/$defs/boardTitle"
+            "$ref": "board-types.schema.json#/$defs/boardTitle"
           }
         },
         "unevaluatedProperties": false
@@ -4152,10 +4152,10 @@
         ],
         "properties": {
           "id": {
-            "$ref": "common.schema.json#/$defs/boardId"
+            "$ref": "board-types.schema.json#/$defs/boardId"
           },
           "title": {
-            "$ref": "common.schema.json#/$defs/boardTitle"
+            "$ref": "board-types.schema.json#/$defs/boardTitle"
           },
           "isLoaded": {
             "description": "False while the Board is Unloaded. traces: FR-776",
@@ -4169,14 +4169,14 @@
             "minimum": 0
           },
           "watchers": {
-            "$ref": "common.schema.json#/$defs/watchers"
+            "$ref": "board-types.schema.json#/$defs/watchers"
           },
           "queueLength": {
             "type": "integer",
             "minimum": 0
           },
           "signal": {
-            "$ref": "common.schema.json#/$defs/signal"
+            "$ref": "board-types.schema.json#/$defs/signal"
           },
           "isAutoSendOn": {
             "type": "boolean"
@@ -4212,7 +4212,7 @@
           "items": {
             "type": "array",
             "items": {
-              "$ref": "common.schema.json#/$defs/item"
+              "$ref": "board-types.schema.json#/$defs/item"
             }
           },
           "openPageCount": {
@@ -4267,7 +4267,7 @@
             "minimum": 1
           },
           "atMs": {
-            "$ref": "common.schema.json#/$defs/epochMs"
+            "$ref": "board-types.schema.json#/$defs/epochMs"
           },
           "sentContent": {
             "$ref": "send-content.schema.json"
@@ -4309,7 +4309,7 @@
         ],
         "properties": {
           "scene": {
-            "$ref": "common.schema.json#/$defs/excalidrawFile"
+            "$ref": "board-types.schema.json#/$defs/excalidrawFile"
           }
         },
         "unevaluatedProperties": false
@@ -4325,7 +4325,7 @@
             "$ref": "drawing.schema.json#/$defs/skeletonList"
           },
           "at": {
-            "$ref": "common.schema.json#/$defs/point"
+            "$ref": "board-types.schema.json#/$defs/point"
           },
           "isTable": {
             "type": "boolean"
@@ -4357,18 +4357,18 @@
         ],
         "properties": {
           "opId": {
-            "$ref": "common.schema.json#/$defs/opId"
+            "$ref": "board-types.schema.json#/$defs/opId"
           },
           "jobId": {
-            "$ref": "common.schema.json#/$defs/jobId"
+            "$ref": "board-types.schema.json#/$defs/jobId"
           },
           "figure": {
-            "$ref": "common.schema.json#/$defs/figureId"
+            "$ref": "board-types.schema.json#/$defs/figureId"
           },
           "ids": {
             "type": "array",
             "items": {
-              "$ref": "common.schema.json#/$defs/elementId"
+              "$ref": "board-types.schema.json#/$defs/elementId"
             }
           },
           "elementCount": {
@@ -4391,7 +4391,7 @@
             "description": "The IDs of the Items of other Operations or of Persons which a new Item overlaps; left out with no overlap. traces: FR-309",
             "type": "array",
             "items": {
-              "$ref": "common.schema.json#/$defs/elementId"
+              "$ref": "board-types.schema.json#/$defs/elementId"
             },
             "minItems": 1
           },
@@ -4401,7 +4401,7 @@
           },
           "requestedPoint": {
             "description": "The point of `at`; only with `isShiftedToFreeSpace`. traces: FR-1136",
-            "$ref": "common.schema.json#/$defs/point"
+            "$ref": "board-types.schema.json#/$defs/point"
           }
         },
         "unevaluatedProperties": false
@@ -4420,7 +4420,7 @@
             "pattern": "\\S"
           },
           "at": {
-            "$ref": "common.schema.json#/$defs/point"
+            "$ref": "board-types.schema.json#/$defs/point"
           },
           "drawStyle": {
             "enum": [
@@ -4459,18 +4459,18 @@
         ],
         "properties": {
           "opId": {
-            "$ref": "common.schema.json#/$defs/opId"
+            "$ref": "board-types.schema.json#/$defs/opId"
           },
           "jobId": {
-            "$ref": "common.schema.json#/$defs/jobId"
+            "$ref": "board-types.schema.json#/$defs/jobId"
           },
           "figure": {
-            "$ref": "common.schema.json#/$defs/figureId"
+            "$ref": "board-types.schema.json#/$defs/figureId"
           },
           "ids": {
             "type": "array",
             "items": {
-              "$ref": "common.schema.json#/$defs/elementId"
+              "$ref": "board-types.schema.json#/$defs/elementId"
             }
           },
           "elementCount": {
@@ -4496,7 +4496,7 @@
             "description": "The IDs of the Items of other Operations or of Persons which a new Item overlaps; left out with no overlap. traces: FR-309",
             "type": "array",
             "items": {
-              "$ref": "common.schema.json#/$defs/elementId"
+              "$ref": "board-types.schema.json#/$defs/elementId"
             },
             "minItems": 1
           },
@@ -4506,7 +4506,7 @@
           },
           "requestedPoint": {
             "description": "The point of `at`; only with `isShiftedToFreeSpace`. traces: FR-1136",
-            "$ref": "common.schema.json#/$defs/point"
+            "$ref": "board-types.schema.json#/$defs/point"
           }
         },
         "unevaluatedProperties": false
@@ -4598,15 +4598,15 @@
         ],
         "properties": {
           "opId": {
-            "$ref": "common.schema.json#/$defs/opId"
+            "$ref": "board-types.schema.json#/$defs/opId"
           },
           "jobId": {
-            "$ref": "common.schema.json#/$defs/jobId"
+            "$ref": "board-types.schema.json#/$defs/jobId"
           },
           "ids": {
             "type": "array",
             "items": {
-              "$ref": "common.schema.json#/$defs/elementId"
+              "$ref": "board-types.schema.json#/$defs/elementId"
             }
           },
           "tableResizeSkipReason": {
@@ -4674,12 +4674,12 @@
         ],
         "properties": {
           "opId": {
-            "$ref": "common.schema.json#/$defs/opId"
+            "$ref": "board-types.schema.json#/$defs/opId"
           },
           "ids": {
             "type": "array",
             "items": {
-              "$ref": "common.schema.json#/$defs/elementId"
+              "$ref": "board-types.schema.json#/$defs/elementId"
             }
           },
           "deletedCount": {
@@ -4716,10 +4716,10 @@
         ],
         "properties": {
           "opId": {
-            "$ref": "common.schema.json#/$defs/opId"
+            "$ref": "board-types.schema.json#/$defs/opId"
           },
           "opKind": {
-            "$ref": "common.schema.json#/$defs/operationKind"
+            "$ref": "board-types.schema.json#/$defs/operationKind"
           },
           "restoredCount": {
             "type": "integer",
@@ -4759,10 +4759,10 @@
             "$ref": "drawing.schema.json#/$defs/boardText"
           },
           "at": {
-            "$ref": "common.schema.json#/$defs/point"
+            "$ref": "board-types.schema.json#/$defs/point"
           },
           "answeredId": {
-            "$ref": "common.schema.json#/$defs/elementId"
+            "$ref": "board-types.schema.json#/$defs/elementId"
           }
         },
         "additionalProperties": false
@@ -4783,12 +4783,12 @@
         ],
         "properties": {
           "jobId": {
-            "$ref": "common.schema.json#/$defs/jobId"
+            "$ref": "board-types.schema.json#/$defs/jobId"
           },
           "ids": {
             "type": "array",
             "items": {
-              "$ref": "common.schema.json#/$defs/elementId"
+              "$ref": "board-types.schema.json#/$defs/elementId"
             }
           },
           "x": {
@@ -4798,7 +4798,7 @@
             "type": "number"
           },
           "requestedPoint": {
-            "$ref": "common.schema.json#/$defs/point"
+            "$ref": "board-types.schema.json#/$defs/point"
           },
           "isShiftedToFreeSpace": {
             "type": "boolean"
@@ -4807,7 +4807,7 @@
             "description": "The IDs of the Items of other Operations or of Persons which a new Item overlaps; left out with no overlap. traces: FR-309",
             "type": "array",
             "items": {
-              "$ref": "common.schema.json#/$defs/elementId"
+              "$ref": "board-types.schema.json#/$defs/elementId"
             },
             "minItems": 1
           }
@@ -4832,7 +4832,7 @@
             "const": true
           },
           "jobId": {
-            "$ref": "common.schema.json#/$defs/jobId"
+            "$ref": "board-types.schema.json#/$defs/jobId"
           },
           "openPageCount": {
             "type": "integer",
@@ -4854,7 +4854,7 @@
         ],
         "properties": {
           "signal": {
-            "$ref": "common.schema.json#/$defs/signal"
+            "$ref": "board-types.schema.json#/$defs/signal"
           }
         },
         "unevaluatedProperties": false
@@ -4864,10 +4864,10 @@
         "type": "object",
         "properties": {
           "focusId": {
-            "$ref": "common.schema.json#/$defs/elementId"
+            "$ref": "board-types.schema.json#/$defs/elementId"
           },
           "region": {
-            "$ref": "common.schema.json#/$defs/region"
+            "$ref": "board-types.schema.json#/$defs/region"
           },
           "scale": {
             "type": "number",
@@ -4910,7 +4910,7 @@
             ]
           },
           "region": {
-            "$ref": "common.schema.json#/$defs/region"
+            "$ref": "board-types.schema.json#/$defs/region"
           },
           "figure": {
             "type": "string",
@@ -4982,7 +4982,7 @@
               "description": "The original SVG file of one image of the export. traces: FR-281",
               "allOf": [
                 {
-                  "$ref": "common.schema.json#/$defs/originalSvgFile"
+                  "$ref": "board-types.schema.json#/$defs/originalSvgFile"
                 }
               ],
               "type": "object",
@@ -5019,13 +5019,13 @@
             "type": "string"
           },
           "at": {
-            "$ref": "common.schema.json#/$defs/point"
+            "$ref": "board-types.schema.json#/$defs/point"
           },
           "originalSvgFile": {
             "description": "The original SVG file. traces: FR-278",
             "allOf": [
               {
-                "$ref": "common.schema.json#/$defs/originalSvgFile"
+                "$ref": "board-types.schema.json#/$defs/originalSvgFile"
               }
             ],
             "type": "object",
@@ -5087,15 +5087,15 @@
         ],
         "properties": {
           "opId": {
-            "$ref": "common.schema.json#/$defs/opId"
+            "$ref": "board-types.schema.json#/$defs/opId"
           },
           "figure": {
-            "$ref": "common.schema.json#/$defs/figureId"
+            "$ref": "board-types.schema.json#/$defs/figureId"
           },
           "ids": {
             "type": "array",
             "items": {
-              "$ref": "common.schema.json#/$defs/elementId"
+              "$ref": "board-types.schema.json#/$defs/elementId"
             }
           },
           "x": {
@@ -5121,10 +5121,10 @@
         ],
         "properties": {
           "scene": {
-            "$ref": "common.schema.json#/$defs/excalidrawFile"
+            "$ref": "board-types.schema.json#/$defs/excalidrawFile"
           },
           "at": {
-            "$ref": "common.schema.json#/$defs/point"
+            "$ref": "board-types.schema.json#/$defs/point"
           }
         },
         "additionalProperties": false
@@ -5147,10 +5147,10 @@
         ],
         "properties": {
           "opId": {
-            "$ref": "common.schema.json#/$defs/opId"
+            "$ref": "board-types.schema.json#/$defs/opId"
           },
           "figure": {
-            "$ref": "common.schema.json#/$defs/figureId"
+            "$ref": "board-types.schema.json#/$defs/figureId"
           },
           "elementCount": {
             "type": "integer",
@@ -5184,10 +5184,10 @@
         ],
         "properties": {
           "session": {
-            "$ref": "common.schema.json#/$defs/session"
+            "$ref": "board-types.schema.json#/$defs/session"
           },
           "activity": {
-            "$ref": "common.schema.json#/$defs/activity"
+            "$ref": "board-types.schema.json#/$defs/activity"
           }
         },
         "additionalProperties": false
@@ -5207,7 +5207,7 @@
             "maxLength": 64
           },
           "region": {
-            "$ref": "common.schema.json#/$defs/region"
+            "$ref": "board-types.schema.json#/$defs/region"
           }
         },
         "oneOf": [

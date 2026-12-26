@@ -1,21 +1,22 @@
 #!/usr/bin/env node
 "use strict";
 
-// Summary: server.js starts the Board Server: it reads the settings, migrates the Data Root, and wires the Host to the two HTTP APIs.
+// Summary: server.js (Framework) starts the Board Server: it reads the settings, migrates the Data Root, and wires the Host to the two HTTP APIs.
 // Spec: FR-005, FR-006, IMPS-12, IMPS-14, FR-044, IMPS-256, IMPS-270, ADR-57
 // Why: board.js starts this file in the background. Events go to stdout and to `server.log`, one JSON line each (5.6).
 
 const os = require("os");
 const path = require("path");
 
-const { version: PACKAGE_VERSION } = require("../package.json");
+const { faultCodeOf } = require("./lib/app-error");
 const { createBoardApi } = require("./lib/board-api");
 const { createBoardCatalog } = require("./lib/board-folder");
-const { createBoardHost } = require("./lib/board-host");
+const { BOARD_SERVER_PORTS } = require("./lib/board-server-ports");
+const { createHostBoards } = require("./lib/host-boards");
 const { defaultRouteAddress } = require("./lib/ca-http");
 const { parseConfig } = require("./lib/config");
 const { createControlApi } = require("./lib/control-api");
-const { createDebugLog, faultCodeOf } = require("./lib/debug-log");
+const { createDebugLog } = require("./lib/debug-log");
 const { createEventSink, redact } = require("./lib/event-sink");
 const { renameFormerFlags } = require("./lib/former-names");
 const { lanInterfaces, offeredInterfacesOf } = require("./lib/lan");
@@ -127,8 +128,8 @@ function lanPortsOf({ dataRoot, events, hide, boardApiOf }) {
 function createServer({ config, dataRoot, events, hide, debugLog, startNotices }) {
   let isStopStarted = false;
   const keptFolder = readKeptFolder(dataRoot);
-  const host = createBoardHost({
-    catalog: createBoardCatalog(dataRoot, clock.now), config, events, clock, debugLog, keptFolder,
+  const host = createHostBoards({
+    catalog: createBoardCatalog(dataRoot, clock.now), config, events, clock, debugLog, keptFolder, ports: BOARD_SERVER_PORTS,
     lanPorts: lanPortsOf({ dataRoot, events, hide, boardApiOf: () => boardApi }),
     startNotices, onKeptFolderTold: (leftTexts) => forgetKeptFolder(dataRoot, leftTexts), onNoticesLeft: (texts) => rememberNotices(dataRoot, texts),
     // Why: The reply of the request that closed the last Board goes out first.
@@ -170,7 +171,7 @@ async function startApis({ config, events, fail, startNotices }, { host, boardAp
   }
   // Why: No `await` stands between the open Control port and this line, so no request finds the Host before its start.
   host.start();
-  events.emit({ event: "ServerStarted", version: PACKAGE_VERSION, port: config.port, controlPort: config.controlPort });
+  events.emit({ event: "ServerStarted", version: BOARD_SERVER_PORTS.version, port: config.port, controlPort: config.controlPort });
   // Spec: FR-1036, FR-1068, FR-1091, FR-1107, FR-1108, FR-1112
   for (const problemText of startNotices) events.emit({ event: "BoardFileSetAside", problemText });
 }

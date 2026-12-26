@@ -18,7 +18,7 @@
   ],
   "$defs": {
     "checkResult": {
-      "description": "The result of `setup.js --check`. traces: FR-047, FR-1031",
+      "description": "The result of `setup.js --checks-lan-mode`. traces: FR-047, FR-1031",
       "type": "object",
       "required": [
         "formatVersion",
@@ -33,7 +33,7 @@
       ],
       "properties": {
         "formatVersion": {
-          "$ref": "common.schema.json#/$defs/formatVersion2"
+          "$ref": "board-types.schema.json#/$defs/formatVersion2"
         },
         "isOk": {
           "type": "boolean"
@@ -67,7 +67,7 @@
       "additionalProperties": false
     },
     "lanResult": {
-      "description": "The result of `setup.js --lan`. `certAddresses` stands only with a new certificate. traces: FR-860, FR-861, FR-155, FR-558",
+      "description": "The result of `setup.js --prepares-lan-mode`. `certAddresses` stands only with a new certificate. traces: FR-860, FR-861, FR-155, FR-558",
       "type": "object",
       "required": [
         "formatVersion",
@@ -81,7 +81,7 @@
       ],
       "properties": {
         "formatVersion": {
-          "$ref": "common.schema.json#/$defs/formatVersion2"
+          "$ref": "board-types.schema.json#/$defs/formatVersion2"
         },
         "isOk": {
           "const": true
@@ -123,7 +123,7 @@
       "additionalProperties": false
     },
     "lanFailure": {
-      "description": "The failure of `setup.js --lan`; `tail` holds the last 20 lines of the output, or for the step `ca` (after `caNotAfter`) the text of IMPS-728. traces: FR-047, FR-1215",
+      "description": "The failure of `setup.js --prepares-lan-mode`; `tail` holds the last 20 lines of the output, or for the step `ca` (after `caNotAfter`) the text of IMPS-728. traces: FR-047, FR-1215",
       "type": "object",
       "required": [
         "formatVersion",
@@ -133,7 +133,7 @@
       ],
       "properties": {
         "formatVersion": {
-          "$ref": "common.schema.json#/$defs/formatVersion2"
+          "$ref": "board-types.schema.json#/$defs/formatVersion2"
         },
         "isOk": {
           "const": false
@@ -169,13 +169,13 @@
       ],
       "properties": {
         "formatVersion": {
-          "$ref": "common.schema.json#/$defs/formatVersion2"
+          "$ref": "board-types.schema.json#/$defs/formatVersion2"
         },
         "isOk": {
           "const": false
         },
         "errorCode": {
-          "$ref": "common.schema.json#/$defs/errorCode"
+          "$ref": "board-types.schema.json#/$defs/errorCode"
         },
         "step": {
           "enum": [

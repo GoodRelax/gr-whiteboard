@@ -9,7 +9,7 @@
   ],
   "properties": {
     "formatVersion": {
-      "$ref": "common.schema.json#/$defs/formatVersion2"
+      "$ref": "board-types.schema.json#/$defs/formatVersion2"
     },
     "items": {
       "type": "array",
@@ -39,7 +39,7 @@
       ],
       "properties": {
         "id": {
-          "$ref": "common.schema.json#/$defs/elementId"
+          "$ref": "board-types.schema.json#/$defs/elementId"
         },
         "type": {
           "type": "string"
@@ -127,7 +127,7 @@
         "figure": {
           "anyOf": [
             {
-              "$ref": "common.schema.json#/$defs/figureId"
+              "$ref": "board-types.schema.json#/$defs/figureId"
             },
             {
               "type": "null"
@@ -137,7 +137,7 @@
         "mermaidKind": {
           "anyOf": [
             {
-              "$ref": "common.schema.json#/$defs/diagramKind"
+              "$ref": "board-types.schema.json#/$defs/diagramKind"
             },
             {
               "type": "null"

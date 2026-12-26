@@ -39,8 +39,8 @@ function runTracker(trackerState, steps) {
 function trackedTextStateOf(trackerState, id) {
   const entry = trackerState.entries.get(id);
   if (!entry) return "Removed";
-  if (entry.reportedText === null) return "New";
-  return entry.pendingText === null ? "Reported" : "Changed";
+  if (!Object.hasOwn(entry, "reportedText")) return "New";
+  return Object.hasOwn(entry, "pendingText") ? "Changed" : "Reported";
 }
 
 // Summary: trackerIn shall return a tracker whose Text Item "a" is in `source`, with `pendingText` as the text that waits.
@@ -78,7 +78,8 @@ function assertTrackedTextEffect(part, { after, messageEvents, step }) {
   switch (part) {
     case "pendingText = text": return assert.equal(entry.pendingText, text);
     case "pendingSinceMs = now": return assert.equal(entry.pendingSinceMs, step.nowMs);
-    case "pendingText = null": return assert.equal(entry.pendingText, null);
+    // Why: The state machine of the spec writes "null"; the TrackerState leaves the key out (4.4 TrackerState, R3 Null Trap).
+    case "pendingText = null": return assert.equal(Object.hasOwn(entry, "pendingText"), false);
     case "reportedText = text": return assert.equal(entry.reportedText, text);
     case "send MessageReceived":
     case "send MessageEdited": return assert.deepEqual(messageEvents.map((event) => [event.event, event.text]), [[part.slice("send ".length), text]]);
@@ -331,4 +332,22 @@ test("given two text Elements with the same text, when they settle, then two Mes
   const items = ["a", "b"].map((id) => ({ id, type: "text", text: "same", x: 0, y: 0, containerId: null, updatedMs: 0 }));
   const { messageEvents } = trackMessages(createTrackerState([]), { items, editingIds: new Set() }, 0, 0);
   assert.deepEqual(messageEvents.map((event) => [event.event, event.id]), [["MessageReceived", "a"], ["MessageReceived", "b"]]);
+});
+
+// Summary: keysWithNull shall return the "id.key" names of every key of the TrackerState entries that holds null.
+function keysWithNull(trackerState) {
+  return [...trackerState.entries].flatMap(([id, entry]) => Object.keys(entry).filter((key) => entry[key] === null).map((key) => `${id}.${key}`));
+}
+
+// Spec: FR-011, FR-012
+// Why: 4.4 TrackerState: no key holds null (R3 Null Trap, OMPV); the code before R-325 wrote null for "no report" and "nothing waits".
+test("TrackerState: no key of any entry holds null, through New, Changed, Reported, and the start", () => {
+  const start = createTrackerState([textItem("old", "kept")]);
+  const { trackerState: waiting } = runTracker(start, [[[textItem("old", "changed"), textItem("new", "hi")], 0, null]]);
+  assert.deepEqual(keysWithNull(start), []);
+  assert.deepEqual(keysWithNull(waiting), []);
+  assert.equal(Object.hasOwn(waiting.entries.get("new"), "reportedText"), false, "a text with no report has no reportedText");
+  const { trackerState: settled } = runTracker(waiting, [[[textItem("old", "changed"), textItem("new", "hi")], SETTLE_MS, null]]);
+  assert.deepEqual(keysWithNull(settled), []);
+  assert.deepEqual(Object.keys(settled.entries.get("new")), ["reportedText"], "a reported text has no pendingText and no pendingSinceMs");
 });

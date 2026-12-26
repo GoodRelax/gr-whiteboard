@@ -11,7 +11,7 @@
       "const": 2
     },
     "keptFolder": {
-      "$ref": "common.schema.json#/$defs/keptFolderName"
+      "$ref": "board-types.schema.json#/$defs/keptFolderName"
     },
     "importedBoards": {
       "type": "array",
@@ -24,10 +24,10 @@
         ],
         "properties": {
           "id": {
-            "$ref": "common.schema.json#/$defs/boardId"
+            "$ref": "board-types.schema.json#/$defs/boardId"
           },
           "folder": {
-            "$ref": "common.schema.json#/$defs/keptFolderName"
+            "$ref": "board-types.schema.json#/$defs/keptFolderName"
           }
         },
         "additionalProperties": false

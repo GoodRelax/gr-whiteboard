@@ -1,6 +1,7 @@
 // Summary: ChangeSync (Entity) shall decide what the Page sends to the Server, and what the Page does with what the Server did not take.
 // Spec: FR-020, FR-964, FR-793, FR-1045, FR-1049, FR-1050, IMPS-24, IMPS-363, IMPS-596
 
+import { hasPasteMark, withoutBoardMarks, withoutPasteMark } from "./scene-import.mjs";
 import { countTextOf, megabytesTextOf, textOf } from "./ui-text.mjs";
 import {
   ELEMENTS_BODY_BYTES, FILES_BODY_BYTES, MAX_PICTURE_BYTES, MAX_POINTS, MAX_UTF8_BYTES_PER_UTF16_UNIT,
@@ -14,6 +15,9 @@ export const FILES_BATCH_BYTES = FILES_BODY_BYTES - 2 * MB;
 export const MAX_REFUSED_TOLD = 50;
 // Why: Excalidraw drops an arrow of this length or less without a deletion.
 const MIN_ARROW_LENGTH_PX = 0.1;
+// Why: Excalidraw lays out labels and bound arrows of new Elements again: at once, and after a font loads.
+// For this long after the Page shows Elements from the Server, such changes are not sent (see isLayoutOnlyAt).
+export const LAYOUT_SETTLE_MS = 2500;
 // Spec: FR-1045, FR-1048, FR-1049, FR-1050, IMPS-596
 // Why: Any other reason names a wrong field of the Element, so the data of the Item is damaged (IMPS-596).
 const ELEMENT_REASON_TEXT_IDS = Object.freeze({ boardFull: "TXT-59", points: "TXT-60", type: "TXT-61", tooLarge: "TXT-62" });
@@ -86,6 +90,50 @@ export function vanishedOf(confirmedIds, sceneIds, lastCopyById) {
     if (copy && !copy.isDeleted) (isInvisiblySmall(copy) ? dropped : restored).push(copy);
   }
   return { restored, dropped };
+}
+
+// Summary: tombstoneOf shall return the deletion of the last copy of an Element that the scene lost, as the next version of the copy.
+// Spec: FR-793, IMPS-363, IMPS-364
+// @purity pure
+export function tombstoneOf(copy, versionNonce) {
+  return { ...copy, isDeleted: true, version: copy.version + 1, versionNonce };
+}
+
+// Summary: isLayoutOnlyAt shall be true when a new version of an Element is the layout of Excalidraw itself, not a change of a Person.
+// Spec: FR-020, IMPS-23
+// Why: After the Page shows Elements from the Server (or from its own Job), Excalidraw lays out their labels and bound arrows again and
+// raises their versions; `settlingSinceMs` is the time of that showing, or undefined. A change after a key or pointer press on this Page
+// is of the Person, so it is always sent.
+// @purity pure
+export function isLayoutOnlyAt({ settlingSinceMs, nowMs, lastInputMs }) {
+  return settlingSinceMs !== undefined && nowMs - settlingSinceMs <= LAYOUT_SETTLE_MS && lastInputMs < settlingSinceMs;
+}
+
+// Summary: elementChangeOf shall return what an Element of the scene is at a look of the Page: unchanged, gone, layout, new, or changed.
+// Spec: FR-020, FR-793, IMPS-23, IMPS-363
+// Why: `gone` is a new Element that nobody can see or that is deleted, so nothing goes out; `layout` is a version that Excalidraw made
+// by itself (isLayoutOnlyAt), which the Page takes as known; `new` and `changed` are changes of a Person, which go to the Server.
+// Why: `isConfirmed` and `confirmedVersion` come from the versions that need no sending; `isRefused` is true while the Server's
+// refusal of the Element waits for its clean-up.
+// @purity pure
+export function elementChangeOf(element, { isConfirmed, confirmedVersion, isRefused, isLayoutOnly }) {
+  if (confirmedVersion === element.version || isRefused) return "unchanged";
+  if (!isConfirmed) return element.isDeleted || isInvisiblySmall(element) ? "gone" : "new";
+  return isLayoutOnly ? "layout" : "changed";
+}
+
+// Summary: isCleaningNeeded shall be true for a new Element of a Person with a link, a mark of a Board, or the paste mark.
+// Spec: FR-1046, FR-1047, FR-1122
+// @purity pure
+export function isCleaningNeeded(element) {
+  return Boolean(element.link) || withoutBoardMarks(element) !== element || hasPasteMark(element);
+}
+
+// Summary: cleanedFieldsOf shall return the fields that take the link, the marks of a Board, and the paste mark off an Element, as the Server does.
+// Spec: FR-1046, FR-1047
+// @purity pure
+export function cleanedFieldsOf(element) {
+  return { link: null, customData: withoutPasteMark(withoutBoardMarks(element)).customData };
 }
 
 // Summary: openPlanOf shall compare the Page with the Board of `streamOpened` and return the ids to drop here, to take from the Server, and to send.

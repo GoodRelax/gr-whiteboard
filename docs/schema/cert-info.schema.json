@@ -13,7 +13,7 @@
   ],
   "properties": {
     "formatVersion": {
-      "$ref": "common.schema.json#/$defs/formatVersion2"
+      "$ref": "board-types.schema.json#/$defs/formatVersion2"
     },
     "lanAddresses": {
       "description": "The LAN addresses of the computer when setup made the certificate. traces: FR-860, FR-861",
@@ -37,10 +37,10 @@
       "pattern": "^[0-9a-f]+$"
     },
     "createdMs": {
-      "$ref": "common.schema.json#/$defs/epochMs"
+      "$ref": "board-types.schema.json#/$defs/epochMs"
     },
     "notAfterMs": {
-      "$ref": "common.schema.json#/$defs/epochMs"
+      "$ref": "board-types.schema.json#/$defs/epochMs"
     }
   },
   "additionalProperties": false

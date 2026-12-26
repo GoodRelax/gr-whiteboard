@@ -6,7 +6,9 @@
 
 const http = require("http");
 const { WATCHER_NAME_RULE } = require("../../../debug-board-server/scripts/lib/board-id");
-const { cut, listIds, quoted, safeWord } = require("./brief");
+const { cut, listIds, quoted } = require("./brief");
+const { safeWord } = require("./reply-word");
+const { ToolError } = require("./tool-error");
 
 const HOST = "127.0.0.1";
 const DEFAULT_TIMEOUT_MS = 90000;
@@ -76,18 +78,6 @@ const NEXT = Object.freeze({
 });
 const NEXT_DEFAULT = "read the message; try once more, or tell the user";
 const NEXT_WITH_CONTAINER = "move the item that container names; its label follows";
-
-// Why: `detail` is the rest of the first line of the error; `reply` is the parsed body of the Control API, or null.
-class ToolError extends Error {
-  // @purity pure
-  constructor(code, detail = "", next = undefined, reply = null) {
-    super(detail);
-    this.code = code;
-    this.detail = detail;
-    this.next = next;
-    this.reply = reply;
-  }
-}
 
 // Summary: nextOf shall return the text of the `next:` line of an error.
 // Spec: IMPS-188
@@ -253,6 +243,6 @@ function createControl(port) {
 }
 
 module.exports = {
-  request, requestJson, openLineStream, isNoServer, isTimeout, networkError, errorDetail, createControl, ToolError, NEXT, nextOf,
+  request, requestJson, openLineStream, isNoServer, isTimeout, networkError, errorDetail, createControl, NEXT, nextOf,
   DEFAULT_TIMEOUT_MS, OPERATION_TIMEOUT_MS,
 };

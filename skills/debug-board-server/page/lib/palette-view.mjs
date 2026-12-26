@@ -1,7 +1,7 @@
-// Summary: PaletteView (Entity) shall make the view of the palette from one source for each fact, and picks the Status mark and the tooltips.
+// Summary: PaletteView (Adapter) shall make the view of the palette from one source for each fact, with the Status mark and the tooltips.
 // Spec: FR-174, FR-175, FR-226, FR-227, FR-229, FR-232, FR-318, FR-583, FR-744
-// Why: The connection, the Leader role, and the held scroll each have one variable in app.js; the view is made from them, so no copy
-// can disagree with its source (R4).
+// Why: The connection (stream-connection.mjs), the Leader role (app.js), and the held scroll (view-scroller.mjs) each have one owner;
+// the view is made from them, so no copy can disagree with its source (R4).
 
 import { textOf } from "./ui-text.mjs";
 
@@ -17,26 +17,6 @@ const MARK_TIP_IDS = Object.freeze({
 });
 // Spec: FR-745, FR-747
 const GONE_TEXT_IDS = Object.freeze({ archived: "TXT-24", deleted: "TXT-25" });
-
-// Spec: 5.1 certDeprecatedFrom, 5.1 caNotAfter, IMPS-730, R-314
-// Why: Copies of the values of 5.1: the Page compares its own clock with them, and the Board Server sends no new field. The Page runs
-// on the computer of the Board Server, so both read the same clock (FR-154).
-const CERT_DEPRECATED_FROM_MS = Date.parse("2031-01-01T00:00:00Z");
-const CA_NOT_AFTER_MS = Date.parse("2035-12-31T23:59:59Z");
-
-// Summary: isLanModeEndedAt shall be true when `nowMs` lies after `caNotAfter`, the end of LAN mode.
-// Spec: FR-1221, IMPS-730
-// @purity pure
-export function isLanModeEndedAt(nowMs) {
-  return nowMs > CA_NOT_AFTER_MS;
-}
-
-// Summary: isCertDeprecatedAt shall be true from `certDeprecatedFrom` until `caNotAfter`, both included.
-// Spec: FR-1220, IMPS-730
-// @purity pure
-export function isCertDeprecatedAt(nowMs) {
-  return nowMs >= CERT_DEPRECATED_FROM_MS && !isLanModeEndedAt(nowMs);
-}
 
 // Summary: isServerComputerHost shall be true for the host name of the local address (FR-044), where the Page runs on the computer of the
 // Board Server.

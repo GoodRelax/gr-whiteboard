@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 "use strict";
 
-// Summary: McpServer (Driver) wires the tools of the MCP server board-control and speaks JSON-RPC over stdio.
+// Summary: McpServer (Framework) wires the tools of the MCP server board-control and speaks JSON-RPC over stdio.
 // Spec: FR-129, FR-148, FR-555
 // Why: Claude Code starts it from .mcp.json: node scripts/mcp.js [--control-port N] [--board-port N]. It holds no Board data.
 // Why: Environment: CLAUDE_PLUGIN_DATA (the Data Root), GRWB_DATA_ROOT (the Data Root outside a plugin),
@@ -16,7 +16,8 @@ const { execFile, spawn } = require("child_process");
 const { parsedSetting } = require("../../debug-board-server/scripts/lib/config");
 const { renameFormerFlags, renameFormerInputs, renameFormerVariables } = require("../../debug-board-server/scripts/lib/former-names");
 const { cut, quoted } = require("./lib/brief");
-const { ToolError, createControl, nextOf } = require("./lib/control-client");
+const { createControl, nextOf } = require("./lib/control-client");
+const { ToolError } = require("./lib/tool-error");
 const { createBoardClient, createServerGate, scriptProblemText } = require("./lib/ensure-server");
 const { listedSchemaOf, validate } = require("./lib/json-schema");
 const { serveStdio } = require("./lib/mcp-stdio");
@@ -153,14 +154,14 @@ function runScript(script, args, timeoutMs) {
   });
 }
 
-// Summary: lanSetup shall return the port that runs `setup.js --lan` and throws a ToolError when the setup fails.
+// Summary: lanSetup shall return the port that runs `setup.js --prepares-lan-mode` and throws a ToolError when the setup fails.
 // Spec: FR-047, FR-1231, FR-860, FR-861
 // Why: setup.js looks for an older Server on the control port before it moves any data (IMPS-256).
 // @purity pure
 function lanSetup(config, run) {
   return async () => {
     // @purity non-pure
-    const flags = ["--lan", "--data-root", config.dataRoot, "--forge-dir", config.dataRoot, "--control-port", String(config.controlPort)];
+    const flags = ["--prepares-lan-mode", "--data-root", config.dataRoot, "--forge-dir", config.dataRoot, "--control-port", String(config.controlPort)];
     const setup = await run("setup.js", flags, SETUP_TIMEOUT_MS);
     if (setup.isOk) return;
     const { errorCode, step, tail } = setup.json || {};
@@ -175,7 +176,7 @@ function lanSetup(config, run) {
 function serverStarter(config, run) {
   return async () => {
     // @purity non-pure
-    const args = ["start", "--no-board", "--data-root", config.dataRoot, "--port", String(config.boardPort), "--control-port", String(config.controlPort)];
+    const args = ["start", "--skips-board", "--data-root", config.dataRoot, "--port", String(config.boardPort), "--control-port", String(config.controlPort)];
     if (config.idleUnload) args.push("--idle-unload", config.idleUnload);
     if (config.idleUnloadMs) args.push("--idle-unload-ms", config.idleUnloadMs);
     return run("board.js", args, START_TIMEOUT_MS);

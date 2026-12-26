@@ -4,8 +4,9 @@
 // Spec: FR-212, FR-245
 
 const { isBoardId, isWatcherName, watcherNameOf, WATCHER_NAME_RULE } = require("../../../debug-board-server/scripts/lib/board-id");
-const { BUDGET, cell, cut, quoted, safeWord } = require("../lib/brief");
-const { ToolError } = require("../lib/control-client");
+const { BUDGET, cell, cut, quoted } = require("../lib/brief");
+const { safeWord } = require("../lib/reply-word");
+const { ToolError } = require("../lib/tool-error");
 const { CONTROL_API_VERSION } = require("../lib/ensure-server");
 const { FIELDS, inputOf } = require("../lib/json-schema");
 

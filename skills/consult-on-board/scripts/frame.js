@@ -35,10 +35,10 @@ function defaultPrefixOf(id) {
   return String(id).replace(/[^A-Za-z0-9]/g, "").slice(0, 12);
 }
 
-// Summary: specOfData shall return the spec of the framework `id` of frameworks.json, as FR-342 says.
+// Summary: specOfFramework shall return the spec of the framework `id` of frameworks.json, as FR-342 says.
 // Spec: FR-342, FR-344
 // @purity semi-pure-mutable
-function specOfData(id, args) {
+function specOfFramework(id, args) {
   const data = JSON.parse(fs.readFileSync(DATA_FILE, "utf8"));
   return frameSpecOf(frameworkEntryOf(data, id), {
     subject: optionOf(args, "--subject"), language: optionOf(args, "--lang"), prefix: optionOf(args, "--prefix") || defaultPrefixOf(id),
@@ -90,8 +90,8 @@ function placeOf(slot) {
 // Spec: FR-342, FR-343, FR-344, FR-345, FR-346
 // @purity semi-pure-mutable
 function outputOf(args) {
-  if (args[0] === "--spec") return specOfData(args[1], args);
-  if (args[0] === "--id") return framedSkeletons(specOfData(args[1], args));
+  if (args[0] === "--spec") return specOfFramework(args[1], args);
+  if (args[0] === "--id") return framedSkeletons(specOfFramework(args[1], args));
   if (args[0] === "--slots") return buildFrame(specOfFile(args[1])).slots.map(placeOf);
   if (args[0] === "--locate") {
     const nearest = nearestSlotOf(buildFrame(specOfFile(args[1])).slots, Number(args[2]), Number(args[3]));

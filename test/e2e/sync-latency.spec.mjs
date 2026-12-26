@@ -3,7 +3,7 @@
 // the functional check of the same move is in sync.spec.mjs.
 
 import { performance } from "node:perf_hooks";
-import { box, expect, integrationHelpers, test } from "./helpers.mjs";
+import { box, expect, integrationHelpers, test } from "./page-actions.mjs";
 
 // Why: NFR-38 gives a change 1000 ms to show on every other Page.
 const SYNC_LIMIT_MS = 1000;

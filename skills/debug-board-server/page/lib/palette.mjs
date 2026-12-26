@@ -2,10 +2,11 @@
 // Spec: FR-171, FR-172, FR-173, FR-174, FR-581, FR-584, FR-585, FR-586, FR-780, FR-974
 
 import React from "react";
+import { isLanModeEndedAt } from "./cert-lifetime.mjs";
 import { CopyButton, JoinDialog } from "./join-dialog.mjs";
 import { textOf } from "./ui-text.mjs";
 import {
-  autoSendTipOf, connectionTipOf, hasOfferedLanLinks, isJoinButtonShown, isLanModeEndedAt, isLanModeOff, sendTipOf, statusMarkOf, statusTipOf,
+  autoSendTipOf, connectionTipOf, hasOfferedLanLinks, isJoinButtonShown, isLanModeOff, sendTipOf, statusMarkOf, statusTipOf,
 } from "./palette-view.mjs";
 
 const h = React.createElement;
@@ -190,7 +191,7 @@ function afterPressWith(actions, event) {
 }
 
 // Summary: createPalette shall return the Palette component, which shows each view that `subscribe` hands it.
-// Why: `actions` holds the work of app.js that a press starts: `sendToClaude`, `setAutoSend`, `showHeldItem`, `setPanelShown`, `focusBoard`.
+// Why: `actions` holds the work of the Page that a press starts: `sendToClaude`, `setAutoSend`, `showHeldItem`, `setPanelShown`, `focusBoard`.
 // @purity pure
 export function createPalette({ texts, actions, subscribe, initialView }) {
   const afterPress = (event) => afterPressWith(actions, event);

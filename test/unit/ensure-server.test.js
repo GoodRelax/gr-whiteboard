@@ -5,7 +5,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { createServerGate } = require("../../skills/talk-on-board/scripts/lib/ensure-server");
-const { ToolError } = require("../../skills/talk-on-board/scripts/lib/control-client");
+const { ToolError } = require("../../skills/talk-on-board/scripts/lib/tool-error");
 
 // Why: `server.status` null means that nothing listens. Time passes only in `delay`.
 // @purity non-pure

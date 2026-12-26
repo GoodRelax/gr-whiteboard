@@ -9,7 +9,7 @@ const net = require("net");
 const os = require("os");
 const {
   BOARD_CLI, TINY_PNG_URL, element, httpsStatusOf, onEnd, readJson, request, runProgram, startServer, tempFolder, textElement, until, withLimit, writeLanFiles,
-} = require("./helpers");
+} = require("./board-server-fixtures");
 const { lanAddresses } = require("../../skills/debug-board-server/scripts/lib/lan");
 
 const MB = 1024 * 1024;
@@ -365,7 +365,7 @@ test("SC-174: The link stays hidden", async (t) => {
     assert.match(stdout, /#t=\*\*\*/, args[0]);
     assert.equal(`${stdout}${stderr}`.includes(token), false, args[0]);
   }
-  const shown = await runProgram(t, BOARD_CLI, ["status", "--show-link", ...ports]);
+  const shown = await runProgram(t, BOARD_CLI, ["status", "--shows-link", ...ports]);
   assert.equal(shown.stdout.includes(`#t=${token}`), true);
 });
 

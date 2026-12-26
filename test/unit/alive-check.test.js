@@ -14,7 +14,8 @@ const {
   ALIVE_CHECK_AFTER_MS, ALIVE_CHECK_STATE_MACHINE, ALIVE_REPLY_TIMEOUT_MS, aliveCheckEventOf, aliveCheckTransitionOf, createAliveChecks,
 } = require(path.join(LIB, "board-signal"));
 const { createBoardCatalog } = require(path.join(LIB, "board-folder"));
-const { createBoardHost } = require(path.join(LIB, "board-host"));
+const { createHostBoards } = require(path.join(LIB, "host-boards"));
+const { BOARD_SERVER_PORTS } = require(path.join(LIB, "board-server-ports"));
 const { parseConfig } = require(path.join(LIB, "config"));
 const { createEventSink } = require(path.join(LIB, "event-sink"));
 const { cellKeyOf, cellTitleOf, cellsOf, machineOf, pairsWithoutCellOf } = require("./state-machine-cells");
@@ -223,8 +224,8 @@ function loadedBoard(t) {
   const events = createEventSink({ write: (line) => log.push(JSON.parse(line)), nowMs: clock.now, secrets: [] });
   const catalog = createBoardCatalog(folder, clock.now);
   let counter = 1;
-  const host = createBoardHost({
-    catalog, config, events, clock,
+  const host = createHostBoards({
+    catalog, config, events, clock, ports: BOARD_SERVER_PORTS,
     onEmpty: () => {},
     debugLog: { write: () => {} },
     nonce: () => { counter += 1; return counter; },

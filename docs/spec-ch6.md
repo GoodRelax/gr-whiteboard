@@ -8,7 +8,7 @@ First file: [spec-ch1-2.md](spec-ch1-2.md)
 
 | Test level       | What | How | Tool | Pass when |
 | ---------------- | ---- | --- | ---- | --------- |
-| Unit test        | MessageTracker, AnswerPlacement, BoardStore, BoardHub, config, LAN helpers, API checks | Every cell of the 4.4.2 and 4.4.3 tables. Edge values: empty Board, blank text, `settleMs` 0, equal versions. BoardHub with fake Pages and a fake clock. | `node:test` | All pass |
+| Unit test        | MessageTracker, AnswerPlacement, BoardStore, SyncPages, HandOutJobs, config, LAN helpers, API checks | Every cell of the 4.4.2 and 4.4.3 tables. Edge values: empty Board, blank text, `settleMs` 0, equal versions. SyncPages and HandOutJobs with fake Pages and a fake clock. | `node:test` | All pass |
 | Integration test | `server.js` as a child process; `client.js wait` and `watch` | A fake Page (SSE and POST) and the Control API: sync, Messages, typing, Answers, Board Token, Origin, saving, a crash, unreadable files, migration, unload, archive, and deletion. | `node:test` | All pass |
 | Manual test      | The Page in real browsers | Two Pages: sync, Answers, Screenshot, Leader Page change, restart; LAN mode from a second computer. | Browser | Scenarios in 6.2 pass |
 | Playwright test | The real Page in Chromium: each scenario of the last column, with the requirements in the tags of the scenario | test/e2e, run by hand: npm --prefix test/e2e test. The folder test/e2e comes with the Playwright step of 0.8.0. | Playwright | SC-091, SC-091a, SC-125, SC-133, SC-136 to SC-138, SC-142, SC-144, SC-161, SC-164, SC-165, SC-170, SC-171, SC-175, SC-176, SC-178, SC-184, SC-190, SC-191, SC-209 to SC-211, SC-221 to SC-225, SC-228, SCN-239, SCN-243, SCN-248, SCN-266, SCN-268 to SCN-271, SCN-274, SCN-278 to SCN-292, SCN-296, SCN-305, SCN-306, SCN-311, SCN-314, SCN-315, SCN-317 to SCN-322, SCN-333, SCN-336, SCN-341, SCN-356, SCN-358 to SCN-364, SCN-372, SCN-385 to SCN-387, SCN-392, SCN-395, SCN-398 to SCN-400, SCN-404, SCN-407, SCN-410, SCN-411, SCN-414, SCN-416, SCN-417, SCN-423, SCN-436 to SCN-441, SCN-521 to SCN-525, SCN-539, SCN-570, SCN-575, SCN-584, SCN-585, SCN-599, SCN-601 to SCN-605, SCN-609, SCN-640, and SCN-645 pass |
@@ -22,7 +22,7 @@ Run: `npm test` in the repository root (Node.js 20 or later). The test run needs
 
 Test records: `npm test` writes the JUnit report `.run/test-records/node-test.xml`, and the Playwright test writes the JUnit report `.run/test-records/e2e.xml`. `.gitignore` lists `.run/`, so the records stay out of git.
 
-Unit tests for 0.5.0 cover every rule of 5.10.1 to 5.10.4 (BoardOps), FR-099 filtering, FR-100 bindings, every cell of the 4.4.4 table (OperationLog with a fake file port and clock), and the Baseline update of FR-092. Integration tests use the fake Page: the fake Page answers `draw`, `edit`, and `mermaid` Jobs with prepared Elements, so the Board Server side runs without a browser.
+Unit tests for 0.5.0 cover every rule of 5.10.1 to 5.10.4 (OperationPlans), FR-099 filtering, FR-100 bindings, every cell of the 4.4.4 table (OperationLog, and KeepOperationLog with a fake file port and clock), and the Baseline update of FR-092. Integration tests use the fake Page: the fake Page answers `draw`, `edit`, and `mermaid` Jobs with prepared Elements, so the Board Server side runs without a browser.
 
 A unit test compares the glossary of 1.11 with `docs/data/glossary.json` (SC-214). The unit test fails when a term of the glossary has no row in `docs/data/glossary.json`, or when a row of `docs/data/glossary.json` has no term in the glossary.
 
@@ -644,7 +644,7 @@ Feature: Talk with Claude Code on a local whiteboard
 
     @UC-9.OK @FR-046 @FR-859 @FR-1235 @IMPS-736
     Scenario: SC-060 LAN mode
-      Given setup.js --lan has run, and no Board Server runs
+      Given setup.js --prepares-lan-mode has run, and no Board Server runs
       When board.js start-lan-mode runs
       Then the result has one https lanUrl on port 47833 for each IPv4 address of the computer which is not internal and not 169.254.x.x
       And GET https://<LAN address>:47833/b/default/ replies 200 with the Page
@@ -659,7 +659,7 @@ Feature: Talk with Claude Code on a local whiteboard
 
     @UC-9.OK @FR-1235 @IMPS-736
     Scenario: SCN-650 board.js starts LAN mode on a running Board Server
-      Given a Board Server with LAN mode off holds the Loaded Board "hiring", and setup.js --lan has run
+      Given a Board Server with LAN mode off holds the Loaded Board "hiring", and setup.js --prepares-lan-mode has run
       When board.js start-lan-mode runs
       Then the result has isLanMode true and the LAN Board URLs on port 47833
       And server.log has no ServerStopped, and "hiring" stays loaded
@@ -1099,7 +1099,7 @@ Feature: Talk with Claude Code on a local whiteboard
     @UC-11.OK @FR-121
     Scenario: SC-112 Smaller replies for the Agent
       Given a MessagesSent with a Message, an edited text, and a moved arrow
-      When the Agent runs client.js sent --brief
+      When the Agent runs client.js sent --prints-brief-fields
       Then the client prints as JSON atMs, the Message with id and text, the edited text with changeKind, type, id, text, and oldText, and the arrow with changeKind, type, id, and the distance of the move
       And no entry has a field which 5.11.4 does not name
 
@@ -1210,7 +1210,7 @@ Feature: Talk with Claude Code on a local whiteboard
     Scenario: SCN-424 The programs which the MCP Server starts
       Given a recorder keeps each program which the MCP Server starts
       When the Agent calls each of the 30 tools, and open_board also with isLanMode true
-      Then the recorder holds only board.js, setup.js --lan, and the browser opener
+      Then the recorder holds only board.js, setup.js --prepares-lan-mode, and the browser opener
 
     @GL-1 @FR-553
     Scenario: SCN-425 The files which the MCP Server reads
@@ -1348,7 +1348,7 @@ Feature: Talk with Claude Code on a local whiteboard
     Scenario: SCN-353 A close while another Board stays Loaded
       Given the Boards "hiring" and "ramen-costs" are Loaded, and each of the two Boards has one open Page
       When the Agent calls close_board with board "hiring"
-      Then the Page of "hiring" gets streamClosing with reason "request" and shows the stopped mark
+      Then the Page of "hiring" gets streamCloseAnnounced with reason "request" and shows the stopped mark
       And the Page of "ramen-costs" is still connected
       And list_boards shows "hiring" with isLoaded false and "ramen-costs" with isLoaded true
 
@@ -1362,7 +1362,7 @@ Feature: Talk with Claude Code on a local whiteboard
     @UC-9.OK @FR-047 @FR-155 @FR-558 @FR-562 @FR-860
     Scenario: SC-131 One CA for the Board
       Given LAN mode with the LAN addresses 192.168.10.3 and 100.64.1.2, and the Data Root holds no CA
-      When setup.js --lan runs
+      When setup.js --prepares-lan-mode runs
       Then the Skill folder holds node-forge 1.4.0
       And ca.crt has a critical nameConstraints for localhost, 127/8, 10/8, 172.16/12, and 192.168/16
       And the CA signs the server certificate, and the server certificate names localhost, 127.0.0.1, and 192.168.10.3, not 100.64.1.2
@@ -1371,8 +1371,8 @@ Feature: Talk with Claude Code on a local whiteboard
 
     @UC-9.OK @FR-156 @FR-559
     Scenario: SCN-355 A new LAN address keeps the CA
-      Given setup.js --lan has made ca.crt and a server certificate for 192.168.10.3, and the LAN address is now 192.168.10.7
-      When setup.js --lan runs
+      Given setup.js --prepares-lan-mode has made ca.crt and a server certificate for 192.168.10.3, and the LAN address is now 192.168.10.7
+      When setup.js --prepares-lan-mode runs
       Then the new server certificate names 192.168.10.7
       And ca.crt has the same bytes as before
 
@@ -1655,7 +1655,7 @@ Feature: Talk with Claude Code on a local whiteboard
       Given the Boards "a" and "b" are Loaded and "b" is in use
       When the idle time of "a" ends
       Then an export file exists in the Board Folder of "a"
-      And the Page of "a" gets streamClosing with reason "idle" and shows the stopped mark and a gray Send
+      And the Page of "a" gets streamCloseAnnounced with reason "idle" and shows the stopped mark and a gray Send
       And the Page of "b" does not change
 
     @GL-4 @FR-159
@@ -1842,7 +1842,7 @@ Feature: Talk with Claude Code on a local whiteboard
         | command                     | part                         |
         | board.js start              | "#t=***" and no Board Token        |
         | board.js status             | "#t=***" and no Board Token        |
-        | board.js status --show-link | "#t=" and the Board Token          |
+        | board.js status --shows-link | "#t=" and the Board Token          |
 
     @UC-23.OK @IMPS-548 @FR-849 @FR-284 @FR-850 @IMPS-410 @IMPS-411 @IMPS-412
     Scenario: SC-175 export_svg writes the original
@@ -2109,7 +2109,7 @@ Feature: Talk with Claude Code on a local whiteboard
     Scenario: SC-192 A LAN open after list_boards
       Given the call list_boards has started a Board Server with LAN mode off, and the Board Server has no Loaded Board
       When the Agent calls open_board with isLanMode true
-      Then setup.js --lan runs, and then the Board Server starts LAN mode with no exit of the process
+      Then setup.js --prepares-lan-mode runs, and then the Board Server starts LAN mode with no exit of the process
       And the Board opens in LAN mode before the 60 s of the EmptyServerTimer have passed
 
     @UC-11.OK @FR-221 @FR-757 @FR-760
@@ -2742,7 +2742,7 @@ Feature: Talk with Claude Code on a local whiteboard
       Given a Board Server with LAN mode off holds the Loaded Board "hiring", a Page of "hiring" on http://127.0.0.1:47830, and the Watcher "claude-2" of another session on "hiring"
       When the Agent calls open_board with board "ramen-costs" and isLanMode true
       Then the reply is ok with isLanMode=true, and server.log has LanModeStarted and no ServerStopped
-      And the Page of "hiring" keeps the stream, gets no streamClosing, gets lanModeChanged, and shows Join with no reload
+      And the Page of "hiring" keeps the stream, gets no streamCloseAnnounced, gets lanModeChanged, and shows Join with no reload
       And the Watcher "claude-2" prints no WatchLost, and read_status shows boardState=running for "hiring"
       And GET https://<LAN address>:47833/b/ramen-costs/ replies 200 with the Page
 
@@ -2764,7 +2764,7 @@ Feature: Talk with Claude Code on a local whiteboard
     Scenario: SCN-648 The stop of the Board Server ends LAN mode
       Given a Board Server in LAN mode holds the Loaded Board "hiring", and a Page of "hiring" on another device
       When the Agent calls close_board with board "hiring", and the Board Server stops
-      Then the Page on the other device gets streamClosing before the close of the port
+      Then the Page on the other device gets streamCloseAnnounced before the close of the port
       And a connection to port 47833 and to port 47832 fails after ServerStopped
 
     @G-3 @FR-1238 @FR-1239 @FR-1240 @FR-1223 @IMPS-731 @IMPS-742
@@ -2783,16 +2783,16 @@ Feature: Talk with Claude Code on a local whiteboard
       And debug.log has the code of the fault, and GET /v1/status shows isLanMode false
 
     @UC-9.OK @FR-155 @FR-860 @IMPS-738 @IMPS-739 @IMPS-741
-    Scenario: SCN-653 Two runs of setup.js --lan side by side
+    Scenario: SCN-653 Two runs of setup.js --prepares-lan-mode side by side
       Given the Data Root holds no folder lan/
-      When two runs of setup.js --lan start at the same time on the Data Root
+      When two runs of setup.js --prepares-lan-mode start at the same time on the Data Root
       Then both results have isOk true, and exactly one result has isCaCreated true
       And the key, the certificate, and the CA in lan/ belong together, and lan/ holds no temporary file and no setup.lock
 
     @G-3 @FR-1243 @IMPS-740
-    Scenario: SCN-654 setup.js --lan cannot take the lock of setup
+    Scenario: SCN-654 setup.js --prepares-lan-mode cannot take the lock of setup
       Given the Data Root holds a file lan/setup.lock with the text "my notes", which the whiteboard did not make
-      When setup.js --lan runs
+      When setup.js --prepares-lan-mode runs
       Then the result has isOk false, step setup, and errorCode LanSetupFailed, with a problemText which names lan/setup.lock
       And the exit code is 1, and lan/ holds no CA and no certificate
 
@@ -3749,8 +3749,8 @@ Feature: Talk with Claude Code on a local whiteboard
 
     @UC-9.OK @FR-861
     Scenario Outline: SCN-316 A new server certificate
-      Given setup.js --lan has made a server certificate, and <state>
-      When setup.js --lan runs
+      Given setup.js --prepares-lan-mode has made a server certificate, and <state>
+      When setup.js --prepares-lan-mode runs
       Then setup.js makes a new server certificate
 
       Examples:
@@ -3926,7 +3926,7 @@ Feature: Talk with Claude Code on a local whiteboard
     @UC-1.OK @FR-1031 @IMPS-581
     Scenario: SCN-461 A check before the migration
       Given the computer has node-forge, and a 0.7.x data folder has a CA and a certificate in board/
-      When setup.js --check runs
+      When setup.js --checks-lan-mode runs
       Then the result has hasCa true
       And the data folder holds the same files with the same bytes
 
@@ -3939,8 +3939,8 @@ Feature: Talk with Claude Code on a local whiteboard
 
       Examples:
         | command        | program                                                                            | result                                                                          |
-        | setup.js --lan | a Board Server of 0.7.x answers on the control port                                      | setup.js prints ServerOutdated with the step "migration" and exits with code 1  |
-        | setup.js --lan | another program answers on the control port                                        | setup.js prints PortInUse with the step "migration" and exits with code 1       |
+        | setup.js --prepares-lan-mode | a Board Server of 0.7.x answers on the control port                                      | setup.js prints ServerOutdated with the step "migration" and exits with code 1  |
+        | setup.js --prepares-lan-mode | another program answers on the control port                                        | setup.js prints PortInUse with the step "migration" and exits with code 1       |
         | board.js start | a Board Server of 0.7.x answers on another control port, which server.log of 0.7.x names | board.js prints ServerOutdated and exits with code 1                            |
         | server.js      | a Board Server of 0.7.x answers on another control port, which server.log of 0.7.x names | the output has ServerFailed with reason MigrationFailed, and the exit code is 7 |
         | server.js      | another program answers on the control port                                        | the output has ServerFailed with reason PortInUse, and the exit code is 4       |
@@ -4022,14 +4022,14 @@ Feature: Talk with Claude Code on a local whiteboard
     @UC-9.OK @FR-1042 @IMPS-594
     Scenario: SCN-472 A new CA beside an older CA file
       Given lan/ holds a ca.crt with the text "not a certificate" and a ca-key.pem
-      When setup.js --lan runs
+      When setup.js --prepares-lan-mode runs
       Then setup.js prints isCaCreated true
       And lan/ holds ca.crt.broken-<ms> and ca-key.pem.broken-<ms> with the bytes of the older files
 
     @UC-9.OK @FR-1043 @IMPS-595
     Scenario: SCN-473 A CA file which another program holds
       Given another program holds ca.crt, so that setup.js cannot open the file
-      When setup.js --lan runs
+      When setup.js --prepares-lan-mode runs
       Then setup.js prints FileUnreadable with the step "setup" and exits with code 1
       And lan/ holds the same files as before
 
@@ -4107,7 +4107,7 @@ Feature: Talk with Claude Code on a local whiteboard
 
     @UC-8.OK @IMPS-598
     Scenario: SCN-481 A Page which does not take the last data
-      Given the Board Server has ended the stream of a Page with streamClosing, and the Page does not read
+      Given the Board Server has ended the stream of a Page with streamCloseAnnounced, and the Page does not read
       When 10 s pass
       Then the Board Server closes the connection of the Page
 
@@ -4128,7 +4128,7 @@ Feature: Talk with Claude Code on a local whiteboard
     Scenario: SCN-484 An error in a timer of one Board
       Given the tick of the Board "a" meets an error whose message holds the text "secret words", and the Board "b" is Loaded
       When two ticks of "a" have met the same error
-      Then debug.log has one new line with component BoardSession, event ErrorCaught, the Board "a", and an errorCode
+      Then debug.log has one new line with component RunLoadedBoard, event ErrorCaught, the Board "a", and an errorCode
       And debug.log does not hold "secret words"
       And the Board Server still saves the changes of "b"
 
@@ -4176,7 +4176,7 @@ Feature: Talk with Claude Code on a local whiteboard
       Examples:
         | command                                                    |
         | board.js status, while no Board Server runs                      |
-        | setup.js --check                                           |
+        | setup.js --checks-lan-mode                                           |
         | client.js wait --timeout-ms 100, with an empty log         |
         | client.js edit with the input "not json"                   |
 
@@ -4296,7 +4296,7 @@ Feature: Talk with Claude Code on a local whiteboard
     @UC-9.OK @FR-1059 @IMPS-625
     Scenario: SCN-503 The LAN setup beside later work
       Given the data of 0.8.0 and work of 0.7.x in board/
-      When setup.js --lan runs
+      When setup.js --prepares-lan-mode runs
       Then setup.js prints isOk true, and board/ holds the same bytes as before
 
     @GL-4 @FR-1020 @IMPS-264
@@ -5071,19 +5071,19 @@ Feature: Talk with Claude Code on a local whiteboard
     @UC-9.OK @FR-1202 @FR-1203
     Scenario: SCN-615 A valid CA of an earlier version stays
       Given the Data Root holds a CA with an RSA key of 2048 bits which ends in 2036
-      When setup.js --lan runs
+      When setup.js --prepares-lan-mode runs
       Then the result has isCaCreated false, and ca.crt and ca-key.pem are unchanged
 
     @UC-9.OK @FR-1202 @FR-155 @FR-1042
     Scenario: SCN-616 An ended CA gets a new CA
       Given the Data Root holds a CA which ended yesterday
-      When setup.js --lan runs
+      When setup.js --prepares-lan-mode runs
       Then the result has isCaCreated true, the new CA has an RSA key of caKeyBits and ends at caNotAfter, and the old CA files have another name
 
     @UC-9.OK @FR-558
     Scenario: SCN-617 A server certificate ends no later than the CA
       Given the CA ends in 100 days
-      When setup.js --lan makes a new server certificate
+      When setup.js --prepares-lan-mode makes a new server certificate
       Then the server certificate has an RSA key of serverCertKeyBits and ends at the end of the CA
 
     @G-2 @FR-1204 @IMPS-721
@@ -5230,7 +5230,7 @@ Feature: Talk with Claude Code on a local whiteboard
     @UC-9.OK @FR-558
     Scenario: SCN-639 A server certificate under a CA of an earlier version ends no later than caNotAfter
       Given the Data Root holds a CA with an RSA key of 2048 bits which ends in 2036, and the clock reads 2035-06-01
-      When setup.js --lan makes a new server certificate
+      When setup.js --prepares-lan-mode makes a new server certificate
       Then the server certificate ends at 2035-12-31T23:59:59Z, and ca.crt is unchanged
 
     @UC-10.OK @FR-1220
@@ -5249,7 +5249,7 @@ Feature: Talk with Claude Code on a local whiteboard
     @UC-9.RJ2 @FR-1214 @FR-1215 @IMPS-728
     Scenario: SCN-642 setup.js after the end of LAN mode
       Given the clock of the computer reads 2036-01-01, and the Data Root holds a CA of an earlier version
-      When setup.js --lan runs
+      When setup.js --prepares-lan-mode runs
       Then the result has isOk false and step ca, the exit code is 1, and no file in lan/ changed
 
     @UC-9.RJ2 @FR-1218 @FR-1236 @IMPS-729

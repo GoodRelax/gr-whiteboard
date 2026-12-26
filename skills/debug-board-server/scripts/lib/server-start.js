@@ -9,11 +9,12 @@ const crypto = require("crypto");
 const fs = require("fs");
 const path = require("path");
 
-const { AppError } = require("./app-error");
-const { dataLayout } = require("./board-folder");
-const { certAddressesOf, isCertDeprecatedAt, isCertPairMismatched, isLanModeEnded } = require("./cert");
-const { faultCodeOf } = require("./debug-log");
-const { SCHEMA_VERSION, eventLine } = require("./event-sink");
+const { AppError, faultCodeOf } = require("./app-error");
+const { dataRootPaths } = require("./board-folder");
+const { certAddressesOf, isCertPairMismatched } = require("./cert");
+const { isCertDeprecatedAt, isLanModeEnded } = require("./cert-lifetime");
+const { SCHEMA_VERSION } = require("./event-format");
+const { eventLine } = require("./event-sink");
 const { heldLogText, keepForeignLog } = require("./migration");
 
 // Spec: IMPS-729
@@ -60,7 +61,7 @@ function isLogOfFailureWritable(logPath, migrationError) {
 // Why: Another program can hold the file. The whiteboard works without a debug log, so this is no reason to end the start.
 // @purity non-pure
 function freeDebugLog(dataRoot) {
-  const { debugLog, debugLogOld } = dataLayout(dataRoot);
+  const { debugLog, debugLogOld } = dataRootPaths(dataRoot);
   let heldText = null;
   for (const each of [debugLog, debugLogOld]) {
     try {
@@ -119,7 +120,7 @@ function logWriter(logFd) {
 // @purity semi-pure-mutable
 function readLanStart(dataRoot, nowMs) {
   if (isLanModeEnded(nowMs)) throw new AppError("CertMissing", 409, LAN_MODE_ENDED_TEXT);
-  const lanPaths = dataLayout(dataRoot).lan;
+  const lanPaths = dataRootPaths(dataRoot).lan;
   let tls;
   let caPem;
   let certEndMs;
@@ -129,20 +130,20 @@ function readLanStart(dataRoot, nowMs) {
     certEndMs = tls ? Date.parse(new crypto.X509Certificate(tls.cert).validTo) : null;
   } catch (error) {
     // Why: A certificate that exists but cannot be read or parsed names its cause, so the user sees more than "missing".
-    throw new AppError("CertMissing", 409, `cannot read the certificate files of LAN mode (${faultCodeOf(error)}); run setup.js --lan again`);
+    throw new AppError("CertMissing", 409, `cannot read the certificate files of LAN mode (${faultCodeOf(error)}); run setup.js --prepares-lan-mode again`);
   }
-  if (!tls) throw new AppError("CertMissing", 409, "no certificate; run setup.js --lan first");
-  if (!caPem) throw new AppError("CertMissing", 409, "no CA file (ca.crt); run setup.js --lan again");
+  if (!tls) throw new AppError("CertMissing", 409, "no certificate; run setup.js --prepares-lan-mode first");
+  if (!caPem) throw new AppError("CertMissing", 409, "no CA file (ca.crt); run setup.js --prepares-lan-mode again");
   let caDer;
   try {
     caDer = new crypto.X509Certificate(caPem).raw;
   } catch (error) {
-    throw new AppError("CertMissing", 409, `cannot read the certificate files of LAN mode (${faultCodeOf(error)}); run setup.js --lan again`);
+    throw new AppError("CertMissing", 409, `cannot read the certificate files of LAN mode (${faultCodeOf(error)}); run setup.js --prepares-lan-mode again`);
   }
   if (isCertPairMismatched(tls.cert, tls.key, caPem)) {
-    throw new AppError("CertMissing", 409, "the key or the CA does not belong to the certificate of LAN mode; run setup.js --lan again");
+    throw new AppError("CertMissing", 409, "the key or the CA does not belong to the certificate of LAN mode; run setup.js --prepares-lan-mode again");
   }
-  if (!(certEndMs > nowMs)) throw new AppError("CertMissing", 409, "the certificate of LAN mode has ended; run setup.js --lan again");
+  if (!(certEndMs > nowMs)) throw new AppError("CertMissing", 409, "the certificate of LAN mode has ended; run setup.js --prepares-lan-mode again");
   return { tls, caDer, certAddresses: certAddressesOf(tls.cert), isDeprecated: isCertDeprecatedAt(nowMs), certEndMs };
 }
 

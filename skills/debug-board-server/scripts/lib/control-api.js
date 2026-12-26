@@ -5,11 +5,10 @@
 // Why: It listens on 127.0.0.1 only, also in LAN mode, so only this computer can post Answers (R-004).
 
 const http = require("http");
-const { AppError } = require("./app-error");
+const { AppError, faultCodeOf } = require("./app-error");
 const { isBoardId, watcherNameOf, WATCHER_NAME_RULE } = require("./board-id");
-const { faultCodeOf } = require("./debug-log");
-const { SCHEMA_VERSION } = require("./event-sink");
-const { sendJson, readBody, parseJsonBody, refuse, listenOn, closeServer } = require("./http-util");
+const { SCHEMA_VERSION } = require("./event-format");
+const { sendJson, readBody, parseJsonBody, refuse, listenOn, closeServer } = require("./http-request-reply");
 const { isPoint, lineHeightOf, pointOf } = require("./request-rules");
 const { isUnderBoards, matchControl, splitTarget } = require("./route-table");
 
@@ -142,7 +141,7 @@ function createControlApi({ host, config, clock, redact, debugLog, onStop }) {
   // Why: A route that only reads works on an Unloaded Board too, from its files, and loads nothing (FR-245, FR-776).
   // @purity semi-pure-mutable
   function readerOf(found) {
-    return found.isLoaded ? host.sessionFor(found.id) : host.storedView(found.id);
+    return found.isLoaded ? host.sessionFor(found.id) : host.readStoredBoard(found.id);
   }
 
   // Summary: openBoard shall load the Board for a session of the Agent.
@@ -208,7 +207,7 @@ function createControlApi({ host, config, clock, redact, debugLog, onStop }) {
   }
 
   // Why: Routes of the Board as a whole; they work in any state of the Board, and the Host judges the state (7.2).
-  const HOST_HANDLERS = Object.freeze({
+  const HOST_ROUTE_ACTIONS = Object.freeze({
     open: openBoard,
     url: ({ found }) => host.linkOf(found.id),
     close: ({ found }) => host.close(found.id, "request"),
@@ -306,9 +305,9 @@ function createControlApi({ host, config, clock, redact, debugLog, onStop }) {
 
   // Spec: IMPS-200, IMPS-348
   // @purity non-pure
-  async function runBoardHandler(context) {
+  async function runBoardRoute(context) {
     const { route, found } = context;
-    const hostHandler = HOST_HANDLERS[route.name];
+    const hostHandler = HOST_ROUTE_ACTIONS[route.name];
     if (hostHandler) return hostHandler(context);
     const session = host.sessionFor(found.id);
     if (route.isTouch) session.touch();
@@ -338,7 +337,7 @@ function createControlApi({ host, config, clock, redact, debugLog, onStop }) {
         openWatch(res, host.sessionFor(found.id), query);
         return;
       }
-      const reply = await runBoardHandler({ route, found, body, query });
+      const reply = await runBoardRoute({ route, found, body, query });
       sendJson(res, reply.isQueued === true ? 202 : 200, { ...reply, ...boardFields(askedId, before) });
     } catch (error) {
       if (res.headersSent) throw error;

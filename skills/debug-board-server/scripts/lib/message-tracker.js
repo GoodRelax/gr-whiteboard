@@ -26,9 +26,21 @@ function countDrawings(items, notBeforeMs) {
   return items.filter((item) => isDrawing(item) && !(item.updatedMs < notBeforeMs)).length;
 }
 
+// Summary: freezeEntry shall return one entry of the TrackerState with only the keys that hold a value.
+// Spec: FR-011
+// Why: `reportedText` is absent until the first report, and `pendingText` with `pendingSinceMs` is absent while nothing waits,
+// so no key holds null (4.4 TrackerState, R3 Null Trap, OMPV).
 // @purity pure
-function freezeEntry(reportedText, pendingText, pendingSinceMs) {
-  return Object.freeze({ reportedText, pendingText, pendingSinceMs });
+function freezeEntry({ reportedText, pendingText, pendingSinceMs }) {
+  return Object.freeze({
+    ...(reportedText === undefined ? {} : { reportedText }),
+    ...(pendingText === undefined ? {} : { pendingText, pendingSinceMs }),
+  });
+}
+
+// @purity pure
+function isWaiting(entry) {
+  return entry.pendingText !== undefined;
 }
 
 // Summary: createTrackerState shall mark every Text Item in `items` as already reported.
@@ -39,7 +51,7 @@ function freezeEntry(reportedText, pendingText, pendingSinceMs) {
 function createTrackerState(items, notBeforeMs = -Infinity) {
   const entries = new Map();
   for (const item of items) {
-    if (item.type === "text") entries.set(item.id, freezeEntry(item.text, null, 0));
+    if (item.type === "text") entries.set(item.id, freezeEntry({ reportedText: item.text }));
   }
   return Object.freeze({ entries, totalDrawingCount: countDrawings(items, notBeforeMs), notBeforeMs });
 }
@@ -62,16 +74,16 @@ function messageEvent(eventName, item) {
 function applyText(entry, item, nowMs, notBeforeMs) {
   const text = item.text;
   if (!entry) {
-    return item.updatedMs < notBeforeMs ? freezeEntry(text, null, 0) : freezeEntry(null, text, nowMs);
+    return item.updatedMs < notBeforeMs ? freezeEntry({ reportedText: text }) : freezeEntry({ pendingText: text, pendingSinceMs: nowMs });
   }
-  if (text === entry.reportedText) return freezeEntry(entry.reportedText, null, 0);
-  if (text !== entry.pendingText) return freezeEntry(entry.reportedText, text, nowMs);
+  if (text === entry.reportedText) return freezeEntry({ reportedText: entry.reportedText });
+  if (text !== entry.pendingText) return freezeEntry({ reportedText: entry.reportedText, pendingText: text, pendingSinceMs: nowMs });
   return entry;
 }
 
 // @purity pure
 function isSettled(entry, nowMs, settleMs) {
-  return entry.pendingText !== null && nowMs - entry.pendingSinceMs >= settleMs;
+  return isWaiting(entry) && nowMs - entry.pendingSinceMs >= settleMs;
 }
 
 // Summary: trackMessages shall return a new tracker state and the events to send, and leave the old state as it is.
@@ -87,9 +99,9 @@ function trackMessages(state, snapshot, nowMs, settleMs) {
     let entry = applyText(state.entries.get(item.id), item, nowMs, state.notBeforeMs);
     const canReport = !snapshot.editingIds.has(item.id) && !isBlank(item.text);
     if (isSettled(entry, nowMs, settleMs) && canReport) {
-      const eventName = entry.reportedText === null ? EVENT.MESSAGE_RECEIVED : EVENT.MESSAGE_EDITED;
+      const eventName = entry.reportedText === undefined ? EVENT.MESSAGE_RECEIVED : EVENT.MESSAGE_EDITED;
       messageEvents.push(messageEvent(eventName, item));
-      entry = freezeEntry(item.text, null, 0);
+      entry = freezeEntry({ reportedText: item.text });
     }
     entries.set(item.id, entry);
   }
@@ -110,18 +122,19 @@ function trackMessages(state, snapshot, nowMs, settleMs) {
 // @purity pure
 function hasPendingMessages(state) {
   for (const entry of state.entries.values()) {
-    if (entry.pendingText !== null && !isBlank(entry.pendingText)) return true;
+    if (isWaiting(entry) && !isBlank(entry.pendingText)) return true;
   }
   return false;
 }
 
-// Summary: pendingTexts shall return a Map id -> the text that was reported last, or null, for each text that waits to settle.
+// Summary: pendingTexts shall return a Map id -> the text that was reported last, or undefined for a text with no report yet, for
+// each text that waits to settle.
 // Spec: FR-011, FR-074
 // @purity pure
 function pendingTexts(state) {
   const out = new Map();
   for (const [id, entry] of state.entries) {
-    if (entry.pendingText !== null && !isBlank(entry.pendingText)) out.set(id, entry.reportedText);
+    if (isWaiting(entry) && !isBlank(entry.pendingText)) out.set(id, entry.reportedText);
   }
   return out;
 }

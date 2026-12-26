@@ -11,7 +11,7 @@ const path = require("path");
 const {
   SERVER, element, freePorts, httpsStatusOf, onEnd, readJson, request, serverOn, startFakeControl, startMcp, startProgram, startServer, tempFolder, textElement, until,
   permittedLanAddresses, withLimit, writeLanFiles,
-} = require("./helpers");
+} = require("./board-server-fixtures");
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const REPLY_LIMIT_MS = 5000;
@@ -398,7 +398,7 @@ async function startServerWithClosedHiring(t) {
 test("SCN-353: A close while another Board stays Loaded", async (t) => {
   const { server, pages, closed } = await startServerWithClosedHiring(t);
   assert.deepEqual([closed.json.isLoadedBeforeClose, closed.json.isServerStopping], [true, false]);
-  assert.deepEqual(await pages[0].waitFor("streamClosing"), { reason: "request" });
+  assert.deepEqual(await pages[0].waitFor("streamCloseAnnounced"), { reason: "request" });
   assert.equal(pages[1].isClosed(), false);
   assert.deepEqual(await loadedIds(server), ["ramen-costs"]);
 });
@@ -498,7 +498,7 @@ test("SCN-261: A stop with two Loaded Boards", async (t) => {
   assert.equal(await server.waitForExit(), 0);
   for (const { id, page, watch, drawn } of parts) {
     assert.equal((await drawn).json.errorCode, "ServerStopping");
-    assert.deepEqual(page.received.at(-1), { type: "streamClosing", data: { reason: "stopped" } });
+    assert.deepEqual(page.received.at(-1), { type: "streamCloseAnnounced", data: { reason: "stopped" } });
     const last = watch.events.at(-1);
     assert.deepEqual([last.event, last.reason], ["ServerStopped", "request"]);
     assert.deepEqual(savedTexts(boardPathOf(server, id)), [`late ${id}`]);
@@ -672,7 +672,7 @@ test("SCN-238 (Board Server): A LAN start while a Board Server with LAN mode off
   const started = await server.control("/v1/start-lan-mode", {});
   assert.deepEqual([started.status, started.json.isLanMode, started.json.lanPort], [200, true, server.lanPort], started.text);
   await page.waitFor("lanModeChanged");
-  assert.deepEqual([page.all("streamClosing").length, page.isClosed(), watch.all("WatchLost").length, watch.isClosed()], [0, false, 0, false]);
+  assert.deepEqual([page.all("streamCloseAnnounced").length, page.isClosed(), watch.all("WatchLost").length, watch.isClosed()], [0, false, 0, false]);
   assert.deepEqual([server.allEvents("LanModeStarted").length, server.allEvents("ServerStopped").length], [1, 0]);
   const status = await server.control("/v1/status");
   assert.deepEqual([status.json.isLanMode, status.json.lanPort, status.json.loadedCount], [true, server.lanPort, 1]);
@@ -693,7 +693,7 @@ test("SCN-648: The stop of the Board Server ends LAN mode", async (t) => {
   const page = await server.page("hiring");
   assert.equal((await server.control("/v1/start-lan-mode", {})).status, 200);
   assert.equal(await server.stop(), 0);
-  await page.waitFor("streamClosing");
+  await page.waitFor("streamCloseAnnounced");
   for (const port of [server.lanPort, server.caPort]) {
     const isOpen = await new Promise((resolve) => {
       const socket = net.connect(port, "127.0.0.1");

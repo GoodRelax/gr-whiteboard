@@ -11,11 +11,10 @@ const path = require("path");
 const LIB = path.join(__dirname, "..", "..", "skills", "debug-board-server", "scripts", "lib");
 const { BOARD_IDLE_STATE_MACHINE, createIdleTimer, warnTimeOf } = require(path.join(LIB, "idle-timer"));
 const { MAX_CLOCK_PART_MS, TIMER_STATE_MACHINE, createTimer } = require(path.join(LIB, "timer-state-machine"));
-const { toExcalidrawFile, exportFileName } = require(path.join(LIB, "excalidraw-file"));
-const {
-  CA_NOT_AFTER_MS, CERT_DEPRECATED_FROM_MS, createBoardCa, createServerCert, isCaValidAt, isCertDeprecatedAt, isCertUsable, isLanModeEnded,
-  isPermittedAddress, serverCertNotAfter,
-} = require(path.join(LIB, "cert"));
+const { toExcalidrawFile, exportFileName } = require(path.join(LIB, "excalidraw-file-codec"));
+const { createBoardCa, createServerCert, isCaValidAt, isCertUsable, serverCertNotAfter } = require(path.join(LIB, "cert"));
+const { CA_NOT_AFTER_MS, CERT_DEPRECATED_FROM_MS, isCertDeprecatedAt, isLanModeEnded } = require(path.join(LIB, "cert-lifetime"));
+const { isPermittedAddress } = require(path.join(LIB, "lan"));
 const { cellKeyOf, cellTitleOf, cellsOf, machineOf, pairsWithoutCellOf } = require("./state-machine-cells");
 
 // Why: `scheduled` keeps every callback that the clock got, so a test can fire a cleared timer once more.
@@ -357,7 +356,7 @@ const CERT_NOW_MS = Date.UTC(2026, 10, 1);
 let madeCa = null;
 
 // Summary: caOf shall return a CA and a server certificate for 192.168.10.3 and 100.64.1.2 made with node-forge, or null when
-// node-forge is not installed (it comes with setup.js --lan).
+// node-forge is not installed (it comes with setup.js --prepares-lan-mode).
 // Why: An RSA 3072 key takes seconds to make, so the tests share one CA; no test changes it.
 // @purity non-pure
 function caOf() {
@@ -380,7 +379,7 @@ function caOf() {
 function withCa(t, check) {
   const fixture = caOf();
   if (fixture === null) {
-    t.skip("node-forge is not installed (it comes with setup.js --lan)");
+    t.skip("node-forge is not installed (it comes with setup.js --prepares-lan-mode)");
     return;
   }
   check(fixture);

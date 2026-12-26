@@ -6,8 +6,8 @@
 // Why: The processes and the clock come in as ports (`startServer`, `setupLan`, `clock`), so a test needs neither. No tool stops a Board
 // Server for a mode: LAN mode starts beside the local address (R-315).
 
-const { isLanModeEnded } = require("../../../debug-board-server/scripts/lib/cert");
-const { ToolError } = require("./control-client");
+const { isLanModeEnded } = require("../../../debug-board-server/scripts/lib/cert-lifetime");
+const { ToolError } = require("./tool-error");
 
 // Spec: IMPS-344
 const CONTROL_API_VERSION = 2;
@@ -40,7 +40,7 @@ function scriptProblemText(run, fallback) {
 }
 
 // Summary: createServerGate shall return { ensure, readStatus, startLanModeIfOff, stopServer, withServer }.
-// Why: `startServer()` resolves to { isOk, exitCode, stderrLastLine, json? } of `board.js start`. `setupLan()` runs `setup.js --lan` and
+// Why: `startServer()` resolves to { isOk, exitCode, stderrLastLine, json? } of `board.js start`. `setupLan()` runs `setup.js --prepares-lan-mode` and
 // throws a ToolError when the setup fails. `clock.now()` is the wall clock for the end of LAN mode (IMPS-730).
 // @purity pure
 function createServerGate({ control, startServer, setupLan, clock }) {
@@ -120,7 +120,7 @@ function createServerGate({ control, startServer, setupLan, clock }) {
     throw new ToolError("ServerStopping", "the server changes its state");
   }
 
-  // Summary: startLanModeIfOff shall return the status of the Server with LAN mode on, after `setup.js --lan` and `POST /v1/start-lan-mode`
+  // Summary: startLanModeIfOff shall return the status of the Server with LAN mode on, after `setup.js --prepares-lan-mode` and `POST /v1/start-lan-mode`
   // when LAN mode is off, or the status with `isLanModeEnded: true` after `caNotAfter`; it throws the ToolError of a refusal.
   // Spec: FR-1216, FR-1217, FR-1230, FR-1231, FR-1232, FR-1233, IMPS-727, IMPS-734
   // Why: After `caNotAfter` the Board opens on this computer only, with neither the setup nor the request (ADR-55). A refusal ends the call

@@ -6,43 +6,43 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("fs");
 const path = require("path");
-const helpers = require("./helpers");
+const fixtures = require("./board-server-fixtures");
 
 // Summary: cliOn shall return the calls of board.js on an own Data Root and own ports, and stop its Server after the test.
 // @purity non-pure
 async function cliOn(t) {
-  const dataRoot = helpers.tempFolder(t, "cli");
-  const [port, controlPort, caPort] = await helpers.freePorts(3);
-  const server = helpers.serverOn(t, { dataRoot, port, controlPort });
-  helpers.onEnd(t, () => helpers.stopDetachedServer(server));
+  const dataRoot = fixtures.tempFolder(t, "cli");
+  const [port, controlPort, caPort] = await fixtures.freePorts(3);
+  const server = fixtures.serverOn(t, { dataRoot, port, controlPort });
+  fixtures.onEnd(t, () => fixtures.stopDetachedServer(server));
   const control = ["--control-port", String(controlPort)];
   return {
     server,
-    start: (...args) => helpers.runProgram(t, helpers.BOARD_CLI, ["start", "--data-root", dataRoot, "--port", String(port), "--ca-port", String(caPort), ...control, ...args]),
-    run: (...args) => helpers.runProgram(t, helpers.BOARD_CLI, [...args, ...control]),
+    start: (...args) => fixtures.runProgram(t, fixtures.BOARD_CLI, ["start", "--data-root", dataRoot, "--port", String(port), "--ca-port", String(caPort), ...control, ...args]),
+    run: (...args) => fixtures.runProgram(t, fixtures.BOARD_CLI, [...args, ...control]),
   };
 }
 
 // @purity semi-pure-mutable
 function pidOf(server) {
-  return helpers.readJson(path.join(server.dataRoot, "server.lock")).pid;
+  return fixtures.readJson(path.join(server.dataRoot, "server.lock")).pid;
 }
 
 // Spec: SCN-259, FR-001, FR-374, FR-375
 test("SCN-259: Start with no Board Server", async (t) => {
   const { server, start } = await cliOn(t);
-  const first = await start("--show-link");
+  const first = await start("--shows-link");
   assert.deepEqual([first.code, first.json.isOk, first.json.isAlreadyRunning, first.json.board], [0, true, false, "default"]);
   assert.equal(server.allEvents("ServerStarted").length, 1);
-  assert.equal((await helpers.request(server.port, "GET", new URL(first.json.url).pathname)).status, 200);
+  assert.equal((await fixtures.request(server.port, "GET", new URL(first.json.url).pathname)).status, 200);
 });
 
 // Spec: SC-002, FR-002
 test("SC-002: Start twice", async (t) => {
   const { server, start } = await cliOn(t);
-  const first = await start("--show-link");
+  const first = await start("--shows-link");
   const pid = pidOf(server);
-  const second = await start("--show-link");
+  const second = await start("--shows-link");
   assert.deepEqual([second.code, second.json.isAlreadyRunning], [0, true]);
   assert.equal(second.json.url === first.json.url, true, "the link is another one");
   assert.equal(pidOf(server), pid);
@@ -68,7 +68,7 @@ test("SC-174: The link stays hidden", async (t) => {
     assert.equal(stdout.includes(token), false, "the output holds the Token");
     assert.ok(stdout.includes("#t=***"));
   }
-  const whole = await run("status", "--show-link");
+  const whole = await run("status", "--shows-link");
   assert.equal(whole.stdout.includes(`#t=${token}`), true, "the output holds no whole link");
 });
 
@@ -77,9 +77,9 @@ test("SCN-330: A crash after the save interval", async (t) => {
   const { server, start } = await cliOn(t);
   await start("--save-ms", "100");
   const page = await server.page("default");
-  await page.elements([helpers.textElement("m1", "crash note")]);
+  await page.elements([fixtures.textElement("m1", "crash note")]);
   const { board } = server.pathsOf("default");
-  await helpers.until(() => fs.existsSync(board) && fs.readFileSync(board, "utf8").includes("crash note"), "the save of the Board");
+  await fixtures.until(() => fs.existsSync(board) && fs.readFileSync(board, "utf8").includes("crash note"), "the save of the Board");
   process.kill(pidOf(server), "SIGKILL");
   await page.closed;
   const again = await start();
@@ -90,18 +90,18 @@ test("SCN-330: A crash after the save interval", async (t) => {
 
 // Spec: SCN-490, NFR-006
 test("SCN-490: The version in the output of the tools", async (t) => {
-  const folder = helpers.tempFolder(t, "cli");
+  const folder = fixtures.tempFolder(t, "cli");
   const log = path.join(folder, "server.log");
   fs.writeFileSync(log, "");
-  const [port] = await helpers.freePorts(1);
+  const [port] = await fixtures.freePorts(1);
   const control = ["--control-port", String(port)];
   for (const [file, args, input] of [
-    [helpers.BOARD_CLI, ["status", ...control]],
-    [helpers.SETUP, ["--check", "--data-root", folder, ...control]],
-    [helpers.CLIENT, ["wait", "--timeout-ms", "100", "--log", log]],
-    [helpers.CLIENT, ["edit", ...control], "not json"],
+    [fixtures.BOARD_CLI, ["status", ...control]],
+    [fixtures.SETUP, ["--checks-lan-mode", "--data-root", folder, ...control]],
+    [fixtures.CLIENT, ["wait", "--timeout-ms", "100", "--log", log]],
+    [fixtures.CLIENT, ["edit", ...control], "not json"],
   ]) {
-    const { stdout } = await helpers.runProgram(t, file, args, { input });
+    const { stdout } = await fixtures.runProgram(t, file, args, { input });
     const lines = stdout.trim().split("\n").map((line) => JSON.parse(line));
     assert.ok(lines.length > 0 && lines.every((line) => line.formatVersion === 2), `${path.basename(file)} ${args[0]}: ${stdout}`);
   }
@@ -109,11 +109,11 @@ test("SCN-490: The version in the output of the tools", async (t) => {
 
 // Spec: SCN-444, FR-1016, FR-1017, IMPS-565
 test("SCN-444: A former flag or environment variable", async (t) => {
-  const dataRoot = helpers.tempFolder(t, "cli");
-  const [port, controlPort] = await helpers.freePorts(2);
-  const server = helpers.serverOn(t, { dataRoot, port, controlPort });
-  helpers.onEnd(t, () => helpers.stopDetachedServer(server));
-  const started = await helpers.runProgram(t, helpers.BOARD_CLI, ["start", "--data", dataRoot, "--port", String(port), "--control-port", String(controlPort)]);
+  const dataRoot = fixtures.tempFolder(t, "cli");
+  const [port, controlPort] = await fixtures.freePorts(2);
+  const server = fixtures.serverOn(t, { dataRoot, port, controlPort });
+  fixtures.onEnd(t, () => fixtures.stopDetachedServer(server));
+  const started = await fixtures.runProgram(t, fixtures.BOARD_CLI, ["start", "--data", dataRoot, "--port", String(port), "--control-port", String(controlPort)]);
   assert.deepEqual([started.code, started.json.dataRoot], [0, dataRoot]);
   assert.equal(started.stderr.trim(), "renamed: --data is now --data-root");
 });

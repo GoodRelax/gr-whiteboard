@@ -5,13 +5,12 @@
 // Why: The log is apart from the Events (no token use, SoC); nothing of it goes to `server.log` or standard output.
 
 const fs = require("fs");
-const { dataLayout } = require("./board-folder");
+const { LOG_NAME_PATTERN } = require("./app-error");
+const { dataRootPaths } = require("./board-folder");
 
 const DEBUG_LOG_VERSION = 1;
 // Spec: FR-288
 const DEBUG_LOG_MAX_BYTES = 100 * 1024;
-// Why: Only codes and names pass, never board text, a Token, a link, a path, or an error message (FR-869).
-const NAME_PATTERN = /^[A-Za-z0-9_.:-]{1,64}$/;
 const NAME_FIELDS = Object.freeze(["component", "event", "board", "tool", "kind", "errorCode", "where"]);
 const NUMBER_FIELDS = Object.freeze(["durationMs", "count", "toolItemCount"]);
 // Spec: IMPS-350, IMPS-546
@@ -48,7 +47,7 @@ function debugRecord(fields, atMs) {
   const record = { formatVersion: DEBUG_LOG_VERSION, atMs };
   const input = fields && typeof fields === "object" ? fields : {};
   for (const name of NAME_FIELDS) {
-    if (typeof input[name] === "string" && NAME_PATTERN.test(input[name])) record[name] = input[name];
+    if (typeof input[name] === "string" && LOG_NAME_PATTERN.test(input[name])) record[name] = input[name];
   }
   if (typeof input.errorName === "string" && ERROR_NAME_PATTERN.test(input.errorName)) record.errorName = input.errorName;
   for (const name of NUMBER_FIELDS) {
@@ -59,15 +58,6 @@ function debugRecord(fields, atMs) {
   }
   record.level = debugLevelOf(record);
   return record;
-}
-
-// Summary: faultCodeOf shall return the code of a caught error, or its class name, as a word that the log takes.
-// Spec: FR-869
-// Why: An error message can hold Board text or a path, so it never goes into the log.
-// @purity pure
-function faultCodeOf(error) {
-  const words = [error && error.code, error && error.name];
-  return words.find((word) => typeof word === "string" && NAME_PATTERN.test(word)) || "Error";
 }
 
 // @purity semi-pure-mutable
@@ -85,7 +75,7 @@ function readFileSize(filePath) {
 // Why: With `options.isOff` nothing is written, because a file of the user keeps the name of the log.
 // @purity non-pure
 function createDebugLog(dataRoot, clock, options = {}) {
-  const layout = dataLayout(dataRoot);
+  const layout = dataRootPaths(dataRoot);
   const fileOps = { appendFileSync: fs.appendFileSync, renameSync: fs.renameSync, ...options.fileOps };
   const maxBytes = options.maxBytes || DEBUG_LOG_MAX_BYTES;
   let size = readFileSize(layout.debugLog);
@@ -120,4 +110,4 @@ function createDebugLog(dataRoot, clock, options = {}) {
   });
 }
 
-module.exports = { DEBUG_LOG_MAX_BYTES, createDebugLog, debugLevelOf, debugRecord, faultCodeOf };
+module.exports = { DEBUG_LOG_MAX_BYTES, createDebugLog, debugLevelOf, debugRecord };

@@ -5,7 +5,7 @@
 // Why: `sends.json` is a file of its own because `server.log` holds all Boards and is emptied at each start.
 // Why: The store reads its path through `pathsOf()` at each write, so a renamed Board Folder is used at once (ADR-013).
 
-const { keepBrokenFile, readVersionedJson, writeFileAtomic } = require("./data-files");
+const { keepBrokenFile, readVersionedJson, writeFileAtomic } = require("./board-folder-file-store");
 
 const SENDS_FILE_VERSION = 1;
 // Spec: IMPS-336

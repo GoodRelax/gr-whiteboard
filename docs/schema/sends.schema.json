@@ -10,7 +10,7 @@
   ],
   "properties": {
     "formatVersion": {
-      "$ref": "common.schema.json#/$defs/formatVersion1"
+      "$ref": "board-types.schema.json#/$defs/formatVersion1"
     },
     "sendCount": {
       "type": "integer",
@@ -45,7 +45,7 @@
           "minimum": 1
         },
         "atMs": {
-          "$ref": "common.schema.json#/$defs/epochMs"
+          "$ref": "board-types.schema.json#/$defs/epochMs"
         },
         "sentContent": {
           "$ref": "send-content.schema.json"
@@ -67,7 +67,7 @@
           "minimum": 1
         },
         "atMs": {
-          "$ref": "common.schema.json#/$defs/epochMs"
+          "$ref": "board-types.schema.json#/$defs/epochMs"
         },
         "sentContent": {
           "$ref": "send-content.schema.json"

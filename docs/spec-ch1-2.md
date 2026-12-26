@@ -1,6 +1,6 @@
 # gr-whiteboard - Specification (Chapters 1 and 2)
 
-**Version:** 20261225T003628Z
+**Version:** 20261225T231152Z
 **Template:** ANMS v0.36
 **Changelog:** spec-changelog.md
 
@@ -219,7 +219,7 @@ The source of the glossary is `docs/data/glossary.json`. A tool generates the ta
 | TRM-61 | activity | `activity` | What one session of the Agent does on a Board: `reading`, `working`, or `waiting`. The MCP Server posts the activity of the session (`POST /v1/boards/<id>/activity`), and `show_activity` posts the activity which the Agent names. As an identifier, `activity` holds the activity in a tool input and in a Control API request. | — | signal (20261223T145736Z) | R-291 |
 | TRM-62 | v1BoardsActivity | `/v1/boards/<id>/activity` | The Control API route by which a session posts the activity of the session. | — | /v1/boards/<id>/signal (20261223T145736Z) | R-291 |
 | TRM-63 | signalChanged | `signalChanged` | The stream event which tells a Page the new Signal. | — | signal (20261220T131515Z) | R-297 |
-| TRM-64 | lan | `--lan` | The flag of `setup.js` which makes the computer ready for LAN mode. `server.js` and `board.js start` take no flag of LAN mode; `board.js start-lan-mode` starts LAN mode. ADR-50 accepts the form of the name. | — | — | R-297 |
+| TRM-64 | preparesLanMode | `--prepares-lan-mode` | The flag of `setup.js` which makes the computer ready for LAN mode. `server.js` and `board.js start` take no flag of LAN mode; `board.js start-lan-mode` starts LAN mode. | — | lan (20261225T231152Z) | R-327 |
 | TRM-65 | isLanMode | `isLanMode` | In a tool input, the request to start LAN mode (only `true`); in a reply, a status, an Event, or a stream event (`streamOpened`, `lanModeChanged`), the mark that LAN mode is on. | — | lan (20261220T131515Z) | R-297 |
 | TRM-67 | port | `--port`, `port` | The port of the Board API and the Page (`server.js --port`, the field `port`). | — | — | R-297 |
 | TRM-68 | controlPort | `--control-port`, `controlPort`, `GRWB_CONTROL_PORT` | The port of the Control API, which only the computer of the Board Server can reach. `server.js`, `board.js`, `mcp.js`, and `client.js` take the flag `--control-port`. | — | port (20261220T131515Z) | R-297 |
@@ -294,7 +294,7 @@ The source of the glossary is `docs/data/glossary.json`. A tool generates the ta
 | TRM-137 | isShiftedToFreeSpace | `isShiftedToFreeSpace` | The mark that the Answer went lower than the asked place, because other Items covered the asked place. | — | moved (20261220T131515Z) | R-297 |
 | TRM-138 | isScrolled | `isScrolled` | In an event of the Page for the debug log, the mark that the Page scrolled. | — | moved (20261220T131515Z) | R-297 |
 | TRM-139 | mentionUnmatched | `mentionUnmatched` | The stream event which lists the names of a Mention which no Watcher of the Board has (FR-224). | — | unmatched (20261220T131515Z) | R-297 |
-| TRM-140 | streamClosing | `streamClosing` | The last stream event to a Page before the Board Server closes the stream (IMPS-324). ADR-50 accepts the form of the name: the event comes before the close. | — | bye (20261220T131515Z) | R-297 |
+| TRM-140 | streamCloseAnnounced | `streamCloseAnnounced` | The last stream event to a Page before the Board Server closes the stream (IMPS-324). | — | bye (20261220T131515Z), streamClosing (20261225T231152Z) | R-297 |
 | TRM-141 | formatVersion | `formatVersion` | The version of the format of a reply, an Event, or a stored file. The migration reads the former key `v` of a 0.7.x file as `formatVersion` (5.13). | — | v (20261223T145736Z) | R-291 |
 | TRM-142 | addedFileCount | `addedFileCount` | The number of new files which the Board Server took (`POST /api/files`). | — | added (20261220T131515Z) | R-297 |
 | TRM-143 | addedDrawingCount | `addedDrawingCount` | The number of new Drawings in `DrawingAdded`. | — | added (20261220T131515Z) | R-297 |
@@ -627,7 +627,7 @@ The source of the glossary is `docs/data/glossary.json`. A tool generates the ta
 | TRM-468 | replyTimeout | `ReplyTimeout` | The error code when `client.js` gets no reply of `draw`, `edit`, or `mermaid` in time. | — | clientError (20261220T131515Z) | R-297 |
 | TRM-469 | noCurrentBoard | `NoCurrentBoard` | The error code when a tool call has no `board` and the session has no Current Board. | — | noBoard (20261220T131515Z) | R-297 |
 | TRM-470 | serverOutdated | `ServerOutdated` | The error code when the version of the Control API of the running Board Server differs from the version which the plugin needs (IMPS-344). | — | — | R-297 |
-| TRM-472 | lanSetupFailed | `LanSetupFailed` | The error code when the setup of LAN mode failed: in a tool reply, and in the result of `setup.js --lan` when `setup.js` cannot take the lock file `lan/setup.lock` (IMPS-740). | — | — | R-297 |
+| TRM-472 | lanSetupFailed | `LanSetupFailed` | The error code when the setup of LAN mode failed: in a tool reply, and in the result of `setup.js --prepares-lan-mode` when `setup.js` cannot take the lock file `lan/setup.lock` (IMPS-740). | — | — | R-297 |
 | TRM-473 | unknownTool | `UnknownTool` | The error code when the MCP Server has no tool of the name. | — | — | R-297 |
 | TRM-474 | noServer | `NoServer` | The error code when nothing listens on the port of the Control API. | — | — | R-297 |
 | TRM-475 | invalidArguments | `InvalidArguments` | The error code when a tool input breaks the schema; the reply names the first wrong field (FR-141). | — | — | R-297 |
@@ -644,17 +644,17 @@ The source of the glossary is `docs/data/glossary.json`. A tool generates the ta
 | TRM-486 | isRecommended | `isRecommended` | The mark that the default route of the computer uses the LAN address. | — | recommended (20261220T131515Z) | R-297 |
 | TRM-487 | label | `label` | The text for people which names one part of a frame in `frameworks.json` (`{en, ja}`). | — | — | R-297 |
 | TRM-488 | pageTooltips | `GET /page/tooltips.json` | The request with which a Page reads the tooltips of the Page. | — | — | R-297 |
-| TRM-489 | hasCa | `hasCa` | In the output of `setup.js --check`, the mark that the CA of LAN mode exists. | — | ca (20261220T131515Z) | R-297 |
-| TRM-490 | isCaCreated | `isCaCreated` | In the output of `setup.js --lan`, the mark that the run made a new CA. | — | madeCa (20261220T131515Z) | R-297 |
-| TRM-491 | caPath | `caPath` | In the output of `setup.js --lan`, the path of the CA certificate. | — | — | R-297 |
-| TRM-492 | certAddresses | `certAddresses` | The LAN addresses which the server certificate names (`lan/cert-info.json`, the output of `setup.js --lan`). | — | namedAddresses (20261220T131515Z), named (20261220T131515Z) | R-297 |
+| TRM-489 | hasCa | `hasCa` | In the output of `setup.js --checks-lan-mode`, the mark that the CA of LAN mode exists. | — | ca (20261220T131515Z) | R-297 |
+| TRM-490 | isCaCreated | `isCaCreated` | In the output of `setup.js --prepares-lan-mode`, the mark that the run made a new CA. | — | madeCa (20261220T131515Z) | R-297 |
+| TRM-491 | caPath | `caPath` | In the output of `setup.js --prepares-lan-mode`, the path of the CA certificate. | — | — | R-297 |
+| TRM-492 | certAddresses | `certAddresses` | The LAN addresses which the server certificate names (`lan/cert-info.json`, the output of `setup.js --prepares-lan-mode`). | — | namedAddresses (20261220T131515Z), named (20261220T131515Z) | R-297 |
 | TRM-493 | lanAddresses | `lanAddresses` | The LAN addresses of the computer: in `lan/cert-info.json`, the addresses when setup made the certificate. `certAddresses` holds the addresses in the certificate. | — | addresses (20261220T131515Z) | R-297 |
-| TRM-494 | isCertCreated | `isCertCreated` | In the output of `setup.js --lan`, the mark that the run made a new server certificate. | — | madeCert (20261220T131515Z) | R-297 |
-| TRM-495 | isCertUsable | `isCertUsable` | In the output of `setup.js --check`, the mark that the server certificate fits the LAN addresses and has not ended. | — | cert (20261220T131515Z) | R-297 |
-| TRM-496 | isForgeInstalled | `isForgeInstalled` | In the output of `setup.js --check`, the mark that node-forge is installed. | — | forge (20261220T131515Z) | R-297 |
-| TRM-497 | isNodeSupported | `isNodeSupported` | In the output of `setup.js --check`, the mark that the version of Node.js is 20 or later. | — | nodeOk (20261220T131515Z) | R-297 |
-| TRM-498 | isLanReady | `isLanReady` | In the output of `setup.js --check`, the mark that LAN mode can start. | — | lanReady (20261220T131515Z) | R-297 |
-| TRM-499 | node | `node` | In the output of `setup.js --check`, the version of Node.js on the computer. | — | — | R-297 |
+| TRM-494 | isCertCreated | `isCertCreated` | In the output of `setup.js --prepares-lan-mode`, the mark that the run made a new server certificate. | — | madeCert (20261220T131515Z) | R-297 |
+| TRM-495 | isCertUsable | `isCertUsable` | In the output of `setup.js --checks-lan-mode`, the mark that the server certificate fits the LAN addresses and has not ended. | — | cert (20261220T131515Z) | R-297 |
+| TRM-496 | isForgeInstalled | `isForgeInstalled` | In the output of `setup.js --checks-lan-mode`, the mark that node-forge is installed. | — | forge (20261220T131515Z) | R-297 |
+| TRM-497 | isNodeSupported | `isNodeSupported` | In the output of `setup.js --checks-lan-mode`, the mark that the version of Node.js is 20 or later. | — | nodeOk (20261220T131515Z) | R-297 |
+| TRM-498 | isLanReady | `isLanReady` | In the output of `setup.js --checks-lan-mode`, the mark that LAN mode can start. | — | lanReady (20261220T131515Z) | R-297 |
+| TRM-499 | node | `node` | In the output of `setup.js --checks-lan-mode`, the version of Node.js on the computer. | — | — | R-297 |
 | TRM-500 | isRunningBeforeStop | `isRunningBeforeStop` | In the output of `board.js stop`, the mark that a Board Server ran before the stop. | — | wasRunning (20261220T131515Z) | R-297 |
 | TRM-501 | unreadSendCount | `unreadSendCount` | The number of the Sends of the Board which no `read_messages` of the session has shown, as the last line of a tool reply (FR-221). | — | unread (20261220T131515Z) | R-297 |
 | TRM-502 | isScreenshotNeeded | `isScreenshotNeeded` | The mark that a change needs a look at a Screenshot (5.9). | — | shot (20261220T131515Z) | R-297 |
@@ -683,13 +683,13 @@ The source of the glossary is `docs/data/glossary.json`. A tool generates the ta
 | TRM-525 | container | `container` | In `InvalidChanges`, the ID of the shape to move in place of the label of the shape. | — | — | R-297 |
 | TRM-526 | updatedMs | `updatedMs` | The time when an Item last changed, in milliseconds since 1970. | — | — | R-297 |
 | TRM-527 | readyMs | `readyMs` | In `.grwb-migrating/ready.json`, the time when the copies of a migration were complete, in milliseconds since 1970. | — | — | R-297 |
-| TRM-528 | ping | `ping` | The stream event which keeps the stream open and shows that the Board Server lives. ADR-50 accepts the form of the name. | — | — | R-297 |
+| TRM-528 | heartbeatSent | `heartbeatSent` | The stream event which keeps the stream open and shows that the Board Server lives. | — | ping (20261225T231152Z) | R-297 |
 | TRM-529 | unloadCopies | `unload-copies/` | The folder of the copies which the Board Server writes before the Board Server unloads an idle Board (FR-161). | — | exports (20261220T131515Z) | R-297 |
 | TRM-530 | deleting | `.deleting/` | The folder of the Boards in deletion (4.4.5). | — | trash (20261220T131515Z) | R-297 |
-| TRM-531 | noBoardFlag | `--no-board` | The flag of `board.js start` which starts the Board Server and loads no Board. ADR-50 accepts the form of the name. | — | — | R-297 |
-| TRM-532 | brief | `--brief` | The flag of `client.js sent` which prints only the chosen short fields. ADR-50 accepts the form of the name. | — | — | R-297 |
-| TRM-533 | check | `--check` | The flag of `setup.js` which reports what is ready and changes nothing. ADR-50 accepts the form of the name. | — | — | R-297 |
-| TRM-534 | showLink | `--show-link` | The flag of `board.js start` and `board.js status` which prints the whole Board URL with the Board Token. ADR-50 accepts the form of the name. | — | — | R-297 |
+| TRM-531 | skipsBoardFlag | `--skips-board` | The flag of `board.js start` which starts the Board Server and loads no Board. | — | noBoardFlag (20261225T231152Z) | R-327 |
+| TRM-532 | printsBriefFields | `--prints-brief-fields` | The flag of `client.js sent` which prints only the chosen short fields. | — | brief (20261225T231152Z) | R-327 |
+| TRM-533 | checksLanMode | `--checks-lan-mode` | The flag of `setup.js` which reports what is ready for LAN mode and changes nothing. | — | check (20261225T231152Z) | R-327 |
+| TRM-534 | showsLink | `--shows-link` | The flag of `board.js start` and `board.js status` which prints the whole Board URL with the Board Token. | — | showLink (20261225T231152Z) | R-327 |
 | TRM-535 | issueDriven | `issue-driven` | The Skill which leads a person to the one question worth answering. An Issue is the one question, not an issue of GitHub. | — | — | R-297 |
 | TRM-536 | flowchart | Flowchart | A diagram of steps and decisions joined by arrows (Mermaid `flowchart` and `graph`). | 流れ図 | — | R-302 |
 | TRM-537 | font | Font | The design of the letters of a text. As an identifier, `font` of `draw_mermaid` holds one of the fonts of Excalidraw 0.18.1: `handDrawn` (Excalifont), `normal` (Nunito), or `code` (Comic Shanns). | 字形 | — | R-291 |

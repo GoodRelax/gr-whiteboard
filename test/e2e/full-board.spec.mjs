@@ -1,7 +1,7 @@
 // Summary: Playwright tests of a Board at its limits: what a Person sees when a change does not fit any more.
 // Why: They put 50,000 Items or 64 MB on a Board, so they stand apart from the fast tests.
 
-import { box, expect, integrationHelpers, note, staysOpen, test } from "./helpers.mjs";
+import { box, expect, integrationHelpers, note, staysOpen, test } from "./page-actions.mjs";
 
 const MAX_ITEMS = 50000;
 const ITEMS_PER_POST = 12500;

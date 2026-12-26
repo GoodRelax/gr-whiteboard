@@ -191,7 +191,7 @@ npm test
 
 No install is needed for the tests. The command-line tools (`skills/talk-on-board/scripts/client.js`, `skills/debug-board-server/scripts/board.js`) are for debugging; see the skill `debug-board-server`.
 
-0.8.0 gave many tool inputs, flags, and environment variables a new name, for example `--data-root` (was `--data`) and `board.js start-lan-mode` (was `board.js start --lan`). The names of 0.7.x still work in every 0.8.x version, and the reply tells the new name. The fields of the replies have only the new names. The list is in section 5.13 of [docs/spec-ch4-5.md](docs/spec-ch4-5.md).
+0.8.0 gave many tool inputs, flags, and environment variables a new name, for example `--data-root` (was `--data`) and `board.js start-lan-mode` (was `board.js start --lan`). The names of 0.7.x still work in every 0.8.x version, and the reply tells the new name. 0.8.1 gave five switches the form of a statement: `setup.js --prepares-lan-mode` (was `--lan`), `setup.js --checks-lan-mode` (was `--check`), `board.js --skips-board` (was `--no-board`), `board.js --shows-link` (was `--show-link`), and `client.js sent --prints-brief-fields` (was `--brief`); the former switches work the same until 0.9.0. The fields of the replies have only the new names. The list is in section 5.13 of [docs/spec-ch4-5.md](docs/spec-ch4-5.md).
 
 ## License
 

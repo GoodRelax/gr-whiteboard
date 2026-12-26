@@ -10,10 +10,10 @@
   ],
   "properties": {
     "formatVersion": {
-      "$ref": "common.schema.json#/$defs/formatVersion1"
+      "$ref": "board-types.schema.json#/$defs/formatVersion1"
     },
     "atMs": {
-      "$ref": "common.schema.json#/$defs/epochMs"
+      "$ref": "board-types.schema.json#/$defs/epochMs"
     },
     "component": {
       "type": "string"
@@ -22,7 +22,7 @@
       "type": "string"
     },
     "board": {
-      "$ref": "common.schema.json#/$defs/boardId"
+      "$ref": "board-types.schema.json#/$defs/boardId"
     },
     "tool": {
       "type": "string"

@@ -1,11 +1,11 @@
 #!/usr/bin/env node
 "use strict";
 
-// Summary: board.js starts and stops the Board Server, the same way in bash, PowerShell, and cmd, and prints one JSON line.
+// Summary: board.js (Framework) starts and stops the Board Server, the same way in bash, PowerShell, and cmd, and prints one JSON line.
 // Spec: IMPS-1, FR-002, IMPS-256, FR-242, FR-266, FR-267, IMPS-270, FR-767, IMPS-341, FR-1235
-// Why: The commands are `start [--board ID | --no-board]`, `start-lan-mode [--board ID | --no-board]`, `status`, and `stop`.
+// Why: The commands are `start [--board ID | --skips-board]`, `start-lan-mode [--board ID | --skips-board]`, `status`, and `stop`.
 // Why: Other flags of `start` go on to server.js (`--port`, `--data-root`, ...). `--control-port N` (default 47831) also finds a running Server.
-// Why: A link shows `***` in place of the Token, because a link opens the Board; only `--show-link` prints it whole.
+// Why: A link shows `***` in place of the Token, because a link opens the Board; only `--shows-link` prints it whole.
 // Why: The exit code is 0 if ok, 1 if not, 2 for a wrong call, and 7 when the migration failed.
 
 const fs = require("fs");
@@ -150,12 +150,12 @@ function withLinks(record, isLinkShown) {
   return masked;
 }
 
-// Summary: boardChoice shall return { boardId }, with null for `--no-board`, or { error } for a wrong choice.
+// Summary: boardChoice shall return { boardId }, with null for `--skips-board`, or { error } for a wrong choice.
 // Spec: FR-201, FR-242, FR-767
 // @purity pure
 function boardChoice(flags) {
-  if (flags.has("--no-board")) {
-    if (flags.has("--board")) return { error: failure("InvalidConfig", "give --board or --no-board, not both") };
+  if (flags.has("--skips-board")) {
+    if (flags.has("--board")) return { error: failure("InvalidConfig", "give --board or --skips-board, not both") };
     return { boardId: null };
   }
   const boardId = flags.has("--board") ? flags.get("--board") : DEFAULT_BOARD_ID;
@@ -290,7 +290,7 @@ async function start(argv, flags, controlPort) {
   if (choice.error) return choice.error;
   const running = await runningServer(argv, controlPort);
   if (!running.isOk) return running;
-  return startedResult(controlPort, running.status, running.isAlreadyRunning, { boardId: choice.boardId, isLinkShown: flags.has("--show-link") });
+  return startedResult(controlPort, running.status, running.isAlreadyRunning, { boardId: choice.boardId, isLinkShown: flags.has("--shows-link") });
 }
 
 // Summary: startLanMode shall ask the Board Server for LAN mode, after a start of the Board Server when none runs, and print the result of
@@ -310,7 +310,7 @@ async function startLanMode(argv, flags, controlPort) {
   }
   const later = await readStatus(controlPort);
   const status = later.isRunning ? later.status : { ...running.status, isLanMode: true };
-  return startedResult(controlPort, status, running.isAlreadyRunning, { boardId: choice.boardId, isLinkShown: flags.has("--show-link") });
+  return startedResult(controlPort, status, running.isAlreadyRunning, { boardId: choice.boardId, isLinkShown: flags.has("--shows-link") });
 }
 
 // Summary: status shall show the Server and each Loaded Board with its link.
@@ -319,7 +319,7 @@ async function startLanMode(argv, flags, controlPort) {
 async function status(flags, controlPort) {
   const now = await readStatus(controlPort);
   if (!now.isRunning) return failure("NotRunning", "no Server answers on the control port");
-  const isLinkShown = flags.has("--show-link");
+  const isLinkShown = flags.has("--shows-link");
   const list = await request(controlPort, "GET", "/v1/boards");
   const stored = list && list.status === 200 && list.body && Array.isArray(list.body.boards) ? list.body.boards : [];
   const boards = [];
@@ -359,7 +359,7 @@ async function main() {
   else if (command === "status") result = await status(flags, controlPort);
   else if (command === "stop") result = await stop(controlPort);
   else {
-    process.stderr.write("usage: board.js start | start-lan-mode [--board ID | --no-board] [--show-link] | status [--show-link] | stop   [--control-port N]\n");
+    process.stderr.write("usage: board.js start | start-lan-mode [--board ID | --skips-board] [--shows-link] | status [--shows-link] | stop   [--control-port N]\n");
     process.exit(2);
   }
   process.stdout.write(JSON.stringify(result) + "\n");

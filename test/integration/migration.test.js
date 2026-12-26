@@ -8,7 +8,7 @@ const fs = require("fs");
 const path = require("path");
 const {
   BOARD_CLI, freePorts, launchServer, noticesOf, onEnd, readJson, runProgram, serverOn, startMcp, startProgram, startServer, stopDetachedServer, tempFolder, textElement, until,
-} = require("./helpers");
+} = require("./board-server-fixtures");
 const {
   CLAUDE_ITEM_ID, LAN_TEXTS, OLD_EXPORT_NAME, OLD_IMAGE, OLD_OP_ID, OLD_TOKEN, bytesUnder, oldElements, oldText, writeBoardFile, writeOldData,
 } = require("./migration-data");

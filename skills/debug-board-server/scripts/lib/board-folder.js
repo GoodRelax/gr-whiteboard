@@ -9,22 +9,17 @@ const fs = require("fs");
 const path = require("path");
 const { AppError } = require("./app-error");
 const { isBoardId } = require("./board-id");
+const { liveRedirects, redirectsAfterRename } = require("./board-id-redirect");
+const { FOLDER_MOVE_GAP_MS, FOLDER_MOVE_TRIES } = require("./board-lifecycle");
 const { isLineHeight } = require("./request-rules");
 const {
   createToken, isUnreadableFile, isUnsupportedVersion, keepBrokenFile, loadOrCreateToken, pauseMs, readVersionedJson, writeFileAtomic,
-} = require("./data-files");
+} = require("./board-folder-file-store");
 const { removeTree } = require("./file-tree");
 
 const META_FILE_VERSION = 1;
 const REDIRECTS_FILE_VERSION = 1;
 const DATA_VERSION = 2;
-// Spec: IMPS-279
-const REDIRECT_LIFETIME_MS = 30 * 24 * 3600 * 1000;
-// Why: In spike S7, a virus scanner held a file of the folder for up to 176 ms. Five tries cover 400 ms; three cover only 200 ms.
-// Spec: IMPS-277, ADR-013
-const FOLDER_MOVE_TRIES = 5;
-// Spec: IMPS-277
-const FOLDER_MOVE_GAP_MS = 100;
 // Why: A time in milliseconds has 13 digits until the year 2286, so a name with a year or a small number is of somebody else.
 const DELETING_NAME = /^(.+)-[0-9]{13}$/;
 
@@ -60,10 +55,10 @@ function lanFolderPaths(folder) {
   });
 }
 
-// Summary: dataLayout shall return every path of the Data Root in one place.
+// Summary: dataRootPaths shall return every path of the Data Root in one place.
 // Spec: IMPS-536, IMPS-538, IMPS-539, FR-287, FR-288
 // @purity pure
-function dataLayout(dataRoot) {
+function dataRootPaths(dataRoot) {
   const root = path.resolve(dataRoot);
   const boards = path.join(root, "boards");
   const archive = path.join(root, "archive");
@@ -170,25 +165,6 @@ function metaFields(data, id, nowMs) {
   return fields;
 }
 
-// Summary: liveRedirects shall return the redirects whose 30 days have not ended.
-// Spec: FR-678
-// @purity pure
-function liveRedirects(redirects, nowMs) {
-  return redirects.filter((redirect) => redirect.expiresAtMs > nowMs);
-}
-
-// Summary: redirectsAfterRename shall return the redirects after a rename from `oldBoardId` to `newBoardId`.
-// Spec: IMPS-273, FR-681
-// Why: A chain a to b to c keeps only a to c, and a redirect from the new ID goes, because the new ID is now a Board.
-// @purity pure
-function redirectsAfterRename(redirects, oldBoardId, newBoardId, nowMs) {
-  const kept = redirects
-    .filter((redirect) => redirect.oldBoardId !== newBoardId && redirect.oldBoardId !== oldBoardId)
-    .map((redirect) => (redirect.newBoardId === oldBoardId ? { ...redirect, newBoardId } : redirect));
-  kept.push({ oldBoardId, newBoardId, expiresAtMs: nowMs + REDIRECT_LIFETIME_MS });
-  return kept;
-}
-
 // Summary: isRedirectRecord shall be true for a redirect with two ID texts and a time.
 // @purity pure
 function isRedirectRecord(redirect) {
@@ -218,7 +194,7 @@ function listFolderNames(parent) {
 // Why: Each change writes the file first and then the memory, in one synchronous step, so both always agree.
 // @purity non-pure
 function createBoardCatalog(dataRoot, clock, options = {}) {
-  const layout = dataLayout(dataRoot);
+  const layout = dataRootPaths(dataRoot);
   // Why: One try per call; the BoardLifecycleStateMachine counts the tries and waits with the FolderMoveRetryTimer (ADR-013).
   const oneTry = { ...(options.moveOptions || {}), tries: 1 };
   const entries = new Map();
@@ -662,7 +638,7 @@ function createBoardCatalog(dataRoot, clock, options = {}) {
       catalog.moveIntoDeleting(id);
       return catalog.dropRemoved(id);
     },
-    // Summary: addRedirect shall add a redirect from `oldBoardId` to `newBoardId` for 30 days and write `board-id-redirects.json`.
+    // Summary: addRedirect shall add a redirect from `oldBoardId` to `newBoardId` (board-id-redirect.js) and write `board-id-redirects.json`.
     // Spec: IMPS-273, IMPS-538
     // @purity non-pure
     addRedirect(oldBoardId, newBoardId) {
@@ -690,15 +666,10 @@ function createBoardCatalog(dataRoot, clock, options = {}) {
 
 module.exports = {
   DATA_VERSION,
-  FOLDER_MOVE_GAP_MS,
-  FOLDER_MOVE_TRIES,
-  REDIRECT_LIFETIME_MS,
   boardFolderPaths,
   createBoardCatalog,
-  dataLayout,
-  redirectsAfterRename,
+  dataRootPaths,
   lanFolderPaths,
-  liveRedirects,
   moveBoardFolder,
   pauseMs,
   removeBoardFolder,

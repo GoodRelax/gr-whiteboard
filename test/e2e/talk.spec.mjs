@@ -1,6 +1,6 @@
 // Summary: Playwright tests of the talk: a Person writes and draws on the real Page, sends, and the Agent answers.
 
-import { CLEAR_X, box, expect, integrationHelpers, note, settlePageTasks, test } from "./helpers.mjs";
+import { CLEAR_X, box, expect, integrationHelpers, note, settlePageTasks, test } from "./page-actions.mjs";
 
 const NOTHING_NEW = "Nothing new since your last Send.";
 // Why: IMPS-376 gives the Page 500 ms to post a closed text.

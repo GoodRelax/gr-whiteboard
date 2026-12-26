@@ -112,7 +112,7 @@ async function startFake(t, routes, options = {}) {
   const setups = [];
   // @purity non-pure
   const setupLan = async () => {
-    setups.push("setup.js --lan");
+    setups.push("setup.js --prepares-lan-mode");
   };
   const gate = createServerGate({ control, startServer: async () => ({ isOk: false, exitCode: 1, stderrLastLine: "", json: {} }), setupLan, clock });
   const callTool = createToolCaller({ config, control, session, gate, clock, openBrowser: (url) => opened.push(url), log: (line) => logged.push(line) });
@@ -1441,7 +1441,7 @@ test("given no Server, when read_board runs, then the reply is NoServer", async 
 const START_CONFIG = { dataRoot: "/data", boardPort: 1, controlPort: 2, idleUnload: "off", idleUnloadMs: "300000" };
 
 // Spec: FR-131, FR-767, ADR-57
-test("given no Board Server, when the MCP Server starts the Board Server, then board.js starts with --no-board in the Data Root and no flag of LAN mode", async () => {
+test("given no Board Server, when the MCP Server starts the Board Server, then board.js starts with --skips-board in the Data Root and no flag of LAN mode", async () => {
   const programRuns = [];
   const start = serverStarter(START_CONFIG, async (script, args) => {
     programRuns.push([script, ...args]);
@@ -1449,18 +1449,18 @@ test("given no Board Server, when the MCP Server starts the Board Server, then b
   });
   await start();
   assert.deepEqual(programRuns, [
-    ["board.js", "start", "--no-board", "--data-root", "/data", "--port", "1", "--control-port", "2", "--idle-unload", "off", "--idle-unload-ms", "300000"],
+    ["board.js", "start", "--skips-board", "--data-root", "/data", "--port", "1", "--control-port", "2", "--idle-unload", "off", "--idle-unload-ms", "300000"],
   ]);
 });
 
 // Spec: FR-1231, FR-047
-test("given a request for LAN mode, when the MCP Server sets LAN mode up, then setup.js --lan runs with the Data Root, the folder of node-forge, and the control port", async () => {
+test("given a request for LAN mode, when the MCP Server sets LAN mode up, then setup.js --prepares-lan-mode runs with the Data Root, the folder of node-forge, and the control port", async () => {
   const programRuns = [];
   await lanSetup(START_CONFIG, async (script, args) => {
     programRuns.push([script, ...args]);
     return { isOk: true, exitCode: 0, stderrLastLine: "", json: {} };
   })();
-  assert.deepEqual(programRuns, [["setup.js", "--lan", "--data-root", "/data", "--forge-dir", "/data", "--control-port", "2"]]);
+  assert.deepEqual(programRuns, [["setup.js", "--prepares-lan-mode", "--data-root", "/data", "--forge-dir", "/data", "--control-port", "2"]]);
 });
 
 // Summary: startWithFailingSetup shall run the LAN setup with a setup.js that fails with `json`.
@@ -1843,7 +1843,7 @@ test("SCN-238 (MCP): given a Board Server with LAN mode off, when open_board run
   const { text, isError } = await fake.call("open_board", { board: "sales", isLanMode: true });
   assert.equal(isError, false, text);
   assert.match(text, / isLanMode=true /);
-  assert.deepEqual(fake.setups, ["setup.js --lan"]);
+  assert.deepEqual(fake.setups, ["setup.js --prepares-lan-mode"]);
   assert.deepEqual(fake.requests.filter((request) => request.method === "POST" && !request.path.endsWith("/activity")).map((request) => request.path), ["/v1/start-lan-mode", "/v1/boards/sales/open"]);
 });
 

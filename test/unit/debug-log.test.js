@@ -5,7 +5,8 @@ const assert = require("node:assert/strict");
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
-const { DEBUG_LOG_MAX_BYTES, createDebugLog, debugLevelOf, debugRecord, faultCodeOf } = require("../../skills/debug-board-server/scripts/lib/debug-log");
+const { DEBUG_LOG_MAX_BYTES, createDebugLog, debugLevelOf, debugRecord } = require("../../skills/debug-board-server/scripts/lib/debug-log");
+const { faultCodeOf } = require("../../skills/debug-board-server/scripts/lib/app-error");
 const { EVENT_LEVELS, createEventSink, eventLevelOf, redact } = require("../../skills/debug-board-server/scripts/lib/event-sink");
 
 // @purity non-pure
@@ -45,7 +46,7 @@ test("given a count in isScrolled or isScrollDeferred, when the line is made, th
 // Spec: IMPS-713
 test("given a fault of the Board Server, when the level of the debug line is chosen, then the level is error", () => {
   assert.equal(debugLevelOf({ component: "BoardApi", event: "ErrorCaught", errorCode: "TypeError" }), "error");
-  assert.equal(debugLevelOf({ component: "BoardSession", event: "TimerExpired", errorCode: "UnexpectedInStopped" }), "error");
+  assert.equal(debugLevelOf({ component: "RunLoadedBoard", event: "TimerExpired", errorCode: "UnexpectedInStopped" }), "error");
 });
 
 // Spec: IMPS-713

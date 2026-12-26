@@ -4,7 +4,7 @@
 // Spec: NFR-005, FR-060
 // Why: The Server holds one Token per Board, so the set of secrets grows while the Server runs.
 
-const SCHEMA_VERSION = 2;
+const { SCHEMA_VERSION } = require("./event-format");
 const REDACTED = "[redacted]";
 // Spec: 5.6 (column Level), IMPS-713, NFR-006
 // Why: The one table of the level of each Event kind; `docs/schema/event.schema.json` lists the same kinds.
@@ -116,4 +116,4 @@ function createEventSink({ write, nowMs, secrets = [] }) {
   });
 }
 
-module.exports = { EVENT_LEVELS, SCHEMA_VERSION, createEventSink, eventLevelOf, eventLine, redact };
+module.exports = { EVENT_LEVELS, createEventSink, eventLevelOf, eventLine, redact };

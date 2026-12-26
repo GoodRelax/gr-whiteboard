@@ -14,14 +14,15 @@ const fs = require("fs");
 const path = require("path");
 const { AppError } = require("./app-error");
 const { isBoardId } = require("./board-id");
-const { DATA_VERSION, boardFolderPaths, dataLayout, lanFolderPaths, moveBoardFolder } = require("./board-folder");
-const { isUnsupportedVersion, readJsonOrNull, readTextOrNull, readVersionedJson, writeFileAtomic } = require("./data-files");
+const { DATA_VERSION, boardFolderPaths, dataRootPaths, lanFolderPaths, moveBoardFolder } = require("./board-folder");
+const { isUnsupportedVersion, readJsonOrNull, readTextOrNull, readVersionedJson, writeFileAtomic } = require("./board-folder-file-store");
 const { isProcessAlive, realLockPorts, takeFileLock } = require("./file-lock");
 const { copyTree, checkEntryExists, removeEmptyFolder, removeFile, removeTree } = require("./file-tree");
 const {
   BOARD_ENTRY_NAMES, FORMER_COPIES_FOLDER, LAN_FILE_NAMES, readFormerDataState, readFormerEntries, findFormerFolder, hasForeignFiles, checkFormerWork,
   findUnsureOldVersionData,
-} = require("./former-data");
+} = require("./former-layout-probe");
+const { isMigrationRefused } = require("./former-data-signs");
 
 // Spec: IMPS-264
 const MIGRATION_WAIT_LIMIT_MS = 120 * 1000;
@@ -132,7 +133,7 @@ function writeDataVersion(layout, fields = {}) {
 // @purity non-pure
 function versionRecordOrEmpty(dataRoot) {
   try {
-    return versionRecord(dataLayout(dataRoot)) || {};
+    return versionRecord(dataRootPaths(dataRoot)) || {};
   } catch (error) {
     return {};
   }
@@ -187,7 +188,7 @@ function untoldFieldsOf(record) {
 // Why: A notice is worth no failed stop, so a write that fails only loses it.
 // @purity non-pure
 function rememberNotices(dataRoot, texts) {
-  const layout = dataLayout(dataRoot);
+  const layout = dataRootPaths(dataRoot);
   try {
     const record = versionRecord(layout);
     if (record === null) return;
@@ -250,7 +251,7 @@ function forgetKeptFolder(dataRoot, leftTexts = []) {
   const { lastImportId } = versionRecordOrEmpty(dataRoot);
   const untoldNotices = leftTexts.slice(0, MAX_KEPT_NOTICES);
   try {
-    writeDataVersion(dataLayout(dataRoot), {
+    writeDataVersion(dataRootPaths(dataRoot), {
       ...(typeof lastImportId === "string" ? { lastImportId } : {}), ...(untoldNotices.length > 0 ? { untoldNotices } : {}),
     });
   } catch (error) {
@@ -289,7 +290,7 @@ function openPlanOf(layout, version) {
 // Spec: IMPS-256, IMPS-347
 // @purity non-pure
 function checkMigrationDue(dataRoot) {
-  const layout = dataLayout(dataRoot);
+  const layout = dataRootPaths(dataRoot);
   if (versionRecord(layout) !== null) return false;
   try {
     return findFormerFolder(layout) !== null || openPlanOf(layout, null) !== null;
@@ -747,7 +748,7 @@ function unclearOrNull(layout) {
 // Why: A file that cannot be read now gives false, and `migrateIfNeeded` tells the fault.
 // @purity non-pure
 function checkOldVersionDataBeside(dataRoot) {
-  const layout = dataLayout(dataRoot);
+  const layout = dataRootPaths(dataRoot);
   if (versionRecord(layout) === null) return false;
   try {
     return findFormerFolder(layout) !== null;
@@ -784,14 +785,12 @@ function importLaterWork(layout, ports) {
   return isImported ? { migrationOutcome: "LaterWorkImported" } : { migrationOutcome: "Done" };
 }
 
-// Summary: refuseUnclearData shall throw MigrationFailed when a `board.json` of unclear origin lies in the Data Root or in `board/`.
+// Summary: refuseUnclearData shall throw MigrationFailed when FormerDataSigns refuses the data of unclear origin (isMigrationRefused).
 // Spec: FR-1056, FR-1057, FR-1084
-// Why: An empty Board beside work of the user would hide it, and a move could take files of another program away.
-// Why: A folder `board/` with no `board.json` is no Board of 0.7.x, so the start goes on and only tells the place.
 // @purity non-pure
 function refuseUnclearData(layout) {
   const unclear = findUnsureOldVersionData(layout);
-  if (unclear === null || !unclear.hasBoardFile) return;
+  if (!isMigrationRefused(unclear)) return;
   throw new AppError("MigrationFailed", 500, `${unclear.place} may be of 0.7.x, but that is not clear; nothing changed. Set GRWB_DATA_ROOT to another folder, or move it away`, { step: "check" });
 }
 
@@ -821,7 +820,7 @@ function migrateIfNeeded(dataRoot, options = {}) {
     writeDataVersion,
     ...options,
   };
-  const layout = dataLayout(dataRoot);
+  const layout = dataRootPaths(dataRoot);
   if (versionRecord(layout) === null) {
     let former;
     try {

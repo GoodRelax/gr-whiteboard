@@ -7,7 +7,8 @@
 const fs = require("fs");
 const path = require("path");
 const { drawnLine } = require("../lib/brief");
-const { OPERATION_TIMEOUT_MS, ToolError } = require("../lib/control-client");
+const { OPERATION_TIMEOUT_MS } = require("../lib/control-client");
+const { ToolError } = require("../lib/tool-error");
 const { buildFrameworkFrame, frameworkEntryOf, freeFramePrefix } = require("../lib/frame-builder");
 const { FIELDS, inputOf } = require("../lib/json-schema");
 

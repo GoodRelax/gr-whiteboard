@@ -83,32 +83,32 @@ function writeDirectLanData(root) {
 }
 
 // Spec: FR-064, FR-1031, IMPS-581
-test("given a 0.7.x data folder with LAN files in board/, when setup.js --check runs, then it reports the usable certificate and changes nothing", async (t) => {
+test("given a 0.7.x data folder with LAN files in board/, when setup.js --checks-lan-mode runs, then it reports the usable certificate and changes nothing", async (t) => {
   const root = makeRoot(t);
   makeOldBoard(root);
   const certInfo = { addresses: lanAddresses(os.networkInterfaces()), named: [], caSerial: "01", createdMs: 1, notAfterMs: Date.now() + 1e10 };
   fs.writeFileSync(path.join(root, "board", "cert-info.json"), JSON.stringify(certInfo));
-  const reply = await runSetup(["--check", "--data-root", root, "--forge-dir", path.join(root, "forge")]);
+  const reply = await runSetup(["--checks-lan-mode", "--data-root", root, "--forge-dir", path.join(root, "forge")]);
   assert.deepEqual([reply.code, reply.json.isCertUsable, reply.json.isLanReady], [0, true, false]);
   assert.deepEqual(fs.readdirSync(root), ["board"]);
   assert.deepEqual(fs.readdirSync(path.join(root, "board")).sort(), [...OLD_NAMES, "cert-info.json", "token.txt"].sort());
 });
 
 // Spec: FR-064, FR-1031, IMPS-581
-test("given LAN files of 0.7.x directly in the data folder, when setup.js --check runs, then it finds the CA and changes nothing", async (t) => {
+test("given LAN files of 0.7.x directly in the data folder, when setup.js --checks-lan-mode runs, then it finds the CA and changes nothing", async (t) => {
   const root = makeRoot(t);
   writeDirectLanData(root);
   const names = fs.readdirSync(root).sort();
-  const checked = await runSetup(["--check", "--data-root", root, "--forge-dir", makeFakeForge(t)]);
+  const checked = await runSetup(["--checks-lan-mode", "--data-root", root, "--forge-dir", makeFakeForge(t)]);
   assert.deepEqual([checked.code, checked.json.isCertUsable, checked.json.hasCa], [0, true, true]);
   assert.deepEqual(fs.readdirSync(root).sort(), names);
 });
 
 // Spec: FR-653, FR-953
-test("given LAN files of 0.7.x directly in the data folder, when setup.js --lan runs, then the CA of 0.7.x is the CA of lan/", async (t) => {
+test("given LAN files of 0.7.x directly in the data folder, when setup.js --prepares-lan-mode runs, then the CA of 0.7.x is the CA of lan/", async (t) => {
   const root = makeRoot(t);
   writeDirectLanData(root);
-  await runSetup(["--lan", "--data-root", root, "--forge-dir", makeFakeForge(t), "--control-port", String(await freePort())]);
+  await runSetup(["--prepares-lan-mode", "--data-root", root, "--forge-dir", makeFakeForge(t), "--control-port", String(await freePort())]);
   assert.equal(fs.readFileSync(path.join(root, "lan", "ca.crt"), "utf8"), "old ca.crt");
 });
 
@@ -123,23 +123,23 @@ function makeLanCaRoot(t) {
 }
 
 // Spec: FR-155, ADR-55
-test("given a CA that has ended, when setup.js --check runs, then it reports no CA", async (t) => {
+test("given a CA that has ended, when setup.js --checks-lan-mode runs, then it reports no CA", async (t) => {
   const root = makeLanCaRoot(t);
-  const ended = await runSetup(["--check", "--data-root", root, "--forge-dir", makeFakeForge(t, Date.now() - 1000)]);
+  const ended = await runSetup(["--checks-lan-mode", "--data-root", root, "--forge-dir", makeFakeForge(t, Date.now() - 1000)]);
   assert.deepEqual([ended.code, ended.json.hasCa], [0, false]);
 });
 
 // Spec: FR-155, ADR-55
-test("given a CA that ends in the future, when setup.js --check runs, then it reports the CA", async (t) => {
+test("given a CA that ends in the future, when setup.js --checks-lan-mode runs, then it reports the CA", async (t) => {
   const root = makeLanCaRoot(t);
-  const valid = await runSetup(["--check", "--data-root", root, "--forge-dir", makeFakeForge(t)]);
+  const valid = await runSetup(["--checks-lan-mode", "--data-root", root, "--forge-dir", makeFakeForge(t)]);
   assert.deepEqual([valid.code, valid.json.hasCa], [0, true]);
 });
 
 // Spec: FR-064, FR-1031
-test("given a Data Root that does not exist, when setup.js --check runs, then it reports no CA and makes no data folder", async (t) => {
+test("given a Data Root that does not exist, when setup.js --checks-lan-mode runs, then it reports no CA and makes no data folder", async (t) => {
   const root = path.join(makeRoot(t), "not-there");
-  const reply = await runSetup(["--check", "--data-root", root]);
+  const reply = await runSetup(["--checks-lan-mode", "--data-root", root]);
   assert.deepEqual([reply.code, reply.json.hasCa, reply.json.isCertUsable], [0, false, false]);
   assert.equal(fs.existsSync(root), false);
 });
@@ -150,17 +150,17 @@ for (const [program, status, code] of [["a Board Server of 0.7.x answers on the 
     const root = makeRoot(t);
     makeOldBoard(root);
     const port = await startAnswerer(t, status);
-    const reply = await runSetup(["--lan", "--data-root", root, "--forge-dir", makeFakeForge(t), "--control-port", String(port)]);
+    const reply = await runSetup(["--prepares-lan-mode", "--data-root", root, "--forge-dir", makeFakeForge(t), "--control-port", String(port)]);
     assert.deepEqual([reply.code, reply.json.errorCode, reply.json.step], [1, code, "migration"]);
     assert.deepEqual(fs.readdirSync(root), ["board"]);
   });
 }
 
 // Spec: SC-189, UC-9.OK, FR-953, IMPS-256, IMPS-539
-test("SC-189: The first start after the update is LAN - setup.js --lan migrates first, and the CA of 0.7.x stays the CA", async (t) => {
+test("SC-189: The first start after the update is LAN - setup.js --prepares-lan-mode migrates first, and the CA of 0.7.x stays the CA", async (t) => {
   const root = makeRoot(t);
   makeOldBoard(root);
-  await runSetup(["--lan", "--data-root", root, "--forge-dir", makeFakeForge(t), "--control-port", String(await freePort())]);
+  await runSetup(["--prepares-lan-mode", "--data-root", root, "--forge-dir", makeFakeForge(t), "--control-port", String(await freePort())]);
   assert.ok(fs.existsSync(path.join(root, "board.migrated")));
   for (const name of ["ca.crt", "ca-key.pem"]) assert.equal(fs.readFileSync(path.join(root, "lan", name), "utf8"), `old ${name}`);
 });
@@ -172,7 +172,7 @@ test("SCN-473: A CA file which another program holds", async (t) => {
   fs.mkdirSync(path.join(root, "lan", "ca.crt"), { recursive: true });
   fs.writeFileSync(path.join(root, "lan", "ca-key.pem"), "old key");
   const port = await startAnswerer(t, 200);
-  const reply = await runSetup(["--lan", "--data-root", root, "--forge-dir", makeFakeForge(t), "--control-port", String(port)]);
+  const reply = await runSetup(["--prepares-lan-mode", "--data-root", root, "--forge-dir", makeFakeForge(t), "--control-port", String(port)]);
   assert.deepEqual([reply.code, reply.json.errorCode, reply.json.step], [1, "FileUnreadable", "setup"]);
   assert.deepEqual(fs.readdirSync(path.join(root, "lan")).sort(), ["ca-key.pem", "ca.crt"]);
   assert.equal(fs.readFileSync(path.join(root, "lan", "ca-key.pem"), "utf8"), "old key");
@@ -199,7 +199,7 @@ test("SCN-461: A check before the migration", async (t) => {
   const root = makeRoot(t);
   makeOldBoard(root);
   const before = textsOf(root);
-  const reply = await runSetup(["--check", "--data-root", root, "--forge-dir", makeFakeForge(t)]);
+  const reply = await runSetup(["--checks-lan-mode", "--data-root", root, "--forge-dir", makeFakeForge(t)]);
   assert.deepEqual([reply.code, reply.json.isForgeInstalled, reply.json.hasCa], [0, true, true]);
   assert.deepEqual(textsOf(root), before);
 });
@@ -214,7 +214,7 @@ test("SCN-472: A new CA beside an older CA file", {
   fs.mkdirSync(lan);
   const older = { "ca.crt": "not a certificate", "ca-key.pem": "older key" };
   for (const [name, text] of Object.entries(older)) fs.writeFileSync(path.join(lan, name), text);
-  const reply = await runSetup(["--lan", "--data-root", root, "--control-port", String(await freePort())]);
+  const reply = await runSetup(["--prepares-lan-mode", "--data-root", root, "--control-port", String(await freePort())]);
   assert.deepEqual([reply.code, reply.json.isOk, reply.json.isCaCreated], [0, true, true], JSON.stringify(reply.json));
   for (const [name, text] of Object.entries(older)) {
     const kept = fs.readdirSync(lan).filter((each) => new RegExp(`^${name.replace(".", "\\.")}\\.broken-\\d+$`).test(each));
@@ -257,7 +257,7 @@ test("SCN-615: A valid CA of an earlier version stays", {
   const lan = path.join(root, "lan");
   fs.writeFileSync(path.join(root, "data-version.json"), "{\"formatVersion\":2}");
   const before = writeCaFiles(lan, { keyBits: 2048, notAfterMs: Date.parse("2036-06-30T00:00:00Z") });
-  const reply = await runSetup(["--lan", "--data-root", root, "--control-port", String(await freePort())]);
+  const reply = await runSetup(["--prepares-lan-mode", "--data-root", root, "--control-port", String(await freePort())]);
   assert.deepEqual([reply.code, reply.json.isOk, reply.json.isCaCreated], [0, true, false], JSON.stringify(reply.json));
   for (const [name, text] of Object.entries(before)) assert.equal(fs.readFileSync(path.join(lan, name), "utf8"), text, name);
 });
@@ -266,13 +266,14 @@ test("SCN-615: A valid CA of an earlier version stays", {
 test("SCN-616: An ended CA gets a new CA", {
   skip: !CAN_MAKE_CERTS && "needs node-forge in the skill folder and a LAN address",
 }, async (t) => {
-  const { CA_KEY_BITS, CA_NOT_AFTER_MS } = require("../../skills/debug-board-server/scripts/lib/cert");
+  const { CA_KEY_BITS } = require("../../skills/debug-board-server/scripts/lib/cert");
+  const { CA_NOT_AFTER_MS } = require("../../skills/debug-board-server/scripts/lib/cert-lifetime");
   const forge = require(require.resolve("node-forge", { paths: [path.join(path.dirname(SETUP), "..")] }));
   const root = makeRoot(t);
   const lan = path.join(root, "lan");
   fs.writeFileSync(path.join(root, "data-version.json"), "{\"formatVersion\":2}");
   const before = writeCaFiles(lan, { keyBits: 2048, notAfterMs: Date.now() - 24 * 60 * 60 * 1000 });
-  const reply = await runSetup(["--lan", "--data-root", root, "--control-port", String(await freePort())]);
+  const reply = await runSetup(["--prepares-lan-mode", "--data-root", root, "--control-port", String(await freePort())]);
   assert.deepEqual([reply.code, reply.json.isOk, reply.json.isCaCreated], [0, true, true], JSON.stringify(reply.json));
   const newCa = forge.pki.certificateFromPem(fs.readFileSync(path.join(lan, "ca.crt"), "utf8"));
   assert.deepEqual([newCa.publicKey.n.bitLength(), newCa.validity.notAfter.getTime()], [CA_KEY_BITS, CA_NOT_AFTER_MS]);
@@ -287,8 +288,8 @@ test("SCN-616: An ended CA gets a new CA", {
 // @purity non-pure
 function setupLanAt(root, nowMs) {
   const { setupLan } = require(SETUP);
-  const { dataLayout } = require("../../skills/debug-board-server/scripts/lib/board-folder");
-  return setupLan(dataLayout(root).lan, nowMs);
+  const { dataRootPaths } = require("../../skills/debug-board-server/scripts/lib/board-folder");
+  return setupLan(dataRootPaths(root).lan, nowMs);
 }
 
 // Summary: lanTextsOf shall return the name and the text of each file in `lan/`.
@@ -315,7 +316,7 @@ test("SCN-642: setup.js after the end of LAN mode", (t) => {
 test("SCN-639: A server certificate under a CA of an earlier version ends no later than caNotAfter", {
   skip: !CAN_MAKE_CERTS && "needs node-forge in the skill folder and a LAN address",
 }, (t) => {
-  const { CA_NOT_AFTER_MS } = require("../../skills/debug-board-server/scripts/lib/cert");
+  const { CA_NOT_AFTER_MS } = require("../../skills/debug-board-server/scripts/lib/cert-lifetime");
   const root = makeRoot(t);
   const lan = path.join(root, "lan");
   const before = writeCaFiles(lan, { keyBits: 2048, notAfterMs: Date.parse("2036-06-30T00:00:00Z") });
@@ -327,15 +328,15 @@ test("SCN-639: A server certificate under a CA of an earlier version ends no lat
 });
 
 // Spec: SCN-653, FR-155, FR-156, FR-860, IMPS-738, IMPS-739, IMPS-741
-// Why: Two sessions, or two tool calls, may run setup.js --lan at once on a new Data Root; the second run must take the CA of the first
+// Why: Two sessions, or two tool calls, may run setup.js --prepares-lan-mode at once on a new Data Root; the second run must take the CA of the first
 // one, and the key, the certificate, and the CA must fit each other (R4 race, review N No 1).
-test("SCN-653: Two runs of setup.js --lan side by side", {
+test("SCN-653: Two runs of setup.js --prepares-lan-mode side by side", {
   skip: !CAN_MAKE_CERTS && "needs node-forge in the skill folder and a LAN address",
 }, async (t) => {
   const { isCertPairMismatched } = require("../../skills/debug-board-server/scripts/lib/cert");
   const root = makeRoot(t);
   fs.writeFileSync(path.join(root, "data-version.json"), "{\"formatVersion\":2}");
-  const args = ["--lan", "--data-root", root, "--control-port", String(await freePort())];
+  const args = ["--prepares-lan-mode", "--data-root", root, "--control-port", String(await freePort())];
   const replies = await Promise.all([runSetup(args), runSetup(args)]);
   assert.deepEqual(replies.map((reply) => [reply.code, reply.json.isOk]), [[0, true], [0, true]], JSON.stringify(replies.map((reply) => reply.json)));
   assert.equal(replies.filter((reply) => reply.json.isCaCreated).length, 1, "only one run makes the CA");
@@ -346,13 +347,13 @@ test("SCN-653: Two runs of setup.js --lan side by side", {
 });
 
 // Spec: SCN-654, FR-1243, IMPS-740
-test("SCN-654: setup.js --lan cannot take the lock of setup", async (t) => {
+test("SCN-654: setup.js --prepares-lan-mode cannot take the lock of setup", async (t) => {
   const root = makeRoot(t);
   fs.writeFileSync(path.join(root, "data-version.json"), "{\"formatVersion\":2}");
   const lan = path.join(root, "lan");
   fs.mkdirSync(lan);
   fs.writeFileSync(path.join(lan, "setup.lock"), "my notes");
-  const reply = await runSetup(["--lan", "--data-root", root, "--forge-dir", makeFakeForge(t), "--control-port", String(await freePort())]);
+  const reply = await runSetup(["--prepares-lan-mode", "--data-root", root, "--forge-dir", makeFakeForge(t), "--control-port", String(await freePort())]);
   assert.deepEqual([reply.code, reply.json.isOk, reply.json.step, reply.json.errorCode], [1, false, "setup", "LanSetupFailed"], JSON.stringify(reply.json));
   assert.match(reply.json.problemText, /lan\/setup\.lock/);
   assert.deepEqual(fs.readdirSync(lan), ["setup.lock"], "no CA and no certificate");
@@ -360,7 +361,7 @@ test("SCN-654: setup.js --lan cannot take the lock of setup", async (t) => {
 });
 
 // Spec: FR-156, FR-861
-test("given a key.pem that does not fit cert.pem, when setup.js --lan runs, then it makes a new certificate that fits", {
+test("given a key.pem that does not fit cert.pem, when setup.js --prepares-lan-mode runs, then it makes a new certificate that fits", {
   skip: !CAN_MAKE_CERTS && "needs node-forge in the skill folder and a LAN address",
 }, (t) => {
   const { isCertPairMismatched } = require("../../skills/debug-board-server/scripts/lib/cert");
@@ -389,7 +390,7 @@ test("SCN-503: The LAN setup beside later work", { skip: lanAddresses(os.network
   fs.writeFileSync(path.join(lan, "cert-info.json"), JSON.stringify(certInfo));
   makeOldBoard(root);
   const before = textsOf(path.join(root, "board"));
-  const reply = await runSetup(["--lan", "--data-root", root, "--forge-dir", makeFakeForge(t), "--control-port", String(await freePort())]);
+  const reply = await runSetup(["--prepares-lan-mode", "--data-root", root, "--forge-dir", makeFakeForge(t), "--control-port", String(await freePort())]);
   assert.deepEqual([reply.code, reply.json.isOk], [0, true], JSON.stringify(reply.json));
   assert.deepEqual(textsOf(path.join(root, "board")), before);
 });

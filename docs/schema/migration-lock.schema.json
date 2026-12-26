@@ -13,7 +13,7 @@
       "minimum": 1
     },
     "startedMs": {
-      "$ref": "common.schema.json#/$defs/epochMs"
+      "$ref": "board-types.schema.json#/$defs/epochMs"
     },
     "processMark": {
       "type": "string",

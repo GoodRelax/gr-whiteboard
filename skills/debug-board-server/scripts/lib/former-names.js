@@ -1,7 +1,8 @@
 "use strict";
 
-// Summary: FormerNames (Entity) holds the names of 0.7.x that still work in 0.8.x, and turns each one into its new name.
-// Spec: FR-1016, FR-1017, FR-1018, IMPS-563, IMPS-564, IMPS-565
+// Summary: FormerNames (Entity) holds the former names that still work (the names of 0.7.x, and the five switches of 0.8.0
+// until 0.9.0), and turns each one into its new name.
+// Spec: FR-1016, FR-1017, FR-1018, IMPS-563, IMPS-564, IMPS-565, R-327
 // Why: The tables are the tables of 5.13 of the spec. A name that no release had stands in none of them, so it is refused.
 
 // Why: A row is [former flag, new flag], and a third value stands for a former switch that is now a flag with a value.
@@ -13,14 +14,20 @@ const SERVER_FLAGS = Object.freeze([
   Object.freeze(["--shot-dir", "--screenshot-dir"]),
 ]);
 const CONTROL_PORT_FLAG = Object.freeze(["--port", "--control-port"]);
+// Spec: R-327, 5.13
+// Why: The switches of 0.8.0 had no Boolean form (NDD R2 Naming); the former switch works the same until 0.9.0.
+const BOARD_SWITCH_FLAGS = Object.freeze([
+  Object.freeze(["--no-board", "--skips-board"]),
+  Object.freeze(["--show-link", "--shows-link"]),
+]);
 
 // Spec: FR-1016
-// Why: `board.js start` passes its flags on to server.js, so both take the same rows. `--lan` of setup.js is no former name, and
-// `server.js` refuses `--lan` of 0.7.x (config.js), because LAN mode starts only by a request (ADR-57).
+// Why: `board.js start` passes its flags on to server.js, so both take the rows of the Server. `--lan` of setup.js is the former
+// name of `--prepares-lan-mode` (R-327); `server.js` refuses `--lan` of 0.7.x (config.js), because LAN mode starts only by a request (ADR-57).
 const FORMER_FLAGS = Object.freeze({
   "server.js": SERVER_FLAGS,
-  "board.js": SERVER_FLAGS,
-  "setup.js": Object.freeze([DATA_FLAG]),
+  "board.js": Object.freeze([...SERVER_FLAGS, ...BOARD_SWITCH_FLAGS]),
+  "setup.js": Object.freeze([DATA_FLAG, Object.freeze(["--lan", "--prepares-lan-mode"]), Object.freeze(["--check", "--checks-lan-mode"])]),
   "mcp.js": Object.freeze([CONTROL_PORT_FLAG]),
   "client.js": Object.freeze([
     CONTROL_PORT_FLAG,
@@ -28,6 +35,7 @@ const FORMER_FLAGS = Object.freeze({
     Object.freeze(["--all", "--deletes-all-items"]),
     Object.freeze(["--confirm", "--deletion-permitted"]),
     Object.freeze(["--force", "--overrides-conflict"]),
+    Object.freeze(["--brief", "--prints-brief-fields"]),
   ]),
 });
 // Spec: FR-1016
@@ -38,7 +46,7 @@ const FORMER_MINUTE_FLAGS = Object.freeze({
 });
 const FORMER_MINUTE_VARIABLES = Object.freeze(["GRWB_IDLE_STOP_MIN"]);
 // Why: These former flags take no value, so nothing after them belongs to them.
-const FORMER_SWITCHES = Object.freeze(["--all", "--confirm", "--force"]);
+const FORMER_SWITCHES = Object.freeze(["--all", "--confirm", "--force", "--no-board", "--show-link", "--lan", "--check", "--brief"]);
 // Spec: FR-1016, 5.13, R-315
 // Why: A row is [program, command, former switch, new command]: `board.js start --lan` of 0.7.x runs as `board.js start-lan-mode`, which
 // starts the Board Server first when none runs (FR-1235).

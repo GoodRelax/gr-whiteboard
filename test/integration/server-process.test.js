@@ -9,7 +9,7 @@ const fs = require("fs");
 const http = require("http");
 const path = require("path");
 const { spawn } = require("child_process");
-const helpers = require("./helpers");
+const fixtures = require("./board-server-fixtures");
 
 const PAGE_ID = "page-0001";
 // Why: A start, a save, or an end of server.js takes at most a few seconds; the limit only ends a test that hangs.
@@ -31,19 +31,19 @@ function requestJson(port, method, urlPath, body, headers = {}) {
 
 // Summary: startServerProcess shall start server.js and resolve at its ServerStarted or ServerFailed line.
 async function startServerProcess(t, folder, env = {}, flags = []) {
-  const [port, controlPort] = await helpers.freePorts(2);
-  const child = spawn(process.execPath, [helpers.SERVER, "--data-root", folder, "--port", port, "--control-port", controlPort, "--save-ms", "100", ...flags], {
+  const [port, controlPort] = await fixtures.freePorts(2);
+  const child = spawn(process.execPath, [fixtures.SERVER, "--data-root", folder, "--port", port, "--control-port", controlPort, "--save-ms", "100", ...flags], {
     env: { ...process.env, ...env }, windowsHide: true,
   });
   const ended = new Promise((resolve) => child.on("close", resolve));
-  helpers.onEnd(t, () => {
+  fixtures.onEnd(t, () => {
     child.kill();
-    return helpers.withLimit(ended, "the end of server.js", EVENT_LIMIT_MS);
+    return fixtures.withLimit(ended, "the end of server.js", EVENT_LIMIT_MS);
   });
   let text = "";
   const eventsNow = () => text.split("\n").slice(0, -1).map((line) => JSON.parse(line));
   // Why: It resolves as soon as `count` Events with one of the names came out, so no test waits for a fixed time.
-  const waitFor = (names, count = 1) => helpers.withLimit(new Promise((resolve) => {
+  const waitFor = (names, count = 1) => fixtures.withLimit(new Promise((resolve) => {
     const check = () => {
       const found = eventsNow().filter((event) => names.includes(event.event));
       if (found.length < count) return;
@@ -57,18 +57,18 @@ async function startServerProcess(t, folder, env = {}, flags = []) {
   return {
     first: await waitFor(["ServerStarted", "ServerFailed"]), port, controlPort, waitFor, kill: () => child.kill("SIGKILL"),
     // Summary: exitCode shall resolve to the exit code of server.js, or reject after a limit.
-    exitCode: () => helpers.withLimit(ended, "the end of server.js", EVENT_LIMIT_MS),
+    exitCode: () => fixtures.withLimit(ended, "the end of server.js", EVENT_LIMIT_MS),
     // Summary: stop shall end server.js with POST /v1/stop and resolve to its exit code.
     async stop() {
       await requestJson(controlPort, "POST", "/v1/stop");
-      return helpers.withLimit(ended, "the end of server.js", EVENT_LIMIT_MS);
+      return fixtures.withLimit(ended, "the end of server.js", EVENT_LIMIT_MS);
     },
   };
 }
 
 // Summary: dataFolderOf shall make an empty Data Root that goes away after the test.
 function dataFolderOf(t) {
-  return helpers.tempFolder(t, "process");
+  return fixtures.tempFolder(t, "process");
 }
 
 // Section: start and stop
@@ -162,7 +162,7 @@ async function startFormerServer(t) {
   });
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
   const stop = () => new Promise((resolve) => { server.close(resolve); server.closeAllConnections(); });
-  helpers.onEnd(t, () => (server.listening ? stop() : undefined));
+  fixtures.onEnd(t, () => (server.listening ? stop() : undefined));
   return { port: server.address().port, stop };
 }
 

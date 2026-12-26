@@ -128,7 +128,7 @@ test("should fill each placeholder of a text and keep a placeholder with no valu
 
 // Spec: FR-1220, FR-1221, IMPS-730, SCN-640, SCN-645
 test("given the clock of the Page, when it is compared with the copies of certDeprecatedFrom and caNotAfter, then the deprecated years and the end of LAN mode come at the times of 5.1", async () => {
-  const { isCertDeprecatedAt, isLanModeEndedAt } = await loadPageModule("palette-view.mjs");
+  const { isCertDeprecatedAt, isLanModeEndedAt } = await loadPageModule("cert-lifetime.mjs");
   const times = ["2030-12-31T23:59:59Z", "2031-01-01T00:00:00Z", "2031-06-01T00:00:00Z", "2035-12-31T23:59:59Z", "2036-01-01T00:00:00Z"].map(Date.parse);
   assert.deepEqual(times.map(isCertDeprecatedAt), [false, true, true, true, false]);
   assert.deepEqual(times.map(isLanModeEndedAt), [false, false, false, false, true]);
@@ -249,12 +249,12 @@ test("the Page reads its Board from its address and keeps the part after # for a
 
 const PAGE_CONNECTION_MACHINE = stateMachines.stateMachines.find((machine) => machine.name === "PageConnectionStateMachine");
 // Why: The effect of each transition of state-machines.json, word for word, as the effect name that nextConnectionState gives;
-// onConnectionEvent of app.js runs the named effect in the browser (the Playwright tests drive it).
+// onConnectionEvent of stream-connection.mjs runs the named effect in the browser (the Playwright tests drive it).
 const PAGE_CONNECTION_EFFECTS = Object.freeze({
   "flush, show the state, start the StallTimer": "flush", "flush, start the StallTimer": "flush", "start the RetryTimer": "startRetryTimer",
   notice: "showNotice", "open stream": "openStream",
 });
-// Why: The reasons of streamClosing for each guard; a cell of StreamClosingReceived with no guard takes every reason.
+// Why: The reasons of streamCloseAnnounced for each guard; a cell of StreamClosingReceived with no guard takes every reason.
 const CLOSING_REASONS = Object.freeze({
   "reason archived or deleted": ["archived", "deleted"], "other reason": ["stopped", "idle"], "": ["archived", "deleted", "stopped", "idle"],
 });
@@ -624,6 +624,12 @@ test("should mark the Elements of a pasted figure and take the mark off again be
   assert.equal(withoutPasteMark(plain), plain, "an Element with no mark comes back as it is");
 });
 
+// Spec: FR-1122, IMPS-688
+test("should tell an Element with the paste mark from one without it", async () => {
+  const { hasPasteMark, withPasteMark } = await loadPageModule("scene-import.mjs");
+  assert.deepEqual([withPasteMark(elementOf("a")), elementOf("b"), elementOf("c", { customData: null })].map(hasPasteMark), [true, false, false]);
+});
+
 // Spec: FR-1014
 test("the limit of one body counts the bytes of the Elements", async () => {
   const { isAboveBodyLimit } = await loadPageModule("scene-import.mjs");
@@ -687,6 +693,51 @@ test("given an Element that vanished from the scene without a deletion, when the
 test("given a vanished Element that nobody can see, when the Page checks, then the Element gets a deletion", async () => {
   const { dropped } = await vanishedPlanOfCopies();
   assert.deepEqual(dropped.map((each) => each.id), ["click", "dot"]);
+});
+
+// Spec: FR-793, IMPS-363, IMPS-364
+test("given a vanished Element that nobody can see, when its deletion is made, then the deletion is the next version of the last copy", async () => {
+  const { tombstoneOf } = await loadPageModule("change-sync.mjs");
+  const copy = elementOf("click", { version: 4, width: 0, height: 0 });
+  assert.deepEqual(tombstoneOf(copy, 77), { ...copy, isDeleted: true, version: 5, versionNonce: 77 });
+  assert.equal(copy.isDeleted, false, "the copy stays as it was");
+});
+
+// Spec: FR-020, IMPS-23
+test("a new version is the layout of Excalidraw only within the settle time after the Page showed the Element and before any input", async () => {
+  const { LAYOUT_SETTLE_MS, isLayoutOnlyAt } = await loadPageModule("change-sync.mjs");
+  const settlingSinceMs = 10000;
+  assert.equal(isLayoutOnlyAt({ settlingSinceMs, nowMs: settlingSinceMs + LAYOUT_SETTLE_MS, lastInputMs: 0 }), true);
+  assert.equal(isLayoutOnlyAt({ settlingSinceMs, nowMs: settlingSinceMs + LAYOUT_SETTLE_MS + 1, lastInputMs: 0 }), false, "after the settle time");
+  assert.equal(isLayoutOnlyAt({ settlingSinceMs, nowMs: settlingSinceMs + 1, lastInputMs: settlingSinceMs }), false, "an input at that time is of the Person");
+  assert.equal(isLayoutOnlyAt({ settlingSinceMs: undefined, nowMs: 1, lastInputMs: 0 }), false, "an Element that the Page did not show");
+});
+
+// Spec: FR-020, FR-793, IMPS-23
+test("given the Elements of the scene at a look, when the Page tells their changes, then only a change of a Person goes out", async () => {
+  const { elementChangeOf } = await loadPageModule("change-sync.mjs");
+  const known = { isConfirmed: true, confirmedVersion: 2, isRefused: false, isLayoutOnly: false };
+  const unknown = { isConfirmed: false, confirmedVersion: undefined, isRefused: false, isLayoutOnly: false };
+  assert.equal(elementChangeOf(elementOf("same", { version: 2 }), known), "unchanged");
+  assert.equal(elementChangeOf(elementOf("refused", { version: 3 }), { ...known, isRefused: true }), "unchanged");
+  assert.equal(elementChangeOf(elementOf("moved", { version: 3 }), known), "changed");
+  assert.equal(elementChangeOf(elementOf("laidOut", { version: 3 }), { ...known, isLayoutOnly: true }), "layout");
+  assert.equal(elementChangeOf(elementOf("made"), unknown), "new");
+  assert.equal(elementChangeOf(elementOf("madeWhileSettling"), { ...unknown, isLayoutOnly: true }), "new", "the layout counts only for a known Element");
+  assert.equal(elementChangeOf(elementOf("deleted", { isDeleted: true }), unknown), "gone");
+  assert.equal(elementChangeOf(elementOf("click", { width: 0, height: 0 }), unknown), "gone");
+});
+
+// Spec: FR-1046, FR-1047, FR-1122
+test("given a new Element of a Person with a link, a mark of a Board, or the paste mark, when the Page cleans it, then the three go as on the Server", async () => {
+  const { cleanedFieldsOf, isCleaningNeeded } = await loadPageModule("change-sync.mjs");
+  const { withPasteMark } = await loadPageModule("scene-import.mjs");
+  const linked = elementOf("linked", { link: "https://example.com" });
+  const marked = elementOf("marked", { customData: { grwbKind: "answer", own: 1 } });
+  const pasted = withPasteMark(elementOf("pasted"));
+  assert.deepEqual([linked, marked, pasted, elementOf("plain")].map(isCleaningNeeded), [true, true, true, false]);
+  assert.deepEqual(cleanedFieldsOf(marked), { link: null, customData: { own: 1 } });
+  assert.deepEqual(cleanedFieldsOf(pasted), { link: null, customData: {} });
 });
 
 // Spec: FR-748, FR-964, FR-1049, IMPS-328
@@ -898,6 +949,37 @@ test("SCN-593: A drawing which would cover a text of a Person", async () => {
   const below = { x: 280, y: 340, width: 50, height: 30 };
   assert.equal(freeSpaceShiftOf({ x: 280, y: 280, width: 200, height: 100 }, [idea, below]), 380 - 280, "again until no text is covered");
   assert.equal(freeSpaceShiftOf({ x: 0, y: 0, width: 50, height: 50 }, [idea]), 0, "a free place stays");
+});
+
+// Why: The bounds of the boxes of Elements, as getCommonBounds of Excalidraw gives them for shapes that are not turned.
+function boundsOfBoxes(elements) {
+  return [
+    Math.min(...elements.map((element) => element.x)), Math.min(...elements.map((element) => element.y)),
+    Math.max(...elements.map((element) => element.x + element.width)), Math.max(...elements.map((element) => element.y + element.height)),
+  ];
+}
+
+// Spec: FR-1135, FR-1136, IMPS-695, IMPS-711
+test("given a drawing at a requested point over a text of a Person and a text of a framework, when the drawing is placed, then it moves below the text of the Person only", async () => {
+  const { freeSpacePlacementOf } = await loadPageModule("edit-plan.mjs");
+  const job = { requestedPoint: { x: 280, y: 280 }, x: 280, y: 280 };
+  const fresh = [elementOf("box", { x: 280, y: 280, width: 200, height: 100 })];
+  const idea = elementOf("idea", { type: "text", x: 300, y: 300, width: 120, height: 25 });
+  const slot = elementOf("slot", { type: "text", x: 300, y: 400, width: 120, height: 25, customData: { grwbKind: "framework" } });
+  const placed = freeSpacePlacementOf(job, fresh, new Map([[idea.id, idea], [slot.id, slot]]), boundsOfBoxes);
+  assert.deepEqual(placed.elements.map((element) => element.y), [335], "the framework text is no text of a Person");
+  assert.deepEqual(placed.shift, { isShifted: true, drawingStartPoint: { x: 280, y: 335 } });
+  const unrequested = freeSpacePlacementOf({ x: 280, y: 280 }, fresh, new Map([[idea.id, idea]]), boundsOfBoxes);
+  assert.deepEqual([unrequested.elements, unrequested.shift], [fresh, { isShifted: false }], "with no requested point the drawing stays");
+});
+
+// Spec: FR-930, IMPS-99
+test("given a new Element with the id of a deleted one, when its version is set, then it passes the floor with a new nonce", async () => {
+  const { aboveTombstoneOf } = await loadPageModule("edit-plan.mjs");
+  const made = elementOf("reused", { version: 1, versionNonce: 5 });
+  assert.deepEqual(aboveTombstoneOf(made, 7, 99), { ...made, version: 8, versionNonce: 99 });
+  assert.equal(aboveTombstoneOf(made, 0, 99), made, "with no deleted Element the Element stays");
+  assert.equal(aboveTombstoneOf(elementOf("newer", { version: 9 }), 7, 99).version, 9, "a version above the floor stays");
 });
 
 // Spec: SCN-597, FR-1141, FR-1142, IMPS-697

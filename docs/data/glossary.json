@@ -1096,20 +1096,30 @@
     },
     {
       "id": "TRM-64",
-      "key": "lan",
+      "key": "preparesLanMode",
       "label": {
-        "en": "--lan"
+        "en": "--prepares-lan-mode"
       },
       "definition": {
-        "en": "The flag of `setup.js` which makes the computer ready for LAN mode. `server.js` and `board.js start` take no flag of LAN mode; `board.js start-lan-mode` starts LAN mode. ADR-50 accepts the form of the name."
+        "en": "The flag of `setup.js` which makes the computer ready for LAN mode. `server.js` and `board.js start` take no flag of LAN mode; `board.js start-lan-mode` starts LAN mode."
       },
+      "renames": [
+        {
+          "from": "lan",
+          "version": "20261225T231152Z",
+          "reason": {
+            "en": "A Boolean name of a flag is a statement (NDD R2 Naming); the owner ruled to rename the five switches before the UAT, and the former switch works the same until 0.9.0."
+          },
+          "basis": "R-327"
+        }
+      ],
       "xForms": [
-        "--lan"
+        "--prepares-lan-mode"
       ],
       "xKinds": [
         "flag"
       ],
-      "checkedBasis": "R-297"
+      "checkedBasis": "R-327"
     },
     {
       "id": "TRM-65",
@@ -2682,12 +2692,12 @@
     },
     {
       "id": "TRM-140",
-      "key": "streamClosing",
+      "key": "streamCloseAnnounced",
       "label": {
-        "en": "streamClosing"
+        "en": "streamCloseAnnounced"
       },
       "definition": {
-        "en": "The last stream event to a Page before the Board Server closes the stream (IMPS-324). ADR-50 accepts the form of the name: the event comes before the close."
+        "en": "The last stream event to a Page before the Board Server closes the stream (IMPS-324)."
       },
       "renames": [
         {
@@ -2697,10 +2707,18 @@
             "en": "The name gate: a reader with no context reads the meaning from the new name."
           },
           "basis": "R-297"
+        },
+        {
+          "from": "streamClosing",
+          "version": "20261225T231152Z",
+          "reason": {
+            "en": "An event name is in the past tense (NDD R2 Naming); the owner ruled to change every name as recommended."
+          },
+          "basis": "R-297"
         }
       ],
       "xForms": [
-        "streamClosing"
+        "streamCloseAnnounced"
       ],
       "xKinds": [
         "streamEvent"
@@ -9861,7 +9879,7 @@
         "en": "LanSetupFailed"
       },
       "definition": {
-        "en": "The error code when the setup of LAN mode failed: in a tool reply, and in the result of `setup.js --lan` when `setup.js` cannot take the lock file `lan/setup.lock` (IMPS-740)."
+        "en": "The error code when the setup of LAN mode failed: in a tool reply, and in the result of `setup.js --prepares-lan-mode` when `setup.js` cannot take the lock file `lan/setup.lock` (IMPS-740)."
       },
       "xForms": [
         "LanSetupFailed"
@@ -10211,7 +10229,7 @@
         "en": "hasCa"
       },
       "definition": {
-        "en": "In the output of `setup.js --check`, the mark that the CA of LAN mode exists."
+        "en": "In the output of `setup.js --checks-lan-mode`, the mark that the CA of LAN mode exists."
       },
       "renames": [
         {
@@ -10235,7 +10253,7 @@
         "en": "isCaCreated"
       },
       "definition": {
-        "en": "In the output of `setup.js --lan`, the mark that the run made a new CA."
+        "en": "In the output of `setup.js --prepares-lan-mode`, the mark that the run made a new CA."
       },
       "renames": [
         {
@@ -10259,7 +10277,7 @@
         "en": "caPath"
       },
       "definition": {
-        "en": "In the output of `setup.js --lan`, the path of the CA certificate."
+        "en": "In the output of `setup.js --prepares-lan-mode`, the path of the CA certificate."
       },
       "xForms": [
         "caPath"
@@ -10273,7 +10291,7 @@
         "en": "certAddresses"
       },
       "definition": {
-        "en": "The LAN addresses which the server certificate names (`lan/cert-info.json`, the output of `setup.js --lan`)."
+        "en": "The LAN addresses which the server certificate names (`lan/cert-info.json`, the output of `setup.js --prepares-lan-mode`)."
       },
       "renames": [
         {
@@ -10335,7 +10353,7 @@
         "en": "isCertCreated"
       },
       "definition": {
-        "en": "In the output of `setup.js --lan`, the mark that the run made a new server certificate."
+        "en": "In the output of `setup.js --prepares-lan-mode`, the mark that the run made a new server certificate."
       },
       "renames": [
         {
@@ -10359,7 +10377,7 @@
         "en": "isCertUsable"
       },
       "definition": {
-        "en": "In the output of `setup.js --check`, the mark that the server certificate fits the LAN addresses and has not ended."
+        "en": "In the output of `setup.js --checks-lan-mode`, the mark that the server certificate fits the LAN addresses and has not ended."
       },
       "renames": [
         {
@@ -10383,7 +10401,7 @@
         "en": "isForgeInstalled"
       },
       "definition": {
-        "en": "In the output of `setup.js --check`, the mark that node-forge is installed."
+        "en": "In the output of `setup.js --checks-lan-mode`, the mark that node-forge is installed."
       },
       "renames": [
         {
@@ -10407,7 +10425,7 @@
         "en": "isNodeSupported"
       },
       "definition": {
-        "en": "In the output of `setup.js --check`, the mark that the version of Node.js is 20 or later."
+        "en": "In the output of `setup.js --checks-lan-mode`, the mark that the version of Node.js is 20 or later."
       },
       "renames": [
         {
@@ -10431,7 +10449,7 @@
         "en": "isLanReady"
       },
       "definition": {
-        "en": "In the output of `setup.js --check`, the mark that LAN mode can start."
+        "en": "In the output of `setup.js --checks-lan-mode`, the mark that LAN mode can start."
       },
       "renames": [
         {
@@ -10455,7 +10473,7 @@
         "en": "node"
       },
       "definition": {
-        "en": "In the output of `setup.js --check`, the version of Node.js on the computer."
+        "en": "In the output of `setup.js --checks-lan-mode`, the version of Node.js on the computer."
       },
       "xForms": [
         "node"
@@ -11203,15 +11221,25 @@
     },
     {
       "id": "TRM-528",
-      "key": "ping",
+      "key": "heartbeatSent",
       "label": {
-        "en": "ping"
+        "en": "heartbeatSent"
       },
       "definition": {
-        "en": "The stream event which keeps the stream open and shows that the Board Server lives. ADR-50 accepts the form of the name."
+        "en": "The stream event which keeps the stream open and shows that the Board Server lives."
       },
+      "renames": [
+        {
+          "from": "ping",
+          "version": "20261225T231152Z",
+          "reason": {
+            "en": "An event name is in the past tense (NDD R2 Naming); the owner ruled to change every name as recommended."
+          },
+          "basis": "R-297"
+        }
+      ],
       "xForms": [
-        "ping"
+        "heartbeatSent"
       ],
       "xKinds": [
         "streamEvent"
@@ -11274,71 +11302,111 @@
     },
     {
       "id": "TRM-531",
-      "key": "noBoardFlag",
+      "key": "skipsBoardFlag",
       "label": {
-        "en": "--no-board"
+        "en": "--skips-board"
       },
       "definition": {
-        "en": "The flag of `board.js start` which starts the Board Server and loads no Board. ADR-50 accepts the form of the name."
+        "en": "The flag of `board.js start` which starts the Board Server and loads no Board."
       },
+      "renames": [
+        {
+          "from": "noBoardFlag",
+          "version": "20261225T231152Z",
+          "reason": {
+            "en": "A Boolean name of a flag is a statement (NDD R2 Naming); the owner ruled to rename the five switches before the UAT, and the former switch works the same until 0.9.0."
+          },
+          "basis": "R-327"
+        }
+      ],
       "xForms": [
-        "--no-board"
+        "--skips-board"
       ],
       "xKinds": [
         "flag"
       ],
-      "checkedBasis": "R-297"
+      "checkedBasis": "R-327"
     },
     {
       "id": "TRM-532",
-      "key": "brief",
+      "key": "printsBriefFields",
       "label": {
-        "en": "--brief"
+        "en": "--prints-brief-fields"
       },
       "definition": {
-        "en": "The flag of `client.js sent` which prints only the chosen short fields. ADR-50 accepts the form of the name."
+        "en": "The flag of `client.js sent` which prints only the chosen short fields."
       },
+      "renames": [
+        {
+          "from": "brief",
+          "version": "20261225T231152Z",
+          "reason": {
+            "en": "A Boolean name of a flag is a statement (NDD R2 Naming); the owner ruled to rename the five switches before the UAT, and the former switch works the same until 0.9.0."
+          },
+          "basis": "R-327"
+        }
+      ],
       "xForms": [
-        "--brief"
+        "--prints-brief-fields"
       ],
       "xKinds": [
         "flag"
       ],
-      "checkedBasis": "R-297"
+      "checkedBasis": "R-327"
     },
     {
       "id": "TRM-533",
-      "key": "check",
+      "key": "checksLanMode",
       "label": {
-        "en": "--check"
+        "en": "--checks-lan-mode"
       },
       "definition": {
-        "en": "The flag of `setup.js` which reports what is ready and changes nothing. ADR-50 accepts the form of the name."
+        "en": "The flag of `setup.js` which reports what is ready for LAN mode and changes nothing."
       },
+      "renames": [
+        {
+          "from": "check",
+          "version": "20261225T231152Z",
+          "reason": {
+            "en": "A Boolean name of a flag is a statement (NDD R2 Naming); the owner ruled to rename the five switches before the UAT, and the former switch works the same until 0.9.0."
+          },
+          "basis": "R-327"
+        }
+      ],
       "xForms": [
-        "--check"
+        "--checks-lan-mode"
       ],
       "xKinds": [
         "flag"
       ],
-      "checkedBasis": "R-297"
+      "checkedBasis": "R-327"
     },
     {
       "id": "TRM-534",
-      "key": "showLink",
+      "key": "showsLink",
       "label": {
-        "en": "--show-link"
+        "en": "--shows-link"
       },
       "definition": {
-        "en": "The flag of `board.js start` and `board.js status` which prints the whole Board URL with the Board Token. ADR-50 accepts the form of the name."
+        "en": "The flag of `board.js start` and `board.js status` which prints the whole Board URL with the Board Token."
       },
+      "renames": [
+        {
+          "from": "showLink",
+          "version": "20261225T231152Z",
+          "reason": {
+            "en": "A Boolean name of a flag is a statement (NDD R2 Naming); the owner ruled to rename the five switches before the UAT, and the former switch works the same until 0.9.0."
+          },
+          "basis": "R-327"
+        }
+      ],
       "xForms": [
-        "--show-link"
+        "--shows-link"
       ],
       "xKinds": [
         "flag"
       ],
-      "checkedBasis": "R-297"
+      "checkedBasis": "R-327"
     },
     {
       "id": "TRM-535",

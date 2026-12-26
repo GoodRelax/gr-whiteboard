@@ -1,0 +1,158 @@
+// Summary: ViewScroller (Framework) shall move the view of Excalidraw to the Items and the Regions that the Person needs to see.
+// Spec: FR-022, FR-035, FR-107, FR-250, FR-251, FR-317, FR-1143
+// Why: The decisions (whether to scroll, and where to) stand in the Entity module view-guard.mjs; this module moves the view by them.
+
+import { CaptureUpdateAction, getCommonBounds } from "@excalidraw/excalidraw";
+import { isPersonText } from "./item-origin.mjs";
+import { followedTextOf, isInView, isScrollHeld, viewOfAnswer, viewOfDrawing, viewOfWhole } from "./view-guard.mjs";
+
+const SCROLL_MS = 300;
+// Why: The first fit waits this long at most for the canvas to get a size (R-185).
+const FIT_WAIT_MS = 3000;
+
+// @purity pure
+function boxOfAll(elements) {
+  const [minX, minY, maxX, maxY] = getCommonBounds(elements);
+  return { x: minX, y: minY, width: maxX - minX, height: maxY - minY };
+}
+
+// @purity pure
+function isBox(value) {
+  return value !== null && typeof value === "object" && ["x", "y", "width", "height"].every((field) => Number.isFinite(value[field]));
+}
+
+// Summary: createViewScroller shall return the commands that move the view of the Page, through the ports of the Page.
+// Why: `ports` holds what other parts of the Page own: `getApi`, `isEditing` (a text editor is open or the pointer is down),
+// `lastPressMs`, `noteDebug`, `showPalette`, and `focusBoard`.
+// @purity non-pure
+export function createViewScroller(ports) {
+  let heldTarget = null;
+  let scrollRunNumber = 0;
+
+  // @purity semi-pure-mutable
+  function hasHeldTarget() {
+    return heldTarget !== null;
+  }
+
+  // @purity semi-pure-mutable
+  function currentView() {
+    const state = ports.getApi().getAppState();
+    return { scrollX: state.scrollX, scrollY: state.scrollY, zoom: state.zoom.value, width: state.width, height: state.height };
+  }
+
+  // Summary: stopScroll shall end the running move of the view, because the Person took over.
+  // @purity non-pure
+  function stopScroll() {
+    scrollRunNumber += 1;
+  }
+
+  // Summary: showNew shall scroll to a new Answer or drawing outside the view, or show the "new answer" button while the Person works.
+  // Spec: FR-035, FR-107, FR-250, FR-251
+  // @purity non-pure
+  function showNew(kind, elements) {
+    if (elements.length === 0) return;
+    showOrHold({ kind, ids: new Set(elements.map((element) => element.id)) }, boxOfAll(elements));
+  }
+
+  // Spec: FR-1143, FR-1145, IMPS-700
+  // @purity non-pure
+  function onScrollRequested({ region }) {
+    if (!ports.getApi() || !isBox(region)) return;
+    showOrHold({ kind: "region", box: region }, region);
+  }
+
+  // Spec: FR-250, FR-251
+  // @purity non-pure
+  function showOrHold(target, box) {
+    const view = currentView();
+    if (!(view.width > 0 && view.height > 0) || isInView(box, view)) return;
+    const isHeld = isScrollHeld({ isEditing: ports.isEditing(), nowMs: Date.now(), lastInputMs: ports.lastPressMs() });
+    ports.noteDebug(isHeld ? { event: "scroll", isScrollDeferred: true } : { event: "scroll", isScrolled: true });
+    heldTarget = isHeld ? target : null;
+    ports.showPalette();
+    if (!isHeld) scrollToTarget(target);
+  }
+
+  // Spec: FR-778, FR-779
+  // @purity non-pure
+  function showHeldItem() {
+    const target = heldTarget;
+    heldTarget = null;
+    ports.showPalette();
+    if (target) scrollToTarget(target);
+    ports.focusBoard();
+  }
+
+  // Spec: FR-317, FR-809, FR-975, FR-976, FR-1143
+  // @purity non-pure
+  function scrollToTarget(target) {
+    if (target.kind === "region") {
+      moveView(viewOfDrawing(target.box, currentView()));
+      return;
+    }
+    const scene = ports.getApi().getSceneElements();
+    const elements = scene.filter((element) => target.ids.has(element.id));
+    if (elements.length === 0) return;
+    const box = boxOfAll(elements);
+    if (target.kind === "drawing") {
+      moveView(viewOfDrawing(box, currentView()));
+      return;
+    }
+    const personTexts = scene.filter((element) => isPersonText(element) && !element.containerId);
+    moveView(viewOfAnswer(box, followedTextOf(box, personTexts), currentView()));
+  }
+
+  // @purity non-pure
+  function showView({ scrollX, scrollY, zoom }) {
+    ports.getApi().updateScene({ appState: { scrollX, scrollY, zoom: { value: zoom } }, captureUpdate: CaptureUpdateAction.NEVER });
+  }
+
+  // Why: A short move shows the Person where the new Item is. A hidden Page draws no frames, so it jumps.
+  // @purity non-pure
+  function moveView(to) {
+    scrollRunNumber += 1;
+    const runNumber = scrollRunNumber;
+    const from = currentView();
+    const startMs = performance.now();
+    const isJump = document.hidden || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const step = () => {
+      // @purity non-pure
+      if (runNumber !== scrollRunNumber) return;
+      const part = isJump ? 1 : Math.min(1, (performance.now() - startMs) / SCROLL_MS);
+      const eased = 1 - (1 - part) ** 3;
+      const at = (name) => from[name] + (to[name] - from[name]) * eased;
+      showView({ scrollX: at("scrollX"), scrollY: at("scrollY"), zoom: at("zoom") });
+      if (part < 1) requestAnimationFrame(step);
+    };
+    step();
+  }
+
+  // Summary: fitWhenSized shall show the whole Board in the first view.
+  // Spec: FR-022, ADR-49
+  // Why: Excalidraw takes the zoom from the size of the canvas, so the fit waits until the canvas has one; with no Item, or a
+  // zoom that is not finite, it keeps 100% (R-185: a fit at size 0 gave 10% or NaN%).
+  // @purity non-pure
+  function fitWhenSized(startMs) {
+    const api = ports.getApi();
+    const state = api.getAppState();
+    if (!(state.width > 0 && state.height > 0) && Date.now() - startMs < FIT_WAIT_MS) {
+      requestAnimationFrame(() => fitWhenSized(startMs));
+      return;
+    }
+    const live = api.getSceneElements();
+    if (live.length > 0 && state.width > 0 && state.height > 0) api.scrollToContent(live, { fitToContent: true, animate: false });
+    requestAnimationFrame(() => {
+      // @purity non-pure
+      const zoom = api.getAppState().zoom.value;
+      if (Number.isFinite(zoom) && zoom > 0) {
+        const view = currentView();
+        if (live.length > 0 && !isInView(boxOfAll(live), view)) showView(viewOfWhole(boxOfAll(live), view));
+        return;
+      }
+      api.updateScene({ appState: { zoom: { value: 1 } }, captureUpdate: CaptureUpdateAction.NEVER });
+      if (live.length > 0) api.scrollToContent(live, { fitToContent: false, animate: false });
+    });
+  }
+
+  return Object.freeze({ hasHeldTarget, stopScroll, showNew, onScrollRequested, showHeldItem, fitWhenSized });
+}

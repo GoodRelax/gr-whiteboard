@@ -2,7 +2,7 @@
 
 import fs from "node:fs";
 import path from "node:path";
-import { box, expect, test } from "./helpers.mjs";
+import { box, expect, test } from "./page-actions.mjs";
 import { isNear, plainSvg, pngOf, readPng } from "./pictures.mjs";
 
 const SQUARE = "<rect width=\"50\" height=\"50\" fill=\"#e03131\"/>";

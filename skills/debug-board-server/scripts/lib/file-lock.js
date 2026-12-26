@@ -10,7 +10,7 @@ const os = require("os");
 const path = require("path");
 const { spawnSync } = require("child_process");
 const { AppError } = require("./app-error");
-const { pauseMs } = require("./data-files");
+const { pauseMs } = require("./board-folder-file-store");
 const { removeFile } = require("./file-tree");
 
 // Why: A lock file with no JSON may be one that another process is writing at this moment.

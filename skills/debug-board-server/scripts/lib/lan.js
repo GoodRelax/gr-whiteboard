@@ -3,7 +3,33 @@
 // Summary: Lan (Entity) chooses the LAN addresses of this computer and makes the links of one Board.
 // Spec: FR-044, FR-046, FR-952, IMPS-206
 
-const { isPermittedAddress } = require("./cert");
+// Why: The rule of a permitted address is a rule with no I/O, so it lives in this Entity; cert.js (Adapter) imports it.
+// Why: The CA may sign only for these networks (R-040); each entry is [address, mask].
+const PERMITTED_NETWORKS = Object.freeze([
+  ["127.0.0.0", "255.0.0.0"],
+  ["10.0.0.0", "255.0.0.0"],
+  ["172.16.0.0", "255.240.0.0"],
+  ["192.168.0.0", "255.255.0.0"],
+]);
+
+// @purity pure
+function ipToNumber(ip) {
+  return ip.split(".").reduce((sum, part) => sum * 256 + Number(part), 0);
+}
+
+// Summary: isPermittedAddress shall be true for an IPv4 address inside one of PERMITTED_NETWORKS.
+// Why: An address outside the name constraints would make the whole server certificate invalid.
+// Spec: FR-860
+// @purity pure
+function isPermittedAddress(ip) {
+  if (!/^\d{1,3}(\.\d{1,3}){3}$/.test(ip)) return false;
+  const value = ipToNumber(ip);
+  return PERMITTED_NETWORKS.some(([net, mask]) => {
+    // @purity pure
+    const size = 2 ** 32 - ipToNumber(mask);
+    return Math.floor(value / size) === Math.floor(ipToNumber(net) / size);
+  });
+}
 
 const MASKED_TOKEN = "***";
 
@@ -110,4 +136,4 @@ function lanLinksOf({ interfaces, lanPort, caPort, token, routeAddress, boardId 
     || KIND_ORDER.indexOf(a.networkKind) - KIND_ORDER.indexOf(b.networkKind) || (a.lanAddress < b.lanAddress ? -1 : 1));
 }
 
-module.exports = { isLanAddress, lanAddresses, lanInterfaces, boardUrls, lanLinksOf, kindOf, maskedLink, offeredInterfacesOf };
+module.exports = { PERMITTED_NETWORKS, isPermittedAddress, isLanAddress, lanAddresses, lanInterfaces, boardUrls, lanLinksOf, kindOf, maskedLink, offeredInterfacesOf };

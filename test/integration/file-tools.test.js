@@ -7,8 +7,8 @@ const assert = require("node:assert/strict");
 const crypto = require("crypto");
 const fs = require("fs");
 const path = require("path");
-const { exportFileName } = require("../../skills/debug-board-server/scripts/lib/excalidraw-file");
-const { TINY_PNG_BASE64, TINY_PNG_URL, element, startMcp, startServer, tempFolder, textElement, until } = require("./helpers");
+const { exportFileName } = require("../../skills/debug-board-server/scripts/lib/excalidraw-file-codec");
+const { TINY_PNG_BASE64, TINY_PNG_URL, element, startMcp, startServer, tempFolder, textElement, until } = require("./board-server-fixtures");
 
 const MB = 1024 * 1024;
 const SVG_TEXT = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"10\" height=\"10\"><rect width=\"10\" height=\"10\"/></svg>";

@@ -9,7 +9,7 @@ const os = require("os");
 const path = require("path");
 const { lanFolderPaths } = require("../../skills/debug-board-server/scripts/lib/board-folder");
 const { saveBoardCa } = require("../../skills/debug-board-server/scripts/lib/cert");
-const { loadOrCreateToken, protectSecretFile, writeSecretFile } = require("../../skills/debug-board-server/scripts/lib/data-files");
+const { loadOrCreateToken, protectSecretFile, writeSecretFile } = require("../../skills/debug-board-server/scripts/lib/board-folder-file-store");
 
 const OWNER_ONLY = 0o600;
 const HAS_FILE_MODES = process.platform !== "win32";
@@ -109,7 +109,8 @@ function realForge() {
 // Spec: SCN-617, UC-9.OK, FR-558
 test("SCN-617: A server certificate ends no later than the CA", { skip: realForge() === null && "needs node-forge in the skill folder" }, () => {
   const forge = realForge();
-  const { CA_NOT_AFTER_MS, SERVER_CERT_KEY_BITS, createBoardCa, createServerCert } = require("../../skills/debug-board-server/scripts/lib/cert");
+  const { SERVER_CERT_KEY_BITS, createBoardCa, createServerCert } = require("../../skills/debug-board-server/scripts/lib/cert");
+  const { CA_NOT_AFTER_MS } = require("../../skills/debug-board-server/scripts/lib/cert-lifetime");
   const nowMs = CA_NOT_AFTER_MS - 100 * 24 * 60 * 60 * 1000;
   const ca = createBoardCa(forge, { nowMs });
   const made = createServerCert(forge, { caCertPem: ca.caCertPem, caKeyPem: ca.caKeyPem, lanAddresses: ["192.168.0.2"], nowMs });
@@ -122,7 +123,7 @@ test("SCN-617: A server certificate ends no later than the CA", { skip: realForg
 // Section: the reads of a start of LAN mode (readLanStart, 4.4.14)
 
 const { readLanStart } = require("../../skills/debug-board-server/scripts/lib/server-start");
-const { dataLayout } = require("../../skills/debug-board-server/scripts/lib/board-folder");
+const { dataRootPaths } = require("../../skills/debug-board-server/scripts/lib/board-folder");
 
 // Summary: writeSelfSignedLan shall write a self-signed certificate that ends at `notAfterMs` as the server certificate and the CA of `lan/`.
 // @purity non-pure
@@ -140,7 +141,7 @@ function writeSelfSignedLan(dataRoot, notAfterMs) {
   cert.setIssuer([{ name: "commonName", value: "localhost" }]);
   cert.setExtensions([{ name: "subjectAltName", altNames: [{ type: 2, value: "localhost" }, ...["127.0.0.1", "192.168.10.3"].map((ip) => ({ type: 7, ip }))] }]);
   cert.sign(forgeKey, forge.md.sha256.create());
-  const lan = dataLayout(dataRoot).lan;
+  const lan = dataRootPaths(dataRoot).lan;
   fs.mkdirSync(path.dirname(lan.cert), { recursive: true });
   fs.writeFileSync(lan.cert, forge.pki.certificateToPem(cert));
   fs.writeFileSync(lan.key, keyPem);
@@ -151,7 +152,7 @@ const CA_END_MS = Date.parse("2035-12-31T23:59:59Z");
 
 // Spec: SCN-413, FR-998, IMPS-553
 test("SCN-413 (reads): given a Data Root with no folder lan/, when LAN mode starts, then the reads throw CertMissing", (t) => {
-  assert.throws(() => readLanStart(makeFolder(t), Date.UTC(2027, 0, 1)), { code: "CertMissing", status: 409, message: "no certificate; run setup.js --lan first" });
+  assert.throws(() => readLanStart(makeFolder(t), Date.UTC(2027, 0, 1)), { code: "CertMissing", status: 409, message: "no certificate; run setup.js --prepares-lan-mode first" });
 });
 
 // Spec: SCN-643, FR-1218, IMPS-729
@@ -180,18 +181,18 @@ test("given a key of another certificate, a CA file of another CA, or no CA file
   const otherKey = makeFolder(t);
   writeSelfSignedLan(otherKey, CA_END_MS);
   const { privateKey } = require("crypto").generateKeyPairSync("rsa", { modulusLength: 2048 });
-  fs.writeFileSync(dataLayout(otherKey).lan.key, privateKey.export({ type: "pkcs1", format: "pem" }));
+  fs.writeFileSync(dataRootPaths(otherKey).lan.key, privateKey.export({ type: "pkcs1", format: "pem" }));
   assert.throws(() => readLanStart(otherKey, Date.UTC(2027, 0, 1)), { code: "CertMissing", message: /does not belong to the certificate/ });
   const otherCa = makeFolder(t);
   writeSelfSignedLan(otherCa, CA_END_MS);
   const elsewhere = makeFolder(t);
   writeSelfSignedLan(elsewhere, CA_END_MS);
-  fs.copyFileSync(dataLayout(elsewhere).lan.ca, dataLayout(otherCa).lan.ca);
+  fs.copyFileSync(dataRootPaths(elsewhere).lan.ca, dataRootPaths(otherCa).lan.ca);
   assert.throws(() => readLanStart(otherCa, Date.UTC(2027, 0, 1)), { code: "CertMissing", message: /does not belong to the certificate/ });
   const noCa = makeFolder(t);
   writeSelfSignedLan(noCa, CA_END_MS);
-  fs.rmSync(dataLayout(noCa).lan.ca);
-  assert.throws(() => readLanStart(noCa, Date.UTC(2027, 0, 1)), { code: "CertMissing", message: "no CA file (ca.crt); run setup.js --lan again" });
+  fs.rmSync(dataRootPaths(noCa).lan.ca);
+  assert.throws(() => readLanStart(noCa, Date.UTC(2027, 0, 1)), { code: "CertMissing", message: "no CA file (ca.crt); run setup.js --prepares-lan-mode again" });
 });
 
 // Spec: FR-859, FR-860
@@ -208,6 +209,6 @@ test("given a server certificate that has ended or a file that is no certificate
   assert.throws(() => readLanStart(ended, Date.UTC(2027, 5, 1)), { code: "CertMissing", message: /has ended/ });
   const broken = makeFolder(t);
   writeSelfSignedLan(broken, CA_END_MS);
-  fs.writeFileSync(dataLayout(broken).lan.cert, "no certificate");
+  fs.writeFileSync(dataRootPaths(broken).lan.cert, "no certificate");
   assert.throws(() => readLanStart(broken, Date.UTC(2027, 0, 1)), { code: "CertMissing", message: /^cannot read the certificate files of LAN mode/ });
 });

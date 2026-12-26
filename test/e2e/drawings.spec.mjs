@@ -1,6 +1,6 @@
 // Summary: Playwright tests of the drawings of the Agent on the real Page: Mermaid, tables that grow, and changed shapes.
 
-import { CLEAR_X, expect, integrationHelpers, note, test } from "./helpers.mjs";
+import { CLEAR_X, expect, integrationHelpers, note, test } from "./page-actions.mjs";
 import { countColor, readPng } from "./pictures.mjs";
 
 const PIE = "pie\n  \"Apples\" : 50\n  \"Pears\" : 30\n  \"Plums\" : 20";

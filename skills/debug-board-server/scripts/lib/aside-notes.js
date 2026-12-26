@@ -1,6 +1,6 @@
 "use strict";
 
-// Summary: AsideNotes (Use Case) keeps what the user has to hear about the files of a Board that the Server left out or set aside.
+// Summary: AsideNotes (Entity) keeps what the user has to hear about the files of a Board that the Server left out or set aside.
 // Spec: FR-041, FR-855
 // Why: The Server finds such a file while it loads the Board, and then no Watcher and no Page is there. So each note waits for the reply
 // of the next open and for the first watch stream, and each of them gets it once.

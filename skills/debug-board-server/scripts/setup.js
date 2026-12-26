@@ -1,13 +1,13 @@
 #!/usr/bin/env node
 "use strict";
 
-// Summary: setup.js makes LAN mode ready (5.8 of the spec), and prints one JSON line.
+// Summary: setup.js (Framework) makes LAN mode ready (5.8 of the spec), and prints one JSON line.
 // Spec: FR-047, FR-155, FR-156, IMPS-256, IMPS-270, FR-860, FR-861
-// Why: `--check` uses no network, changes nothing, and reports what is there. `--lan` installs node-forge (fixed version) and makes the
+// Why: `--checks-lan-mode` uses no network, changes nothing, and reports what is there. `--prepares-lan-mode` installs node-forge (fixed version) and makes the
 // CA and the certificate for the LAN addresses of this computer, in `<Data Root>/lan/`.
 // Why: `--data-root DIR` is the Data Root (default `<skill folder>/.data`). `--forge-dir DIR` says where node-forge goes (default the
 // skill folder); the plugin passes its data folder, because the plugin folder changes at each update (FR-131).
-// Why: `--control-port N` (default 47831) is where `--lan` looks for a Server of 0.7.x before it migrates the Data Root.
+// Why: `--control-port N` (default 47831) is where `--prepares-lan-mode` looks for a Server of 0.7.x before it migrates the Data Root.
 // Why: The exit code is 0 if ok, 1 if not, 2 for a wrong call, and 7 when the migration failed.
 
 const fs = require("fs");
@@ -16,15 +16,14 @@ const path = require("path");
 const { spawnSync } = require("child_process");
 
 const { AppError } = require("./lib/app-error");
-const { dataLayout } = require("./lib/board-folder");
+const { dataRootPaths } = require("./lib/board-folder");
 const { readFlags } = require("./lib/config");
-const { protectSecretFile, readVersionedJson, uniqueTempPathOf, writeFileAtomic, writeSecretFile } = require("./lib/data-files");
+const { protectSecretFile, readVersionedJson, uniqueTempPathOf, writeFileAtomic, writeSecretFile } = require("./lib/board-folder-file-store");
 const { realLockPorts, takeFileLock } = require("./lib/file-lock");
 const { lanAddresses } = require("./lib/lan");
-const {
-  CERT_INFO_VERSION, isCaValidAt, isCertPairMismatched, isCertUsable, isLanModeEnded, createBoardCa, createServerCert, saveBoardCa,
-} = require("./lib/cert");
-const { formerLanPaths } = require("./lib/former-data");
+const { CERT_INFO_VERSION, isCaValidAt, isCertPairMismatched, isCertUsable, createBoardCa, createServerCert, saveBoardCa } = require("./lib/cert");
+const { isLanModeEnded } = require("./lib/cert-lifetime");
+const { formerLanPaths } = require("./lib/former-layout-probe");
 const { renameFormerFlags } = require("./lib/former-names");
 const { migrateWithNoFormerServer } = require("./lib/former-server");
 const { checkMigrationDue, migratedCertInfo } = require("./lib/migration");
@@ -108,7 +107,7 @@ function readCertInfo(paths) {
   return readVersionedJson(paths.certInfo, CERT_INFO_VERSION).data || null;
 }
 
-// Summary: check shall return the result of `--check` for the LAN files in `paths`; `info` is the content of `cert-info.json`.
+// Summary: check shall return the result of `--checks-lan-mode` for the LAN files in `paths`; `info` is the content of `cert-info.json`.
 // Spec: FR-064
 // Why: With no node-forge, nobody can read the serial of the CA, so then the certificate counts by its addresses and its end.
 // @purity semi-pure-mutable
@@ -154,7 +153,7 @@ function hasMatchingCertFiles(paths) {
 function setupLockFailed(error) {
   const { lockFault, pid, reason } = error.details || { lockFault: "unwritable", reason: error.code || error.message };
   const texts = {
-    held: `another setup.js --lan (process ${pid === null || pid === undefined ? "unknown" : pid}) held lan/${SETUP_LOCK_NAME} for `
+    held: `another setup.js --prepares-lan-mode (process ${pid === null || pid === undefined ? "unknown" : pid}) held lan/${SETUP_LOCK_NAME} for `
       + `${SETUP_LOCK_WAIT_MS / 1000} s; try again when it ends`,
     stale: `the old lock file lan/${SETUP_LOCK_NAME} cannot be removed (${reason}); close the program that holds it, or delete the file`,
     foreign: `a file lan/${SETUP_LOCK_NAME} that the whiteboard did not make lies in the data folder; nothing changed. Move it away, then run again`,
@@ -239,7 +238,7 @@ function makeLanFiles(paths, forge, nowMs) {
 // Why: A Server of 0.7.x may still run on the folder, and a question must not move its files.
 // @purity non-pure
 function runCheck(dataRoot, nowMs) {
-  const layout = dataLayout(dataRoot);
+  const layout = dataRootPaths(dataRoot);
   const formerPaths = checkMigrationDue(dataRoot) && !fs.existsSync(layout.lan.folder) ? formerLanPaths(layout) : null;
   const isOldLayout = formerPaths !== null;
   const paths = isOldLayout ? formerPaths : layout.lan;
@@ -247,7 +246,7 @@ function runCheck(dataRoot, nowMs) {
   return check(paths, isOldLayout && info !== null ? migratedCertInfo(info) : info, nowMs);
 }
 
-// Summary: main shall migrate the Data Root before `--lan` reads or makes anything in it; `--check` only reads.
+// Summary: main shall migrate the Data Root before `--prepares-lan-mode` reads or makes anything in it; `--checks-lan-mode` only reads.
 // Spec: IMPS-256, IMPS-270, FR-1033, IMPS-582, IMPS-595, IMPS-625
 // Why: The folder of node-forge may lie in the Data Root too, so it comes after the migration.
 // @purity non-pure
@@ -256,9 +255,9 @@ async function main() {
   // Spec: IMPS-565
   for (const line of renamedLines) process.stderr.write(`${line}\n`);
   const flags = readFlags(argv);
-  const isCheck = argv.includes("--check");
-  if (!isCheck && !argv.includes("--lan")) {
-    process.stderr.write("usage: setup.js --check | --lan [--data-root DIR] [--control-port N]\n");
+  const isCheck = argv.includes("--checks-lan-mode");
+  if (!isCheck && !argv.includes("--prepares-lan-mode")) {
+    process.stderr.write("usage: setup.js --checks-lan-mode | --prepares-lan-mode [--data-root DIR] [--control-port N]\n");
     process.exit(2);
   }
   const dataRoot = path.resolve(flags.get("--data-root") || path.join(SKILL_DIR, ".data"));
@@ -276,7 +275,7 @@ async function main() {
       await migrateWithNoFormerServer(dataRoot, Number(flags.get("--control-port") || DEFAULT_CONTROL_PORT), { skipsLaterWork: true });
       step = "setup";
       fs.mkdirSync(forgeDir, { recursive: true });
-      result = setupLan(dataLayout(dataRoot).lan, Date.now());
+      result = setupLan(dataRootPaths(dataRoot).lan, Date.now());
     }
   } catch (error) {
     result = { formatVersion: RESULT_VERSION, isOk: false, errorCode: error.code || "Internal", step, problemText: error.message, tail: [error.message] };

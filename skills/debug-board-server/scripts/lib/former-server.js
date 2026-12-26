@@ -6,8 +6,8 @@
 
 const http = require("http");
 const { AppError } = require("./app-error");
-const { dataLayout } = require("./board-folder");
-const { readFormerControlPorts } = require("./former-data");
+const { dataRootPaths } = require("./board-folder");
+const { readFormerControlPorts } = require("./former-layout-probe");
 const { checkOldVersionDataBeside, checkMigrationDue, migrateIfNeeded } = require("./migration");
 
 const REQUEST_TIMEOUT_MS = 3000;
@@ -56,7 +56,7 @@ function answererOf(port) {
 // Why: The log of 0.7.x names the port of its last Server, which may be another one than the control port of this start.
 // @purity non-pure
 async function formerServerFault(dataRoot, controlPort) {
-  for (const port of new Set([controlPort, ...readFormerControlPorts(dataLayout(dataRoot))])) {
+  for (const port of new Set([controlPort, ...readFormerControlPorts(dataRootPaths(dataRoot))])) {
     const answerer = await answererOf(port);
     if (answerer === ANSWERERS.formerServer) return new AppError("ServerOutdated", 409, `an older Board Server is running on the control port ${port}; stop it first, then try again`);
     if (answerer === ANSWERERS.otherProgram && port === controlPort) {

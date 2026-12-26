@@ -2,6 +2,7 @@
 
 // Summary: BoardDiff (Entity) lists what changed on the Board since the Baseline, so no change gets past the Agent unseen.
 
+const { isAnswer, isByClaude } = require("./board-store");
 const { parseMention } = require("./mention");
 const { isFormKind, figureForm, formDifference, labelTexts, lifelineIdsOf, topOfLine } = require("./figure-form");
 
@@ -20,10 +21,6 @@ const KIND_ORDER = Object.freeze({ edited: 0, deletedText: 1, added: 2, changed:
 const FOLDED_KIND_ORDER = Object.freeze({
   edited: 0, deletedText: 1, mermaidChanged: 2, rewired: 3, reordered: 4, pastedTogether: 5, added: 5, movedTogether: 6, changed: 7, deleted: 8,
 });
-const ANSWER_MARK = "answer";
-const CLAUDE_MARK = "claudeItem";
-// Spec: IMPS-711
-const FRAMEWORK_MARK = "framework";
 const LINEAR_TYPES = Object.freeze(["arrow", "line"]);
 // Spec: FR-302
 const MAX_FIRST_IDS = 5;
@@ -66,8 +63,8 @@ function summarize(element) {
     angle: Number(element.angle) || 0,
     text: element.type === "text" && typeof element.text === "string" ? element.text : null,
     containerId: element.containerId || null,
-    isAnswer: Boolean(element.customData && element.customData.grwbKind === ANSWER_MARK),
-    isByClaude: Boolean(element.customData && [ANSWER_MARK, CLAUDE_MARK, FRAMEWORK_MARK].includes(element.customData.grwbKind)),
+    isAnswer: isAnswer(element),
+    isByClaude: isByClaude(element),
     style: Object.freeze(style),
     points: Array.isArray(element.points) ? element.points.map((p) => `${round(p[0])},${round(p[1])}`).join(" ") : "",
     figure: customValue(element, "grwbFigure"),

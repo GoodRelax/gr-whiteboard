@@ -12,7 +12,7 @@ function item(id, x, y, height, updatedMs, type = "text") {
 }
 
 // Spec: FR-030, FR-402
-// Why: board-hub puts the Answer at emptyBoardStartPx (FR-402) before it calls placeAnswer, so placeAnswer alone returns the origin.
+// Why: hand-out-jobs puts the Answer at emptyBoardStartPx (FR-402) before it calls placeAnswer, so placeAnswer alone returns the origin.
 test("given no Items, placeAnswer returns the origin (0, 0)", () => {
   assert.deepEqual(placeAnswer([], new Set(), 40), { x: 0, y: 0 });
 });

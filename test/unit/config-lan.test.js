@@ -39,8 +39,8 @@ test("given the retired flag --mode or the 0.7.x flag --lan, when the settings o
 });
 
 // Spec: FR-064, FR-1031
-test("given the switch --check before --data-root, when the flags are read, then --check takes no value and --data-root keeps its own", () => {
-  assert.equal(readFlags(["--check", "--data-root", "d"]).get("--data-root"), "d");
+test("given the switch --checks-lan-mode before --data-root, when the flags are read, then --checks-lan-mode takes no value and --data-root keeps its own", () => {
+  assert.equal(readFlags(["--checks-lan-mode", "--data-root", "d"]).get("--data-root"), "d");
 });
 
 // Spec: FR-009, FR-580

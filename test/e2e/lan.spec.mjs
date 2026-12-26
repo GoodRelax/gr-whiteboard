@@ -8,7 +8,7 @@ import fs from "node:fs";
 import net from "node:net";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { boardOf, expect, integrationHelpers, newTabs, test } from "./helpers.mjs";
+import { boardOf, expect, integrationHelpers, newTabs, test } from "./page-actions.mjs";
 import { textOf, textsOf } from "../../skills/debug-board-server/page/lib/ui-text.mjs";
 
 const UI_TEXT_FILE = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "skills", "debug-board-server", "page", "ui-text.json");
@@ -116,7 +116,7 @@ test("given LAN mode is on, when a device of the LAN opens the Board on the LAN 
 
 // Spec: SCN-649, UC-10.OK, FR-1234, FR-1224, IMPS-731
 // Why: The Agent of the other session is a real MCP Server on the same Data Root; its open_board with isLanMode true runs the real
-// setup.js --lan (the CA key of 3072 bits comes from node:crypto in about a second) and POST /v1/start-lan-mode (FR-1230, FR-1231).
+// setup.js --prepares-lan-mode (the CA key of 3072 bits comes from node:crypto in about a second) and POST /v1/start-lan-mode (FR-1230, FR-1231).
 test("SCN-649: Join appears without a reload", async ({ scope, openOn }) => {
   if (integrationHelpers.permittedLanAddresses().length === 0) return test.skip(true, NEEDS_LAN_ADDRESS);
   const server = await integrationHelpers.startServer(scope.t, { flags: ["--job-timeout-ms", "40000"] });

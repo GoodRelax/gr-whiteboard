@@ -17,7 +17,8 @@ const { buildTable, cellSize } = require(path.join(LIB, "table"));
 const { replaceNotEqual, pickBlock, pickMermaid, stripStyles, markdownTables } = require(path.join(LIB, "mermaid-pick"));
 const { validate } = require(path.join(LIB, "json-schema"));
 const { chooseVersion, serveStdio } = require(path.join(LIB, "mcp-stdio"));
-const { NEXT, ToolError, errorDetail, networkError, nextOf } = require(path.join(LIB, "control-client"));
+const { NEXT, errorDetail, networkError, nextOf } = require(path.join(LIB, "control-client"));
+const { ToolError } = require(path.join(LIB, "tool-error"));
 const { TOOLS, settings } = require(path.join(LIB, "..", "mcp.js"));
 const { editBody } = require(path.join(LIB, "..", "tools", "draw-tools"));
 

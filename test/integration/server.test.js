@@ -6,10 +6,10 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("fs");
 const path = require("path");
-const helpers = require("./helpers");
+const fixtures = require("./board-server-fixtures");
 const { version: PACKAGE_VERSION } = require("../../skills/debug-board-server/package.json");
 
-const PNG_FILE = Object.freeze({ id: "file0001abcd", mimeType: "image/png", dataURL: helpers.TINY_PNG_URL, created: 5 });
+const PNG_FILE = Object.freeze({ id: "file0001abcd", mimeType: "image/png", dataURL: fixtures.TINY_PNG_URL, created: 5 });
 const SVG_FILE = Object.freeze({ id: "file0002abcd", mimeType: "image/svg+xml", dataURL: "data:image/svg+xml;base64,PHN2Zz4=" });
 // Why: With settleMs 0 a finished text is Settled at the next tick, so one tick of the Server is enough for a barrier.
 const SETTLE_NOW_FLAGS = Object.freeze(["--settle-ms", "0"]);
@@ -17,7 +17,7 @@ const SETTLE_NOW_FLAGS = Object.freeze(["--settle-ms", "0"]);
 // Summary: boardWithPages shall start a Server with the Loaded Board "default" and `count` open Pages.
 // @purity non-pure
 async function boardWithPages(t, count, options) {
-  const server = await helpers.startServer(t, options);
+  const server = await fixtures.startServer(t, options);
   const board = await server.createBoard("default");
   const pages = [];
   for (let i = 0; i < count; i += 1) pages.push(await server.page("default"));
@@ -39,7 +39,7 @@ async function boardWithAutoSend(t, options) {
 async function sentTextBoard(t) {
   const started = await boardWithPages(t, 2);
   const other = started.pages[1];
-  await other.elements([helpers.textElement("m1", "hello")]);
+  await other.elements([fixtures.textElement("m1", "hello")]);
   await other.waitFor("sendStatusChanged", (status) => status.unsentChangeCount === 1);
   assert.equal((await other.send()).json.sentCount, 1);
   return started;
@@ -49,12 +49,12 @@ async function sentTextBoard(t) {
 // @purity non-pure
 async function restartedBoardWithDraft(t) {
   const { server, pages: [page] } = await boardWithPages(t, 1);
-  await page.elements([helpers.textElement("m1", "sent")]);
+  await page.elements([fixtures.textElement("m1", "sent")]);
   await page.send();
-  await page.elements([helpers.textElement("m2", "draft", { y: 300 })]);
+  await page.elements([fixtures.textElement("m2", "draft", { y: 300 })]);
   const token = server.tokenOf("default");
   assert.equal(await server.stop(), 0);
-  const later = await helpers.startServer(t, { dataRoot: server.dataRoot });
+  const later = await fixtures.startServer(t, { dataRoot: server.dataRoot });
   const board = await later.openBoard("default");
   return { page, token, later, board };
 }
@@ -63,14 +63,14 @@ async function restartedBoardWithDraft(t) {
 // @purity non-pure
 async function answerWithLineHeight(board, page, id) {
   const [, { job }] = await Promise.all([
-    board("/answer", { text: id }), page.answerJob("answer", (data) => [helpers.answerElement(id, data, { lineHeight: data.lineHeight })]),
+    board("/answer", { text: id }), page.answerJob("answer", (data) => [fixtures.answerElement(id, data, { lineHeight: data.lineHeight })]),
   ]);
   return job.lineHeight;
 }
 
 // Spec: SC-001, FR-005, FR-060, FR-044
 test("SC-001: The report of the start", async (t) => {
-  const server = await helpers.startServer(t);
+  const server = await fixtures.startServer(t);
   const [started] = server.events();
   assert.deepEqual([started.event, started.version, started.port, started.controlPort], ["ServerStarted", PACKAGE_VERSION, server.port, server.controlPort]);
   assert.deepEqual(["itemCount" in started, "isLanMode" in started], [false, false]);
@@ -81,8 +81,8 @@ test("SC-001: The report of the start", async (t) => {
 
 // Spec: SC-003, IMPS-13
 test("SC-003: Port in use", async (t) => {
-  const first = await helpers.startServer(t);
-  const second = await helpers.launchServer(t, { port: first.port });
+  const first = await fixtures.startServer(t);
+  const second = await fixtures.launchServer(t, { port: first.port });
   assert.equal(await second.waitForExit(), 4);
   assert.deepEqual([second.events().at(-1).event, second.events().at(-1).reason], ["ServerFailed", "PortInUse"]);
 });
@@ -92,7 +92,7 @@ test("SC-030: Changes reach the other Page", async (t) => {
   const { pages: [leader, other] } = await boardWithPages(t, 2);
   assert.deepEqual([leader, other].map((page) => page.all("streamOpened")[0].isLeader), [true, false]);
   assert.deepEqual(other.all("streamOpened")[0].sendStatus, { unsentChangeCount: 0, isAutoSendOn: false });
-  assert.equal((await other.elements([helpers.textElement("m1", "hello")], "m1")).json.changedElementCount, 1);
+  assert.equal((await other.elements([fixtures.textElement("m1", "hello")], "m1")).json.changedElementCount, 1);
   const { elements } = await leader.waitFor("elementsChanged");
   assert.deepEqual(elements.map((element) => [element.id, element.text]), [["m1", "hello"]]);
   assert.equal(other.all("elementsChanged").length, 0, "the sender does not get its own change back");
@@ -101,11 +101,11 @@ test("SC-030: Changes reach the other Page", async (t) => {
 // Spec: SC-030, FR-011, FR-076
 test("SC-030: Changes reach the other Page - given a Page types a text, when the Server counts the unsent changes, then the typed text is not counted", async (t) => {
   const { board, pages: [, other] } = await boardWithPages(t, 2);
-  await other.elements([helpers.textElement("m1", "hello")], "m1");
+  await other.elements([fixtures.textElement("m1", "hello")], "m1");
   // Why: The finished text m2 comes after the typed text m1, so the count of the next tick shows whether m1 counts too.
-  await helpers.assertNoEventUntil(
+  await fixtures.assertNoEventUntil(
     async () => {
-      await other.elements([helpers.textElement("m2", "done", { y: 300 })], "m1");
+      await other.elements([fixtures.textElement("m2", "done", { y: 300 })], "m1");
       await other.waitFor("sendStatusChanged");
     },
     () => other.all("sendStatusChanged").filter((status) => status.unsentChangeCount !== 1).length,
@@ -117,7 +117,7 @@ test("SC-030: Changes reach the other Page - given a Page types a text, when the
 // Spec: SC-030, FR-011, FR-076
 test("SC-030: Changes reach the other Page - given a text that a Page has left, when nobody sends, then the Agent gets nothing until Send", async (t) => {
   const { server, board, pages: [, other] } = await boardWithPages(t, 2);
-  await other.elements([helpers.textElement("m1", "hello")], "m1");
+  await other.elements([fixtures.textElement("m1", "hello")], "m1");
   await other.elements([], null);
   await other.waitFor("sendStatusChanged", (status) => status.unsentChangeCount === 1);
   assert.equal((await board("/status")).json.unsentChangeCount, 1);
@@ -139,7 +139,7 @@ test("SC-030: Changes reach the other Page - when a Page sends, then the Agent g
 // Spec: SC-030, FR-076
 test("SC-030: Changes reach the other Page - given a sent text, when a Page moves it and sends, then the Send holds a move and no Message", async (t) => {
   const { server, pages: [, other] } = await sentTextBoard(t);
-  await other.elements([helpers.textElement("m1", "hello", { version: 2, x: 250 })]);
+  await other.elements([fixtures.textElement("m1", "hello", { version: 2, x: 250 })]);
   await other.send();
   const moved = server.allEvents("MessagesSent")[1];
   assert.deepEqual(moved.messages, []);
@@ -153,8 +153,8 @@ test("SC-031: Same Element, two changes", async (t) => {
   const { server, pages: [page] } = await boardWithPages(t, 1);
   for (const [version, versionNonce, keptVersion, keptNonce] of [[3, 4, 3, 4], [3, 6, 3, 5], [4, 9, 4, 9], [2, 1, 3, 5]]) {
     const id = `a-${version}-${versionNonce}`;
-    await page.elements([helpers.element(id, { version: 3, versionNonce: 5 })]);
-    await page.elements([helpers.element(id, { version, versionNonce })]);
+    await page.elements([fixtures.element(id, { version: 3, versionNonce: 5 })]);
+    await page.elements([fixtures.element(id, { version, versionNonce })]);
     const later = await server.page("default");
     const kept = later.all("streamOpened")[0].elements.find((element) => element.id === id);
     assert.deepEqual([kept.version, kept.versionNonce], [keptVersion, keptNonce], id);
@@ -165,11 +165,11 @@ test("SC-031: Same Element, two changes", async (t) => {
 // Spec: SC-020, FR-030
 test("SC-020: Answer below the newest Message, a little to the left", async (t) => {
   const { board, pages: [leader, other] } = await boardWithPages(t, 2);
-  await other.elements([helpers.textElement("m1", "2+3?", { x: 1410, y: 500 })]);
+  await other.elements([fixtures.textElement("m1", "2+3?", { x: 1410, y: 500 })]);
   await other.send();
   const [said, { job, reply }] = await Promise.all([
     board("/answer", { text: "5" }),
-    leader.answerJob("answer", (data) => [helpers.answerElement("a1", data)]),
+    leader.answerJob("answer", (data) => [fixtures.answerElement("a1", data)]),
   ]);
   assert.deepEqual([job.text, job.x, job.y], ["5", 1240, 533]);
   assert.equal(reply.status, 200);
@@ -192,7 +192,7 @@ test("SCN-325: A queued Answer waits for a Page", async (t) => {
   const { server, board } = await boardWithPages(t, 0);
   const said = await board("/answer", { text: "hi" });
   const page = await server.page("default");
-  const { job } = await page.answerJob("answer", (data) => [helpers.answerElement("a1", data)]);
+  const { job } = await page.answerJob("answer", (data) => [fixtures.answerElement("a1", data)]);
   assert.equal(job.jobId, said.json.jobId);
   const posted = await server.waitForEvent("AnswerPosted");
   assert.deepEqual([posted.ids, posted.board], [["a1"], "default"]);
@@ -214,7 +214,7 @@ test("SCN-273: An Answer which the Board Server refuses", async (t) => {
     assert.deepEqual([reply.status, reply.json.errorCode, reply.json.board], [400, errorCode, "default"]);
   }
   for (const [rawBody, errorCode] of [["{}", "InvalidText"], ["not json", "InvalidJson"]]) {
-    const reply = await helpers.request(server.controlPort, "POST", "/v1/boards/default/answer", { rawBody });
+    const reply = await fixtures.request(server.controlPort, "POST", "/v1/boards/default/answer", { rawBody });
     assert.deepEqual([reply.status, reply.json.errorCode], [400, errorCode]);
   }
   assert.equal(page.jobs().length, 0);
@@ -234,7 +234,7 @@ test("SC-022: The Leader Page closes", async (t) => {
   const { board, pages: [first, second] } = await boardWithPages(t, 2);
   first.close();
   await second.waitFor("leaderChanged", (data) => data.isLeader === true);
-  const [again] = await Promise.all([board("/screenshot", {}), second.answerJob("screenshot", () => ({ isOk: true, png: helpers.TINY_PNG_BASE64 }))]);
+  const [again] = await Promise.all([board("/screenshot", {}), second.answerJob("screenshot", () => ({ isOk: true, png: fixtures.TINY_PNG_BASE64 }))]);
   assert.equal(again.status, 200);
 });
 
@@ -251,17 +251,17 @@ test("SCN-342: A Screenshot with a bad scale", async (t) => {
 // Spec: SC-109, FR-405
 test("SC-109: A smaller Screenshot", async (t) => {
   const { board, pages: [page] } = await boardWithPages(t, 1);
-  const [shot, { job }] = await Promise.all([board("/screenshot", { scale: 0.5 }), page.answerJob("screenshot", () => ({ isOk: true, png: helpers.TINY_PNG_BASE64 }))]);
+  const [shot, { job }] = await Promise.all([board("/screenshot", { scale: 0.5 }), page.answerJob("screenshot", () => ({ isOk: true, png: fixtures.TINY_PNG_BASE64 }))]);
   assert.deepEqual([shot.status, job.scale, "region" in job], [200, 0.5, false], "a Screenshot of the whole view has no region");
 });
 
 // Spec: SC-024, FR-404, FR-405
 test("SC-024: Screenshot", async (t) => {
   const { server, board, pages: [page] } = await boardWithPages(t, 1);
-  const [shot] = await Promise.all([board("/screenshot", {}), page.answerJob("screenshot", () => ({ isOk: true, png: helpers.TINY_PNG_BASE64 }))]);
+  const [shot] = await Promise.all([board("/screenshot", {}), page.answerJob("screenshot", () => ({ isOk: true, png: fixtures.TINY_PNG_BASE64 }))]);
   assert.equal(path.dirname(shot.json.path), path.join(server.dataRoot, "screenshots"));
   assert.match(path.basename(shot.json.path), /^shot-default-\d+\.png$/);
-  assert.equal(fs.readFileSync(shot.json.path).toString("base64"), helpers.TINY_PNG_BASE64);
+  assert.equal(fs.readFileSync(shot.json.path).toString("base64"), fixtures.TINY_PNG_BASE64);
 });
 
 // Spec: FR-404, FR-405
@@ -274,9 +274,9 @@ test("given the Page answers a Screenshot Job with bytes that are no PNG, when t
 // Spec: SCN-324, FR-437, FR-438
 test("SCN-324: Auto send is off after the load of a Board", async (t) => {
   const { server, pages: [page] } = await boardWithPages(t, 1, { flags: SETTLE_NOW_FLAGS });
-  await page.elements([helpers.textElement("m0", "before auto send")]);
+  await page.elements([fixtures.textElement("m0", "before auto send")]);
   // Why: With auto send off, the tick that counts a Settled text sends sendStatusChanged in place of MessageReceived.
-  await helpers.assertNoEventUntil(
+  await fixtures.assertNoEventUntil(
     () => page.waitFor("sendStatusChanged", (status) => status.unsentChangeCount === 1),
     () => server.allEvents("MessageReceived").length,
     "auto send is off after the load",
@@ -286,7 +286,7 @@ test("SCN-324: Auto send is off after the load of a Board", async (t) => {
 // Spec: SC-010, FR-070, FR-074
 test("SC-010: A new text", async (t) => {
   const { server, pages: [page] } = await boardWithAutoSend(t);
-  await page.elements([helpers.textElement("m1", "hello", { y: 200 })], null);
+  await page.elements([fixtures.textElement("m1", "hello", { y: 200 })], null);
   const received = await server.waitForEvent("MessageReceived");
   assert.deepEqual([received.id, received.text, received.board], ["m1", "hello", "default"]);
 });
@@ -294,17 +294,17 @@ test("SC-010: A new text", async (t) => {
 // Spec: SC-011, FR-070, FR-074
 test("SC-011: Text that a Person is typing", async (t) => {
   const { server, pages: [page, other] } = await boardWithAutoSend(t, { flags: SETTLE_NOW_FLAGS });
-  await page.elements([helpers.textElement("m1", "hel", { y: 200 })], "m1");
+  await page.elements([fixtures.textElement("m1", "hel", { y: 200 })], "m1");
   // Why: The other Page leaves the finished text m2 after "hel", so when m2 is reported, a report of "hel" would have come too.
-  await helpers.assertNoEventUntil(
+  await fixtures.assertNoEventUntil(
     async () => {
-      await other.elements([helpers.textElement("m2", "barrier", { y: 600 })], null);
+      await other.elements([fixtures.textElement("m2", "barrier", { y: 600 })], null);
       await server.waitForEvent("MessageReceived", (event) => event.id === "m2");
     },
     () => server.allEvents("MessageReceived").filter((event) => event.id === "m1").length,
     "a text that the Person still types is not reported",
   );
-  await page.elements([helpers.textElement("m1", "hello", { y: 200, version: 2 })], null);
+  await page.elements([fixtures.textElement("m1", "hello", { y: 200, version: 2 })], null);
   await server.waitForEvent("MessageReceived", (event) => event.id === "m1");
   assert.deepEqual(server.allEvents("MessageReceived").filter((event) => event.id === "m1").map((event) => event.text), ["hello"]);
 });
@@ -312,9 +312,9 @@ test("SC-011: Text that a Person is typing", async (t) => {
 // Spec: SC-012, FR-070, FR-074
 test("SC-012: An edit", async (t) => {
   const { server, pages: [page] } = await boardWithAutoSend(t);
-  await page.elements([helpers.textElement("m1", "hello", { y: 200 })], null);
+  await page.elements([fixtures.textElement("m1", "hello", { y: 200 })], null);
   await server.waitForEvent("MessageReceived");
-  await page.elements([helpers.textElement("m1", "hello world", { y: 200, version: 3 })]);
+  await page.elements([fixtures.textElement("m1", "hello world", { y: 200, version: 3 })]);
   assert.equal((await server.waitForEvent("MessageEdited")).text, "hello world");
   assert.deepEqual(server.allEvents("MessageReceived").map((event) => event.text), ["hello"]);
 });
@@ -322,7 +322,7 @@ test("SC-012: An edit", async (t) => {
 // Spec: SC-204, FR-070, FR-074
 test("SC-204: A quiet Board still auto-sends", async (t) => {
   const { server, pages: [page] } = await boardWithAutoSend(t);
-  await page.elements([helpers.textElement("m1", "hello", { y: 200 })], "m1");
+  await page.elements([fixtures.textElement("m1", "hello", { y: 200 })], "m1");
   await page.elements([], null);
   const received = await server.waitForEvent("MessageReceived");
   assert.deepEqual([received.id, received.text], ["m1", "hello"]);
@@ -331,9 +331,9 @@ test("SC-204: A quiet Board still auto-sends", async (t) => {
 // Spec: SC-014, FR-074
 test("SC-014: A drawing", async (t) => {
   const { server, pages: [page] } = await boardWithAutoSend(t);
-  await page.elements([helpers.element("pen1", { type: "freedraw", points: [[0, 0], [5, 5]] })]);
+  await page.elements([fixtures.element("pen1", { type: "freedraw", points: [[0, 0], [5, 5]] })]);
   await server.waitForEvent("DrawingAdded", (event) => event.totalDrawingCount === 1);
-  await page.elements(["pen2", "pen3"].map((id) => helpers.element(id, { type: "freedraw", points: [[0, 0], [5, 5]] })));
+  await page.elements(["pen2", "pen3"].map((id) => fixtures.element(id, { type: "freedraw", points: [[0, 0], [5, 5]] })));
   const added = await server.waitForEvent("DrawingAdded", (event) => event.totalDrawingCount === 3);
   assert.equal(added.addedDrawingCount, 2);
 });
@@ -392,10 +392,10 @@ test("given two Pages, when a Page posts a PNG and an SVG file, then the other P
 test("given a Page posted an image file, when the Server stops and starts, then the file and its image Element come back", async (t) => {
   const { server, pages: [first] } = await boardWithPages(t, 1);
   await first.post("/api/files", { files: [PNG_FILE] });
-  assert.deepEqual(helpers.readJson(path.join(server.pathsOf("default").files, "file0001abcd.json")), { formatVersion: 1, ...PNG_FILE });
-  await first.elements([helpers.element("pic", { type: "image", fileId: PNG_FILE.id })]);
+  assert.deepEqual(fixtures.readJson(path.join(server.pathsOf("default").files, "file0001abcd.json")), { formatVersion: 1, ...PNG_FILE });
+  await first.elements([fixtures.element("pic", { type: "image", fileId: PNG_FILE.id })]);
   assert.equal(await server.stop(), 0);
-  const later = await helpers.startServer(t, { dataRoot: server.dataRoot });
+  const later = await fixtures.startServer(t, { dataRoot: server.dataRoot });
   await later.openBoard("default");
   const [opened] = (await later.page("default")).all("streamOpened");
   assert.deepEqual([opened.files, opened.elements.map((element) => element.fileId)], [[PNG_FILE], [PNG_FILE.id]]);
@@ -404,7 +404,7 @@ test("given a Page posted an image file, when the Server stops and starts, then 
 // Spec: SC-050, FR-004
 test("SC-050: The Board comes back", async (t) => {
   const { page, token, later, board } = await restartedBoardWithDraft(t);
-  assert.equal(page.all("streamClosing")[0].reason, "stopped");
+  assert.equal(page.all("streamCloseAnnounced")[0].reason, "stopped");
   assert.equal(later.tokenOf("default"), token, "the Token stays, so an open Page can come back");
   assert.deepEqual((await board("/board")).json.items.map((item) => item.text), ["sent", "draft"]);
 });
@@ -421,7 +421,7 @@ test("SCN-332: The unsent changes after a restart", async (t) => {
 // Spec: SCN-446, NFR-006, IMPS-543, IMPS-568
 test("SCN-446: The version of Events and replies", async (t) => {
   const { server, pages: [page] } = await boardWithPages(t, 1);
-  await page.elements([helpers.textElement("m1", "hello")]);
+  await page.elements([fixtures.textElement("m1", "hello")]);
   const replies = [await page.send(), await server.control("/v1/status"), await server.control("/v1/nothing")];
   assert.deepEqual(replies.map((reply) => [reply.status, reply.json.formatVersion]), [[200, 2], [200, 2], [404, 2]]);
   const events = server.events();
@@ -433,7 +433,7 @@ test("SCN-446: The version of Events and replies", async (t) => {
 test("SC-042: Board Token not in the log", async (t) => {
   const { server, pages: [page] } = await boardWithPages(t, 1);
   const token = server.tokenOf("default");
-  await page.elements([helpers.textElement("m1", `my token is ${token}`)]);
+  await page.elements([fixtures.textElement("m1", `my token is ${token}`)]);
   await page.send();
   assert.equal(server.allEvents("MessagesSent").length, 1);
   assert.equal(fs.readFileSync(server.logPath, "utf8").includes(token), false, "server.log holds a Token");
@@ -443,23 +443,23 @@ test("SC-042: Board Token not in the log", async (t) => {
 // Spec: SCN-408, NFR-005
 test("SCN-408: A new start empties server.log", async (t) => {
   const { server, pages: [page] } = await boardWithPages(t, 1);
-  await page.elements([helpers.textElement("m1", "hello")]);
+  await page.elements([fixtures.textElement("m1", "hello")]);
   await page.send();
   await server.stop();
-  const later = await helpers.startServer(t, { dataRoot: server.dataRoot });
+  const later = await fixtures.startServer(t, { dataRoot: server.dataRoot });
   assert.deepEqual(later.events().map((event) => event.event), ["ServerStarted"]);
 });
 
 // Spec: SCN-323, FR-004, FR-014, IMPS-74
 test("SCN-323: A text of the saved Board is not news", async (t) => {
   const { server, pages: [page] } = await boardWithPages(t, 1);
-  await page.elements([helpers.textElement("m1", "old note")]);
+  await page.elements([fixtures.textElement("m1", "old note")]);
   await server.stop();
-  const later = await helpers.startServer(t, { dataRoot: server.dataRoot });
+  const later = await fixtures.startServer(t, { dataRoot: server.dataRoot });
   await later.openBoard("default");
   const opened = await later.page("default");
   await opened.post("/api/auto-send", { isAutoSendOn: true });
-  await opened.elements([helpers.textElement("m2", "new note", { y: 300 })]);
+  await opened.elements([fixtures.textElement("m2", "new note", { y: 300 })]);
   const received = await later.waitForEvent("MessageReceived");
   assert.equal(received.text, "new note");
   // Why: "old note" is older than "new note", so a report of it would come no later than the report of "new note".
@@ -470,7 +470,7 @@ test("SCN-323: A text of the saved Board is not news", async (t) => {
 test("SC-195: Auto send counts as a Send", async (t) => {
   const { board, server, pages: [page] } = await boardWithAutoSend(t);
   const { sendCount } = (await board("/status")).json;
-  await page.elements([helpers.textElement("m2", "new note > Z", { y: 300 })]);
+  await page.elements([fixtures.textElement("m2", "new note > Z", { y: 300 })]);
   const received = await server.waitForEvent("MessageReceived");
   assert.deepEqual([received.text, received.to], ["new note > Z", ["Z"]]);
   assert.deepEqual((await page.waitFor("mentionUnmatched")).names, ["Z"]);
@@ -481,11 +481,11 @@ test("SC-195: Auto send counts as a Send", async (t) => {
 // Spec: SC-013, FR-014
 test("SC-013: Answers are not Messages", async (t) => {
   const { board, server, pages: [page] } = await boardWithAutoSend(t);
-  await Promise.all([board("/answer", { text: "hi" }), page.answerJob("answer", (data) => [helpers.answerElement("a1", data)])]);
+  await Promise.all([board("/answer", { text: "hi" }), page.answerJob("answer", (data) => [fixtures.answerElement("a1", data)])]);
   // Why: The text m3 comes after the Answer, so when m3 is reported, a report of the Answer would have come too.
-  await helpers.assertNoEventUntil(
+  await fixtures.assertNoEventUntil(
     async () => {
-      await page.elements([helpers.textElement("m3", "after the answer", { y: 900 })]);
+      await page.elements([fixtures.textElement("m3", "after the answer", { y: 900 })]);
       await server.waitForEvent("MessageReceived", (event) => event.id === "m3");
     },
     () => server.allEvents("MessageReceived").filter((event) => event.id !== "m3").length,
@@ -496,7 +496,7 @@ test("SC-013: Answers are not Messages", async (t) => {
 // Spec: SCN-265, FR-913
 test("SCN-265: Two texts with the same words", async (t) => {
   const { server, pages: [page] } = await boardWithPages(t, 1);
-  await page.elements([helpers.textElement("m1", "ok"), helpers.textElement("m2", "ok", { y: 300 })]);
+  await page.elements([fixtures.textElement("m1", "ok"), fixtures.textElement("m2", "ok", { y: 300 })]);
   await page.send();
   assert.deepEqual(server.allEvents("MessagesSent")[0].messages.map((message) => [message.id, message.text]), [["m1", "ok"], ["m2", "ok"]]);
 });
@@ -504,9 +504,9 @@ test("SCN-265: Two texts with the same words", async (t) => {
 // Spec: SC-227, FR-254
 test("SC-227: given a Message that the Agent read, when an Answer comes without at, then the Answer starts one step to the left, just below it", async (t) => {
   const { board, pages: [page] } = await boardWithPages(t, 1);
-  await page.elements([helpers.textElement("m1", "question", { x: 100, y: 100, height: 60 })]);
+  await page.elements([fixtures.textElement("m1", "question", { x: 100, y: 100, height: 60 })]);
   await page.send();
-  const [said] = await Promise.all([board("/answer", { text: "5", answeredId: "m1" }), page.answerJob("answer", (data) => [helpers.answerElement("a1", data)])]);
+  const [said] = await Promise.all([board("/answer", { text: "5", answeredId: "m1" }), page.answerJob("answer", (data) => [fixtures.answerElement("a1", data)])]);
   assert.deepEqual([said.json.x, said.json.y], [100 - 40, 168], "x = the left edge - answerStepPx (40)");
 });
 
@@ -515,9 +515,9 @@ test("SCN-394: The first Page finishes an Answer Job late", async (t) => {
   const { board, pages: [first, second] } = await boardWithPages(t, 2, { flags: ["--job-timeout-ms", "1000"] });
   const saying = board("/answer", { text: "hi" });
   const job = await first.takeJob("answer");
-  await second.answerJob("answer", (data) => [helpers.answerElement("a1", data)]);
+  await second.answerJob("answer", (data) => [fixtures.answerElement("a1", data)]);
   assert.equal((await saying).status, 200);
-  const late = await first.post("/api/job", { jobId: job.jobId, isOk: true, elements: [helpers.answerElement("a2", job)] });
+  const late = await first.post("/api/job", { jobId: job.jobId, isOk: true, elements: [fixtures.answerElement("a2", job)] });
   assert.deepEqual([late.status, late.json.errorCode], [409, "UnknownJob"]);
   assert.deepEqual((await board("/board")).json.items.map((item) => item.id), ["a1"]);
 });
@@ -544,12 +544,12 @@ test("SC-226: The line height", async (t) => {
   assert.deepEqual([wrong.status, wrong.json.errorCode], [400, "InvalidLineHeight"]);
   await server.stop();
 
-  const later = await helpers.startServer(t, { dataRoot: server.dataRoot });
+  const later = await fixtures.startServer(t, { dataRoot: server.dataRoot });
   const again = await later.openBoard("default");
   assert.equal((await again("/open", {})).json.lineHeight, 2);
   const { elements } = (await later.page("default")).all("streamOpened")[0];
   assert.deepEqual(elements.map((element) => [element.id, element.lineHeight]), [["old", 1.5], ["new", 2]]);
-  const refused = await helpers.launchServer(t, { flags: ["--line-height", "4"] });
+  const refused = await fixtures.launchServer(t, { flags: ["--line-height", "4"] });
   assert.equal(await refused.waitForExit(), 2);
   assert.equal(refused.events().at(-1).reason, "InvalidConfig");
 });
@@ -567,7 +567,7 @@ test("SCN-406: A new line height leaves the old texts", async (t) => {
 
 // Spec: SCN-310, IMPS-251, IMPS-252, IMPS-253, IMPS-254
 test("SCN-310: The addresses of the two APIs", async (t) => {
-  const server = await helpers.startServer(t);
+  const server = await fixtures.startServer(t);
   for (const id of ["hiring", "ramen-costs"]) {
     await server.createBoard(id);
     const page = await server.page(id);
@@ -576,7 +576,7 @@ test("SCN-310: The addresses of the two APIs", async (t) => {
   }
   assert.equal((await server.control("/v1/status")).json.loadedCount, 2);
   assert.equal((await server.control("/v1/boards")).json.boards.length, 2);
-  const get = (target) => helpers.request(server.port, "GET", target);
+  const get = (target) => fixtures.request(server.port, "GET", target);
   for (const target of ["/b/hiring/", "/app.js", "/page/scene-import.mjs"]) assert.equal((await get(target)).status, 200, target);
   assert.equal((await get("/favicon.ico")).status, 204);
   const home = await get("/");
@@ -586,8 +586,8 @@ test("SCN-310: The addresses of the two APIs", async (t) => {
 
 // Spec: SCN-357, IMPS-197
 test("SCN-357: The CA certificate without the Board Token", async (t) => {
-  const server = await helpers.startServer(t);
+  const server = await fixtures.startServer(t);
   fs.mkdirSync(server.layout.lan.folder, { recursive: true });
   fs.writeFileSync(server.layout.lan.ca, "a CA file");
-  assert.equal((await helpers.request(server.port, "GET", "/ca.crt")).status, 404, "a local Server gives no CA certificate");
+  assert.equal((await fixtures.request(server.port, "GET", "/ca.crt")).status, 404, "a local Server gives no CA certificate");
 });

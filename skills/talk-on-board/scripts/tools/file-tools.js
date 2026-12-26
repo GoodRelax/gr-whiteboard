@@ -6,9 +6,10 @@
 
 const crypto = require("crypto");
 const path = require("path");
-const { exportFileName } = require("../../../debug-board-server/scripts/lib/excalidraw-file");
+const { exportFileName } = require("../../../debug-board-server/scripts/lib/excalidraw-file-codec");
 const { cut, drawnLine, quoted } = require("../lib/brief");
-const { OPERATION_TIMEOUT_MS, ToolError } = require("../lib/control-client");
+const { OPERATION_TIMEOUT_MS } = require("../lib/control-client");
+const { ToolError } = require("../lib/tool-error");
 const { fileError, readUserFile, resolveUserFolder, writeNewFile } = require("../lib/file-rule");
 const { FIELDS, inputOf } = require("../lib/json-schema");
 const { exportSvgSafety, swapSvgImages } = require("../lib/svg-swap");

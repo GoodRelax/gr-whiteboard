@@ -4,7 +4,7 @@
 // Spec: NFR-016
 
 const { BUDGET, extras, listIds, overlapsText, quoted } = require("../lib/brief");
-const { ToolError } = require("../lib/control-client");
+const { ToolError } = require("../lib/tool-error");
 const { FIELDS, inputOf } = require("../lib/json-schema");
 const { replaceNotEqual } = require("../lib/mermaid-pick");
 

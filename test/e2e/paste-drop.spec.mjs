@@ -1,7 +1,7 @@
 // Summary: Playwright tests of paste and drop: what a Person brings from the clipboard or a file, what the Board refuses, and the words for it.
 
 import fs from "node:fs";
-import { CLEAR_X, box, expect, note, settlePageTasks, test } from "./helpers.mjs";
+import { CLEAR_X, box, expect, note, settlePageTasks, test } from "./page-actions.mjs";
 import { markdownImage, overLimitScene, plainSvg, pngOf, pngUrl, sceneFile, sceneText, savedScene, svgFile, svgWithScene } from "./pictures.mjs";
 
 const PNG = pngOf(100, 50, [47, 158, 68, 255]);

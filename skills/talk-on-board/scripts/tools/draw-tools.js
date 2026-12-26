@@ -4,8 +4,10 @@
 // Spec: IMPS-177, FR-542, NFR-016
 
 const { freeTablePrefix } = require("../../../debug-board-server/scripts/lib/table-grid");
-const { BUDGET, boxText, drawnLine, extras, opIdText, quoted, safeWord } = require("../lib/brief");
-const { OPERATION_TIMEOUT_MS, ToolError, errorDetail } = require("../lib/control-client");
+const { BUDGET, boxText, drawnLine, extras, opIdText, quoted } = require("../lib/brief");
+const { safeWord } = require("../lib/reply-word");
+const { OPERATION_TIMEOUT_MS, errorDetail } = require("../lib/control-client");
+const { ToolError } = require("../lib/tool-error");
 const { fileError, readUserFile } = require("../lib/file-rule");
 const { FIELDS, inputOf } = require("../lib/json-schema");
 const {

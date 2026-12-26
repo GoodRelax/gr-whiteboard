@@ -10,7 +10,7 @@ const { spawn } = require("child_process");
 const {
   BOARD_CLI, CLIENT, MCP, SERVER, TINY_PNG_URL, answerElement, element, freePorts, launchServer, noticesOf, onEnd, readJson, runProgram, serverOn, startMcp, startProgram, startServer, stopDetachedServer, tempFolder, textElement,
   until, withLimit,
-} = require("./helpers");
+} = require("./board-server-fixtures");
 const { bytesUnder, writeOldData } = require("./migration-data");
 
 const DAY_MS = 24 * 60 * 60 * 1000;

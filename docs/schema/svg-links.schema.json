@@ -9,7 +9,7 @@
   ],
   "properties": {
     "formatVersion": {
-      "$ref": "common.schema.json#/$defs/formatVersion1"
+      "$ref": "board-types.schema.json#/$defs/formatVersion1"
     },
     "originalSvgFiles": {
       "type": "object",
@@ -17,7 +17,7 @@
         "description": "One original SVG file. traces: FR-849",
         "allOf": [
           {
-            "$ref": "common.schema.json#/$defs/originalSvgFile"
+            "$ref": "board-types.schema.json#/$defs/originalSvgFile"
           }
         ],
         "type": "object",
@@ -26,7 +26,7 @@
         ],
         "properties": {
           "createdMs": {
-            "$ref": "common.schema.json#/$defs/epochMs"
+            "$ref": "board-types.schema.json#/$defs/epochMs"
           }
         },
         "unevaluatedProperties": false

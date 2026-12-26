@@ -183,16 +183,16 @@
       ],
       "properties": {
         "formatVersion": {
-          "$ref": "common.schema.json#/$defs/formatVersion2"
+          "$ref": "board-types.schema.json#/$defs/formatVersion2"
         },
         "errorCode": {
-          "$ref": "common.schema.json#/$defs/errorCode"
+          "$ref": "board-types.schema.json#/$defs/errorCode"
         },
         "problemText": {
           "type": "string"
         },
         "board": {
-          "$ref": "common.schema.json#/$defs/boardId"
+          "$ref": "board-types.schema.json#/$defs/boardId"
         },
         "sendCount": {
           "type": [
@@ -202,10 +202,10 @@
           "minimum": 0
         },
         "oldBoardId": {
-          "$ref": "common.schema.json#/$defs/boardId"
+          "$ref": "board-types.schema.json#/$defs/boardId"
         },
         "unreadStartPoint": {
-          "$ref": "common.schema.json#/$defs/unreadStartPoint"
+          "$ref": "board-types.schema.json#/$defs/unreadStartPoint"
         }
       }
     },
@@ -519,7 +519,7 @@
           ]
         },
         "container": {
-          "$ref": "common.schema.json#/$defs/elementId"
+          "$ref": "board-types.schema.json#/$defs/elementId"
         }
       },
       "unevaluatedProperties": false
@@ -687,7 +687,7 @@
         "ids": {
           "type": "array",
           "items": {
-            "$ref": "common.schema.json#/$defs/elementId"
+            "$ref": "board-types.schema.json#/$defs/elementId"
           }
         }
       },
@@ -734,7 +734,7 @@
         "ids": {
           "type": "array",
           "items": {
-            "$ref": "common.schema.json#/$defs/elementId"
+            "$ref": "board-types.schema.json#/$defs/elementId"
           }
         }
       },
@@ -759,7 +759,7 @@
         "ids": {
           "type": "array",
           "items": {
-            "$ref": "common.schema.json#/$defs/elementId"
+            "$ref": "board-types.schema.json#/$defs/elementId"
           }
         }
       },
@@ -824,11 +824,11 @@
         "ids": {
           "type": "array",
           "items": {
-            "$ref": "common.schema.json#/$defs/elementId"
+            "$ref": "board-types.schema.json#/$defs/elementId"
           }
         },
         "opId": {
-          "$ref": "common.schema.json#/$defs/opId"
+          "$ref": "board-types.schema.json#/$defs/opId"
         }
       },
       "unevaluatedProperties": false
@@ -869,10 +869,10 @@
           "const": "BoardExists"
         },
         "id": {
-          "$ref": "common.schema.json#/$defs/boardId"
+          "$ref": "board-types.schema.json#/$defs/boardId"
         },
         "title": {
-          "$ref": "common.schema.json#/$defs/boardTitle"
+          "$ref": "board-types.schema.json#/$defs/boardTitle"
         },
         "isArchived": {
           "const": true

@@ -9,7 +9,7 @@
   ],
   "properties": {
     "formatVersion": {
-      "$ref": "common.schema.json#/$defs/formatVersion1"
+      "$ref": "board-types.schema.json#/$defs/formatVersion1"
     },
     "redirects": {
       "type": "array",
@@ -23,13 +23,13 @@
         ],
         "properties": {
           "oldBoardId": {
-            "$ref": "common.schema.json#/$defs/boardId"
+            "$ref": "board-types.schema.json#/$defs/boardId"
           },
           "newBoardId": {
-            "$ref": "common.schema.json#/$defs/boardId"
+            "$ref": "board-types.schema.json#/$defs/boardId"
           },
           "expiresAtMs": {
-            "$ref": "common.schema.json#/$defs/epochMs"
+            "$ref": "board-types.schema.json#/$defs/epochMs"
           }
         },
         "additionalProperties": false

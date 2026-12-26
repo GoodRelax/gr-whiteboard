@@ -1,6 +1,6 @@
 "use strict";
 
-// Summary: Config reads the Server settings from command-line flags (5.1 of the spec).
+// Summary: Config (Adapter) reads the Server settings from command-line flags (5.1 of the spec).
 // Spec: FR-237, FR-254, FR-423, FR-580
 
 const path = require("path");
@@ -45,8 +45,9 @@ const IDLE_UNLOAD_CHOICES = Object.freeze(["on", "off"]);
 const PORT_NAMES = Object.freeze(["port", "controlPort", "caPort", "lanPort"]);
 const DEFAULT_PORTS = Object.freeze(Object.fromEntries(PORT_NAMES.map((name) => [name, settingOf(name).defaultValue])));
 
-// Why: Flags that take no value, so a switch never eats the next flag (`--no-board` FR-767, `--show-link` FR-267).
-const SWITCHES = new Set(["--lan", "--check", "--no-board", "--show-link"]);
+// Why: Flags that take no value, so a switch never eats the next flag (`--skips-board` FR-767, `--shows-link` FR-267,
+// `--prepares-lan-mode` FR-047, `--checks-lan-mode` FR-064). `--lan` stays, so that server.js refuses the flag of 0.7.x.
+const SWITCHES = new Set(["--lan", "--prepares-lan-mode", "--checks-lan-mode", "--skips-board", "--shows-link"]);
 
 // @purity pure
 function readFlags(argv) {

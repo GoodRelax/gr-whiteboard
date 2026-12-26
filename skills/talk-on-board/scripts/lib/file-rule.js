@@ -8,7 +8,7 @@ const fs = require("fs");
 const path = require("path");
 const { removeFile } = require("../../../debug-board-server/scripts/lib/file-tree");
 const { cut, quoted } = require("./brief");
-const { ToolError } = require("./control-client");
+const { ToolError } = require("./tool-error");
 
 const MAX_READ_BYTES = 2 * 1024 * 1024;
 const PATH_MAX_CHARS = 200;

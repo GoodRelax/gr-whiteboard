@@ -1,8 +1,8 @@
 // Summary: Playwright test of the real hosts of a Page: a browser without the library cache loads the libraries from esm.sh itself.
-// Why: Every other test takes the libraries from the local cache (helpers.mjs), so this test alone needs the network; `@network`
+// Why: Every other test takes the libraries from the local cache (page-actions.mjs), so this test alone needs the network; `@network`
 // in its title lets a run without a network leave it out with `--grep-invert @network`.
 
-import { expect, newTabs, openTab, test } from "./helpers.mjs";
+import { expect, newTabs, openTab, test } from "./page-actions.mjs";
 
 const LIBRARY_HOST = "esm.sh";
 

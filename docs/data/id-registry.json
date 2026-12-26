@@ -184,13 +184,13 @@
       "prefix": "RVF",
       "standsFor": "Review Finding",
       "meaning": "A finding of a review of the spec or the code",
-      "section": "Records of the project outside the repository (provisional: OPI-4)"
+      "section": "Records of the project outside the repository, beside the rulings"
     },
     {
       "prefix": "CR",
       "standsFor": "Change Request",
       "meaning": "A request to change the spec",
-      "section": "Records of the project outside the repository (provisional: OPI-4)"
+      "section": "Records of the project outside the repository, beside the rulings"
     },
     {
       "prefix": "TRM",

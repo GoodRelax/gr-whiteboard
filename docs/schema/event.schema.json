@@ -115,13 +115,13 @@
       ],
       "properties": {
         "formatVersion": {
-          "$ref": "common.schema.json#/$defs/formatVersion2"
+          "$ref": "board-types.schema.json#/$defs/formatVersion2"
         },
         "event": {
           "type": "string"
         },
         "atMs": {
-          "$ref": "common.schema.json#/$defs/epochMs"
+          "$ref": "board-types.schema.json#/$defs/epochMs"
         },
         "level": {
           "$ref": "#/$defs/level"
@@ -140,7 +140,7 @@
       ],
       "properties": {
         "board": {
-          "$ref": "common.schema.json#/$defs/boardId"
+          "$ref": "board-types.schema.json#/$defs/boardId"
         }
       }
     },
@@ -331,7 +331,7 @@
           "const": "BoardUnloadScheduled"
         },
         "unloadAtMs": {
-          "$ref": "common.schema.json#/$defs/epochMs"
+          "$ref": "board-types.schema.json#/$defs/epochMs"
         }
       },
       "unevaluatedProperties": false
@@ -542,7 +542,7 @@
           "const": "AnswerQueued"
         },
         "jobId": {
-          "$ref": "common.schema.json#/$defs/jobId"
+          "$ref": "board-types.schema.json#/$defs/jobId"
         },
         "openPageCount": {
           "type": "integer",
@@ -571,12 +571,12 @@
           "const": "AnswerPosted"
         },
         "jobId": {
-          "$ref": "common.schema.json#/$defs/jobId"
+          "$ref": "board-types.schema.json#/$defs/jobId"
         },
         "ids": {
           "type": "array",
           "items": {
-            "$ref": "common.schema.json#/$defs/elementId"
+            "$ref": "board-types.schema.json#/$defs/elementId"
           }
         },
         "x": {
@@ -586,7 +586,7 @@
           "type": "number"
         },
         "requestedPoint": {
-          "$ref": "common.schema.json#/$defs/point"
+          "$ref": "board-types.schema.json#/$defs/point"
         },
         "isShiftedToFreeSpace": {
           "type": "boolean"
@@ -595,7 +595,7 @@
           "description": "The IDs of the Items of other Operations or of Persons which a new Item overlaps; left out with no overlap. traces: FR-309",
           "type": "array",
           "items": {
-            "$ref": "common.schema.json#/$defs/elementId"
+            "$ref": "board-types.schema.json#/$defs/elementId"
           },
           "minItems": 1
         }
@@ -621,10 +621,10 @@
           "const": "AnswerFailed"
         },
         "jobId": {
-          "$ref": "common.schema.json#/$defs/jobId"
+          "$ref": "board-types.schema.json#/$defs/jobId"
         },
         "errorCode": {
-          "$ref": "common.schema.json#/$defs/errorCode"
+          "$ref": "board-types.schema.json#/$defs/errorCode"
         },
         "problemText": {
           "type": "string"
@@ -698,10 +698,10 @@
           "const": "JobRetried"
         },
         "jobId": {
-          "$ref": "common.schema.json#/$defs/jobId"
+          "$ref": "board-types.schema.json#/$defs/jobId"
         },
         "jobKind": {
-          "$ref": "common.schema.json#/$defs/jobKind"
+          "$ref": "board-types.schema.json#/$defs/jobKind"
         }
       },
       "unevaluatedProperties": false
@@ -725,10 +725,10 @@
           "const": "OperationApplied"
         },
         "opId": {
-          "$ref": "common.schema.json#/$defs/opId"
+          "$ref": "board-types.schema.json#/$defs/opId"
         },
         "opKind": {
-          "$ref": "common.schema.json#/$defs/operationKind"
+          "$ref": "board-types.schema.json#/$defs/operationKind"
         },
         "elementCount": {
           "type": "integer",
@@ -756,13 +756,13 @@
           "const": "OperationFailed"
         },
         "opKind": {
-          "$ref": "common.schema.json#/$defs/operationKind"
+          "$ref": "board-types.schema.json#/$defs/operationKind"
         },
         "jobId": {
-          "$ref": "common.schema.json#/$defs/jobId"
+          "$ref": "board-types.schema.json#/$defs/jobId"
         },
         "errorCode": {
-          "$ref": "common.schema.json#/$defs/errorCode"
+          "$ref": "board-types.schema.json#/$defs/errorCode"
         },
         "problemText": {
           "type": "string"
@@ -790,10 +790,10 @@
           "const": "OperationUndone"
         },
         "opId": {
-          "$ref": "common.schema.json#/$defs/opId"
+          "$ref": "board-types.schema.json#/$defs/opId"
         },
         "opKind": {
-          "$ref": "common.schema.json#/$defs/operationKind"
+          "$ref": "board-types.schema.json#/$defs/operationKind"
         },
         "restoredCount": {
           "type": "integer",
@@ -825,7 +825,7 @@
           "type": "string"
         },
         "board": {
-          "$ref": "common.schema.json#/$defs/boardId"
+          "$ref": "board-types.schema.json#/$defs/boardId"
         }
       },
       "unevaluatedProperties": false
@@ -869,7 +869,7 @@
           "const": "WatchStarted"
         },
         "watcherName": {
-          "$ref": "common.schema.json#/$defs/watcherName"
+          "$ref": "board-types.schema.json#/$defs/watcherName"
         }
       },
       "unevaluatedProperties": false
@@ -891,7 +891,7 @@
           "const": "BoardLoaded"
         },
         "title": {
-          "$ref": "common.schema.json#/$defs/boardTitle"
+          "$ref": "board-types.schema.json#/$defs/boardTitle"
         }
       },
       "unevaluatedProperties": false
@@ -913,7 +913,7 @@
           "const": "BoardIdChanged"
         },
         "oldBoardId": {
-          "$ref": "common.schema.json#/$defs/boardId"
+          "$ref": "board-types.schema.json#/$defs/boardId"
         }
       },
       "unevaluatedProperties": false
@@ -971,7 +971,7 @@
           "const": "BoardUnloaded"
         },
         "reason": {
-          "$ref": "common.schema.json#/$defs/unloadReason"
+          "$ref": "board-types.schema.json#/$defs/unloadReason"
         },
         "idleMinutes": {
           "type": "number"
@@ -1035,7 +1035,7 @@
           "const": "WatchReplaced"
         },
         "watcherName": {
-          "$ref": "common.schema.json#/$defs/watcherName"
+          "$ref": "board-types.schema.json#/$defs/watcherName"
         }
       },
       "unevaluatedProperties": false

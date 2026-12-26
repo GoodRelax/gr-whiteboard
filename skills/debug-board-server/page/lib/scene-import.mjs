@@ -297,11 +297,17 @@ export function withPasteMark(element) {
   return { ...element, customData: { ...(element.customData || {}), [PASTE_MARK]: true } };
 }
 
+// Spec: FR-1122, IMPS-688
+// @purity pure
+export function hasPasteMark(element) {
+  return isPlainObject(element.customData) && Object.hasOwn(element.customData, PASTE_MARK);
+}
+
 // Summary: withoutPasteMark shall return the Element without the mark of a pasted figure; an Element with no mark comes back as it is.
 // Spec: FR-1122, IMPS-688
 // @purity pure
 export function withoutPasteMark(element) {
-  if (!isPlainObject(element.customData) || !Object.hasOwn(element.customData, PASTE_MARK)) return element;
+  if (!hasPasteMark(element)) return element;
   const customData = { ...element.customData };
   delete customData[PASTE_MARK];
   return { ...element, customData };

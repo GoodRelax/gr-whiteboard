@@ -8,7 +8,7 @@ const assert = require("node:assert/strict");
 const fs = require("fs");
 const path = require("path");
 const { spawn } = require("child_process");
-const helpers = require("./helpers");
+const fixtures = require("./board-server-fixtures");
 
 const LOCK_FILE = path.join(__dirname, "..", "..", "skills", "debug-board-server", "scripts", "lib", "server-lock.js");
 const { LOCK_NAME, readServerLockHolder } = require(LOCK_FILE);
@@ -23,13 +23,13 @@ function lockText(pid, startedMs) {
 // Summary: startIdleProgram shall start a Node program that runs until the end of the test, and return it with its start time.
 // Why: The start time is read after the spawn, so the real start of the process lies at most a few ms before it.
 function startIdleProgram(t) {
-  const program = helpers.startProgram(t, "-e", ["setInterval(() => {}, 1000)"]);
+  const program = fixtures.startProgram(t, "-e", ["setInterval(() => {}, 1000)"]);
   return { pid: program.child.pid, startMs: Date.now() };
 }
 
 // Spec: IMPS-264
 test("given a lock that names a running program, when the program started after the lock was written, then the lock is stale", (t) => {
-  const lockPath = path.join(helpers.tempFolder(t, "lock-process"), LOCK_NAME);
+  const lockPath = path.join(fixtures.tempFolder(t, "lock-process"), LOCK_NAME);
   const program = startIdleProgram(t);
   // Why: Linux asks the process mark, not the start time, and a lock with no mark there counts by the start of the computer.
   if (process.platform === "linux") t.skip("the start time is not asked on Linux");
@@ -39,7 +39,7 @@ test("given a lock that names a running program, when the program started after 
 
 // Spec: IMPS-264
 test("given a lock that names a running program, when the lock was written after the program started, then the program holds the lock", (t) => {
-  const lockPath = path.join(helpers.tempFolder(t, "lock-process"), LOCK_NAME);
+  const lockPath = path.join(fixtures.tempFolder(t, "lock-process"), LOCK_NAME);
   const program = startIdleProgram(t);
   fs.writeFileSync(lockPath, lockText(program.pid, program.startMs + 1000));
   assert.equal(readServerLockHolder(path.dirname(lockPath)), program.pid);
@@ -67,13 +67,13 @@ async function runRacers(t, folder, count, goAtMs) {
     let printed = "";
     child.stdout.on("data", (chunk) => { printed += chunk; });
     child.on("close", () => resolve(printed));
-  })).map((racer) => helpers.withLimit(racer, "the end of a racer", RACER_LIMIT_MS)));
+  })).map((racer) => fixtures.withLimit(racer, "the end of a racer", RACER_LIMIT_MS)));
 }
 
 // Why: A stress test: the racers start at one moment on a shared computer, so a run shows the mutual exclusion under real scheduling.
 // Spec: FR-1020, IMPS-575, IMPS-614
 test("given many processes that find one stale lock at once, when each takes the lock, then never two hold the Data Root at the same time", async (t) => {
-  const folder = helpers.tempFolder(t, "lock-race");
+  const folder = fixtures.tempFolder(t, "lock-race");
   const lockPath = path.join(folder, LOCK_NAME);
   for (let round = 0; round < 12; round += 1) {
     fs.writeFileSync(lockPath, lockText(0, 1));

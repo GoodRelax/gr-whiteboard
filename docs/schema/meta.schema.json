@@ -12,22 +12,22 @@
   ],
   "properties": {
     "formatVersion": {
-      "$ref": "common.schema.json#/$defs/formatVersion1"
+      "$ref": "board-types.schema.json#/$defs/formatVersion1"
     },
     "id": {
-      "$ref": "common.schema.json#/$defs/boardId"
+      "$ref": "board-types.schema.json#/$defs/boardId"
     },
     "title": {
-      "$ref": "common.schema.json#/$defs/boardTitle"
+      "$ref": "board-types.schema.json#/$defs/boardTitle"
     },
     "createdMs": {
-      "$ref": "common.schema.json#/$defs/epochMs"
+      "$ref": "board-types.schema.json#/$defs/epochMs"
     },
     "lastUsedMs": {
-      "$ref": "common.schema.json#/$defs/epochMs"
+      "$ref": "board-types.schema.json#/$defs/epochMs"
     },
     "lineHeight": {
-      "$ref": "common.schema.json#/$defs/lineHeight"
+      "$ref": "board-types.schema.json#/$defs/lineHeight"
     }
   },
   "additionalProperties": false

@@ -58,13 +58,13 @@ test("given --line-height outside 1.0 to 3.0 or no number, when the settings are
 });
 
 // Spec: FR-767, FR-267
-test("given the switches --no-board and --show-link between other flags, when the flags are read, then neither switch takes the next flag as its value", () => {
-  const flags = readFlags(["--no-board", "--port", "5000", "--show-link", "--board", "plan"]);
-  assert.equal(flags.get("--no-board"), "true");
-  assert.equal(flags.get("--show-link"), "true");
+test("given the switches --skips-board and --shows-link between other flags, when the flags are read, then neither switch takes the next flag as its value", () => {
+  const flags = readFlags(["--skips-board", "--port", "5000", "--shows-link", "--board", "plan"]);
+  assert.equal(flags.get("--skips-board"), "true");
+  assert.equal(flags.get("--shows-link"), "true");
   assert.equal(flags.get("--port"), "5000");
   assert.equal(flags.get("--board"), "plan");
-  assert.equal(parseConfig(["--no-board", "--port", "5000"], TEMP, SKILL).config.port, 5000);
+  assert.equal(parseConfig(["--skips-board", "--port", "5000"], TEMP, SKILL).config.port, 5000);
 });
 
 // Spec: FR-159

@@ -1,19 +1,18 @@
 "use strict";
 
-// Summary: Unit tests of BoardFolder and DataFiles: the Data Root layout, data file versions, and the Board catalog.
+// Summary: Unit tests of BoardFolder and BoardFolderFileStore: the Data Root layout, data file versions, and the Board catalog.
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
-const {
-  FOLDER_MOVE_GAP_MS, FOLDER_MOVE_TRIES, REDIRECT_LIFETIME_MS, boardFolderPaths, createBoardCatalog, dataLayout,
-  redirectsAfterRename, moveBoardFolder,
-} = require("../../skills/debug-board-server/scripts/lib/board-folder");
+const { boardFolderPaths, createBoardCatalog, dataRootPaths, moveBoardFolder } = require("../../skills/debug-board-server/scripts/lib/board-folder");
+const { REDIRECT_LIFETIME_MS, redirectsAfterRename } = require("../../skills/debug-board-server/scripts/lib/board-id-redirect");
+const { FOLDER_MOVE_GAP_MS, FOLDER_MOVE_TRIES } = require("../../skills/debug-board-server/scripts/lib/board-lifecycle");
 const {
   createFileStore, createSnapshotStore, dataVersionOf, loadBaseline, loadBoard, loadFiles, saveBoard, saveFile,
-} = require("../../skills/debug-board-server/scripts/lib/data-files");
+} = require("../../skills/debug-board-server/scripts/lib/board-folder-file-store");
 
 const DAY_MS = 24 * 3600 * 1000;
 
@@ -39,9 +38,9 @@ function makeClock(startMs) {
 }
 
 // Spec: IMPS-536, IMPS-538, IMPS-539
-test("dataLayout puts every path of 5.4 under the Data Root", () => {
+test("dataRootPaths puts every path of 5.4 under the Data Root", () => {
   const root = path.resolve("data-root");
-  const layout = dataLayout(root);
+  const layout = dataRootPaths(root);
   assert.equal(layout.dataVersion, path.join(root, "data-version.json"));
   assert.equal(layout.migrationLock, path.join(root, "migration.lock"));
   assert.equal(layout.migratingReady, path.join(root, ".grwb-migrating", "ready.json"));

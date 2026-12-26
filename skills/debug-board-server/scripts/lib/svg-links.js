@@ -7,7 +7,7 @@
 
 const crypto = require("crypto");
 const fs = require("fs");
-const { keepBrokenFile, readVersionedJson, writeFileAtomic } = require("./data-files");
+const { keepBrokenFile, readVersionedJson, writeFileAtomic } = require("./board-folder-file-store");
 
 const SVG_LINKS_FILE_VERSION = 1;
 const FILE_ID_PATTERN = /^[A-Za-z0-9_-]{8,128}$/;

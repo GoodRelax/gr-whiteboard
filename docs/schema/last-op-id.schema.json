@@ -9,10 +9,10 @@
   ],
   "properties": {
     "formatVersion": {
-      "$ref": "common.schema.json#/$defs/formatVersion1"
+      "$ref": "board-types.schema.json#/$defs/formatVersion1"
     },
     "opId": {
-      "$ref": "common.schema.json#/$defs/opId"
+      "$ref": "board-types.schema.json#/$defs/opId"
     }
   },
   "additionalProperties": false
