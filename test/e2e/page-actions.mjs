@@ -11,7 +11,7 @@ export const boardServerFixtures = require("../integration/board-server-fixtures
 export { expect };
 
 // Why: The first Page of a browser context loads the libraries from the Board Server (about 7 MB without Mermaid), which takes them
-// from the cache of the tests (GRWB_VENDOR_SOURCE, test/vendor-cache.js).
+// from the cache of the tests (GRWB_VENDOR_COPIES_FOLDER, test/vendor-cache.js).
 const LOAD_LIMIT_MS = 45000;
 // Why: The browser needs more time for a Job than the fake Page of the integration tests; the first Mermaid Job loads Mermaid.
 const SERVER_FLAGS = Object.freeze(["--job-timeout-ms", "40000", "--tick-ms", "200"]);
@@ -129,6 +129,16 @@ export async function settlePageTasks(page) {
   }
 }
 
+// Summary: waitForAnimationFrame shall return after the Page has run one animation frame.
+// Why: A callback of an animation frame that the Page asked for before this call runs in the same frame, before this one.
+// @purity non-pure
+async function waitForAnimationFrame(page) {
+  await page.evaluate(() => new Promise((resolve) => {
+    // @purity non-pure
+    requestAnimationFrame(() => resolve(true));
+  }));
+}
+
 // Summary: openTab shall open one Page of a Board in a new tab and wait until its stream is open.
 // Why: An error of `goto` holds the address, so the error here is a new one without it.
 // @purity non-pure
@@ -203,13 +213,20 @@ function personOn(page, server, hosts) {
     // Why: Excalidraw 0.18.1 listens for keys on its container only (no `handleKeyboardGlobally`).
     hasBoardFocus: () => page.evaluate(() => Boolean(document.activeElement?.classList.contains("excalidraw-container"))),
     // Summary: drag shall move the pressed mouse from one Board Point to another.
+    // Why: Excalidraw 0.18.1 applies the moves of a drag in the next animation frame with the point of the first move since the
+    // last frame, drops the later moves of that frame, and takes no point from the release. Several steps in one frame then left
+    // the Item short of the end (WebKit: 84 px short of a 100 px drag), so each step waits for its own frame.
     // @purity non-pure
     async drag(from, to, { releases = true } = {}) {
       const start = await canvasPointOf(from);
       const end = await toWindow(to);
       await page.mouse.move(start.x, start.y);
       await page.mouse.down();
-      await page.mouse.move(end.x, end.y, { steps: DRAG_STEPS });
+      for (let step = 1; step <= DRAG_STEPS; step += 1) {
+        const part = step / DRAG_STEPS;
+        await page.mouse.move(start.x + (end.x - start.x) * part, start.y + (end.y - start.y) * part);
+        await waitForAnimationFrame(page);
+      }
       if (releases) await page.mouse.up();
     },
     // Summary: drawBox shall draw a rectangle with the tool of Excalidraw and return its id.
