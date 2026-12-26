@@ -2,9 +2,9 @@
   "$schema": "https://goodrelax.github.io/gr-scheduler/spec/_source/grs-document.schema.json",
   "schemaVersionUtc": "2026-11-29T06:07:34Z",
   "documentStamp": {
-    "scheduleDataUpdatedAt": "2026-12-26T01:46:00Z",
+    "scheduleDataUpdatedAt": "2026-12-26T01:47:00Z",
     "documentUpdatedAt": "2026-10-30T19:40:00Z",
-    "fileSavedAt": "2026-12-26T01:46:00Z",
+    "fileSavedAt": "2026-12-26T01:47:00Z",
     "lastEditedBy": {
       "type": "agent",
       "name": "pmo-claude"
@@ -79,7 +79,7 @@
       "title": "ホワイトボードの計画",
       "subject": "ホワイトボード（excalidraw-room-chat → whiteboard-chat-for-claude）の、済み・今・次・その後",
       "creationDate": "2026-10-31T04:40:00",
-      "revision": 179,
+      "revision": 181,
       "startDate": "2026-10-29T22:44:00",
       "calendarUid": 1,
       "defaultStartTime": "00:00:00",
@@ -88,7 +88,7 @@
       "minutesPerWeek": 10080,
       "daysPerMonth": 30,
       "weekStartDay": 1,
-      "statusDate": "2026-12-26T10:46:00"
+      "statusDate": "2026-12-26T10:47:00"
     },
     "calendars": [
       {
@@ -6936,12 +6936,12 @@
       },
       {
         "uid": 268,
-        "name": "🌒 UAT の前の全部の通し 1 回目（npm、Chromium、Firefox・WebKit。BOSSBOSS の枠）",
+        "name": "🌕 UAT の前の全部の通し 1 回目（npm、Chromium、Firefox・WebKit。BOSSBOSS の枠）",
         "start": "2026-12-26T10:03:00",
-        "finish": "2026-12-26T10:45:00",
+        "finish": "2026-12-26T10:32:00",
         "milestone": false,
-        "percentComplete": 0,
-        "notes": "【12-26 PMO】落ちが出た（npm 5 件、Chromium 171 件。件数だけ）。Firefox・WebKit の結果を待つ。直しは別のタスク。終わりは推定。\n【12-26 PMO】10:03 に始まった（npm、Chromium、Firefox・WebKit。BOSS 11 代目）。\n【12-26 PMO】直しを全部済ませた後に、BOSS が GRSMD へ止めを送ってまとめて回す（BOSS の知らせ 12-26）。\n【12-26 PMO】R-325（オーナー「直せるものは全部連休前に直す。 UATは最後にやる。」）。前の通しの実績（12-25）に合わせて 1.5 時間。\n【12-26 PMO】長さは PMO の推定。",
+        "percentComplete": 100,
+        "notes": "【12-26 PMO】10:03〜10:32 に済んだ（BOSS 11 代目の知らせ）。\n【12-26 PMO】落ちが出た（npm 5 件、Chromium 171 件。件数だけ）。Firefox・WebKit は 46 件落ちた。直しは別のタスク。終わりは推定。\n【12-26 PMO】10:03 に始まった（npm、Chromium、Firefox・WebKit。BOSS 11 代目）。\n【12-26 PMO】直しを全部済ませた後に、BOSS が GRSMD へ止めを送ってまとめて回す（BOSS の知らせ 12-26）。\n【12-26 PMO】R-325（オーナー「直せるものは全部連休前に直す。 UATは最後にやる。」）。前の通しの実績（12-25）に合わせて 1.5 時間。\n【12-26 PMO】長さは PMO の推定。",
         "grs": {
           "style": {
             "taskShape": "rectangle",
@@ -6970,7 +6970,8 @@
             "lagFormat": 7
           }
         ],
-        "actualStart": "2026-12-26T10:03:00"
+        "actualStart": "2026-12-26T10:03:00",
+        "actualFinish": "2026-12-26T10:32:00"
       },
       {
         "uid": 251,
@@ -7048,14 +7049,89 @@
         ]
       },
       {
-        "uid": 284,
-        "name": "🌑 作業中の印の直し（矢じり、R-330、30 分）",
-        "start": "2026-12-26T10:43:00",
-        "finish": "2026-12-26T11:13:00",
+        "uid": 283,
+        "name": "🌒 組 B2: 通しの落ちの直し（1.5 時間、推定）",
+        "start": "2026-12-26T10:35:00",
+        "finish": "2026-12-26T12:05:00",
         "milestone": false,
         "percentComplete": 0,
-        "notes": "【12-26 PMO】R-330 で行うと決まった。\n【12-26 PMO】長さは 12 代目の見込み。",
+        "notes": "【12-26 PMO】組 B2 が 10:3x に始めた（知らせの「10:3x」から 10:35 と置いた）。10:41 に単体の確かめ 84 件合格。\n【12-26 PMO】見込みの原因は 2 つ（字形の取り先と、部品の道具の試験 1 本）。長さは 12 代目の見込み。",
+        "grs": {
+          "style": {
+            "taskShape": "rectangle",
+            "fill": {
+              "color": {
+                "type": "theme"
+              },
+              "opacityPercent": 100
+            },
+            "stroke": {
+              "color": {
+                "type": "theme"
+              },
+              "opacityPercent": 100,
+              "widthPx": 1
+            }
+          },
+          "taskGroupId": "7c0e0000-0000-4000-8000-000000000033"
+        },
         "siblingIndex": 169,
+        "predecessorLinks": [
+          {
+            "predecessorUid": 268,
+            "type": 1,
+            "linkLag": 0,
+            "lagFormat": 7
+          }
+        ],
+        "actualStart": "2026-12-26T10:35:00"
+      },
+      {
+        "uid": 288,
+        "name": "🌑 部品を減らす調べ（Mermaid を貼る分を外せるか、30 分）",
+        "start": "2026-12-26T12:05:00",
+        "finish": "2026-12-26T12:35:00",
+        "milestone": false,
+        "percentComplete": 0,
+        "notes": "【12-26 PMO】問 104-2 の説明と、部品の大きさに関わる。結果でコードを変えるなら通し 2 回目の前に行うので、285 の前に繋いだ。長さは 12 代目の見込み。",
+        "grs": {
+          "style": {
+            "taskShape": "rectangle",
+            "fill": {
+              "color": {
+                "type": "theme"
+              },
+              "opacityPercent": 100
+            },
+            "stroke": {
+              "color": {
+                "type": "theme"
+              },
+              "opacityPercent": 100,
+              "widthPx": 1
+            }
+          },
+          "taskGroupId": "7c0e0000-0000-4000-8000-000000000033"
+        },
+        "siblingIndex": 170,
+        "predecessorLinks": [
+          {
+            "predecessorUid": 283,
+            "type": 1,
+            "linkLag": 0,
+            "lagFormat": 7
+          }
+        ]
+      },
+      {
+        "uid": 284,
+        "name": "🌑 作業中の印の直し（矢じり、R-330、30 分）",
+        "start": "2026-12-26T12:15:00",
+        "finish": "2026-12-26T12:45:00",
+        "milestone": false,
+        "percentComplete": 0,
+        "notes": "【12-26 PMO】12 代目の決め: 同じページのファイルなので書き手を 1 つにし、組 B2（283）の後に行う。\n【12-26 PMO】R-330 で行うと決まった。\n【12-26 PMO】長さは 12 代目の見込み。",
+        "siblingIndex": 171,
         "grs": {
           "style": {
             "taskShape": "rectangle",
@@ -7081,75 +7157,7 @@
             "type": 1,
             "linkLag": 0,
             "lagFormat": 7
-          }
-        ]
-      },
-      {
-        "uid": 283,
-        "name": "🌑 組 B の通しの落ちの直し（1.5 時間、推定）",
-        "start": "2026-12-26T10:45:00",
-        "finish": "2026-12-26T12:15:00",
-        "milestone": false,
-        "percentComplete": 0,
-        "notes": "【12-26 PMO】見込みの原因は 2 つ（字形の取り先と、部品の道具の試験 1 本）。長さは 12 代目の見込み。",
-        "grs": {
-          "style": {
-            "taskShape": "rectangle",
-            "fill": {
-              "color": {
-                "type": "theme"
-              },
-              "opacityPercent": 100
-            },
-            "stroke": {
-              "color": {
-                "type": "theme"
-              },
-              "opacityPercent": 100,
-              "widthPx": 1
-            }
           },
-          "taskGroupId": "7c0e0000-0000-4000-8000-000000000033"
-        },
-        "siblingIndex": 170,
-        "predecessorLinks": [
-          {
-            "predecessorUid": 268,
-            "type": 1,
-            "linkLag": 0,
-            "lagFormat": 7
-          }
-        ]
-      },
-      {
-        "uid": 288,
-        "name": "🌑 部品を減らす調べ（Mermaid を貼る分を外せるか、30 分）",
-        "start": "2026-12-26T12:15:00",
-        "finish": "2026-12-26T12:45:00",
-        "milestone": false,
-        "percentComplete": 0,
-        "notes": "【12-26 PMO】問 104-2 の説明と、部品の大きさに関わる。結果でコードを変えるなら通し 2 回目の前に行うので、285 の前に繋いだ。長さは 12 代目の見込み。",
-        "grs": {
-          "style": {
-            "taskShape": "rectangle",
-            "fill": {
-              "color": {
-                "type": "theme"
-              },
-              "opacityPercent": 100
-            },
-            "stroke": {
-              "color": {
-                "type": "theme"
-              },
-              "opacityPercent": 100,
-              "widthPx": 1
-            }
-          },
-          "taskGroupId": "7c0e0000-0000-4000-8000-000000000033"
-        },
-        "siblingIndex": 171,
-        "predecessorLinks": [
           {
             "predecessorUid": 283,
             "type": 1,
@@ -11265,17 +11273,24 @@
         "milestone": false
       },
       {
-        "uid": 281,
-        "name": "🌒 ★ オーナーが問 104 に答える（部品を入れるか）（期限 12-26 12:00）",
+        "uid": 282,
+        "name": "🌕 ★ オーナーが問 105 に答える（期限 12-26 12:00）",
         "start": "2026-12-26T10:22:00",
-        "finish": "2026-12-26T12:00:00",
+        "finish": "2026-12-26T10:43:00",
         "milestone": false
       },
       {
-        "uid": 282,
-        "name": "🌒 ★ オーナーが問 105 に答える（期限 12-26 12:00）",
+        "uid": 281,
+        "name": "🌒 ★ オーナーが問 104-2 に答える（部品を入れるか、詳しい説明の後）（期限 12-26 12:30）",
         "start": "2026-12-26T10:22:00",
-        "finish": "2026-12-26T12:00:00",
+        "finish": "2026-12-26T12:30:00",
+        "milestone": false
+      },
+      {
+        "uid": 286,
+        "name": "🌒 ★ オーナーが問 103-2 に答える（写しの名の * の中身）（期限 12-26 12:30）",
+        "start": "2026-12-26T10:43:00",
+        "finish": "2026-12-26T12:30:00",
         "milestone": false
       },
       {
@@ -11321,17 +11336,17 @@
         "milestone": false
       },
       {
+        "uid": 268,
+        "name": "🌕 UAT の前の全部の通し 1 回目（npm、Chromium、Firefox・WebKit。BOSSBOSS の枠）",
+        "start": "2026-12-26T10:03:00",
+        "finish": "2026-12-26T10:32:00",
+        "milestone": false
+      },
+      {
         "uid": 251,
         "name": "🌑 ★ オーナーが main へ merge し、タグを打つ（公開）（仮置き）",
         "start": "2026-12-28T11:00:00",
         "finish": "2026-12-28T11:30:00",
-        "milestone": false
-      },
-      {
-        "uid": 268,
-        "name": "🌒 UAT の前の全部の通し 1 回目（npm、Chromium、Firefox・WebKit。BOSSBOSS の枠）",
-        "start": "2026-12-26T10:03:00",
-        "finish": "2026-12-26T10:45:00",
         "milestone": false
       },
       {
@@ -11342,6 +11357,27 @@
         "milestone": false
       },
       {
+        "uid": 284,
+        "name": "🌑 作業中の印の直し（矢じり、R-330、30 分）",
+        "start": "2026-12-26T10:43:00",
+        "finish": "2026-12-26T11:13:00",
+        "milestone": false
+      },
+      {
+        "uid": 283,
+        "name": "🌑 組 B の通しの落ちの直し（1.5 時間、推定）",
+        "start": "2026-12-26T10:32:00",
+        "finish": "2026-12-26T12:02:00",
+        "milestone": false
+      },
+      {
+        "uid": 288,
+        "name": "🌑 部品を減らす調べ（Mermaid を貼る分を外せるか、30 分）",
+        "start": "2026-12-26T12:02:00",
+        "finish": "2026-12-26T12:32:00",
+        "milestone": false
+      },
+      {
         "uid": 134,
         "name": "🌖 ★ オーナーが記事の下書き 2 本を読み直す（Zenn・Dev.to、1.5 時間、仮置き）",
         "start": "2026-12-29T10:30:00",
@@ -11349,31 +11385,24 @@
         "milestone": false
       },
       {
-        "uid": 283,
-        "name": "🌑 組 B の通しの落ちの直し（1.5 時間、推定）",
-        "start": "2026-12-26T10:45:00",
-        "finish": "2026-12-26T12:15:00",
-        "milestone": false
-      },
-      {
-        "uid": 284,
-        "name": "🌑 作業中の印の直し（問 105 が a の時だけ、30 分）",
-        "start": "2026-12-26T12:00:00",
-        "finish": "2026-12-26T12:30:00",
-        "milestone": false
-      },
-      {
-        "uid": 285,
-        "name": "🌑 UAT の前の全部の通し 2 回目（回し直し、1 時間、推定。BOSSBOSS の枠）",
+        "uid": 287,
+        "name": "🌑 R-331 写しの保持の直し（14 日残して 15 日目に消す、変化が無ければ書かない）（1 時間）",
         "start": "2026-12-26T12:30:00",
         "finish": "2026-12-26T13:30:00",
         "milestone": false
       },
       {
+        "uid": 285,
+        "name": "🌑 UAT の前の全部の通し 2 回目（回し直し、1 時間、推定。BOSSBOSS の枠）",
+        "start": "2026-12-26T13:30:00",
+        "finish": "2026-12-26T14:30:00",
+        "milestone": false
+      },
+      {
         "uid": 277,
         "name": "🌑 UAT の写しの作り直しと起動の試し（30 分、推定）",
-        "start": "2026-12-26T13:30:00",
-        "finish": "2026-12-26T14:00:00",
+        "start": "2026-12-26T14:30:00",
+        "finish": "2026-12-26T15:00:00",
         "milestone": false
       },
       {
@@ -13324,6 +13353,22 @@
         "name": "pmo-claude"
       },
       "changeDescription": "Saved the plan of revision 178 as the baseline before this change. Owner task 282 finished 2026-12-26 10:43 (R-330), so task 284 (working mark) is confirmed. Owner task 281 now waits for question 104-2 (due 12:30); added owner task 286 (question 103-2, due 12:30), task 287 (copy retention fix, R-331) and task 288 (study to reduce the packages) before the second full run (285). The UAT copy can be ready at 2026-12-26T15:00:00; the UAT stays on 2026-12-27 14:00."
+    },
+    {
+      "changedAt": "2026-12-26T01:46:00Z",
+      "changedBy": {
+        "editorType": "agent",
+        "name": "pmo-claude"
+      },
+      "changeDescription": "Progress update: task 268 (first full run) finished 2026-12-26 10:32; the fixes after it can start earlier."
+    },
+    {
+      "changedAt": "2026-12-26T01:47:00Z",
+      "changedBy": {
+        "editorType": "agent",
+        "name": "pmo-claude"
+      },
+      "changeDescription": "Saved the plan of revision 180 as the baseline before this change. Task 283 (fixes of the first run, group B2) started 2026-12-26 10:35. Task 284 (working mark) now follows task 283, since both touch the same page files: 12:15-12:45. The second full run (285) and the UAT copy (277, 2026-12-26T15:00:00) keep their times."
     }
   ]
 }
