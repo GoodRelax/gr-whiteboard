@@ -13,7 +13,7 @@ const path = require("path");
 const { AppError, faultCodeOf } = require("./app-error");
 const { isBoardId } = require("./board-id");
 const { createCaHttpServer } = require("./ca-http");
-const { sendJson, readBody, parseJsonBody, sameSecret, refuse, listenOn, closeServer } = require("./http-request-reply");
+const { sendJson, readBody, parseJsonBody, sameSecret, refuse, listenOn, closeServer } = require("./http-server-transport");
 const { matchBoard, splitTarget } = require("./route-table");
 
 const PAGE_ID_PATTERN = /^[A-Za-z0-9_-]{8,64}$/;
@@ -36,11 +36,11 @@ const HOME_PATH = "/b/default/";
 // Spec: IMPS-254
 // Why: A name from a request never becomes a path; only these files are read, once, at the start (ADR-022).
 const PAGE_MODULE_NAMES = Object.freeze([
-  "board-api-client.mjs", "board-look.mjs", "board-path.mjs", "cert-lifetime.mjs", "change-sync.mjs",
-  "claude-jobs.mjs", "connection-state.mjs", "edit-plan.mjs", "export-source.mjs", "item-origin.mjs",
-  "join-dialog.mjs", "mermaid-look.mjs", "palette-view.mjs", "palette.mjs", "region-render.mjs", "scene-import.mjs",
-  "scene-intake.mjs", "scene-sync.mjs", "size-limits.mjs", "stream-connection.mjs", "svg-size.mjs", "text-measure.mjs",
-  "toast-list.mjs", "ui-text.mjs", "view-guard.mjs", "view-scroller.mjs",
+  "board-api-client.mjs", "excalidraw-look.mjs", "board-path.mjs", "cert-lifetime.mjs", "change-sync.mjs",
+  "claude-jobs.mjs", "connection-state.mjs", "edit-plan.mjs", "export-source.mjs", "element-author.mjs",
+  "join-dialog.mjs", "mermaid-look.mjs", "palette-presenter.mjs", "palette.mjs", "region-render.mjs", "scene-import.mjs",
+  "paste-drop-intake.mjs", "scene-sync.mjs", "size-limits.mjs", "stream-connection.mjs", "svg-size.mjs", "text-measure.mjs",
+  "toast-presenter.mjs", "ui-text.mjs", "view-guard.mjs", "view-scroller.mjs",
 ]);
 const UI_TEXT_NAME = "ui-text.json";
 

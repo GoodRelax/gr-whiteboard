@@ -1,6 +1,6 @@
 "use strict";
 
-// Summary: BoardFileLoadPlan (Entity) plans the Elements that the load of an `.excalidraw` file adds to a Board: new ids, the links
+// Summary: ExcalidrawFileLoadPlan (Entity) plans the Elements that the load of an `.excalidraw` file adds to a Board: new ids, the links
 // kept, one new prefix per table, and layer indexes above the Board.
 // Spec: FR-274, IMPS-381, IMPS-382, FR-980, FR-816, FR-817, FR-818, FR-819
 // Why: ExcalidrawFileCodec (Adapter) reads the file format (parseExcalidrawFile); the plan has no I/O and is a rule of the Board, so it

@@ -8,7 +8,7 @@ const { lanAddresses, lanLinksOf, boardUrls, maskedLink } = require("../../skill
 const { contentSecurityPolicy, importMapOf, isSameOrigin } = require("../../skills/debug-board-server/scripts/lib/board-api");
 const { assertAnswerRequest, isLocalTool } = require("../../skills/debug-board-server/scripts/lib/control-api");
 const { isCertUsable } = require("../../skills/debug-board-server/scripts/lib/cert");
-const { migratedCertInfo } = require("../../skills/debug-board-server/scripts/lib/migration");
+const { migratedCertSettings } = require("../../skills/debug-board-server/scripts/lib/migration");
 
 const SKILL = path.resolve("skill");
 const TEMP = path.resolve("temp");
@@ -150,11 +150,11 @@ const CERT_END = Object.freeze({ notAfterMs: 100 * 24 * 60 * 60 * 1000 });
 
 // Spec: IMPS-542
 test("given a cert-info.json with no version or version 1, when it is migrated, then it reads as version 1 and the certificate is usable", () => {
-  const former = [undefined, 1].map((formerVersion) => migratedCertInfo({ ...CERT_END, addresses: [], v: formerVersion }));
+  const former = [undefined, 1].map((formerVersion) => migratedCertSettings({ ...CERT_END, addresses: [], v: formerVersion }));
   assert.deepEqual(former.map((info) => isCertUsable(info, [], 0)), [true, true]);
 });
 
 // Spec: IMPS-542
-test("given a cert-info.json of a newer version, when isCertUsable checks it, then the certificate is not usable", () => {
+test("given a cert-settings.json of a newer version, when isCertUsable checks it, then the certificate is not usable", () => {
   assert.equal(isCertUsable({ ...CERT_END, lanAddresses: [], formatVersion: 3 }, [], 0), false);
 });

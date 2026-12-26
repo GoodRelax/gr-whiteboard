@@ -1,6 +1,6 @@
 "use strict";
 
-// Summary: TakePageChanges (Use Case) takes the Elements and the image files that the Pages send into one Loaded Board.
+// Summary: ReceivePageChanges (Use Case) takes the Elements and the image files that the Pages send into one Loaded Board.
 // Spec: IMPS-19, IMPS-27, FR-083, FR-188
 
 const { REFUSAL_REASONS } = require("./board-files");
@@ -29,11 +29,11 @@ function isAnswerFit(before, after) {
     && after.x === before.x && after.y === before.y && TEXT_SIZE_FIELDS.every((field) => after[field] === before[field]);
 }
 
-// Summary: createTakePageChanges shall return the intake of the Pages of one Loaded Board.
+// Summary: createReceivePageChanges shall return the intake of the Pages of one Loaded Board.
 // Why: `syncPages` is the SyncPages of the Board, `limits` its LimitBoardSize, `sendPersonChanges` its SendPersonChanges; `imageRoomChars()` is the room that all Loaded Boards
 // together have left for images.
 // @purity non-pure
-function createTakePageChanges({ elements, syncPages, limits, sendPersonChanges, emit, clock, nonce, imageRoomChars }) {
+function createReceivePageChanges({ elements, syncPages, limits, sendPersonChanges, emit, clock, nonce, imageRoomChars }) {
   // Spec: FR-617
   // Why: The cell texts that a Person changed and whose table has not grown yet.
   const pendingCellIds = new Set();
@@ -99,4 +99,4 @@ function createTakePageChanges({ elements, syncPages, limits, sendPersonChanges,
   return Object.freeze({ receiveElements, receiveFiles, growEditedTables });
 }
 
-module.exports = { TEXT_SIZE_FIELDS, createTakePageChanges };
+module.exports = { TEXT_SIZE_FIELDS, createReceivePageChanges };

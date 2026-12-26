@@ -10291,7 +10291,7 @@
         "en": "certAddresses"
       },
       "definition": {
-        "en": "The LAN addresses which the server certificate names (`lan/cert-info.json`, the output of `setup.js --prepares-lan-mode`)."
+        "en": "The LAN addresses which the server certificate names (`lan/cert-settings.json`, the output of `setup.js --prepares-lan-mode`)."
       },
       "renames": [
         {
@@ -10326,7 +10326,7 @@
         "en": "lanAddresses"
       },
       "definition": {
-        "en": "The LAN addresses of the computer: in `lan/cert-info.json`, the addresses when setup made the certificate. `certAddresses` holds the addresses in the certificate."
+        "en": "The LAN addresses of the computer: in `lan/cert-settings.json`, the addresses when setup made the certificate. `certAddresses` holds the addresses in the certificate."
       },
       "renames": [
         {
@@ -11302,7 +11302,7 @@
     },
     {
       "id": "TRM-531",
-      "key": "skipsBoardFlag",
+      "key": "skipsBoard",
       "label": {
         "en": "--skips-board"
       },
@@ -11317,6 +11317,14 @@
             "en": "A Boolean name of a flag is a statement (NDD R2 Naming); the owner ruled to rename the five switches before the UAT, and the former switch works the same until 0.9.0."
           },
           "basis": "R-327"
+        },
+        {
+          "from": "skipsBoardFlag",
+          "version": "20261226T002327Z",
+          "reason": {
+            "en": "The key of a flag is the identifier of the flag in camelCase (NDD A.6), as the keys of the other four switches; the word Flag named no part of the meaning."
+          },
+          "basis": "R-325"
         }
       ],
       "xForms": [

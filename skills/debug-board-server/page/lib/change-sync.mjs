@@ -122,15 +122,15 @@ export function elementChangeOf(element, { isConfirmed, confirmedVersion, isRefu
   return isLayoutOnly ? "layout" : "changed";
 }
 
-// Summary: isCleaningNeeded shall be true for a new Element of a Person with a link, a mark of a Board, or the paste mark.
-// Spec: FR-1046, FR-1047, FR-1122
+// Summary: isUnclean shall be true for a new Element of a Person with a link, a mark of a Board, or the paste mark.
+// Spec: FR-1046, FR-1047, FR-1122, IMPS-747
 // @purity pure
-export function isCleaningNeeded(element) {
+export function isUnclean(element) {
   return Boolean(element.link) || withoutBoardMarks(element) !== element || hasPasteMark(element);
 }
 
 // Summary: cleanedFieldsOf shall return the fields that take the link, the marks of a Board, and the paste mark off an Element, as the Server does.
-// Spec: FR-1046, FR-1047
+// Spec: FR-1046, FR-1047, IMPS-747
 // @purity pure
 export function cleanedFieldsOf(element) {
   return { link: null, customData: withoutPasteMark(withoutBoardMarks(element)).customData };

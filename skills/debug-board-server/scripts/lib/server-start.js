@@ -12,8 +12,8 @@ const path = require("path");
 const { AppError, faultCodeOf } = require("./app-error");
 const { dataRootPaths } = require("./board-folder");
 const { certAddressesOf, isCertPairMismatched } = require("./cert");
-const { isCertDeprecatedAt, isLanModeEnded } = require("./cert-lifetime");
-const { SCHEMA_VERSION } = require("./event-format");
+const { isCertDeprecatedAt, isLanModeEndedAt } = require("./cert-lifetime");
+const { OUTPUT_FORMAT_VERSION } = require("./output-format-version");
 const { eventLine } = require("./event-sink");
 const { heldLogText, keepForeignLog } = require("./migration");
 
@@ -53,7 +53,7 @@ function isLogOfFailureWritable(logPath, migrationError) {
     if (error instanceof SyntaxError) return false;
     throw error;
   }
-  return Boolean(first && first.formatVersion === SCHEMA_VERSION);
+  return Boolean(first && first.formatVersion === OUTPUT_FORMAT_VERSION);
 }
 
 // Summary: freeDebugLog shall keep the debug logs that no Server wrote under other names, and return null, or the sentence for the user when one keeps its name.
@@ -119,7 +119,7 @@ function logWriter(logFd) {
 // end (`notAfter`) of the server certificate, where the ServerCertEndTimer ends LAN mode (FR-1238, IMPS-742).
 // @purity semi-pure-mutable
 function readLanStart(dataRoot, nowMs) {
-  if (isLanModeEnded(nowMs)) throw new AppError("CertMissing", 409, LAN_MODE_ENDED_TEXT);
+  if (isLanModeEndedAt(nowMs)) throw new AppError("CertMissing", 409, LAN_MODE_ENDED_TEXT);
   const lanPaths = dataRootPaths(dataRoot).lan;
   let tls;
   let caPem;

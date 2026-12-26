@@ -3,7 +3,7 @@
 // the functional check of the same move is in sync.spec.mjs.
 
 import { performance } from "node:perf_hooks";
-import { box, expect, integrationHelpers, test } from "./page-actions.mjs";
+import { box, expect, boardServerFixtures, test } from "./page-actions.mjs";
 
 // Why: NFR-38 gives a change 1000 ms to show on every other Page.
 const SYNC_LIMIT_MS = 1000;
@@ -25,7 +25,7 @@ test("SCN-417: The time of a change to the other Page @perf", async ({ board }) 
     const releasedAtMs = performance.now();
     const placed = (await first.element("r1")).x;
     expect(Math.abs(placed - (x + step))).toBeLessThanOrEqual(1);
-    await integrationHelpers.until(async () => (await second.element("r1")).x === placed, `the new place ${move + 1} on the second Page`, 5000);
+    await boardServerFixtures.until(async () => (await second.element("r1")).x === placed, `the new place ${move + 1} on the second Page`, 5000);
     durations.push(performance.now() - releasedAtMs);
   }
   expect(Math.max(...durations), `the times of the moves: ${durations.map(Math.round).join(", ")} ms`).toBeLessThanOrEqual(SYNC_LIMIT_MS);

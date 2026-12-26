@@ -4,7 +4,7 @@
 // Spec: IMPS-46, FR-070, IMPS-200, IMPS-336, ADR-012
 // Why: The Host loads, moves, and unloads a session; the HTTP adapters call its public face (16.3 of the architecture).
 // Why: The parts are LimitBoardSize, KeepBoardOnDisk, KeepOperationLog, SendPersonChanges, SyncPages, HandOutJobs, RunOperations,
-// TakePageChanges, and ShowArea; the session keeps the timers, the Watchers, the Signal, and the order of an unload.
+// ReceivePageChanges, and ShowArea; the session keeps the timers, the Watchers, the Signal, and the order of an unload.
 // Why: The files, the `.excalidraw` format, and the line of an Event come through the ports of board-server-ports.js, so no file
 // here imports an Adapter or a Node I/O module (4.1).
 
@@ -23,7 +23,7 @@ const { createIdleTimer, warnTimeOf } = require("./idle-timer");
 const { lanLinksOf } = require("./lan");
 const { createRunOperations, overlapIdsOf } = require("./run-operations");
 const { createSyncPages } = require("./sync-pages");
-const { createTakePageChanges } = require("./take-page-changes");
+const { createReceivePageChanges } = require("./receive-page-changes");
 const { createSendPersonChanges, sentReplyOf } = require("./send-person-changes");
 const { createTrackWatchers } = require("./track-watchers");
 
@@ -253,7 +253,7 @@ function createRunLoadedBoard({
     onFilesAdded: (added) => keepBoardOnDisk.saveFiles(added),
     onPageJoined: () => handOutJobs.notePageJoined(),
     onPageLeft: (pageId) => handOutJobs.notePageLeft(pageId),
-    onPagesChanged: () => handOutJobs.assignNextJob(),
+    onPagesChanged: () => handOutJobs.handOutNextJob(),
   });
 
   const handOutJobs = createHandOutJobs({
@@ -276,7 +276,7 @@ function createRunLoadedBoard({
     elements, files, syncPages, handOutJobs, operationLog, sendPersonChanges, keepBoardOnDisk, emit, clock, nonce, newId, config,
     excalidrawFormat, isPlacedFileId: ports.isPlacedFileId,
   });
-  const takePageChanges = createTakePageChanges({ elements, syncPages, limits, sendPersonChanges, emit, clock, nonce, imageRoomChars });
+  const receivePageChanges = createReceivePageChanges({ elements, syncPages, limits, sendPersonChanges, emit, clock, nonce, imageRoomChars });
   const showArea = createShowArea({ elements, syncPages, handOutJobs, svgLinks, store, config, clock, boardIdOf });
 
   // Summary: newIdleTimer shall make the IdleTimer of the Board, or an inert one when `--idle-unload` is off.
@@ -345,7 +345,7 @@ function createRunLoadedBoard({
   // Spec: IMPS-17, IMPS-65
   // @purity non-pure
   function tick() {
-    takePageChanges.growEditedTables();
+    receivePageChanges.growEditedTables();
     sendPersonChanges.tick();
   }
 
@@ -526,8 +526,8 @@ function createRunLoadedBoard({
     sendState: () => sentLog.sendLogSummary(),
     markSendsShown: keepBoardOnDisk.markSendsShown,
     addPage: whileOpen((pageId, send, isVisible, close) => syncPages.addPage(pageId, send, isVisible, close)),
-    receiveElements: whileOpen(takePageChanges.receiveElements),
-    receiveFiles: whileOpen(takePageChanges.receiveFiles),
+    receiveElements: whileOpen(receivePageChanges.receiveElements),
+    receiveFiles: whileOpen(receivePageChanges.receiveFiles),
     finishJob: whileOpen((pageId, reply) => handOutJobs.finishJob(pageId, reply)),
     setVisible: whileOpen((pageId, isVisible) => syncPages.setVisible(pageId, isVisible)),
     send: whileOpen(() => sendPersonChanges.sendChanges()),

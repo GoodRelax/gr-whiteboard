@@ -1,6 +1,6 @@
 // Summary: Playwright tests of the talk: a Person writes and draws on the real Page, sends, and the Agent answers.
 
-import { CLEAR_X, box, expect, integrationHelpers, note, settlePageTasks, test } from "./page-actions.mjs";
+import { CLEAR_X, box, expect, boardServerFixtures, note, settlePageTasks, test } from "./page-actions.mjs";
 
 const NOTHING_NEW = "Nothing new since your last Send.";
 // Why: IMPS-376 gives the Page 500 ms to post a closed text.
@@ -43,7 +43,7 @@ test("SCN-285: A closed text reaches the Board Server", async ({ board }) => {
   await settlePageTasks(person.page);
   // Why: runFor fires each timer at its own time, so the time that the Page notes is the time of its timer.
   await person.page.clock.runFor(CLOSED_TEXT_POST_LIMIT_MS);
-  await integrationHelpers.until(async () => (await board.items()).some((item) => item.text === "hello"), "the text on the Server");
+  await boardServerFixtures.until(async () => (await board.items()).some((item) => item.text === "hello"), "the text on the Server");
   const [postedAtMs] = await person.page.evaluate(() => window.closedTextPostTimes);
   expect(postedAtMs - closedAtMs).toBeLessThanOrEqual(CLOSED_TEXT_POST_LIMIT_MS);
 });
@@ -162,7 +162,7 @@ test("SCN-270: The unsent count leaves out the text in the editor", async ({ boa
   await expect(person.count).toHaveText("2");
   await person.startText({ x: 500, y: 400 }, "hel");
   // Why: The Page posts the open text too, so the Server has it before the number is read.
-  await integrationHelpers.until(async () => (await board.items()).some((item) => item.text === "hel"), "the open text on the Server");
+  await boardServerFixtures.until(async () => (await board.items()).some((item) => item.text === "hel"), "the open text on the Server");
   // Why: The Board Server counts the lines of the next Send and tells the Pages, so its count after the open text is what the Page shows.
   expect((await board.status()).unsentChangeCount).toBe(2);
   await expect(person.count).toHaveText("2");
@@ -249,7 +249,7 @@ test("SCN-318: Auto send counts an edited text as a Send", async ({ board }) => 
   await person.autoButton.click();
   await expect(person.autoButton).toHaveAttribute("aria-pressed", "true");
   await person.writeText({ x: CLEAR_X, y: 100 }, "hello");
-  await integrationHelpers.until(() => board.server.allEvents("MessageReceived").find((event) => event.board === board.id), "the Event of the first text");
+  await boardServerFixtures.until(() => board.server.allEvents("MessageReceived").find((event) => event.board === board.id), "the Event of the first text");
   const before = (await board.status()).sendCount;
   await person.openEditorAt({ x: CLEAR_X + 20, y: 110 });
   await person.page.keyboard.press("End");

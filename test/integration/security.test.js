@@ -347,7 +347,7 @@ test("SC-181: A page cannot write text into the log", async (t) => {
   await server.createBoard("default");
   const page = await server.page("default");
   await page.post("/api/activity", { debugEvents: [{ event: "send", count: 3, note: "secret words" }, { event: "secret words" }] });
-  const text = fs.readFileSync(server.layout.debugLog, "utf8");
+  const text = fs.readFileSync(server.rootPaths.debugLog, "utf8");
   assert.deepEqual(text.trim().split("\n").map((line) => JSON.parse(line)).map(({ event, component, count }) => [event, component, count]), [["send", "page", 3]]);
   assert.equal(text.includes("secret words"), false);
   assert.equal(server.events().some((event) => event.event === "send"), false);

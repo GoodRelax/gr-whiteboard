@@ -7,7 +7,7 @@
 // Spec: IMPS-546, FR-869
 // Why: The form of a name in a line of `debug.log` (debug-log-line.schema.json): only codes and names pass, never board text, a
 // Token, a link, a path, or an error message. The Use Cases name a caught error with faultCodeOf, and DebugLog checks each name field.
-const LOG_NAME_PATTERN = /^[A-Za-z0-9_.:-]{1,64}$/;
+const LOG_WORD_PATTERN = /^[A-Za-z0-9_.:-]{1,64}$/;
 
 class AppError extends Error {
   // @purity pure
@@ -25,7 +25,7 @@ class AppError extends Error {
 // @purity pure
 function faultCodeOf(error) {
   const words = [error && error.code, error && error.name];
-  return words.find((word) => typeof word === "string" && LOG_NAME_PATTERN.test(word)) || "Error";
+  return words.find((word) => typeof word === "string" && LOG_WORD_PATTERN.test(word)) || "Error";
 }
 
-module.exports = { AppError, LOG_NAME_PATTERN, faultCodeOf };
+module.exports = { AppError, LOG_WORD_PATTERN, faultCodeOf };

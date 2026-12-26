@@ -360,17 +360,17 @@ function readJson(filePath) {
 // Summary: serverOn shall return the calls to a Board Server on known ports and a known Data Root, whoever started it.
 // @purity pure
 function serverOn(t, { dataRoot, port, controlPort }) {
-  const layout = dataRootPaths(dataRoot);
+  const rootPaths = dataRootPaths(dataRoot);
   let pageCount = 0;
-  const events = () => readEvents(layout.serverLog);
+  const events = () => readEvents(rootPaths.serverLog);
   // Why: GET without a body, POST with one; a third value names another method.
   const control = (target, body, method) => request(controlPort, method || (body === undefined ? "GET" : "POST"), target, { body });
-  const pathsOf = (boardId) => boardFolderPaths(layout.boardFolder(boardId));
+  const pathsOf = (boardId) => boardFolderPaths(rootPaths.boardFolder(boardId));
   const tokenOf = (boardId) => fs.readFileSync(pathsOf(boardId).token, "utf8").trim();
 
   return Object.freeze({
-    dataRoot, port, controlPort, layout, events, control, pathsOf, tokenOf,
-    logPath: layout.serverLog,
+    dataRoot, port, controlPort, rootPaths, events, control, pathsOf, tokenOf,
+    logPath: rootPaths.serverLog,
     allEvents: (name) => events().filter((event) => event.event === name),
     waitForEvent: (name, matches = () => true, limitMs) => until(
       () => events().find((event) => event.event === name && matches(event)), `the Event ${name} in server.log`, limitMs,

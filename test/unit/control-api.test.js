@@ -14,7 +14,7 @@ const { CONTROL_BOARD_ROUTES } = require(path.join(LIB, "route-table"));
 const { AppError } = require(path.join(LIB, "app-error"));
 
 const MB = 1024 * 1024;
-// Why: The times of the Control API (control-api.js and http-request-reply.js) that the tests fire by hand.
+// Why: The times of the Control API (control-api.js and http-server-transport.js) that the tests fire by hand.
 const ANSWER_WAIT_MS = 8000;
 const CLOSE_LIMIT_MS = 2000;
 const CLOSE_SWEEP_MS = 50;
@@ -144,7 +144,7 @@ function fakeHost() {
       if (id !== "a") throw new AppError("BoardNotLoaded", 409, "not loaded");
       return session;
     },
-    readStoredBoard: (id) => ({
+    readUnloadedBoard: (id) => ({
       status: note(`stored status ${id}`, { id, openPageCount: 0 }),
       sends: note(`stored sends ${id}`, { sends: [], expiredSendCount: 0 }),
       excalidrawFile: note(`stored file ${id}`, { type: "excalidraw" }),

@@ -11,10 +11,10 @@ const CA_NOT_AFTER_MS = Date.parse("2035-12-31T23:59:59Z");
 // Why: From this time to `caNotAfter`, NIST IR 8547 deprecates the keys of LAN mode, and the user hears it at each start of LAN mode.
 const CERT_DEPRECATED_FROM_MS = Date.parse("2031-01-01T00:00:00Z");
 
-// Summary: isLanModeEnded shall be true when `nowMs` lies after `caNotAfter`, the end of LAN mode.
+// Summary: isLanModeEndedAt shall be true when `nowMs` lies after `caNotAfter`, the end of LAN mode.
 // Spec: FR-1214, FR-1216, FR-1218, ADR-55, R-314
 // @purity pure
-function isLanModeEnded(nowMs) {
+function isLanModeEndedAt(nowMs) {
   return nowMs > CA_NOT_AFTER_MS;
 }
 
@@ -22,7 +22,7 @@ function isLanModeEnded(nowMs) {
 // Spec: FR-1219, ADR-55, R-314
 // @purity pure
 function isCertDeprecatedAt(nowMs) {
-  return nowMs >= CERT_DEPRECATED_FROM_MS && !isLanModeEnded(nowMs);
+  return nowMs >= CERT_DEPRECATED_FROM_MS && !isLanModeEndedAt(nowMs);
 }
 
-module.exports = { CA_NOT_AFTER_MS, CERT_DEPRECATED_FROM_MS, isCertDeprecatedAt, isLanModeEnded };
+module.exports = { CA_NOT_AFTER_MS, CERT_DEPRECATED_FROM_MS, isCertDeprecatedAt, isLanModeEndedAt };

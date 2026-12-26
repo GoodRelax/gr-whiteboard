@@ -3,7 +3,7 @@
 // Why: The decisions (whether to scroll, and where to) stand in the Entity module view-guard.mjs; this module moves the view by them.
 
 import { CaptureUpdateAction, getCommonBounds } from "@excalidraw/excalidraw";
-import { isPersonText } from "./item-origin.mjs";
+import { isPersonText } from "./element-author.mjs";
 import { followedTextOf, isInView, isScrollHeld, viewOfAnswer, viewOfDrawing, viewOfWhole } from "./view-guard.mjs";
 
 const SCROLL_MS = 300;

@@ -4,12 +4,12 @@
 // the wait is not written over (R4).
 
 import { convertToExcalidrawElements, exportToBlob, exportToSvg, getCommonBounds } from "@excalidraw/excalidraw";
-import { ANSWER_FONT_SIZE, CLAUDE_COLOR } from "./board-look.mjs";
+import { ANSWER_FONT_SIZE, CLAUDE_COLOR } from "./excalidraw-look.mjs";
 import {
-  SHAPE_TYPES, aboveTombstoneOf, editPlanOf, fittedLabelsOf, fontTextsOfEdit, freeSpacePlacementOf, mergedBoundElementsOf, sizeFromPoints,
+  SHAPE_TYPES, elementAboveTombstoneOf, editPlanOf, fittedLabelsOf, fontTextsOfEdit, freeSpacePlacementOf, mergedBoundElementsOf, sizeFromPoints,
   versionFloorOf,
 } from "./edit-plan.mjs";
-import { markedAsClaude } from "./item-origin.mjs";
+import { markedAsClaude } from "./element-author.mjs";
 import { boardSkeleton, mermaidLookOf, mermaidOptionsOf } from "./mermaid-look.mjs";
 import { elementsOfJob, exportOptionsOf, pictureSizeOf } from "./region-render.mjs";
 import { svgSizeOf, svgWithSize } from "./svg-size.mjs";
@@ -167,7 +167,7 @@ export function createJobRunners(ports) {
     const reused = job.reusedElementVersions || {};
     const placed = freeSpacePlacementOf(job, made.filter((element) => !targetIds.has(element.id)).map(sizeFromPoints), scene, getCommonBounds);
     const fresh = placed.elements.map(markedAsClaude)
-      .map((element) => aboveTombstoneOf(element, versionFloorOf(scene.get(element.id), reused[element.id]), ports.randomNonce()));
+      .map((element) => elementAboveTombstoneOf(element, versionFloorOf(scene.get(element.id), reused[element.id]), ports.randomNonce()));
     const bound = targets.map((shape) => ({ ...shape, boundElements: mergedBoundElementsOf(shape, madeById.get(shape.id)) }));
     const written = ports.putInScene([...fresh, ...bound], { changedIds: new Set(targetIds) });
     ports.showNew("drawing", fresh);

@@ -1,6 +1,6 @@
 "use strict";
 
-// Summary: WatchClientState (Entity) holds the WatchClientStateMachine (4.4.9) of one `client.js watch` as a table, the
+// Summary: WatchClientStateMachine (Entity) holds the state transition table (4.4.9) of one `client.js watch`, the
 // cell of each pair of a state and an event, and the choice of the Sends that a broken stream missed.
 // Spec: FR-219, FR-723, FR-715, IMPS-305, IMPS-306, IMPS-307, IMPS-308, IMPS-579
 // Why: The rules of the watch have no I/O, so they live in this Entity; client.js (Framework) keeps the stream, the
@@ -40,10 +40,10 @@ const WATCH_CLIENT_STATE_MACHINE = Object.freeze({
   ]),
 });
 
-// Summary: watchClientCellOf shall return the transition `{source, trigger, target, effect}` of the pair, "ignore" for an
+// Summary: watchClientStateCellOf shall return the transition `{source, trigger, target, effect}` of the pair, "ignore" for an
 // ignored pair or any event in the final state `Ended`, or "error" for a pair that cannot come there.
 // @purity pure
-function watchClientCellOf(stateName, eventName) {
+function watchClientStateCellOf(stateName, eventName) {
   if (stateName === "Ended") return "ignore";
   const transition = transitionOf(WATCH_CLIENT_STATE_MACHINE, stateName, eventName);
   if (transition !== null) return transition;
@@ -59,4 +59,4 @@ function missedSendsOf(records, fromMs, untilMs) {
   return records.filter(({ atMs }) => atMs > fromMs && atMs <= untilMs);
 }
 
-module.exports = { WATCH_CLIENT_STATE_MACHINE, missedSendsOf, watchClientCellOf };
+module.exports = { WATCH_CLIENT_STATE_MACHINE, missedSendsOf, watchClientStateCellOf };

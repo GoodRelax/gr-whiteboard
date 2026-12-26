@@ -4,7 +4,7 @@
 // Why: The plans read the scene and return new Elements; the Page writes them in one step (R7: the decision apart from the write).
 // Why: `measure` is the port that measures a text and lays out a label with the fonts of the browser (TEXT_MEASURE of text-measure.mjs).
 
-import { isPersonText } from "./item-origin.mjs";
+import { isPersonText } from "./element-author.mjs";
 
 // Why: The shapes of Excalidraw that hold a label.
 export const SHAPE_TYPES = Object.freeze(["rectangle", "ellipse", "diamond"]);
@@ -362,11 +362,11 @@ export function versionFloorOf(old, serverVersion) {
   return Math.max(old && old.isDeleted ? old.version : 0, Number.isFinite(Number(serverVersion)) ? Number(serverVersion) : 0);
 }
 
-// Summary: aboveTombstoneOf shall return the Element with a version above the floor of a deleted Element of the same id.
+// Summary: elementAboveTombstoneOf shall return the Element with a version above the floor of a deleted Element of the same id.
 // Spec: FR-930, IMPS-99
 // Why: `versionNonce` is a new random number for the raised version, as Excalidraw gives one to each version.
 // @purity pure
-export function aboveTombstoneOf(element, floor, versionNonce) {
+export function elementAboveTombstoneOf(element, floor, versionNonce) {
   if (floor === 0 || element.version > floor) return element;
   return { ...element, version: floor + 1, versionNonce };
 }

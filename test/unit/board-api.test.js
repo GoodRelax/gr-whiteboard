@@ -13,14 +13,14 @@ const path = require("path");
 const LIB = path.join(__dirname, "..", "..", "skills", "debug-board-server", "scripts", "lib");
 const { createBoardApi, pageDebugEvents } = require(path.join(LIB, "board-api"));
 const { AppError } = require(path.join(LIB, "app-error"));
-const { sameSecret } = require(path.join(LIB, "http-request-reply"));
+const { sameSecret } = require(path.join(LIB, "http-server-transport"));
 
 const MB = 1024 * 1024;
 const TOKEN_A = "token-of-board-a-0001";
 const TOKEN_B = "token-of-board-b-0002";
 const PAGE_ID = "pageAAAA1";
 const PAGE = Object.freeze({ pageId: PAGE_ID });
-// Why: The times of the Board API (board-api.js and http-request-reply.js) that the tests fire by hand.
+// Why: The times of the Board API (board-api.js and http-server-transport.js) that the tests fire by hand.
 const CLOSE_LIMIT_MS = 1000;
 const CLOSE_SWEEP_MS = 50;
 const DROP_LIMIT_MS = 2000;

@@ -5,7 +5,7 @@
 // Why: Each text is cut to the budget of its tool, because every character of a reply stays in the context of the Agent.
 
 const { boundsOf } = require("../../../debug-board-server/scripts/lib/board-store");
-const { SCHEMA_VERSION } = require("../../../debug-board-server/scripts/lib/event-format");
+const { OUTPUT_FORMAT_VERSION } = require("../../../debug-board-server/scripts/lib/output-format-version");
 const { overlapsRegion } = require("../../../debug-board-server/scripts/lib/region");
 const { safeWord } = require("./reply-word");
 const { messagesOf, personTextOf } = require("./sent-messages");
@@ -208,7 +208,7 @@ function briefMessage(message) {
 // @purity pure
 function briefSent(event) {
   const boardChanges = (Array.isArray(event.boardChanges) ? event.boardChanges : []).map(briefChange);
-  return { formatVersion: SCHEMA_VERSION, event: "MessagesSent", atMs: event.atMs, messages: messagesOf(event).map(briefMessage), boardChanges };
+  return { formatVersion: OUTPUT_FORMAT_VERSION, event: "MessagesSent", atMs: event.atMs, messages: messagesOf(event).map(briefMessage), boardChanges };
 }
 
 // @purity pure

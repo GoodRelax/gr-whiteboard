@@ -154,17 +154,17 @@ test("given a setup.js that fails, when a tool calls with isLanMode true, then i
 test("SCN-641: given the clock at 2036-01-01, when a tool calls with isLanMode true, then neither setup.js nor the request runs, and the status says that LAN mode has ended", async () => {
   const late = makeGate(RUNNING, { nowMs: Date.parse("2036-01-01T00:00:00Z") });
   const status = await late.gate.withServer({ isLanMode: true }, async (running) => running);
-  assert.deepEqual([status.isLanMode, status.isLanModeEnded, late.server.setups, late.server.lanRequests], [false, true, 0, 0]);
+  assert.deepEqual([status.isLanMode, status.isLanModeEndedAt, late.server.setups, late.server.lanRequests], [false, true, 0, 0]);
   const plain = makeGate(RUNNING, { nowMs: Date.parse("2040-01-01T00:00:00Z") });
   const local = await plain.gate.withServer({}, async (running) => running);
-  assert.deepEqual([local.isLanMode, local.isLanModeEnded], [false, undefined], "SCN-644: without isLanMode nothing changes");
+  assert.deepEqual([local.isLanMode, local.isLanModeEndedAt], [false, undefined], "SCN-644: without isLanMode nothing changes");
 });
 
 // Spec: FR-1216, FR-1217, IMPS-727
 test("given a Board Server that still runs LAN mode after caNotAfter, when a tool calls with isLanMode true, then the status says that LAN mode has ended and nothing runs", async () => {
   const late = makeGate({ ...RUNNING, isLanMode: true }, { nowMs: Date.parse("2036-01-01T00:00:00Z") });
   const status = await late.gate.withServer({ isLanMode: true }, async (running) => running);
-  assert.deepEqual([status.isLanModeEnded, late.server.setups, late.server.lanRequests], [true, 0, 0]);
+  assert.deepEqual([status.isLanModeEndedAt, late.server.setups, late.server.lanRequests], [true, 0, 0]);
 });
 
 // Spec: FR-1230, FR-1231, IMPS-734

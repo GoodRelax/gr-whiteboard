@@ -1,11 +1,11 @@
 "use strict";
 
-// Summary: Unit tests of ExcalidrawFileCodec (Adapter) and BoardFileLoadPlan (Entity): reading an `.excalidraw` file and planning its load onto the Board.
+// Summary: Unit tests of ExcalidrawFileCodec (Adapter) and ExcalidrawFileLoadPlan (Entity): reading an `.excalidraw` file and planning its load onto the Board.
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { parseExcalidrawFile, toExcalidrawFile } = require("../../skills/debug-board-server/scripts/lib/excalidraw-file-codec");
-const { highestIndexOf, planLoad } = require("../../skills/debug-board-server/scripts/lib/board-file-load-plan");
+const { highestIndexOf, planLoad } = require("../../skills/debug-board-server/scripts/lib/excalidraw-file-load-plan");
 const { tableGrids } = require("../../skills/debug-board-server/scripts/lib/table-grid");
 const { toItems } = require("../../skills/debug-board-server/scripts/lib/board-store");
 

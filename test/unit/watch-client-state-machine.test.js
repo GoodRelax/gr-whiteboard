@@ -1,18 +1,18 @@
 "use strict";
 
-// Summary: Tests of WatchClientState: the cell of a pair of a state and an event, and the choice of the missed Sends.
+// Summary: Tests of WatchClientStateMachine: the cell of a pair of a state and an event, and the choice of the missed Sends.
 // Why: The walk over every cell of the table against state-machines.json is in watch-client.test.js.
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { missedSendsOf, watchClientCellOf } = require("../../skills/talk-on-board/scripts/lib/watch-client-state");
+const { missedSendsOf, watchClientStateCellOf } = require("../../skills/talk-on-board/scripts/lib/watch-client-state-machine");
 
 // Spec: FR-219, IMPS-305
 test("given each kind of pair, when the watch looks up the cell, then it gets the transition, ignore, or error", () => {
-  assert.deepEqual(watchClientCellOf("Connecting", "StreamOpened"), { source: "Connecting", trigger: "StreamOpened", target: "Streaming", effect: "printWatchStartedLine" });
-  assert.equal(watchClientCellOf("Streaming", "RetryDelayExpired"), "ignore");
-  assert.equal(watchClientCellOf("Streaming", "StreamOpened"), "error");
-  assert.equal(watchClientCellOf("Ended", "StreamBroken"), "ignore");
+  assert.deepEqual(watchClientStateCellOf("Connecting", "StreamOpened"), { source: "Connecting", trigger: "StreamOpened", target: "Streaming", effect: "printWatchStartedLine" });
+  assert.equal(watchClientStateCellOf("Streaming", "RetryDelayExpired"), "ignore");
+  assert.equal(watchClientStateCellOf("Streaming", "StreamOpened"), "error");
+  assert.equal(watchClientStateCellOf("Ended", "StreamBroken"), "ignore");
 });
 
 // Spec: FR-715, IMPS-579

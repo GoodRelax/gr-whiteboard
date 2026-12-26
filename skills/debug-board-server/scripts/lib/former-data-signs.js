@@ -3,7 +3,7 @@
 // Summary: FormerDataSigns (Entity) decides how sure the signs in a folder make the Board Server that the folder holds the data of
 // 0.7.x, and which place of unclear origin stops a migration.
 // Spec: FR-653, FR-1016, FR-1056, FR-1067, FR-1084, IMPS-609
-// Why: FormerLayoutProbe reads the files and counts the signs; Migration acts on the result. The judgment has no I/O, so it lives
+// Why: FormerDataProbe reads the files and counts the signs; Migration acts on the result. The judgment has no I/O, so it lives
 // here (CA: no business rule in an Adapter).
 
 // Why: A folder of GRWB_DATA_DIR, of `--data`, or of the default `.data` may hold files of the user too, so one sign is not enough.

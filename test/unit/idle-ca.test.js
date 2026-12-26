@@ -13,7 +13,7 @@ const { BOARD_IDLE_STATE_MACHINE, createIdleTimer, warnTimeOf } = require(path.j
 const { MAX_CLOCK_PART_MS, TIMER_STATE_MACHINE, createTimer } = require(path.join(LIB, "timer-state-machine"));
 const { toExcalidrawFile, exportFileName } = require(path.join(LIB, "excalidraw-file-codec"));
 const { createBoardCa, createServerCert, isCaValidAt, isCertUsable, serverCertNotAfter } = require(path.join(LIB, "cert"));
-const { CA_NOT_AFTER_MS, CERT_DEPRECATED_FROM_MS, isCertDeprecatedAt, isLanModeEnded } = require(path.join(LIB, "cert-lifetime"));
+const { CA_NOT_AFTER_MS, CERT_DEPRECATED_FROM_MS, isCertDeprecatedAt, isLanModeEndedAt } = require(path.join(LIB, "cert-lifetime"));
 const { isPermittedAddress } = require(path.join(LIB, "lan"));
 const { cellKeyOf, cellTitleOf, cellsOf, machineOf, pairsWithoutCellOf } = require("./state-machine-cells");
 
@@ -348,7 +348,7 @@ test("given addresses, when the CA checks whether it may sign for them, then onl
 // Spec: FR-1214, FR-1216, FR-1218, FR-1219, ADR-55, R-314
 test("given the times of 5.1, when the end of LAN mode and the deprecated years are checked, then LAN mode ends after 2035-12-31T23:59:59Z and the deprecated years start at 2031-01-01", () => {
   assert.deepEqual([CA_NOT_AFTER_MS, CERT_DEPRECATED_FROM_MS], [Date.parse("2035-12-31T23:59:59Z"), Date.parse("2031-01-01T00:00:00Z")]);
-  assert.deepEqual([isLanModeEnded(CA_NOT_AFTER_MS), isLanModeEnded(CA_NOT_AFTER_MS + 1)], [false, true]);
+  assert.deepEqual([isLanModeEndedAt(CA_NOT_AFTER_MS), isLanModeEndedAt(CA_NOT_AFTER_MS + 1)], [false, true]);
   assert.deepEqual([CERT_DEPRECATED_FROM_MS - 1, CERT_DEPRECATED_FROM_MS, CA_NOT_AFTER_MS, CA_NOT_AFTER_MS + 1].map(isCertDeprecatedAt), [false, true, true, false]);
 });
 

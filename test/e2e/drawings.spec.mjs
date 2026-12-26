@@ -1,6 +1,6 @@
 // Summary: Playwright tests of the drawings of the Agent on the real Page: Mermaid, tables that grow, and changed shapes.
 
-import { CLEAR_X, expect, integrationHelpers, note, test } from "./page-actions.mjs";
+import { CLEAR_X, expect, boardServerFixtures, note, test } from "./page-actions.mjs";
 import { countColor, readPng } from "./pictures.mjs";
 
 const PIE = "pie\n  \"Apples\" : 50\n  \"Pears\" : 30\n  \"Plums\" : 20";
@@ -86,10 +86,10 @@ test("SCN-278: A table grows after the end of the typing", async ({ board }) => 
   const other = await drawTable(board, first, { idPrefix: "t2", at: { x: CLEAR_X, y: 400 } });
   await expect.poll(async () => Boolean(await second.element("t1-r1c2"))).toBe(true);
   await replaceText(second, before["t1-r1c2"], "still typing");
-  await integrationHelpers.until(async () => (await board.item("t1-r1c2")).text !== "b", "the open text on the Server");
+  await boardServerFixtures.until(async () => (await board.item("t1-r1c2")).text !== "b", "the open text on the Server");
   await replaceText(first, before["t1-r2c1"], "m".repeat(14));
   await first.closeEditor();
-  await integrationHelpers.until(async () => (await board.item("t1-r2c1")).text.startsWith("mmm"), "the long text on the Server");
+  await boardServerFixtures.until(async () => (await board.item("t1-r2c1")).text.startsWith("mmm"), "the long text on the Server");
   // Why: The Board Server grows a table at a tick when nobody types in it. The table "t2" changes after "t1", so when "t2" has
   // grown, a tick has run after the long text of "t1", and a growth of "t1" would show in the same change.
   await replaceText(first, other["t2-r2c1"], "m".repeat(14));

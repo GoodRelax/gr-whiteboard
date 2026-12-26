@@ -23,7 +23,7 @@ const CA_KEY_BITS = 3072;
 // Why: The certificate never outlives the CA nor `caNotAfter` (FR-558), so the key of 2048 bits ends at the end of 2035 at the latest.
 const SERVER_CERT_KEY_BITS = 2048;
 // Spec: IMPS-541
-const CERT_INFO_VERSION = 2;
+const CERT_SETTINGS_VERSION = 2;
 const CA_NAME = "gr-whiteboard local CA";
 const SERVER_NAME = "gr-whiteboard board";
 const PERMITTED_HOSTS = Object.freeze(["localhost"]);
@@ -149,7 +149,7 @@ function createServerCert(forge, { caCertPem, caKeyPem, lanAddresses, nowMs }) {
   return {
     certPem: forge.pki.certificateToPem(cert) + caCertPem,
     keyPem,
-    info: { formatVersion: CERT_INFO_VERSION, lanAddresses, certAddresses, caSerial: ca.serialNumber, createdMs: nowMs, notAfterMs: cert.validity.notAfter.getTime() },
+    certSettings: { formatVersion: CERT_SETTINGS_VERSION, lanAddresses, certAddresses, caSerial: ca.serialNumber, createdMs: nowMs, notAfterMs: cert.validity.notAfter.getTime() },
   };
 }
 
@@ -197,18 +197,18 @@ function certAddressesOf(certPem) {
 
 // Summary: isCertUsable shall be true when the certificate comes from this CA, names every LAN address, and does not end soon.
 // Spec: FR-156
-// Why: A `cert-info.json` with no `formatVersion` reads as version 1 (R-277), and the migration turns that version into this one (FR-1019).
+// Why: A `cert-settings.json` with no `formatVersion` reads as version 1 (R-277), and the migration turns that version into this one (FR-1019).
 // @purity pure
-function isCertUsable(info, lanAddresses, nowMs, caSerial) {
-  if (!info || !Array.isArray(info.lanAddresses)) return false;
-  if (info.formatVersion !== CERT_INFO_VERSION) return false;
-  if (caSerial !== undefined && info.caSerial !== caSerial) return false;
-  if (!(info.notAfterMs > addedDays(nowMs, SERVER_CERT_RENEW_DAYS).getTime())) return false;
-  return lanAddresses.every((address) => info.lanAddresses.includes(address));
+function isCertUsable(certSettings, lanAddresses, nowMs, caSerial) {
+  if (!certSettings || !Array.isArray(certSettings.lanAddresses)) return false;
+  if (certSettings.formatVersion !== CERT_SETTINGS_VERSION) return false;
+  if (caSerial !== undefined && certSettings.caSerial !== caSerial) return false;
+  if (!(certSettings.notAfterMs > addedDays(nowMs, SERVER_CERT_RENEW_DAYS).getTime())) return false;
+  return lanAddresses.every((address) => certSettings.lanAddresses.includes(address));
 }
 
 module.exports = {
-  CA_KEY_BITS, CERT_INFO_VERSION, SERVER_CERT_KEY_BITS, addedDays, certAddressesOf,
+  CA_KEY_BITS, CERT_SETTINGS_VERSION, SERVER_CERT_KEY_BITS, addedDays, certAddressesOf,
   isCaValidAt, isCertPairMismatched, isCertUsable, createBoardCa, createServerCert, saveBoardCa,
   serverCertNotAfter,
 };

@@ -6,7 +6,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const {
-  messagesOf, newestMessageId, sendsInReadRange, shownSeqsOf, textOfMessage, withoutRead,
+  messagesOf, newestMessageId, sendsInReadRange, shownSeqsOf, textOfMessage, unreadSendsOf,
 } = require("../../skills/talk-on-board/scripts/lib/sent-messages");
 
 const SENDS = Object.freeze([
@@ -32,8 +32,8 @@ test("given the id of a Message, when its whole text is read, then the text of t
 // Spec: FR-757, FR-759, FR-390, FR-1102
 test("given read Sends, a read range, and shown parts, when the read chooses its Sends, then only the unread, the ranged, and the wholly shown ones stay", () => {
   const found = { sends: SENDS, expiredSendCount: 2, sendCount: 3 };
-  assert.deepEqual(withoutRead(found, [1]).sends.map((record) => record.seq), [2, 3]);
-  assert.deepEqual(withoutRead(found, [1, 2, 3]), found);
+  assert.deepEqual(unreadSendsOf(found, [1]).sends.map((record) => record.seq), [2, 3]);
+  assert.deepEqual(unreadSendsOf(found, [1, 2, 3]), found);
   const ranged = sendsInReadRange(found, { since: 0, until: 2, seqs: [2, 3], expiredSendCount: 0 });
   assert.deepEqual([ranged.sends.map((record) => record.seq), ranged.expiredSendCount], [[2], 0]);
   assert.deepEqual(shownSeqsOf(SENDS, [[1], [1, 2], [2]], new Set([1])), [1]);

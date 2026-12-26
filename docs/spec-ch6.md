@@ -2570,13 +2570,14 @@ Feature: Talk with Claude Code on a local whiteboard
         | board.js start --data D runs                                | standard error          | --data        | --data-root    |
         | mcp.js runs with GRWB_DATA_DIR=D, and the Agent calls open_board | the reply of open_board | GRWB_DATA_DIR | GRWB_DATA_ROOT |
 
-    @GL-4 @FR-1019 @IMPS-566 @IMPS-567
+    @GL-4 @FR-1019 @IMPS-566 @IMPS-567 @IMPS-744
     Scenario: SCN-445 The migration writes the new keys
-      Given a 0.7.x data folder with baseline.json, the Snapshot 3.json of a drawing, lan/cert-info.json, and one file in exports/
+      Given a 0.7.x data folder with baseline.json, the Snapshot 3.json of a drawing, cert-info.json, and one file in exports/
       When the Board Server starts
       Then boards/default/baseline.json holds "formatVersion": 2, and each summary has points and isByClaude, and neither shape nor byClaude
       And boards/default/snapshots/3.json holds "formatVersion": 2, opKind, and changedElements, and neither kind nor changed
-      And lan/cert-info.json holds "formatVersion": 2, lanAddresses, and certAddresses, and neither addresses nor named
+      And lan/cert-settings.json holds "formatVersion": 2, lanAddresses, and certAddresses, and neither addresses nor named
+      And lan/ holds no cert-info.json
       And boards/default/unload-copies/ holds the file of exports/
       And undo_operation takes back the drawing of the Snapshot
       And board.migrated holds the same files with the same bytes as the old folder
@@ -4082,6 +4083,14 @@ Feature: Talk with Claude Code on a local whiteboard
       When a Page sends a new rectangle with the link "https://example.com/" and with customData.grwbKind "claudeItem"
       Then the Board holds the rectangle without a link and without customData.grwbKind
       And the next Send lists the rectangle as added
+
+    @UC-19.OK @FR-1244 @FR-1245 @IMPS-747 @IMPS-748
+    Scenario: SCN-657 What the Page sends again after the Board Server ended
+      Given a Page shows an Answer which the Board Server did not save before the Board Server ended
+      And the Person added a rectangle with the link "https://example.com/" while no Board Server ran
+      When the stream of the Page opens again
+      Then the Page and the Board hold the Answer without customData.grwbKind and the rectangle without a link
+      And the next Send lists the text of the Answer and the rectangle as added
 
     @GL-4 @FR-1049 @FR-1050 @IMPS-596
     Scenario Outline: SCN-479 A full Board

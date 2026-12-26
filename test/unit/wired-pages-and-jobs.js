@@ -16,7 +16,7 @@ function wirePagesAndJobs({
     elements, files, events, onBoardChanged,
     onPageJoined: () => handOutJobs.notePageJoined(),
     onPageLeft: (pageId) => handOutJobs.notePageLeft(pageId),
-    onPagesChanged: () => handOutJobs.assignNextJob(),
+    onPagesChanged: () => handOutJobs.handOutNextJob(),
   });
   const handOutJobs = createHandOutJobs({ elements, syncPages, events, clock, jobTimeoutMs, gapPx, indentPx, applyOperation, lineHeightOf });
   return { syncPages, handOutJobs };

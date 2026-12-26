@@ -11,7 +11,7 @@ The design keeps the rings of 4.1. Dependencies point inward only.
 | Ring | What belongs here | Dependencies |
 |:---|:---|:---|
 | Entity | Rules with no I/O: IDs, Mentions, table grid, placement, operation checks, diffs. All `pure`. | Entity only |
-| Use Case | One Board's behavior and the set of Boards, each named as a verb phrase (R2 Naming): `HostBoards`, `RunLoadedBoard`, `SyncPages`, `HandOutJobs`, `RunOperations`, `SendPersonChanges`, `TakePageChanges`, `ReadStoredBoard`, `ShowArea`, `LimitBoardSize`, `KeepBoardOnDisk`, `KeepOperationLog`, `TrackWatchers`, and in the MCP Server `EnsureServer`. | Entity, and ports passed in; no import of an Adapter or of the I/O modules of Node.js (R-325) |
+| Use Case | One Board's behavior and the set of Boards, each named as a verb phrase (R2 Naming): `HostBoards`, `RunLoadedBoard`, `SyncPages`, `HandOutJobs`, `RunOperations`, `SendPersonChanges`, `ReceivePageChanges`, `ReadUnloadedBoard`, `ShowArea`, `LimitBoardSize`, `KeepBoardOnDisk`, `KeepOperationLog`, `TrackWatchers`, and in the MCP Server `EnsureServer`. | Entity, and ports passed in; no import of an Adapter or of the I/O modules of Node.js (R-325) |
 | Adapter | HTTP, files, stdio, the debug log: `BoardApi`, `ControlApi`, `BoardFolder`, `EventSink`, `DebugLog`, tools of MCP. | Use Case through the public face of the Use Case |
 | Framework | `server.js` and `board-server-ports.js` (wiring), `board.js`, `setup.js`, Node `http`, the Page with Excalidraw (`app.js` and the Framework modules of `page/lib`), `mcp.js` (wiring), `client.js`. | everything; nothing depends on the Framework layer |
 
@@ -19,21 +19,21 @@ The design keeps the rings of 4.1. Dependencies point inward only.
 graph TB
   subgraph Browser
     PAGEF["PageUi: app.js, scene-sync, view-scroller, claude-jobs (Framework)"]
-    PAGEA["PageUi: board-api-client, palette-view (Adapter)"]
-    PAGEE["PageUi: change-sync, edit-plan, item-origin (Entity)"]
+    PAGEA["PageUi: board-api-client, palette-presenter (Adapter)"]
+    PAGEE["PageUi: change-sync, edit-plan, element-author (Entity)"]
   end
   subgraph Claude["Claude Code session"]
     MCPF["McpTools: mcp.js, client.js watch (Framework)"]
     MCPA["McpTools: tools/*.js, control-client, brief (Adapter)"]
     MCPU["McpTools: EnsureServer (Use Case)"]
-    MCPE["McpTools: SessionState, WatchClientState, SentMessages (Entity)"]
+    MCPE["McpTools: SessionState, WatchClientStateMachine, SentMessages (Entity)"]
     HOOK["hooks/arm-watch.js"]
   end
   subgraph Server["Board Server process"]
     WIRE["BoardHosting: server.js, BoardServerPorts (Framework)"]
     API["ServerApis: BoardApi, ControlApi (Adapter)"]
     HOST["BoardHosting: HostBoards, RunLoadedBoard, SyncPages, HandOutJobs (Use Case)"]
-    HOSTE["BoardHosting: ServerState, BoardLifecycle, OperationLog (Entity)"]
+    HOSTE["BoardHosting: ServerStateMachine, BoardLifecycle, OperationLog (Entity)"]
     CORE["BoardChangeRules (Entity)"]
     STORE["FileBoardStorage: BoardFolder, SentLog, SvgLinks, DebugLog (Adapter)"]
   end
@@ -135,7 +135,7 @@ The table lists every module of the component with its layer; the layer is the o
 | `scripts/lib/board-store.js` | BoardStore | Entity | holds the Board, every Excalidraw element with the deleted ones, so all Pages agree on what was deleted. |
 | `scripts/lib/board-diff.js` | BoardDiff | Entity | lists what changed on the Board since the Baseline, so no change gets past the Agent unseen. |
 | `scripts/lib/board-files.js` | BoardFiles | Entity | checks the image files that Pages put on the Board, as pure functions. |
-| `scripts/lib/board-file-load-plan.js` | BoardFileLoadPlan | Entity | plans the Elements that the load of an `.excalidraw` file adds to a Board: new ids, the links kept, one new prefix per table, and layer indexes above the Board. |
+| `scripts/lib/excalidraw-file-load-plan.js` | ExcalidrawFileLoadPlan | Entity | plans the Elements that the load of an `.excalidraw` file adds to a Board: new ids, the links kept, one new prefix per table, and layer indexes above the Board. |
 | `scripts/lib/board-id-redirect.js` | BoardIdRedirect | Entity | holds the rules of a Board ID Redirect: it lives 30 days, and a rename keeps one step from each old ID. |
 | `scripts/lib/former-data-signs.js` | FormerDataSigns | Entity | decides how sure the signs in a folder make the Board Server that the folder holds the data of 0.7.x, and which place of unclear origin stops a migration. |
 | `scripts/lib/app-error.js` | AppError | Entity | is an error with a code of 4.8 and the HTTP status that goes with it, and the word that names a caught error in a log line. |
@@ -157,7 +157,7 @@ The table lists every module of the component with its layer; the layer is the o
 | `parseExcalidrawFile(json)`, `planLoad(parsed, at, stamp)` | FR-274. New ids, links kept, one new prefix per table, `droppedCount` counted. `stamp` is `{nowMs, nonces, newIds, figureId, boardIds, topIndex}`; `newIds` is a list of new Element IDs which the caller made before the call, one per Element of the file, so `planLoad` stays `pure` (R7); `boardIds` holds the IDs of every Element on the Board, and `topIndex` is the highest layer `index` on the Board. |
 | `isRegion(value)`, `regionOfFigure(items, figureId)`, `regionAround(item, items)`, `overlapsRegion(box, region)`, `overlapsOf(newItems, items)` | FR-256, FR-257, FR-309. Half-open. |
 
-`planLoad` is in `board-file-load-plan.js` (Entity; `excalidraw-file-codec.js` keeps only the file format, R-325), and the region functions are in `region.js`.
+`planLoad` is in `excalidraw-file-load-plan.js` (Entity; `excalidraw-file-codec.js` keeps only the file format, R-325), and the region functions are in `region.js`.
 
 #### 4.2.2 FileBoardStorage (STORE)
 
@@ -170,7 +170,7 @@ The table lists every module of the component with its layer; the layer is the o
 | `scripts/lib/board-folder-file-store.js` | BoardFolderFileStore | Adapter | reads and writes the data files of one Board Folder. |
 | `scripts/lib/board-folder.js` | BoardFolder | Adapter | keeps the paths of the Data Root, the Board Folders, the Board ID Redirects, and the catalog of stored Boards. |
 | `scripts/lib/migration.js` | Migration | Adapter | moves the data of 0.7.x to the layout of 0.8.0, once, under a lock file, and brings in the work that 0.7.x did after that as a Board of its own. |
-| `scripts/lib/former-layout-probe.js` | FormerLayoutProbe | Adapter | finds the data of 0.7.x under a Data Root: it reads the signs of 0.7.x in a folder. |
+| `scripts/lib/former-data-probe.js` | FormerDataProbe | Adapter | finds the data of 0.7.x under a Data Root: it reads the signs of 0.7.x in a folder. |
 | `scripts/lib/former-server.js` | FormerServer | Adapter | runs the migration only while no Server of 0.7.x works on the Data Root. |
 | `scripts/lib/file-tree.js` | FileTree | Adapter | copies and removes files and folders with the plain file calls of Node.js. |
 | `scripts/lib/file-lock.js` | FileLock | Adapter | is a lock file that one process holds, and that another process takes over when its holder ended. |
@@ -179,7 +179,7 @@ The table lists every module of the component with its layer; the layer is the o
 | `scripts/lib/svg-links.js` | SvgLinks | Adapter | keeps the links from image file ids to original SVG files in `<Board Folder>/svg-links.json`. |
 | `scripts/lib/debug-log.js` | DebugLog | Adapter | appends one JSON line per debug event to `<Data Root>/debug.log`, always on, across restarts. |
 | `scripts/lib/event-sink.js` | EventSink | Adapter | writes one Event per line, with secrets removed first. |
-| `scripts/lib/event-format.js` | EventFormat | Entity | holds the format version of an Event and of a reply of the Board Server. |
+| `scripts/lib/output-format-version.js` | OutputFormatVersion | Entity | holds the format version of an Event and of a reply of the Board Server. |
 | `scripts/lib/config.js` | Config | Adapter | reads the Server settings from command-line flags (5.1 of the spec). |
 | `scripts/lib/excalidraw-file-codec.js` | ExcalidrawFileCodec | Adapter | reads and writes the `.excalidraw` file format, the format that excalidraw.com opens. |
 | `scripts/lib/server-start.js` | ServerStart | Adapter | prepares the files of a start of the Board Server and of LAN mode: `server.log`, `debug.log`, and the LAN certificates. |
@@ -216,7 +216,7 @@ The table lists every module of the component with its layer; the layer is the o
 | `scripts/server.js` | server.js | Framework | starts the Board Server: it reads the settings, migrates the Data Root, and wires the Host to the two HTTP APIs. |
 | `scripts/lib/board-server-ports.js` | BoardServerPorts | Framework | assembles the ports that the Use Cases of the Board Server get: the files of the Board Folders, the `.excalidraw` file format, the line of an Event, the check of an imported file id, the random sources, and the version. |
 | `scripts/lib/host-boards.js` | HostBoards | Use Case | holds the set of Boards: it loads, unloads, moves, and limits them, and tells when none is loaded. |
-| `scripts/lib/server-state.js` | ServerState | Entity | runs the ServerStateMachine (4.4.1) of the Board Server: the table, one cell per event and state, and one generic dispatcher over the table. |
+| `scripts/lib/server-state-machine.js` | ServerStateMachine | Entity | runs the ServerStateMachine (4.4.1) of the Board Server: the table, one cell per event and state, and one generic dispatcher over the table. |
 | `scripts/lib/board-lifecycle.js` | BoardLifecycle | Entity | runs the BoardLifecycleStateMachine (4.4.5) of one stored Board: one generic dispatcher over the table, with a queue of events, the deferred requests of the in-between states, and run-to-completion. |
 | `scripts/lib/lan-mode.js` | LanMode | Entity | runs the LanModeStateMachine (4.4.14) of the Board Server: one generic dispatcher over the table, with a queue of events, the deferred requests of `Starting`, and run-to-completion. |
 | `scripts/lib/run-loaded-board.js` | RunLoadedBoard | Use Case | runs one Loaded Board: it wires the parts of the Board and gives the public face of the session. |
@@ -224,8 +224,8 @@ The table lists every module of the component with its layer; the layer is the o
 | `scripts/lib/hand-out-jobs.js` | HandOutJobs | Use Case | keeps the queue of the Jobs of one Loaded Board and gives each Job to the Leader Page (JobStateMachine). |
 | `scripts/lib/run-operations.js` | RunOperations | Use Case | runs the Operations of Claude on one Loaded Board and merges their results. |
 | `scripts/lib/send-person-changes.js` | SendPersonChanges | Use Case | carries the changes of the Persons on one Loaded Board to the Agent as Sends. |
-| `scripts/lib/take-page-changes.js` | TakePageChanges | Use Case | takes the Elements and the image files that the Pages send into one Loaded Board. |
-| `scripts/lib/read-stored-board.js` | ReadStoredBoard | Use Case | answers the reads of a Board from its files, with no load. |
+| `scripts/lib/receive-page-changes.js` | ReceivePageChanges | Use Case | takes the Elements and the image files that the Pages send into one Loaded Board. |
+| `scripts/lib/read-unloaded-board.js` | ReadUnloadedBoard | Use Case | answers the reads of a Board from its files, with no load. |
 | `scripts/lib/show-area.js` | ShowArea | Use Case | shows an area of one Loaded Board as a picture or in the view of the Pages. |
 | `scripts/lib/limit-board-size.js` | LimitBoardSize | Use Case | keeps the Elements of one Loaded Board within the limits of a Board. |
 | `scripts/lib/keep-board-on-disk.js` | KeepBoardOnDisk | Use Case | keeps the data of one Loaded Board on disk. |
@@ -246,7 +246,7 @@ The table lists every module of the component with its layer; the layer is the o
 | `host.lifecycleStateOf(id)` | `currentBoardLifecycleState` of the Board (4.4.5), or null for an unknown ID; for the tests and the status. |
 | `host.resolve(id)`, `host.sendStateOf(id)`, `host.status()`, `host.isStopping` | For the routes: an ID through Board ID Redirects (FR-207), the `sendCount` of IMPS-340 and the `unreadStartPoint` of IMPS-656, `GET /v1/status`, and FR-298. |
 | `host.sessionFor(id)` | The Loaded `RunLoadedBoard`, or throws `BoardNotLoaded` or `UnknownBoard`. Routes that need a Loaded Board use `host.sessionFor`. |
-| `host.readStoredBoard(id)` | Reads of an Unloaded Board from the files of the Board: `status()`, `sends`, `excalidrawFile()`, and the note `markSendsShown(shown)` (IMPS-659). `host.readStoredBoard` loads nothing (FR-245). |
+| `host.readUnloadedBoard(id)` | Reads of an Unloaded Board from the files of the Board: `status()`, `sends`, `excalidrawFile()`, and the note `markSendsShown(shown)` (IMPS-659). `host.readUnloadedBoard` loads nothing (FR-245). |
 | `host.linkOf(id)` | `url` and `lanUrls`, with no load (IMPS-440). |
 | `host.startLanMode()` | FR-1222: one LanModeRequested to the LanModeStateMachine of the Host (4.4.14). Returns a Promise of the reply of IMPS-732, or rejects with `CertMissing` or `PortInUse` (IMPS-733), with `Internal` (IMPS-737), or with `ServerStopping`. The Host owns the LanModeStateMachine; the Board API opens the ports. |
 | `host.tokenOf(id)` | For the Board Token check, also for an Unloaded Board. Returns null for an unknown ID. |
@@ -273,7 +273,7 @@ The table lists every module of the component with its layer; the layer is the o
 |:---|:---|:---|:---|
 | `scripts/lib/control-api.js` | ControlApi | Adapter | is the local API for the MCP Server, client.js, and board.js (5.3 of the spec). |
 | `scripts/lib/board-api.js` | BoardApi | Adapter | serves the Page and carries the requests of the Pages to the session of their Board (5.2 of the spec). |
-| `scripts/lib/http-request-reply.js` | HttpRequestReply | Adapter | holds the HTTP helpers that the Board API and the Control API share. |
+| `scripts/lib/http-server-transport.js` | HttpServerTransport | Adapter | holds the HTTP helpers that the Board API and the Control API share. |
 | `scripts/lib/route-table.js` | RouteTable | Adapter | names every route of the Board API and the Control API, with its body limit and its touch rule. |
 | `scripts/lib/lan.js` | Lan | Entity | chooses the LAN addresses of this computer and makes the links of one Board. |
 | `scripts/lib/cert.js` | Cert | Adapter | makes and checks the certificates of LAN mode: a small CA of this plugin signs the server certificate. |
@@ -328,7 +328,7 @@ The table lists every module of the component with its layer; the layer is the o
 | `scripts/lib/svg-swap.js` | SvgSwap | Entity | checks the SVG that a Leader made and puts original SVG files in the place of their PNG pictures. |
 | `scripts/lib/table.js` | TableBuilder | Entity | make the Skeletons of a `draw_table` table with the one table builder of frame-builder.js. |
 | `scripts/lib/tool-error.js` | ToolError | Entity | is the error of a tool call: an error code, the rest of the first line, and the `next:` hint. |
-| `scripts/lib/watch-client-state.js` | WatchClientState | Entity | holds the WatchClientStateMachine (4.4.9) of one `client.js watch` as a table, the cell of each pair of a state and an event, and the choice of the Sends that a broken stream missed. |
+| `scripts/lib/watch-client-state-machine.js` | WatchClientStateMachine | Entity | holds the WatchClientStateMachine (4.4.9) of one `client.js watch` as a table, the cell of each pair of a state and an event, and the choice of the Sends that a broken stream missed. |
 
 - Each `tools/*.js` exports a list of `{name, description, inputSchema, run}`; `mcp.js` concatenates the lists. A tool's `run(args, context)` gets `context = {control, session, config}`, with no module-level state.
 - `session-state.js`: `sessionKey`, `watcherName`, `currentBoardId`, `seenSendCounts`, `readAheadSeqs`, `knownTokens`. The seen count of a Board is the highest number below which no Send is unread; `readAheadSeqs` holds the numbers above the seen count which a read with `sentAtMs`, or a read of another session before the first reply, has shown. `resolveBoard(args)`, `bind(id)`, `noteReply(id, sendCount, oldBoardId, unreadStartPoint)` (FR-221, FR-727), `unreadCount(id, sendCount)`, `markRead(id, sendCount, answeredId)` (FR-760), `markSendRead(id, seq)` (FR-763), `readAheadOf(id)` (FR-757), `noteShownPart(id, key, page)` (IMPS-671), `answeredIdOf(id)` (the newest Message that `read_messages` showed, for FR-254).
@@ -344,34 +344,34 @@ Files: `page/app.js`, `page/index.html`, the UI text `page/ui-text.json` (IMPS-3
 
 | Module | Layer | Public face |
 |:---|:---|:---|
-| `board-api-client.mjs` | Adapter | `createBoardApiClient({getBoardBase, boardToken, pageId})` returns `{noteDebug, noteFailure, noteKey, post, abortStreamRequests}`: the requests of the Page to the Board API, with the debug record (IMPS-350, IMPS-354). |
-| `board-look.mjs` | Adapter | The look of the marks of the Agent: colors, fonts, and `fontCssOf(fontFamily)`. |
+| `board-api-client.mjs` | Adapter | `createBoardApiClient({getBoardBase, boardToken, pageId})` returns `{noteDebug, noteFailure, noteKeyPress, post, abortStreamRequests}`: the requests of the Page to the Board API, with the debug record (IMPS-350, IMPS-354). |
+| `excalidraw-look.mjs` | Adapter | The look of the marks of the Agent: colors, fonts, and `fontCssOf(fontFamily)`. |
 | `board-path.mjs` | Entity | `boardIdOf(pathname)`, `boardBaseOf(pathname)`, `urlForBoardIdOf(location, id)`. |
 | `cert-lifetime.mjs` | Entity | `isCertDeprecatedAt(nowMs)`, `isLanModeEndedAt(nowMs)`: the deprecated years and the end of LAN mode (FR-1220, FR-1221, IMPS-730). |
-| `change-sync.mjs` | Entity | `batchesOf(list, maxBytes)` cuts the changes into bodies of 5.2. `vanishedOf(knownIds, sceneIds, copies)`: IMPS-363. `openPlanOf({local, server, serverVersions, unsentIds, doubtfulIds})`: IMPS-328. `refusalPlanOf(ids, copies)`, `refusedElementsText(...)`, `refusedFilesText(reasons)`: FR-1078, FR-1079. `elementChangeOf`, `isLayoutOnlyAt`, `tombstoneOf`, `isCleaningNeeded`, `cleanedFieldsOf`: the rules of a look at the scene (R-325). |
+| `change-sync.mjs` | Entity | `batchesOf(list, maxBytes)` cuts the changes into bodies of 5.2. `vanishedOf(knownIds, sceneIds, copies)`: IMPS-363. `openPlanOf({local, server, serverVersions, unsentIds, doubtfulIds})`: IMPS-328. `refusalPlanOf(ids, copies)`, `refusedElementsText(...)`, `refusedFilesText(reasons)`: FR-1078, FR-1079. `elementChangeOf`, `isLayoutOnlyAt`, `tombstoneOf`, `isUnclean`, `cleanedFieldsOf`: the rules of a look at the scene (R-325). |
 | `claude-jobs.mjs` | Framework | `createJobRunners(ports)`: the runners of the Jobs (`answer`, `draw`, `edit`, `mermaid`, `screenshot`, `export`, `import`). |
 | `connection-state.mjs` | Entity | The table of 4.4.8 and `nextConnectionState(current, event)`. |
-| `edit-plan.mjs` | Entity | `editPlanOf(...)`: the pure plan of an `edit` Job (moves, bound arrows, labels, free space). `freeSpacePlacementOf(job, fresh, scene, boundsOf)` and `aboveTombstoneOf(element, floor, versionNonce)` (FR-1135, FR-1136, FR-930), `SHAPE_TYPES`. |
+| `edit-plan.mjs` | Entity | `editPlanOf(...)`: the pure plan of an `edit` Job (moves, bound arrows, labels, free space). `freeSpacePlacementOf(job, fresh, scene, boundsOf)` and `elementAboveTombstoneOf(element, floor, versionNonce)` (FR-1135, FR-1136, FR-930), `SHAPE_TYPES`. |
 | `export-source.mjs` | Framework | Sets `EXCALIDRAW_EXPORT_SOURCE` before Excalidraw loads (IMPS-359). |
-| `item-origin.mjs` | Entity | `ANSWER_MARK`, `CLAUDE_MARK`, `FRAMEWORK_MARK`, `isAnswer(element)`, `isByClaude(element)` (answer, claudeItem, framework), `isPersonText(element)`, `markedAsClaude(element)`, `markedAsAnswer(element)`, `newItemsToShowOf(remoteElements, knownIds)` returns `{answerElements, drawingElements}`: who made an Element (IMPS-37, IMPS-101, IMPS-711). |
+| `element-author.mjs` | Entity | `ANSWER_MARK`, `CLAUDE_MARK`, `FRAMEWORK_MARK`, `isAnswer(element)`, `isByClaude(element)` (answer, claudeItem, framework), `isPersonText(element)`, `markedAsClaude(element)`, `markedAsAnswer(element)`, `newElementsToShowOf(remoteElements, knownIds)` returns `{answerElements, drawingElements}`: who made an Element (IMPS-37, IMPS-101, IMPS-711). |
 | `join-dialog.mjs` | Framework | The Join dialog and the Copy button (FR-576, FR-164 to FR-167). |
 | `mermaid-look.mjs` | Adapter | `mermaidOptionsOf(fontFamilyCss)`, `mermaidFontFamilyOf({font, drawStyle})`, `mermaidLookOf(job)`, `boardSkeleton(skeleton, look)`: FR-1141, FR-1142. |
-| `palette-view.mjs` | Adapter | `paletteViewOf(facts)`, `statusMarkOf({isConnected, signal})` returns `stopped`, `unwatched`, `reading`, `working`, or `waiting`; `statusTipOf`, `sendTipOf`, `autoSendTipOf`, `connectionTipOf` take the texts of 5.14. The dates of LAN mode come from `cert-lifetime.mjs`. |
+| `palette-presenter.mjs` | Adapter | `paletteViewOf(facts)`, `statusMarkOf({isConnected, signal})` returns `stopped`, `unwatched`, `reading`, `working`, or `waiting`; `statusTipOf`, `sendTipOf`, `autoSendTipOf`, `connectionTipOf` take the texts of 5.14. The dates of LAN mode come from `cert-lifetime.mjs`. |
 | `palette.mjs` | Framework | `createPalette(ports)`: the palette of FR-171 to FR-176. |
 | `region-render.mjs` | Entity | `exportOptionsOf(job, appState)`: the frame object for one Region; `elementsOfJob(job, elements)`, `pictureSizeOf(job, width, height)`. |
 | `scene-import.mjs` | Entity | (R-240, R-248) `pasteKindOf(text)` tells a figure (FR-303), an Excalidraw JSON, a plain text, and a refused text apart. `sceneOfSvg(svgText)`, `sceneOfFile(file)`, `isPossibleSceneFile(file)`, `cleanScene(scene, refusedTypes)`: FR-986, FR-1011, FR-1012, FR-1080, FR-1081. |
-| `scene-intake.mjs` | Framework | `createSceneIntake(ports)` returns `{notePlainPasteKey, noteMousePoint, onPaste, onDrop}`: takes a pasted or dropped drawing before Excalidraw (FR-303, FR-791, FR-985, FR-1010). |
+| `paste-drop-intake.mjs` | Framework | `createPasteDropIntake(ports)` returns `{notePlainPasteKey, noteMousePoint, onPaste, onDrop}`: takes a pasted or dropped drawing before Excalidraw (FR-303, FR-791, FR-985, FR-1010). |
 | `scene-sync.mjs` | Framework | `createSceneSync(ports)`: keeps the scene of Excalidraw and the Board of the Board Server in step: changes (`collectChanges` keeps the last copy of each known Element for IMPS-363), refusals, images, Server changes, Job results (FR-020, FR-793, FR-1045, IMPS-23, IMPS-682). |
 | `size-limits.mjs` | Entity | The limits of 5.1 and 5.2 which the Page checks. |
 | `stream-connection.mjs` | Framework | `createStreamConnection(ports)` returns `{isConnected, connectionState, closedReason, onConnectionEvent, openStream, checkStream, connect}`: keeps the event stream open by the PageConnectionStateMachine (FR-745, FR-748, IMPS-25). |
 | `svg-size.mjs` | Entity | `svgSizeOf(text, windowWidth)`: FR-278, R-257. |
 | `text-measure.mjs` | Framework | `loadFonts()`, `measureText(...)`, `measureAnswer(...)`, `layoutLabel(...)`: FR-416. |
-| `toast-list.mjs` | Adapter | `nextToasts(...)`, `openToastsOf(toasts, nowMs)`, `toastViewOf(toasts, nowMs)`: joins the notices which are open at the same time, because Excalidraw shows one notice at a time. |
+| `toast-presenter.mjs` | Adapter | `nextToasts(...)`, `openToastsOf(toasts, nowMs)`, `toastViewOf(toasts, nowMs)`: joins the notices which are open at the same time, because Excalidraw shows one notice at a time. |
 | `ui-text.mjs` | Entity | `textsOf(json)`, `textOf(texts, id, values)`: the lookup of a wording ID of 5.14. |
 | `view-guard.mjs` | Entity | `isScrollHeld({isEditing, nowMs, lastInputMs})`: FR-250. `isInView(box, view)`, `viewOfDrawing(box, view)`, `viewOfAnswer(answer, followed, view)`, `followedTextOf(answer, personTexts)`, `viewOfWhole(box, view)`: FR-022, IMPS-644. |
 | `view-scroller.mjs` | Framework | `createViewScroller(ports)` returns `{hasHeldTarget, stopScroll, showNew, onScrollRequested, showHeldItem, fitWhenSized}`: moves the view to new Items, to a Region, and to the whole Board at the start (FR-022, FR-107, FR-250, FR-1143). |
 
-`app.js` joins React, Excalidraw, the stream (`stream-connection.mjs`), the sync (`scene-sync.mjs`), the view (`view-scroller.mjs`), paste and drop (`scene-intake.mjs`), and the Jobs. New Job runners: `export`, `import`. The `screenshot` runner and the `export` runner share one renderer (IMPS-356). The Page holds no table logic (ADR-015). The `import` runner never uses `loadFromBlob`; the `import` runner draws an `Image` on a canvas (FR-278). `collectChanges` of `scene-sync.mjs` keeps the last copy of each known Element for IMPS-363.
+`app.js` joins React, Excalidraw, the stream (`stream-connection.mjs`), the sync (`scene-sync.mjs`), the view (`view-scroller.mjs`), paste and drop (`paste-drop-intake.mjs`), and the Jobs. New Job runners: `export`, `import`. The `screenshot` runner and the `export` runner share one renderer (IMPS-356). The Page holds no table logic (ADR-015). The `import` runner never uses `loadFromBlob`; the `import` runner draws an `Image` on a canvas (FR-278). `collectChanges` of `scene-sync.mjs` keeps the last copy of each known Element for IMPS-363.
 
 #### 4.2.7 SkillsDocs (SKILL)
 
@@ -1799,7 +1799,7 @@ Every reply has `formatVersion`. In the state `Stopping`, every route under `/v1
   debug.log, debug.1.log   JSON lines, 100 kB (102,400 bytes) each at most (FR-287 to FR-292)
   debug.log.set-aside-<ms>, debug.1.log.set-aside-<ms>   a file which no Server wrote, kept (IMPS-651)
   board-id-redirects.json  {formatVersion: 1, redirects: [{oldBoardId, newBoardId, expiresAtMs}]}
-  lan/                     ca.crt, ca-key.pem, cert.pem, key.pem, cert-info.json {formatVersion: 2, lanAddresses, certAddresses, caSerial, createdMs, notAfterMs}
+  lan/                     ca.crt, ca-key.pem, cert.pem, key.pem, cert-settings.json {formatVersion: 2, lanAddresses, certAddresses, caSerial, createdMs, notAfterMs}; a `cert-info.json` of a build of 0.8.0 before the rename counts as `cert-settings.json` (IMPS-745, IMPS-746)
   boards/<id>/             one Board Folder
     meta.json              {formatVersion: 1, id, title, createdMs, lastUsedMs, lineHeight?}
     token.txt              the Board Token and a line break
@@ -1828,7 +1828,7 @@ Every reply has `formatVersion`. In the state `Stopping`, every route under `/v1
 | `debug.log`, `debug.1.log` | [debug-log-line.schema.json](schema/debug-log-line.schema.json) | FR-287, FR-289, FR-869 |
 | `board-id-redirects.json` | [board-id-redirects.schema.json](schema/board-id-redirects.schema.json) | FR-207 |
 | `lan/ca.crt`, `lan/ca-key.pem`, `lan/cert.pem`, `lan/key.pem` | PEM (RFC 7468) | FR-155, FR-860 |
-| `lan/cert-info.json` | [cert-info.schema.json](schema/cert-info.schema.json) | FR-771, FR-155, FR-558, FR-861 |
+| `lan/cert-settings.json` | [cert-settings.schema.json](schema/cert-settings.schema.json) | FR-771, FR-155, FR-558, FR-861 |
 | `boards/<id>/meta.json` | [meta.schema.json](schema/meta.schema.json) | FR-203, FR-319 |
 | `boards/<id>/token.txt` | plain text | FR-045 |
 | `boards/<id>/board.json` | [board.schema.json](schema/board.schema.json) | FR-040 |
@@ -2620,8 +2620,9 @@ Each sentence names a component of 4.2 as the subject. The table has a fourth co
 | IMPS-268 | The caller shall meet FR-663. | FR-663 | R-210, R-212 |
 | IMPS-269 | If a step fails and the caller has taken back every rename, then the caller shall remove the content of the working folder by IMPS-645. Otherwise `ready.json` stays for the next run. | FR-663 | R-210, R-212 |
 | IMPS-584 | If a step fails, then the caller shall remove the lock. | FR-663 | — |
-| IMPS-566 | When the caller makes the copies of IMPS-258, the caller shall write `baseline.json`, each Snapshot, and `cert-info.json` with the new keys of 5.13 and with `formatVersion` 2. | FR-1019 | R-297 |
+| IMPS-566 | When the caller makes the copies of IMPS-258, the caller shall write `baseline.json`, each Snapshot, and `cert-settings.json` (IMPS-744) with the new keys of 5.13 and with `formatVersion` 2. | FR-1019 | R-297 |
 | IMPS-567 | When the caller makes the copies of IMPS-258, the caller shall give the copy of the folder `exports/` the name `unload-copies/`. | FR-1019 | R-297 |
+| IMPS-744 | When the caller makes the copies of IMPS-258, the caller shall give the copy of `cert-info.json` the name `cert-settings.json`. | FR-1019 | R-325 |
 | IMPS-270 | If a step fails and the caller has removed the lock, then the caller shall fail with `MigrationFailed`: `server.js` sends `ServerFailed` and exits with code 7, and `board.js` and `setup.js` print the code and exit with code 7. | FR-665, FR-953 | R-210, R-212 |
 | IMPS-585 | In the case of FR-1035, the caller shall write `keptFolder` with the name of the folder into `data-version.json`. | FR-1035, FR-1036 | — |
 | IMPS-621 | When the caller has moved the originals in the case of FR-1059, the caller shall write `keptFolder`, `importedBoards` with `{id, folder}` of the Board, and `lastImportId` into `data-version.json`. In the case of FR-1086, the caller writes only `lastImportId`. | FR-1064, FR-1087 | — |
@@ -2698,6 +2699,8 @@ Each sentence names a component of 4.2 as the subject. The table has a fourth co
 | IMPS-326 | When the Page has got `streamCloseAnnounced` with `archived` or `deleted`, the Page shall show the notice of FR-745. | FR-745 | R-254 |
 | IMPS-327 | When the Page has got `streamCloseAnnounced` with `archived` or `deleted`, the Page shall stop retrying. | FR-745 | R-254 |
 | IMPS-328 | When the stream opens again, the Page shall send the Items made while stopped to the Board Server (`onHello`). | FR-964 | R-254 |
+| IMPS-747 | Before the Page sends a new Element of the Person, the Page shall take the link, the marks of a Board, and the paste mark off the Element by the rules of FR-1046 and FR-1047 (`isUnclean`, `cleanedFieldsOf` of `change-sync.mjs`), so the scene shows what the Board holds. | FR-1046, FR-1047, FR-1245 | R-325 |
+| IMPS-748 | When the stream opens again, the Page shall take each Element of IMPS-328 which the Board of `streamOpened` does not hold as a new Element of the Person (IMPS-747), also an Element which the Page showed as an Answer or a Claude Item before. | FR-964, FR-1244, FR-1245 | R-325 |
 | IMPS-329 | The Skill shall hold the rule of FR-235 in `SKILL.md`. | FR-235 | — |
 | IMPS-330 | The Skill shall hold the rule of FR-750 in `SKILL.md`. | FR-750 | — |
 | IMPS-331 | The Skill shall hold the rule of FR-751 in `SKILL.md`. | FR-751 | — |
@@ -3029,8 +3032,10 @@ Each sentence names a component of 4.2 as the subject. The table has a fourth co
 | IMPS-541 | Each component that writes a JSON data file of 5.4 shall write `formatVersion` into the file, except into `migration.lock` and `server.lock`. | NFR-006 | — |
 | IMPS-542 | If a JSON data file of 5.4 has neither `formatVersion` nor the former key `v` (5.13), then the reader shall read the file as version 1. | NFR-006 | R-277 |
 | IMPS-543 | The Control API shall write `formatVersion` 2 into every reply. | NFR-006 | — |
-| IMPS-544 | If `cert-info.json` holds a `formatVersion` above 2, then `setup.js` shall print a failure with `errorCode` `UnsupportedDataVersion` (5.8). | FR-771 | — |
-| IMPS-545 | If `cert-info.json` holds a `formatVersion` above 2, then `setup.js` shall leave `cert-info.json` unchanged. | FR-771 | — |
+| IMPS-544 | If `cert-settings.json` holds a `formatVersion` above 2, then `setup.js` shall print a failure with `errorCode` `UnsupportedDataVersion` (5.8). | FR-771 | — |
+| IMPS-545 | If `cert-settings.json` holds a `formatVersion` above 2, then `setup.js` shall leave `cert-settings.json` unchanged. | FR-771 | — |
+| IMPS-745 | When `setup.js --prepares-lan-mode` holds `lan/setup.lock`, and `lan/` holds `cert-info.json` and no `cert-settings.json`, `setup.js` shall give `cert-info.json` the name `cert-settings.json`. | FR-1019, FR-155 | R-325 |
+| IMPS-746 | While a folder of LAN files holds `cert-info.json` and no `cert-settings.json`, `setup.js` shall read `cert-info.json` in place of `cert-settings.json` (IMPS-544, IMPS-545 included). | FR-1019, FR-155, FR-1031 | R-325 |
 | IMPS-568 | The Board Server shall write `formatVersion` 2 into every Event and into every reply of the Board API. | NFR-006 | R-297 |
 | IMPS-716 | The MCP Server shall send in `tools/list` each input schema of `mcp-tools.schema.json` without the keys `additionalProperties`, `$comment`, a `minLength` of 1, and a top-level `oneOf`, `anyOf`, `allOf`, or `not`, and shall check each call against the whole schema (FR-141). | NFR-018, FR-141 | R-302 |
 | IMPS-713 | The Board Server shall write into every Event the `level` of the Event of 5.6, and into every line of `debug.log` the level `error` for a fault of the Board Server, `warn` for a failed request and for a `pageError` of a Page (IMPS-714), and `info` for every other line (R3 Logging); an Event which 5.6 does not list gets `error`, because the missing row is a fault. | NFR-006, FR-289 | R-302 |
@@ -3129,9 +3134,12 @@ Data files: the migration (FR-653) reads the former keys and writes the new keys
 | ------------- | --- | ---------- | ------------- | --- | ------- | ------ |
 | `board/baseline.json` | 1 | `shape`, `byClaude` | `boards/default/baseline.json` | 2 | `points`, `isByClaude` | FR-1019 |
 | `board/snapshots/<opId>.json` | 1 | `kind`, `changed` | `boards/default/snapshots/<opId>.json` | 2 | `opKind`, `changedElements` | FR-1019 |
-| `board/lan/cert-info.json` | none | `addresses`, `named` | `lan/cert-info.json` | 2 | `lanAddresses`, `certAddresses` | FR-1019 |
+| `board/cert-info.json` | none | `addresses`, `named` | `lan/cert-settings.json` | 2 | `lanAddresses`, `certAddresses` | FR-1019 |
+| `board/cert-info.json` | - | the name of the file | `lan/cert-settings.json` | - | the name of the file (IMPS-744) | FR-1019 |
 | `board/exports/` | - | the name of the folder | `boards/default/unload-copies/` | - | the name of the folder | FR-1019 |
 | every JSON data file of 0.7.x | 1 or none | `v` | the same file | the version of the row above, else 1 | `formatVersion` | FR-1019 |
+
+The builds of 0.8.0 before ruling R-325 wrote `lan/cert-info.json`. `setup.js --prepares-lan-mode` gives such a file the name `cert-settings.json` (IMPS-745), and until then `setup.js` reads the file under the former name (IMPS-746). `data-version.json` keeps `formatVersion` 2, because no release wrote `lan/cert-info.json`: 0.7.x kept the file beside `board.json`, and the migration copies the file of 0.7.x into `lan/cert-settings.json` (IMPS-744).
 
 Replies, Events, stream events, error codes, and API paths have only the new names, because the Board Server, the Page, the MCP Server, and the command-line tools ship together. The replies and the Events have `formatVersion` 2, and `controlApiVersion` 2 tells the new Control API from the one of 0.7.x (FR-770).
 

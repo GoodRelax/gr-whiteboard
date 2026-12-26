@@ -444,7 +444,7 @@ test("SC-123: The Board Token never appears", async (t) => {
   const all = mcp.output.stdout + mcp.output.stderr;
   assert.equal(all.includes(token), false, "an output holds the Token");
   assert.equal(/#t=(?!\[token\])/.test(all), false, "an output holds a link");
-  const logs = fs.readFileSync(server.layout.debugLog, "utf8") + fs.readFileSync(server.logPath, "utf8");
+  const logs = fs.readFileSync(server.rootPaths.debugLog, "utf8") + fs.readFileSync(server.logPath, "utf8");
   assert.equal(logs.includes(token), false, "a log file holds the Token");
 });
 
@@ -650,7 +650,7 @@ test("SCN-489: A former name in a refused call", async (t) => {
 // Summary: debugLogProbe shall return calls on the debug.log of a Board Server: its lines, a wait for the line of a tool, and a stop of the Board Server.
 // @purity non-pure
 function debugLogProbe(server) {
-  const { debugLog, debugLogOld } = server.layout;
+  const { debugLog, debugLogOld } = server.rootPaths;
   const linesOf = () => fs.readFileSync(debugLog, "utf8").split("\n").slice(0, -1);
   const waitForTool = (name) => fixtures.until(() => linesOf().some((line) => line.includes(`"tool":"${name}"`)), `the line of ${name} in debug.log`);
   const stopServer = async () => {

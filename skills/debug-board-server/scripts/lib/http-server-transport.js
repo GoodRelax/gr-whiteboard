@@ -1,10 +1,10 @@
 "use strict";
 
-// Summary: HttpRequestReply (Adapter) holds the HTTP helpers that the Board API and the Control API share.
+// Summary: HttpServerTransport (Adapter) holds the HTTP helpers that the Board API and the Control API share.
 
 const crypto = require("crypto");
 const { AppError } = require("./app-error");
-const { SCHEMA_VERSION } = require("./event-format");
+const { OUTPUT_FORMAT_VERSION } = require("./output-format-version");
 
 // Spec: IMPS-334, IMPS-335
 // Why: A Board that does not exist has no Token, so the check compares with this text, and the work stays the same.
@@ -14,7 +14,7 @@ const DECOY_SECRET = crypto.randomBytes(18).toString("base64url");
 function sendJson(res, status, body) {
   if (res.destroyed || res.headersSent) return;
   res.writeHead(status, { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" });
-  res.end(JSON.stringify({ formatVersion: SCHEMA_VERSION, ...body }));
+  res.end(JSON.stringify({ formatVersion: OUTPUT_FORMAT_VERSION, ...body }));
 }
 
 // @purity pure

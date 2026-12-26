@@ -1,7 +1,7 @@
 // Summary: Playwright tests of a Board at its limits: what a Person sees when a change does not fit any more.
 // Why: They put 50,000 Items or 64 MB on a Board, so they stand apart from the fast tests.
 
-import { box, expect, integrationHelpers, note, staysOpen, test } from "./page-actions.mjs";
+import { box, expect, boardServerFixtures, note, staysOpen, test } from "./page-actions.mjs";
 
 const MAX_ITEMS = 50000;
 const ITEMS_PER_POST = 12500;
@@ -12,7 +12,7 @@ const LARGE_ITEM_CHARS = 7600000;
 test("SCN-522: What the Person sees when the Board does not take a change (a rectangle on a Board with 50,000 Items)", async ({ board }) => {
   test.setTimeout(150000);
   for (let from = 0; from < MAX_ITEMS; from += ITEMS_PER_POST) {
-    await board.seed(Array.from({ length: ITEMS_PER_POST }, (_, i) => integrationHelpers.element(`i${from + i}`, { x: ((from + i) % 250) * 4, y: Math.floor((from + i) / 250) * 3, width: 2, height: 2 })));
+    await board.seed(Array.from({ length: ITEMS_PER_POST }, (_, i) => boardServerFixtures.element(`i${from + i}`, { x: ((from + i) % 250) * 4, y: Math.floor((from + i) / 250) * 3, width: 2, height: 2 })));
   }
   const person = await board.open({ hasFakeClock: true });
   await person.page.keyboard.press("r");

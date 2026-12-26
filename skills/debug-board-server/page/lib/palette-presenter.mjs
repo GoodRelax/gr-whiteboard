@@ -1,4 +1,4 @@
-// Summary: PaletteView (Adapter) shall make the view of the palette from one source for each fact, with the Status mark and the tooltips.
+// Summary: PalettePresenter (Adapter) shall make the view of the palette from one source for each fact, with the Status mark and the tooltips.
 // Spec: FR-174, FR-175, FR-226, FR-227, FR-229, FR-232, FR-318, FR-583, FR-744
 // Why: The connection (stream-connection.mjs), the Leader role (app.js), and the held scroll (view-scroller.mjs) each have one owner;
 // the view is made from them, so no copy can disagree with its source (R4).

@@ -1,18 +1,18 @@
 // Summary: SceneSync (Framework) shall keep the scene of Excalidraw on this Page and the Board of the Board Server in step.
 // Spec: FR-020, FR-083, FR-793, FR-1044, FR-1045, FR-1126, IMPS-20, IMPS-23, IMPS-24, IMPS-78, IMPS-363, IMPS-682
-// Why: The decisions stand in the Entity modules change-sync.mjs and item-origin.mjs; this module reads and writes the scene by them.
+// Why: The decisions stand in the Entity modules change-sync.mjs and element-author.mjs; this module reads and writes the scene by them.
 
 import { CaptureUpdateAction, newElementWith, reconcileElements, restoreElements } from "@excalidraw/excalidraw";
-import { ANSWER_FONT_SIZE } from "./board-look.mjs";
+import { ANSWER_FONT_SIZE } from "./excalidraw-look.mjs";
 import {
-  ELEMENTS_BATCH_BYTES, FILES_BATCH_BYTES, MAX_REFUSED_TOLD, batchesOf, cleanedFieldsOf, elementChangeOf, isCleaningNeeded, isLayoutOnlyAt,
+  ELEMENTS_BATCH_BYTES, FILES_BATCH_BYTES, MAX_REFUSED_TOLD, batchesOf, cleanedFieldsOf, elementChangeOf, isUnclean, isLayoutOnlyAt,
   openPlanOf, refusalPlanOf, refusedElementsText, refusedFilesText, tombstoneOf, vanishedOf,
 } from "./change-sync.mjs";
 import { isTallerOrWider } from "./edit-plan.mjs";
-import { isAnswer, markedAsAnswer, newItemsToShowOf } from "./item-origin.mjs";
+import { isAnswer, markedAsAnswer, newElementsToShowOf } from "./element-author.mjs";
 import { hasPasteMark, withoutPasteMark } from "./scene-import.mjs";
 import { loadFonts, measureAnswer } from "./text-measure.mjs";
-import { TOAST_MS } from "./toast-list.mjs";
+import { TOAST_MS } from "./toast-presenter.mjs";
 
 // Spec: IMPS-23, IMPS-24
 const FLUSH_MS = 150;
@@ -263,7 +263,7 @@ export function createSceneSync(ports) {
         continue;
       }
       if (change === "new") {
-        if (isCleaningNeeded(element)) idsToClean.add(id);
+        if (isUnclean(element)) idsToClean.add(id);
         if (hasPasteMark(element)) pastedIds.add(id);
       } else {
         settlingSinceMsById.delete(id);
@@ -291,7 +291,7 @@ export function createSceneSync(ports) {
   }
 
   // Summary: cleanNewElements shall take the link, the board marks, and the paste mark off new Elements of the Person, as the Server does.
-  // Spec: FR-1046, FR-1047
+  // Spec: FR-1046, FR-1047, FR-1245, IMPS-747
   // Why: Without it, this Page would show a link that the Board does not have.
   // @purity non-pure
   function cleanNewElements() {
@@ -435,7 +435,7 @@ export function createSceneSync(ports) {
   function applyRemote(remoteElements, { takeIds, dropIds = new Set() }) {
     const api = ports.getApi();
     const remote = restoreElements(remoteElements, null);
-    const newItems = newItemsToShowOf(remote, confirmedVersionById);
+    const newItems = newElementsToShowOf(remote, confirmedVersionById);
     const here = api.getSceneElementsIncludingDeleted().filter((element) => !dropIds.has(element.id));
     const takenById = new Map(remote.filter((element) => takeIds.has(element.id)).map((element) => [element.id, element]));
     const merged = reconcileElements(here, remote, api.getAppState()).map((element) => takenById.get(element.id) || element);
@@ -463,7 +463,7 @@ export function createSceneSync(ports) {
   }
 
   // Summary: takeOpenedBoard shall bring the scene in step with the whole Board of `streamOpened`.
-  // Spec: FR-022, FR-748, FR-916, FR-964, IMPS-21, IMPS-328
+  // Spec: FR-022, FR-748, FR-916, FR-964, IMPS-21, IMPS-328, FR-1244, FR-1245, IMPS-748
   // Why: The Server may have restarted: it has exactly the files and the Elements of this event.
   // @purity non-pure
   function takeOpenedBoard({ elements, files }) {

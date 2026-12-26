@@ -13,7 +13,7 @@ const {
   ITEM_FIELDS, boxText, itemsText, messagesText, quoted, wholeText,
 } = require("../lib/brief");
 const { safeWord } = require("../lib/reply-word");
-const { newestMessageId, sendsInReadRange, shownSeqsOf, textOfMessage, withoutRead } = require("../lib/sent-messages");
+const { newestMessageId, sendsInReadRange, shownSeqsOf, textOfMessage, unreadSendsOf } = require("../lib/sent-messages");
 const { OPERATION_TIMEOUT_MS } = require("../lib/control-client");
 const { ToolError } = require("../lib/tool-error");
 const { FIELDS, inputOf } = require("../lib/json-schema");
@@ -135,7 +135,7 @@ async function unreadSends(id, partNumber, reader, context) {
     since = session.seenCountOf(boardNow());
     found = await reader.bySeq(since);
   }
-  found = withoutRead(found, session.readAheadOf(boardNow()));
+  found = unreadSendsOf(found, session.readAheadOf(boardNow()));
   if (found.sends.length === 0 && found.sendCount > 0) {
     since = found.sendCount - 1;
     found = { ...(await reader.bySeq(since)), expiredSendCount: 0 };

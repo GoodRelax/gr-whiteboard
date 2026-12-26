@@ -7,7 +7,7 @@ import { CopyButton, JoinDialog } from "./join-dialog.mjs";
 import { textOf } from "./ui-text.mjs";
 import {
   autoSendTipOf, connectionTipOf, hasOfferedLanLinks, isJoinButtonShown, isLanModeOff, sendTipOf, statusMarkOf, statusTipOf,
-} from "./palette-view.mjs";
+} from "./palette-presenter.mjs";
 
 const h = React.createElement;
 const IDLE_BANNER_TICK_MS = 15000;

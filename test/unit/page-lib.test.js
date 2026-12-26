@@ -67,7 +67,7 @@ function sceneWith(elements, extra = {}) {
 
 // Spec: FR-226, FR-418, FR-1212
 test("the first row that fits gives the Status mark", async () => {
-  const { statusMarkOf } = await loadPageModule("palette-view.mjs");
+  const { statusMarkOf } = await loadPageModule("palette-presenter.mjs");
   const rows = [
     [{ isConnected: false, signal: "working" }, "stopped"],
     [{ isConnected: false, signal: "unwatched" }, "stopped"],
@@ -83,7 +83,7 @@ test("the first row that fits gives the Status mark", async () => {
 
 // Spec: FR-229
 test("the tooltip of the Status mark has the words of FR-229", async () => {
-  const { statusTipOf } = await loadPageModule("palette-view.mjs");
+  const { statusTipOf } = await loadPageModule("palette-presenter.mjs");
   const { textsOf } = await loadPageModule("ui-text.mjs");
   const texts = textsOf(TEXTS_DOCUMENT);
   assert.equal(statusTipOf(texts, "waiting", ["wb-consult", "wb-sales"]), "Claude: waiting for you. Watching: wb-consult, wb-sales.");
@@ -95,7 +95,7 @@ test("the tooltip of the Status mark has the words of FR-229", async () => {
 // Spec: SCN-626, FR-229, FR-1212
 // Provisional: OPI-10
 test("SCN-626: No answer to the alive check (the error mark and the tooltip TXT-106)", async () => {
-  const { statusMarkOf, statusTipOf } = await loadPageModule("palette-view.mjs");
+  const { statusMarkOf, statusTipOf } = await loadPageModule("palette-presenter.mjs");
   const { textsOf } = await loadPageModule("ui-text.mjs");
   const mark = statusMarkOf({ isConnected: true, signal: "unresponsive" });
   assert.equal(mark, "unresponsive");
@@ -136,7 +136,7 @@ test("given the clock of the Page, when it is compared with the copies of certDe
 
 // Spec: FR-154, FR-044
 test("given the host name of a Page, when the palette decides on the Join button, then only the Page on the local address of the computer gets it", async () => {
-  const { isServerComputerHost } = await loadPageModule("palette-view.mjs");
+  const { isServerComputerHost } = await loadPageModule("palette-presenter.mjs");
   assert.deepEqual(["127.0.0.1", "localhost", "192.168.10.3", "10.0.0.2"].map(isServerComputerHost), [true, true, false, false]);
 });
 
@@ -164,7 +164,7 @@ test("should hold the text TXT-110 of 5.14 with the provisional mark", () => {
 
 // Spec: SCN-655, FR-1242, FR-154, FR-1149, IMPS-743
 test("SCN-655: Join while LAN mode is on with no offered address", async () => {
-  const { hasOfferedLanLinks, isJoinButtonShown, isLanModeOff, paletteFactsOf } = await loadPageModule("palette-view.mjs");
+  const { hasOfferedLanLinks, isJoinButtonShown, isLanModeOff, paletteFactsOf } = await loadPageModule("palette-presenter.mjs");
   const view = { isServerComputerPage: true, ...paletteFactsOf({ isLanMode: true, lanLinks: [] }, ["isLanMode", "lanLinks"]) };
   assert.deepEqual([isJoinButtonShown(view), hasOfferedLanLinks(view), isLanModeOff(view)], [true, false, false],
     "Join stands and opens the dialog of TXT-110, and the connection opens no dialog of FR-1149");
@@ -173,7 +173,7 @@ test("SCN-655: Join while LAN mode is on with no offered address", async () => {
 
 // Spec: SCN-656, FR-1241, FR-1149, IMPS-743
 test("SCN-656: Join goes away at the end of LAN mode", async () => {
-  const { hasOfferedLanLinks, isJoinButtonShown, isLanModeOff, paletteFactsOf } = await loadPageModule("palette-view.mjs");
+  const { hasOfferedLanLinks, isJoinButtonShown, isLanModeOff, paletteFactsOf } = await loadPageModule("palette-presenter.mjs");
   const before = { isServerComputerPage: true, isLanMode: true, lanLinks: [{ url: "https://10.0.0.2:47833/b/a/" }] };
   assert.deepEqual([isJoinButtonShown(before), hasOfferedLanLinks(before)], [true, true]);
   const after = { ...before, ...paletteFactsOf({ isLanMode: false, lanLinks: [] }, ["isLanMode", "lanLinks"]) };
@@ -182,7 +182,7 @@ test("SCN-656: Join goes away at the end of LAN mode", async () => {
 
 // Spec: IMPS-21, IMPS-743
 test("given a stream event with isLanMode that is no boolean, when the facts are read, then isLanMode stays out", async () => {
-  const { isLanModeOff, paletteFactsOf } = await loadPageModule("palette-view.mjs");
+  const { isLanModeOff, paletteFactsOf } = await loadPageModule("palette-presenter.mjs");
   assert.deepEqual(paletteFactsOf({ isLanMode: "true" }, ["isLanMode"]), {});
   assert.equal(isLanModeOff({ lanLinks: [{ url: "x" }] }), true, "links alone never turn LAN mode on");
 });
@@ -193,7 +193,7 @@ const PALETTE_FACTS = Object.freeze({ unloadAtMs: 99, signal: "reading", lanLink
 
 // Spec: FR-226, FR-745, FR-251
 test("given a Connected Leader Page with a held scroll, when the palette view is made, then it shows the connection, the Leader role, the idle time, and the held Item", async () => {
-  const { paletteViewOf } = await loadPageModule("palette-view.mjs");
+  const { paletteViewOf } = await loadPageModule("palette-presenter.mjs");
   const connected = paletteViewOf({ connectionState: "Connected", closedReason: null, isLeader: true, hasHeldTarget: true, facts: PALETTE_FACTS });
   assert.deepEqual([connected.isConnected, connected.isLeader, connected.unloadAtMs, connected.hasHeldItem, connected.isBoardGone],
     [true, true, 99, true, false]);
@@ -201,21 +201,21 @@ test("given a Connected Leader Page with a held scroll, when the palette view is
 
 // Spec: FR-226, FR-745
 test("given a Retrying Page, when the palette view is made, then it shows no connection, no Leader role, and no idle banner", async () => {
-  const { paletteViewOf } = await loadPageModule("palette-view.mjs");
+  const { paletteViewOf } = await loadPageModule("palette-presenter.mjs");
   const retrying = paletteViewOf({ connectionState: "Retrying", closedReason: null, isLeader: true, hasHeldTarget: false, facts: PALETTE_FACTS });
   assert.deepEqual([retrying.isConnected, retrying.isLeader, retrying.unloadAtMs], [false, false, null], "no Leader and no idle banner while not connected");
 });
 
 // Spec: FR-226, FR-745
 test("given a Page Closed by an archive, when the palette view is made, then it shows the gone Board with its text", async () => {
-  const { paletteViewOf } = await loadPageModule("palette-view.mjs");
+  const { paletteViewOf } = await loadPageModule("palette-presenter.mjs");
   const closed = paletteViewOf({ connectionState: "Closed", closedReason: "archived", isLeader: false, hasHeldTarget: false, facts: PALETTE_FACTS });
   assert.deepEqual([closed.isBoardGone, closed.goneTextId], [true, "TXT-24"]);
 });
 
 // Spec: IMPS-21
 test("should take from the data of a stream event only the named facts with a value of the right kind", async () => {
-  const { paletteFactsOf } = await loadPageModule("palette-view.mjs");
+  const { paletteFactsOf } = await loadPageModule("palette-presenter.mjs");
   assert.deepEqual(paletteFactsOf({ unsentChangeCount: 3, isAutoSendOn: true, goneReason: "deleted" }, ["unsentChangeCount", "isAutoSendOn"]),
     { unsentChangeCount: 3, isAutoSendOn: true });
   assert.deepEqual(paletteFactsOf({ unsentChangeCount: "3", isAutoSendOn: 1 }, ["unsentChangeCount", "isAutoSendOn"]), {});
@@ -227,7 +227,7 @@ test("should take from the data of a stream event only the named facts with a va
 
 // Spec: IMPS-203, IMPS-204
 test("should end the idle warning when unloadScheduled or streamOpened comes without unloadAtMs", async () => {
-  const { paletteFactsOf } = await loadPageModule("palette-view.mjs");
+  const { paletteFactsOf } = await loadPageModule("palette-presenter.mjs");
   assert.deepEqual(paletteFactsOf({}, ["unloadAtMs"]), { unloadAtMs: null });
   assert.deepEqual(paletteFactsOf({ signal: "waiting" }, ["signal", "unloadAtMs"]), { signal: "waiting", unloadAtMs: null });
   assert.deepEqual(paletteFactsOf({ unloadAtMs: 5000 }, ["unloadAtMs"]), { unloadAtMs: 5000 });
@@ -730,14 +730,28 @@ test("given the Elements of the scene at a look, when the Page tells their chang
 
 // Spec: FR-1046, FR-1047, FR-1122
 test("given a new Element of a Person with a link, a mark of a Board, or the paste mark, when the Page cleans it, then the three go as on the Server", async () => {
-  const { cleanedFieldsOf, isCleaningNeeded } = await loadPageModule("change-sync.mjs");
+  const { cleanedFieldsOf, isUnclean } = await loadPageModule("change-sync.mjs");
   const { withPasteMark } = await loadPageModule("scene-import.mjs");
   const linked = elementOf("linked", { link: "https://example.com" });
   const marked = elementOf("marked", { customData: { grwbKind: "answer", own: 1 } });
   const pasted = withPasteMark(elementOf("pasted"));
-  assert.deepEqual([linked, marked, pasted, elementOf("plain")].map(isCleaningNeeded), [true, true, true, false]);
+  assert.deepEqual([linked, marked, pasted, elementOf("plain")].map(isUnclean), [true, true, true, false]);
   assert.deepEqual(cleanedFieldsOf(marked), { link: null, customData: { own: 1 } });
   assert.deepEqual(cleanedFieldsOf(pasted), { link: null, customData: {} });
+});
+
+// Spec: FR-1244, FR-1245, IMPS-747, IMPS-748, SCN-657
+test("given an unsaved Answer and an Item linked while no Server ran, when the stream opens again on a Server without them, then the Page sends both as new Elements and cleans the mark and the link", async () => {
+  const { cleanedFieldsOf, elementChangeOf, isUnclean, openPlanOf } = await loadPageModule("change-sync.mjs");
+  const answer = elementOf("answer", { type: "text", version: 4, customData: { grwbKind: "answer" } });
+  const linked = elementOf("linked", { link: "https://example.com/" });
+  const plan = openPlanOf({
+    local: [answer, linked], server: [], serverVersions: new Map([["answer", 4]]), unsentIds: new Set(["linked"]), partlyTakenIds: new Set(),
+  });
+  assert.deepEqual([...plan.sendIds].sort(), ["answer", "linked"]);
+  const notConfirmed = { isConfirmed: false, confirmedVersion: undefined, isRefused: false, isLayoutOnly: false };
+  assert.deepEqual([answer, linked].map((element) => [elementChangeOf(element, notConfirmed), isUnclean(element)]), [["new", true], ["new", true]]);
+  assert.deepEqual([cleanedFieldsOf(answer), cleanedFieldsOf(linked)], [{ link: null, customData: {} }, { link: null, customData: undefined }]);
 });
 
 // Spec: FR-748, FR-964, FR-1049, IMPS-328
@@ -812,7 +826,7 @@ test("the message about a refused picture names the reason in plain words", asyn
 
 // Spec: FR-1045
 test("a short message does not hide the message about a refused Item", async () => {
-  const { TOAST_MS, nextToasts, openToastsOf, toastViewOf } = await loadPageModule("toast-list.mjs");
+  const { TOAST_MS, nextToasts, openToastsOf, toastViewOf } = await loadPageModule("toast-presenter.mjs");
   const first = nextToasts([], "refused", TOAST_MS.sticky, 0, true);
   const second = nextToasts(first, "Nothing new.", TOAST_MS.short, 1000, false);
   assert.deepEqual(toastViewOf(second, 1000), { message: "Nothing new.\n\nrefused", durationMs: Infinity, nextEndMs: TOAST_MS.short });
@@ -824,7 +838,7 @@ test("a short message does not hide the message about a refused Item", async () 
 
 // Spec: SCN-602, FR-1146, IMPS-670, IMPS-685
 test("SCN-602: No notice after a Send", async () => {
-  const { sentToastOf } = await loadPageModule("toast-list.mjs");
+  const { sentToastOf } = await loadPageModule("toast-presenter.mjs");
   const { textsOf } = await loadPageModule("ui-text.mjs");
   const texts = textsOf(TEXTS_DOCUMENT);
   assert.deepEqual(sentToastOf(texts, { sentCount: 2, isSaved: true }), { isToastShown: false });
@@ -833,14 +847,14 @@ test("SCN-602: No notice after a Send", async () => {
 
 // Spec: FR-808, IMPS-685
 test("given a Send of no change, when its notice is made, then it says nothing is new", async () => {
-  const { sentToastOf } = await loadPageModule("toast-list.mjs");
+  const { sentToastOf } = await loadPageModule("toast-presenter.mjs");
   const { textsOf } = await loadPageModule("ui-text.mjs");
   assert.equal(sentToastOf(textsOf(TEXTS_DOCUMENT), { sentCount: 0, isSaved: true }).text, "Nothing new since your last Send.");
 });
 
 // Spec: FR-1110, IMPS-685
 test("given a Send that could not be saved, when its notice is made, then it asks to keep the Page open until the Person closes it", async () => {
-  const { TOAST_MS, sentToastOf } = await loadPageModule("toast-list.mjs");
+  const { TOAST_MS, sentToastOf } = await loadPageModule("toast-presenter.mjs");
   const { textsOf } = await loadPageModule("ui-text.mjs");
   const unsaved = sentToastOf(textsOf(TEXTS_DOCUMENT), { sentCount: 2, isSaved: false });
   assert.match(unsaved.text, /^Sent, but the board could not be saved\. .*disk space.*keep this page open\.$/);
@@ -975,11 +989,11 @@ test("given a drawing at a requested point over a text of a Person and a text of
 
 // Spec: FR-930, IMPS-99
 test("given a new Element with the id of a deleted one, when its version is set, then it passes the floor with a new nonce", async () => {
-  const { aboveTombstoneOf } = await loadPageModule("edit-plan.mjs");
+  const { elementAboveTombstoneOf } = await loadPageModule("edit-plan.mjs");
   const made = elementOf("reused", { version: 1, versionNonce: 5 });
-  assert.deepEqual(aboveTombstoneOf(made, 7, 99), { ...made, version: 8, versionNonce: 99 });
-  assert.equal(aboveTombstoneOf(made, 0, 99), made, "with no deleted Element the Element stays");
-  assert.equal(aboveTombstoneOf(elementOf("newer", { version: 9 }), 7, 99).version, 9, "a version above the floor stays");
+  assert.deepEqual(elementAboveTombstoneOf(made, 7, 99), { ...made, version: 8, versionNonce: 99 });
+  assert.equal(elementAboveTombstoneOf(made, 0, 99), made, "with no deleted Element the Element stays");
+  assert.equal(elementAboveTombstoneOf(elementOf("newer", { version: 9 }), 7, 99).version, 9, "a version above the floor stays");
 });
 
 // Spec: SCN-597, FR-1141, FR-1142, IMPS-697

@@ -3,7 +3,7 @@
 // Summary: ExcalidrawFileCodec (Adapter) reads and writes the `.excalidraw` file format, the format that excalidraw.com opens.
 // Spec: FR-161, FR-273, FR-274, IMPS-380, IMPS-381
 // Why: The format is an outer concern: the Use Cases get these functions as the port `excalidrawFormat` (board-server-ports.js),
-// and the plan of a load is BoardFileLoadPlan (Entity). No Entity imports this file.
+// and the plan of a load is ExcalidrawFileLoadPlan (Entity). No Entity imports this file.
 
 const { AppError } = require("./app-error");
 const { cleanElements } = require("./element-shape");

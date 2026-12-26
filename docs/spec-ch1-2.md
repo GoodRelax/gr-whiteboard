@@ -1,6 +1,6 @@
 # gr-whiteboard - Specification (Chapters 1 and 2)
 
-**Version:** 20261225T231152Z
+**Version:** 20261226T002327Z
 **Template:** ANMS v0.36
 **Changelog:** spec-changelog.md
 
@@ -647,8 +647,8 @@ The source of the glossary is `docs/data/glossary.json`. A tool generates the ta
 | TRM-489 | hasCa | `hasCa` | In the output of `setup.js --checks-lan-mode`, the mark that the CA of LAN mode exists. | — | ca (20261220T131515Z) | R-297 |
 | TRM-490 | isCaCreated | `isCaCreated` | In the output of `setup.js --prepares-lan-mode`, the mark that the run made a new CA. | — | madeCa (20261220T131515Z) | R-297 |
 | TRM-491 | caPath | `caPath` | In the output of `setup.js --prepares-lan-mode`, the path of the CA certificate. | — | — | R-297 |
-| TRM-492 | certAddresses | `certAddresses` | The LAN addresses which the server certificate names (`lan/cert-info.json`, the output of `setup.js --prepares-lan-mode`). | — | namedAddresses (20261220T131515Z), named (20261220T131515Z) | R-297 |
-| TRM-493 | lanAddresses | `lanAddresses` | The LAN addresses of the computer: in `lan/cert-info.json`, the addresses when setup made the certificate. `certAddresses` holds the addresses in the certificate. | — | addresses (20261220T131515Z) | R-297 |
+| TRM-492 | certAddresses | `certAddresses` | The LAN addresses which the server certificate names (`lan/cert-settings.json`, the output of `setup.js --prepares-lan-mode`). | — | namedAddresses (20261220T131515Z), named (20261220T131515Z) | R-297 |
+| TRM-493 | lanAddresses | `lanAddresses` | The LAN addresses of the computer: in `lan/cert-settings.json`, the addresses when setup made the certificate. `certAddresses` holds the addresses in the certificate. | — | addresses (20261220T131515Z) | R-297 |
 | TRM-494 | isCertCreated | `isCertCreated` | In the output of `setup.js --prepares-lan-mode`, the mark that the run made a new server certificate. | — | madeCert (20261220T131515Z) | R-297 |
 | TRM-495 | isCertUsable | `isCertUsable` | In the output of `setup.js --checks-lan-mode`, the mark that the server certificate fits the LAN addresses and has not ended. | — | cert (20261220T131515Z) | R-297 |
 | TRM-496 | isForgeInstalled | `isForgeInstalled` | In the output of `setup.js --checks-lan-mode`, the mark that node-forge is installed. | — | forge (20261220T131515Z) | R-297 |
@@ -686,7 +686,7 @@ The source of the glossary is `docs/data/glossary.json`. A tool generates the ta
 | TRM-528 | heartbeatSent | `heartbeatSent` | The stream event which keeps the stream open and shows that the Board Server lives. | — | ping (20261225T231152Z) | R-297 |
 | TRM-529 | unloadCopies | `unload-copies/` | The folder of the copies which the Board Server writes before the Board Server unloads an idle Board (FR-161). | — | exports (20261220T131515Z) | R-297 |
 | TRM-530 | deleting | `.deleting/` | The folder of the Boards in deletion (4.4.5). | — | trash (20261220T131515Z) | R-297 |
-| TRM-531 | skipsBoardFlag | `--skips-board` | The flag of `board.js start` which starts the Board Server and loads no Board. | — | noBoardFlag (20261225T231152Z) | R-327 |
+| TRM-531 | skipsBoard | `--skips-board` | The flag of `board.js start` which starts the Board Server and loads no Board. | — | noBoardFlag (20261225T231152Z), skipsBoardFlag (20261226T002327Z) | R-327 |
 | TRM-532 | printsBriefFields | `--prints-brief-fields` | The flag of `client.js sent` which prints only the chosen short fields. | — | brief (20261225T231152Z) | R-327 |
 | TRM-533 | checksLanMode | `--checks-lan-mode` | The flag of `setup.js` which reports what is ready for LAN mode and changes nothing. | — | check (20261225T231152Z) | R-327 |
 | TRM-534 | showsLink | `--shows-link` | The flag of `board.js start` and `board.js status` which prints the whole Board URL with the Board Token. | — | showLink (20261225T231152Z) | R-327 |

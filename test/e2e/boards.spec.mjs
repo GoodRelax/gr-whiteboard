@@ -1,7 +1,7 @@
 // Summary: Playwright tests of the life of a Board on the screen: two Boards in two tabs, a rename, a stop, a restart, and a Board that is gone.
 // Why: The tests that stop a Board Server start their own one, so the shared Board Server of the worker keeps serving.
 
-import { CLEAR_X, boardOf, box, expect, integrationHelpers, settlePageTasks, test } from "./page-actions.mjs";
+import { CLEAR_X, boardOf, box, expect, boardServerFixtures, settlePageTasks, test } from "./page-actions.mjs";
 
 const RETRY_LIMIT_MS = 20000;
 const GRACE_MS = 10000;
@@ -12,7 +12,7 @@ const EVENT_SOURCE_CLOSED = 2;
 // Summary: ownBoard shall start a Board Server only for this test, with the Board "default".
 // @purity non-pure
 async function ownBoard(scope, openOn, options = {}) {
-  const server = await integrationHelpers.startServer(scope.t, { flags: ["--job-timeout-ms", "40000"], ...options });
+  const server = await boardServerFixtures.startServer(scope.t, { flags: ["--job-timeout-ms", "40000"], ...options });
   const control = await server.createBoard("default", "Notes");
   return boardOf({ server, mcp: null, id: "default", control, scope, open: (pageOptions) => openOn(server, "default", pageOptions) });
 }
@@ -20,7 +20,7 @@ async function ownBoard(scope, openOn, options = {}) {
 // Summary: restartedServer shall start a new Board Server on the Data Root and the ports of a stopped one, and load the Board "default".
 // @purity non-pure
 async function restartedServer(scope, server) {
-  const again = await integrationHelpers.startServer(scope.t, { dataRoot: server.dataRoot, port: server.port, controlPort: server.controlPort });
+  const again = await boardServerFixtures.startServer(scope.t, { dataRoot: server.dataRoot, port: server.port, controlPort: server.controlPort });
   const control = await again.openBoard("default");
   return { again, control };
 }
@@ -81,10 +81,10 @@ test("SC-150: Two topics, two Boards", async ({ host: { server }, board, openOn 
   const second = await openOn(server, otherId);
   expect([await first.page.title(), await second.page.title()]).toEqual(["Notes", "Hiring"]);
   await first.writeText({ x: CLEAR_X, y: 100 }, "for the notes");
-  await integrationHelpers.until(async () => (await board.items()).some((item) => item.text === "for the notes"), "the text of the first Board on the Server");
+  await boardServerFixtures.until(async () => (await board.items()).some((item) => item.text === "for the notes"), "the text of the first Board on the Server");
   await second.writeText({ x: CLEAR_X, y: 100 }, "for the hiring");
   await second.send();
-  const sent = await integrationHelpers.until(() => server.allEvents("MessagesSent").find((event) => event.board === otherId), "the Send of the second Board");
+  const sent = await boardServerFixtures.until(() => server.allEvents("MessagesSent").find((event) => event.board === otherId), "the Send of the second Board");
   expect(sent.messages.map((message) => message.text)).toEqual(["for the hiring"]);
   await expect(first.count).toHaveText("1");
   await expect(second.count).toHaveCount(0);
@@ -108,7 +108,7 @@ test("SC-153: The ID changes while a Page is open", async ({ host: { server }, b
     expect(await person.page.evaluate(() => window.location.hash.length)).toBe(fragmentLength);
     await person.connected();
     await person.writeText({ x: CLEAR_X, y: 200 }, "after");
-    await integrationHelpers.until(async () => (await server.board(newId)("/board")).json.items.some((item) => item.text === "after"), "the text on the renamed Board");
+    await boardServerFixtures.until(async () => (await server.board(newId)("/board")).json.items.some((item) => item.text === "after"), "the text on the renamed Board");
     await person.page.reload();
     await person.connected(RETRY_LIMIT_MS);
     expect((await person.texts()).sort()).toEqual(["after", "before"]);
@@ -206,7 +206,7 @@ test("given a text made while the Board Server was stopped, when the Board Serve
   const board = await ownBoard(scope, openOn);
   const person = await board.open();
   await person.writeText({ x: CLEAR_X, y: 100 }, "line one");
-  await integrationHelpers.until(async () => (await board.items()).some((item) => item.text === "line one"), "the first text on the Server");
+  await boardServerFixtures.until(async () => (await board.items()).some((item) => item.text === "line one"), "the first text on the Server");
   await person.page.evaluate(() => { window.isSameLoad = true; });
   expect(await board.server.stop()).toBe(0);
   await expect(person.mark).toHaveClass(/wbp-stopped/);
@@ -220,17 +220,17 @@ test("given a text made while the Board Server was stopped, when the Board Serve
 
 // Spec: SC-165, UC-1.OK, FR-748, FR-234, IMPS-325
 test("SC-165: The Agent restarts the Board", async ({ scope, openOn, tabs }) => {
-  const mcp = await integrationHelpers.startMcp(scope.t);
+  const mcp = await boardServerFixtures.startMcp(scope.t);
   await mcp.tool("create_board", { id: "default", title: "Notes" });
   const person = await openOn(mcp.server, "default");
   await person.writeText({ x: CLEAR_X, y: 100 }, "still here");
-  await integrationHelpers.until(async () => (await mcp.server.board("default")("/board")).json.items.length === 1, "the text on the Server");
+  await boardServerFixtures.until(async () => (await mcp.server.board("default")("/board")).json.items.length === 1, "the text on the Server");
   await person.page.evaluate(() => { window.isSameLoad = true; });
   await mcp.tool("close_board", { board: "default" });
   await expect(person.mark).toHaveClass(/wbp-stopped/);
   await expect(person.sendButton).toBeDisabled();
   // Why: The close of the last Board ends the Server; the next open then starts a new one.
-  await integrationHelpers.until(async () => !(await mcp.server.control("/v1/status").catch(() => null)), "the end of the Server");
+  await boardServerFixtures.until(async () => !(await mcp.server.control("/v1/status").catch(() => null)), "the end of the Server");
   const tabCount = tabs.pages().length;
   const opened = await mcp.tool("open_board", { board: "default" });
   expect(opened.isError, opened.text).toBe(false);
@@ -261,7 +261,7 @@ test("SCN-296: A Page of an Unloaded Board", async ({ host: { server, mcp }, boa
 
 // Spec: SCN-292, UC-1.OK, FR-205, FR-954, IMPS-271
 test("SCN-292: The root address without a Board \"default\"", async ({ host: { server }, openOn }) => {
-  const direct = await integrationHelpers.request(server.port, "GET", "/");
+  const direct = await boardServerFixtures.request(server.port, "GET", "/");
   expect([direct.status, direct.headers.location]).toEqual([302, "/b/default/"]);
   // Why: An old bookmark has a code after #t=, and the browser keeps it over the redirect.
   const person = await openOn(server, "default", { path: "/#t=old-bookmark", waitsForBoard: false });

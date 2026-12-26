@@ -587,7 +587,7 @@ test("SCN-310: The addresses of the two APIs", async (t) => {
 // Spec: SCN-357, IMPS-197
 test("SCN-357: The CA certificate without the Board Token", async (t) => {
   const server = await fixtures.startServer(t);
-  fs.mkdirSync(server.layout.lan.folder, { recursive: true });
-  fs.writeFileSync(server.layout.lan.ca, "a CA file");
+  fs.mkdirSync(server.rootPaths.lan.folder, { recursive: true });
+  fs.writeFileSync(server.rootPaths.lan.ca, "a CA file");
   assert.equal((await fixtures.request(server.port, "GET", "/ca.crt")).status, 404, "a local Server gives no CA certificate");
 });

@@ -8,7 +8,7 @@ import fs from "node:fs";
 import net from "node:net";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { boardOf, expect, integrationHelpers, newTabs, test } from "./page-actions.mjs";
+import { boardOf, expect, boardServerFixtures, newTabs, test } from "./page-actions.mjs";
 import { textOf, textsOf } from "../../skills/debug-board-server/page/lib/ui-text.mjs";
 
 const UI_TEXT_FILE = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "skills", "debug-board-server", "page", "ui-text.json");
@@ -32,10 +32,10 @@ function addressWithoutToken(address) {
 // Why: `certAddresses` names the LAN addresses of the certificate; an empty list leaves only 127.0.0.1 and localhost, so FR-859 offers
 // no LAN address.
 // @purity non-pure
-async function lanBoardOf(scope, openOn, boardId, title, flags = [], certAddresses = integrationHelpers.permittedLanAddresses()) {
-  const dataRoot = integrationHelpers.tempFolder(scope.t, "lan-e2e");
-  expect(integrationHelpers.writeLanFiles(dataRoot, { addresses: certAddresses }), "node-forge in the skill folder").toBe(true);
-  const server = await integrationHelpers.startServer(scope.t, { dataRoot, flags: ["--job-timeout-ms", "40000", ...flags] });
+async function lanBoardOf(scope, openOn, boardId, title, flags = [], certAddresses = boardServerFixtures.permittedLanAddresses()) {
+  const dataRoot = boardServerFixtures.tempFolder(scope.t, "lan-e2e");
+  expect(boardServerFixtures.writeLanFiles(dataRoot, { addresses: certAddresses }), "node-forge in the skill folder").toBe(true);
+  const server = await boardServerFixtures.startServer(scope.t, { dataRoot, flags: ["--job-timeout-ms", "40000", ...flags] });
   const control = await server.createBoard(boardId, title);
   return boardOf({ server, mcp: null, id: boardId, control, scope, open: (options) => openOn(server, boardId, options) });
 }
@@ -70,7 +70,7 @@ function shownLinksOf(dialog) {
 // Why: The part of the iPad (the scan of the QR code, the Send from the iPad) stays with the owner at the UAT (V-08); this test checks
 // the Page on the computer: each LAN Board URL as text and as a QR code, and no request with the link.
 test("SC-125: Join from an iPad", async ({ scope, openOn }) => {
-  if (integrationHelpers.permittedLanAddresses().length === 0) return test.skip(true, NEEDS_LAN_ADDRESS);
+  if (boardServerFixtures.permittedLanAddresses().length === 0) return test.skip(true, NEEDS_LAN_ADDRESS);
   const board = await lanBoardOf(scope, openOn, "hiring", "Hiring");
   const token = board.server.tokenOf("hiring");
   const lanUrls = await startLanMode(board);
@@ -93,7 +93,7 @@ test("SC-125: Join from an iPad", async ({ scope, openOn }) => {
 // Why: FR-154 shows Join only on the Page on the computer of the Board Server; a device of the LAN opens the Page on the LAN address with
 // https, so its Page shows no Join (review N No 9).
 test("given LAN mode is on, when a device of the LAN opens the Board on the LAN address, then its Page shows no Join, and the Page on the computer shows Join", async ({ scope, openOn, browser }) => {
-  const [address] = integrationHelpers.permittedLanAddresses();
+  const [address] = boardServerFixtures.permittedLanAddresses();
   if (address === undefined) return test.skip(true, NEEDS_LAN_ADDRESS);
   const board = await lanBoardOf(scope, openOn, "hiring", "Hiring");
   await startLanMode(board);
@@ -118,8 +118,8 @@ test("given LAN mode is on, when a device of the LAN opens the Board on the LAN 
 // Why: The Agent of the other session is a real MCP Server on the same Data Root; its open_board with isLanMode true runs the real
 // setup.js --prepares-lan-mode (the CA key of 3072 bits comes from node:crypto in about a second) and POST /v1/start-lan-mode (FR-1230, FR-1231).
 test("SCN-649: Join appears without a reload", async ({ scope, openOn }) => {
-  if (integrationHelpers.permittedLanAddresses().length === 0) return test.skip(true, NEEDS_LAN_ADDRESS);
-  const server = await integrationHelpers.startServer(scope.t, { flags: ["--job-timeout-ms", "40000"] });
+  if (boardServerFixtures.permittedLanAddresses().length === 0) return test.skip(true, NEEDS_LAN_ADDRESS);
+  const server = await boardServerFixtures.startServer(scope.t, { flags: ["--job-timeout-ms", "40000"] });
   const control = await server.createBoard("hiring", "Hiring");
   expect((await server.control("/v1/boards", { id: "ramen-costs", title: "Ramen costs" })).status).toBe(201);
   const board = boardOf({ server, mcp: null, id: "hiring", control, scope, open: (options) => openOn(server, "hiring", options) });
@@ -130,7 +130,7 @@ test("SCN-649: Join appears without a reload", async ({ scope, openOn }) => {
   });
   await expect(person.page.locator(".wbp-join")).toHaveCount(0);
   expect((await server.control("/v1/status")).json.isLanMode).toBe(false);
-  const mcp = await integrationHelpers.startMcp(scope.t, { dataRoot: server.dataRoot, port: server.port, controlPort: server.controlPort });
+  const mcp = await boardServerFixtures.startMcp(scope.t, { dataRoot: server.dataRoot, port: server.port, controlPort: server.controlPort });
   const reply = await mcp.tool("open_board", { board: "ramen-costs", isLanMode: true });
   expect(reply.isError, reply.isError ? reply.text.split("\n")[0] : "ok").toBe(false);
   expect(reply.text).toMatch(/isLanMode=true/);
@@ -148,7 +148,7 @@ test("SCN-649: Join appears without a reload", async ({ scope, openOn }) => {
 
 // Spec: SCN-640, UC-10.OK, FR-1220
 test("SCN-640: The Join dialog in the deprecated years", async ({ scope, openOn }) => {
-  if (integrationHelpers.permittedLanAddresses().length === 0) return test.skip(true, NEEDS_LAN_ADDRESS);
+  if (boardServerFixtures.permittedLanAddresses().length === 0) return test.skip(true, NEEDS_LAN_ADDRESS);
   const board = await lanBoardOf(scope, openOn, "hiring", "Hiring");
   await startLanMode(board);
   const person = await board.open({ hasFakeClock: true });
@@ -172,7 +172,7 @@ function caLinkOf(dialog) {
 
 // Spec: SCN-356, UC-10.OK, FR-158
 test("SCN-356: The trust steps for an iPad", async ({ scope, openOn }) => {
-  if (integrationHelpers.permittedLanAddresses().length === 0) return test.skip(true, NEEDS_LAN_ADDRESS);
+  if (boardServerFixtures.permittedLanAddresses().length === 0) return test.skip(true, NEEDS_LAN_ADDRESS);
   const board = await lanBoardOf(scope, openOn, "hiring", "Hiring");
   await startLanMode(board);
   const person = await board.open();
@@ -185,7 +185,7 @@ test("SCN-356: The trust steps for an iPad", async ({ scope, openOn }) => {
 
 // Spec: SCN-360, UC-10.OK, FR-167
 test("SCN-360: The help for an iPad which offers no profile", async ({ scope, openOn }) => {
-  if (integrationHelpers.permittedLanAddresses().length === 0) return test.skip(true, NEEDS_LAN_ADDRESS);
+  if (boardServerFixtures.permittedLanAddresses().length === 0) return test.skip(true, NEEDS_LAN_ADDRESS);
   const board = await lanBoardOf(scope, openOn, "hiring", "Hiring");
   await startLanMode(board);
   const dialog = await joinDialogOf(await board.open());
@@ -195,7 +195,7 @@ test("SCN-360: The help for an iPad which offers no profile", async ({ scope, op
 
 // Spec: SCN-358, UC-10.OK, FR-164
 test("SCN-358: Copy a Board URL", async ({ scope, openOn }) => {
-  if (integrationHelpers.permittedLanAddresses().length === 0) return test.skip(true, NEEDS_LAN_ADDRESS);
+  if (boardServerFixtures.permittedLanAddresses().length === 0) return test.skip(true, NEEDS_LAN_ADDRESS);
   const board = await lanBoardOf(scope, openOn, "hiring", "Hiring");
   await startLanMode(board);
   const lanUrls = (await board.call("/url")).lanUrls;
@@ -220,7 +220,7 @@ test("SCN-358: Copy a Board URL", async ({ scope, openOn }) => {
 // Why: The request is POST /v1/start-lan-mode, the request that board.js start-lan-mode sends (FR-1236); another program holds the port
 // of the CA.
 test("SCN-359: The port of the CA is in use", async ({ scope, openOn }) => {
-  if (integrationHelpers.permittedLanAddresses().length === 0) return test.skip(true, NEEDS_LAN_ADDRESS);
+  if (boardServerFixtures.permittedLanAddresses().length === 0) return test.skip(true, NEEDS_LAN_ADDRESS);
   const blocker = net.createServer();
   await new Promise((resolve) => blocker.listen(0, "0.0.0.0", resolve));
   scope.t.after(() => new Promise((resolve) => blocker.close(resolve)));
@@ -240,7 +240,7 @@ test("SCN-359: The port of the CA is in use", async ({ scope, openOn }) => {
 // Why: The addresses depend on the computer, so the test checks the order that FR-165 asks for with the addresses that this computer
 // has: the recommended one first, and every other one folded under "Other addresses (n)".
 test("SC-133: The recommended address first", async ({ scope, openOn }) => {
-  if (integrationHelpers.permittedLanAddresses().length === 0) return test.skip(true, NEEDS_LAN_ADDRESS);
+  if (boardServerFixtures.permittedLanAddresses().length === 0) return test.skip(true, NEEDS_LAN_ADDRESS);
   const board = await lanBoardOf(scope, openOn, "hiring", "Hiring");
   const lanUrls = await startLanMode(board);
   const dialog = await joinDialogOf(await board.open());
@@ -294,7 +294,7 @@ test("SCN-655: Join while LAN mode is on with no offered address", async ({ scop
 // Why: The Board Server ends LAN mode when its server certificate ends (ServerCertEndTimer, at least a day away with a real certificate);
 // that side runs in the integration tests of SCN-651. Here the stream of the Page gets the same `lanModeChanged` line.
 test("SCN-656: Join goes away at the end of LAN mode", async ({ scope, openOn }) => {
-  if (integrationHelpers.permittedLanAddresses().length === 0) return test.skip(true, NEEDS_LAN_ADDRESS);
+  if (boardServerFixtures.permittedLanAddresses().length === 0) return test.skip(true, NEEDS_LAN_ADDRESS);
   const board = await lanBoardOf(scope, openOn, "hiring", "Hiring");
   await startLanMode(board);
   const person = await board.open({ prepare: recordStreams });
@@ -318,7 +318,7 @@ test("SCN-656: Join goes away at the end of LAN mode", async ({ scope, openOn })
 
 // Spec: SCN-361, UC-19.OK, FR-172
 test("SCN-361: The order of the controls in the palette (LAN mode)", async ({ scope, openOn }) => {
-  if (integrationHelpers.permittedLanAddresses().length === 0) return test.skip(true, NEEDS_LAN_ADDRESS);
+  if (boardServerFixtures.permittedLanAddresses().length === 0) return test.skip(true, NEEDS_LAN_ADDRESS);
   const board = await lanBoardOf(scope, openOn, "hiring", "Hiring");
   await startLanMode(board);
   const person = await board.open();
@@ -331,7 +331,7 @@ test("SCN-361: The order of the controls in the palette (LAN mode)", async ({ sc
 
 // Spec: SCN-283, UC-11.OK, FR-974, IMPS-372
 test("SCN-283: A key after a dialog (the Join dialog)", async ({ scope, openOn }) => {
-  if (integrationHelpers.permittedLanAddresses().length === 0) return test.skip(true, NEEDS_LAN_ADDRESS);
+  if (boardServerFixtures.permittedLanAddresses().length === 0) return test.skip(true, NEEDS_LAN_ADDRESS);
   const board = await lanBoardOf(scope, openOn, "hiring", "Hiring");
   await startLanMode(board);
   const person = await board.open();

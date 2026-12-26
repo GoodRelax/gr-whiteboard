@@ -4,7 +4,7 @@
 // that is too small, and the end of a line is cut.
 
 import { convertToExcalidrawElements } from "@excalidraw/excalidraw";
-import { ANSWER_FONT_SIZE, CLAUDE_COLOR, DEFAULT_FONT_FAMILY, fontCssOf } from "./board-look.mjs";
+import { ANSWER_FONT_SIZE, CLAUDE_COLOR, DEFAULT_FONT_FAMILY, fontCssOf } from "./excalidraw-look.mjs";
 import { SHAPE_TYPES } from "./edit-plan.mjs";
 
 // Summary: loadFonts shall load the font of each text with the characters of the text; a font that fails to load is noted.

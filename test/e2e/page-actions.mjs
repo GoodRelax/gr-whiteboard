@@ -10,7 +10,7 @@ import { fileURLToPath } from "node:url";
 import { test as base, expect } from "@playwright/test";
 
 const require = createRequire(import.meta.url);
-export const integrationHelpers = require("../integration/board-server-fixtures.js");
+export const boardServerFixtures = require("../integration/board-server-fixtures.js");
 
 export { expect };
 
@@ -34,7 +34,7 @@ const LIBRARY_CACHE_DIR = path.join(E2E_DIR, "..", "..", ".run", "e2e-library-ca
 const DROPPED_LIBRARY_HEADERS = Object.freeze(new Set(["content-encoding", "content-length", "transfer-encoding", "connection", "keep-alive", "set-cookie", "date", "age", "alt-svc"]));
 const BROWSER_PERMISSIONS = Object.freeze(["clipboard-read", "clipboard-write"]);
 const DRAG_STEPS = 6;
-// Why: A notice that stays open is checked past the longest time of any other notice (TOAST_MS.long, 12 s, page/lib/toast-list.mjs).
+// Why: A notice that stays open is checked past the longest time of any other notice (TOAST_MS.long, 12 s, page/lib/toast-presenter.mjs).
 const STICKY_CHECK_MS = 13000;
 let fakePageCount = 0;
 
@@ -344,10 +344,10 @@ export const test = base.extend({
     // @purity non-pure
     const scope = testScope();
     try {
-      const server = await integrationHelpers.startServer(scope.t, { flags: SERVER_FLAGS });
+      const server = await boardServerFixtures.startServer(scope.t, { flags: SERVER_FLAGS });
       // Why: The Server stops with its last Loaded Board, and each test closes its own Board.
       await server.createBoard(ANCHOR_BOARD);
-      const mcp = await integrationHelpers.startMcp(scope.t, { dataRoot: server.dataRoot, port: server.port, controlPort: server.controlPort });
+      const mcp = await boardServerFixtures.startMcp(scope.t, { dataRoot: server.dataRoot, port: server.port, controlPort: server.controlPort });
       await use({ server, mcp });
     } finally {
       await scope.end();
@@ -440,7 +440,7 @@ export function boardOf({ server, mcp, id, control, scope, open }) {
     async fakePage() {
       fakePageCount += 1;
       const pageId = `page-e2e-${String(fakePageCount).padStart(4, "0")}`;
-      const fake = integrationHelpers.openPage(scope.t, { port: server.port, boardId: id, token: server.tokenOf(id), pageId });
+      const fake = boardServerFixtures.openPage(scope.t, { port: server.port, boardId: id, token: server.tokenOf(id), pageId });
       await fake.opened();
       return fake;
     },
@@ -455,10 +455,10 @@ export function boardOf({ server, mcp, id, control, scope, open }) {
       return elements;
     },
     sends: () => server.allEvents("MessagesSent").filter((event) => event.board === id),
-    waitForSend: (number = 1) => integrationHelpers.until(() => board.sends()[number - 1], `the Send ${number} of the Board`),
+    waitForSend: (number = 1) => boardServerFixtures.until(() => board.sends()[number - 1], `the Send ${number} of the Board`),
     messages: async () => (await board.call("/sends?since=0")).sends,
-    folder: (name) => integrationHelpers.tempFolder(scope.t, name),
-    watch: ({ watcherName = "ClaudeA", session = "s-a" } = {}) => integrationHelpers.openWatch(scope.t, { controlPort: server.controlPort, boardId: id, watcherName, session }),
+    folder: (name) => boardServerFixtures.tempFolder(scope.t, name),
+    watch: ({ watcherName = "ClaudeA", session = "s-a" } = {}) => boardServerFixtures.openWatch(scope.t, { controlPort: server.controlPort, boardId: id, watcherName, session }),
     // Summary: watcherCount shall return the number of Watchers that the Board Server lists for this Board now.
     // @purity non-pure
     async watcherCount() {
@@ -499,7 +499,7 @@ let nonce = 1;
 // @purity non-pure
 export function box(id, x, y, width, height, extra = {}) {
   nonce += 1;
-  return integrationHelpers.element(id, {
+  return boardServerFixtures.element(id, {
     x, y, width, height, seed: nonce, versionNonce: nonce, fillStyle: "solid", strokeWidth: 2, strokeStyle: "solid", roughness: 0, opacity: 100,
     groupIds: [], frameId: null, roundness: null, boundElements: [], link: null, locked: false, ...extra,
   });

@@ -1,4 +1,4 @@
-// Summary: BoardLook (Adapter) shall hold the look of the Items of Claude in the terms of Excalidraw and CSS: the color and the fonts.
+// Summary: ExcalidrawLook (Adapter) shall hold the look of the Items of Claude in the terms of Excalidraw and CSS: the color and the fonts.
 // Spec: FR-399, FR-426, FR-116, 4.11.1
 
 // Spec: FR-116, FR-176, FR-461

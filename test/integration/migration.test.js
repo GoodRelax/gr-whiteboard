@@ -129,19 +129,19 @@ async function startServerOnOldRoot(t) {
   const dataRoot = oldRoot(t);
   const before = bytesUnder(path.join(dataRoot, "board"));
   const server = await startServer(t, { dataRoot });
-  return { dataRoot, before, server, folder: server.layout.boardFolder("default") };
+  return { dataRoot, before, server, folder: server.rootPaths.boardFolder("default") };
 }
 
 // Spec: SC-152, UC-1.OK, FR-653, FR-656, FR-953, FR-205, IMPS-271
 test("SC-152: Migration of a 0.7.x board", async (t) => {
   const { dataRoot, server } = await startServerOnOldRoot(t);
   assert.deepEqual(leftOvers(dataRoot), ["boards", "lan"]);
-  assert.ok(fs.existsSync(server.layout.boardMigrated));
+  assert.ok(fs.existsSync(server.rootPaths.boardMigrated));
   await assertOldWork(server);
   assert.equal((await server.board("default")("/status")).json.unsentChangeCount, 0);
 });
 
-// Spec: SCN-445, GL-4, FR-1019, IMPS-566, IMPS-567
+// Spec: SCN-445, GL-4, FR-1019, IMPS-566, IMPS-567, IMPS-744
 test("SCN-445: The migration writes the new keys", async (t) => {
   const { before, server, folder } = await startServerOnOldRoot(t);
   const baseline = readJson(path.join(folder, "baseline.json"));
@@ -151,11 +151,12 @@ test("SCN-445: The migration writes the new keys", async (t) => {
   }
   const snapshot = readJson(path.join(folder, "snapshots", `${OLD_OP_ID}.json`));
   assert.deepEqual([snapshot.formatVersion, snapshot.opKind, snapshot.changedElements, "kind" in snapshot, "changed" in snapshot], [2, "draw", [{ id: CLAUDE_ITEM_ID, version: 1 }], false, false]);
-  const certInfo = readJson(server.layout.lan.certInfo);
-  assert.deepEqual([certInfo.formatVersion, certInfo.lanAddresses, certInfo.certAddresses, "addresses" in certInfo, "named" in certInfo], [2, ["192.168.0.2"], ["192.168.0.2"], false, false]);
-  for (const [name, text] of Object.entries(LAN_TEXTS)) assert.equal(fs.readFileSync(path.join(server.layout.lan.folder, name), "utf8"), text);
+  const certSettings = readJson(server.rootPaths.lan.certSettings);
+  assert.deepEqual([certSettings.formatVersion, certSettings.lanAddresses, certSettings.certAddresses, "addresses" in certSettings, "named" in certSettings], [2, ["192.168.0.2"], ["192.168.0.2"], false, false]);
+  for (const [name, text] of Object.entries(LAN_TEXTS)) assert.equal(fs.readFileSync(path.join(server.rootPaths.lan.folder, name), "utf8"), text);
+  assert.equal(fs.existsSync(server.rootPaths.lan.formerCertSettings), false, "lan/ holds no cert-info.json (IMPS-744)");
   assert.deepEqual(fs.readdirSync(path.join(folder, "unload-copies")), [OLD_EXPORT_NAME]);
-  assert.deepEqual(bytesUnder(server.layout.boardMigrated), before);
+  assert.deepEqual(bytesUnder(server.rootPaths.boardMigrated), before);
   const board = await server.openBoard("default");
   const undone = await board("/undo", {});
   assert.deepEqual([undone.status, undone.json.opId, undone.json.opKind], [200, OLD_OP_ID, "draw"]);
@@ -263,9 +264,9 @@ test("given a migration cut before any one of its renames, when the Board Server
     const server = await startServer(t, { dataRoot });
     assert.deepEqual(await shownIds(server), hasOldFolder ? [...OLD_IDS, "note5"].sort() : OLD_IDS, `cut ${cutAt}`);
     assert.equal(server.tokenOf("default"), OLD_TOKEN, `cut ${cutAt}`);
-    assert.equal(readJson(server.layout.dataVersion).formatVersion, 2);
+    assert.equal(readJson(server.rootPaths.dataVersion).formatVersion, 2);
     assert.deepEqual(leftOvers(dataRoot), ["boards", "lan"], `cut ${cutAt}`);
-    assert.ok(fs.existsSync(server.layout.boardMigrated), `cut ${cutAt}`);
+    assert.ok(fs.existsSync(server.rootPaths.boardMigrated), `cut ${cutAt}`);
     assert.equal(await server.stop(), 0);
   }
 });
@@ -277,7 +278,7 @@ test("SC-187: A migration cut by a crash", async (t) => {
     const server = await startServer(t, { dataRoot });
     assert.deepEqual(await shownIds(server), OLD_IDS, `cut ${cutAt}`);
     assert.equal(server.tokenOf("default"), OLD_TOKEN, `cut ${cutAt}`);
-    assert.ok(fs.existsSync(server.layout.boardMigrated), `cut ${cutAt}`);
+    assert.ok(fs.existsSync(server.rootPaths.boardMigrated), `cut ${cutAt}`);
     assert.deepEqual(leftOvers(dataRoot), ["boards", "lan"], `cut ${cutAt}`);
     assert.equal(await server.stop(), 0);
   }
@@ -290,7 +291,7 @@ test("SC-206: A migration cut during the renames", async (t) => {
     const server = await startServer(t, { dataRoot });
     assert.equal(server.tokenOf("default"), OLD_TOKEN, `cut ${cutAt}`);
     assert.deepEqual(leftOvers(dataRoot), ["boards", "lan"], `cut ${cutAt}`);
-    assert.ok(fs.existsSync(server.layout.boardMigrated), `cut ${cutAt}`);
+    assert.ok(fs.existsSync(server.rootPaths.boardMigrated), `cut ${cutAt}`);
     assert.equal(await server.stop(), 0);
   }
 });
@@ -300,7 +301,7 @@ test("SCN-463: A migration cut after the last rename", async (t) => {
   const isAfterLastRename = (state) => state.hasReady && !state.hasOldFolder;
   for (const { cutAt, dataRoot } of statesWhere(await cutMigrationStates(t), isAfterLastRename, "ready.json without board/")) {
     const server = await startServer(t, { dataRoot });
-    assert.equal(readJson(server.layout.dataVersion).formatVersion, 2);
+    assert.equal(readJson(server.rootPaths.dataVersion).formatVersion, 2);
     assert.deepEqual(leftOvers(dataRoot), ["boards", "lan"], `cut ${cutAt}`);
     assert.deepEqual(await shownIds(server), OLD_IDS, `cut ${cutAt}`);
     assert.equal(await server.stop(), 0);
@@ -380,7 +381,7 @@ test("SCN-465: A folder with earlier work", async (t) => {
   assert.deepEqual(await shownIds(server), ["newer1", "newer2", "newer3"]);
   assert.deepEqual(foldersWith(dataRoot, earlier), ["board.migrated"]);
   assert.equal(foldersWith(dataRoot, later).length, 1);
-  assert.deepEqual(readJson(server.layout.dataVersion), { formatVersion: 2 });
+  assert.deepEqual(readJson(server.rootPaths.dataVersion), { formatVersion: 2 });
 });
 
 // Spec: FR-1036, SCN-495, FR-1059, FR-1062, FR-1063, FR-1064, IMPS-586
@@ -482,7 +483,7 @@ test("SCN-497: A Board \"default\" before the first migration", async (t) => {
   await first.createBoard("default");
   await (await first.page("default")).elements([textElement("mine1", "one"), textElement("mine2", "two", { y: 200 })]);
   assert.equal(await first.stop(), 0);
-  fs.rmSync(first.layout.dataVersion);
+  fs.rmSync(first.rootPaths.dataVersion);
   writeOldData(path.join(dataRoot, "board"));
   const second = await startServer(t, { dataRoot });
   assert.deepEqual(await shownIds(second), ["mine1", "mine2"]);
@@ -657,7 +658,7 @@ test("SCN-553: A data-version.json of the user", async (t) => {
     assert.equal(fs.readFileSync(path.join(dataRoot, kept[0]), "utf8"), text);
     const notices = noticesOf(opened.text);
     assert.deepEqual(notices.map((notice) => notice.includes(kept[0])), [true], opened.text);
-    assert.equal(readJson(mcp.server.layout.dataVersion).formatVersion, 2);
+    assert.equal(readJson(mcp.server.rootPaths.dataVersion).formatVersion, 2);
   }
 });
 

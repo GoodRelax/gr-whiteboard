@@ -10,9 +10,9 @@ const { addFiles, parsedImageFile } = require("./board-files");
 const { planDelete, changedList, boxOf, chooseOrigin, filterDrawResult, filterEditResult } = require("./operation-plans");
 const { CLAUDE_MARK, FRAMEWORK_MARK, isNewer, newerElements, putElements, toItems } = require("./board-store");
 const { messageOf } = require("./keep-board-on-disk");
-const { highestIndexOf, planLoad } = require("./board-file-load-plan");
+const { highestIndexOf, planLoad } = require("./excalidraw-file-load-plan");
 const { parsedDrawRequest, parsedMermaidRequest, parsedEditRequest, parsedDeleteRequest } = require("./operation-request-rules");
-const { TEXT_SIZE_FIELDS } = require("./take-page-changes");
+const { TEXT_SIZE_FIELDS } = require("./receive-page-changes");
 const { overlapsOf } = require("./region");
 const { cellIdParts, planTableGrowth, wrappedCellChanges } = require("./table-grid");
 

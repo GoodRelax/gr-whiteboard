@@ -1,19 +1,20 @@
 "use strict";
 
-// Summary: FormerLayoutProbe (Adapter) finds the data of 0.7.x under a Data Root: it reads the signs of 0.7.x in a folder.
+// Summary: FormerDataProbe (Adapter) finds the data of 0.7.x under a Data Root: it reads the signs of 0.7.x in a folder.
 // Spec: FR-653, FR-1016
 // Why: 0.7.x kept its data in `<plugin data folder>/board/`, but directly in the folder of GRWB_DATA_DIR, of `--data`, and of the
 // default `.data`. Such a folder may hold files of the user too; FormerDataSigns (Entity) decides how sure the signs make it.
 
 const fs = require("fs");
 const path = require("path");
-const { lanFolderPaths } = require("./board-folder");
+const { FORMER_CERT_SETTINGS_NAME, lanFolderPaths } = require("./board-folder");
 const { TOKEN_PATTERN, readTextOrNull } = require("./board-folder-file-store");
 const { formerDataStateOf, unsureOldVersionDataOf } = require("./former-data-signs");
 
 const FORMER_LOG_NAME = "server.log";
 const FORMER_LOG_VERSION = 1;
-const LAN_FILE_NAMES = Object.freeze(["ca.crt", "ca-key.pem", "cert.pem", "key.pem", "cert-info.json"]);
+// Why: The names of 0.7.x; the copy of `cert-info.json` gets the name `cert-settings.json` (IMPS-744).
+const LAN_FILE_NAMES = Object.freeze(["ca.crt", "ca-key.pem", "cert.pem", "key.pem", FORMER_CERT_SETTINGS_NAME]);
 const BOARD_ENTRY_NAMES = Object.freeze(["board.json", "token.txt", "baseline.json", "files", "snapshots"]);
 // Spec: IMPS-567, FR-1019
 const FORMER_COPIES_FOLDER = "exports";
@@ -71,12 +72,12 @@ function readFormerDataState(folder) {
   if (!isFolder(folder)) return "none";
   const board = parsedOrNull(path.join(folder, "board.json"));
   const baseline = parsedOrNull(path.join(folder, "baseline.json"));
-  const certInfo = parsedOrNull(path.join(folder, "cert-info.json"));
+  const certSettings = parsedOrNull(path.join(folder, FORMER_CERT_SETTINGS_NAME));
   const signs = [
     TOKEN_PATTERN.test((readTextOrNull(path.join(folder, "token.txt")) || "").trim()),
     Boolean(board && Array.isArray(board.elements)),
     Boolean(baseline && Array.isArray(baseline.items)),
-    Boolean(certInfo && Number.isFinite(certInfo.notAfterMs)),
+    Boolean(certSettings && Number.isFinite(certSettings.notAfterMs)),
     (readTextOrNull(path.join(folder, "ca.crt")) || "").startsWith(CERT_START) && fs.existsSync(path.join(folder, "ca-key.pem")),
     formerLogEvents(folder).length > 0,
   ];
@@ -95,20 +96,20 @@ function readFormerEntries(folder) {
 // Spec: FR-653, FR-1059, IMPS-609
 // Why: A folder `board/` may be one of the user, so the name alone is no sign.
 // @purity non-pure
-function findFormerFolder(layout) {
-  return [layout.oldBoard, layout.root].find((folder) => readFormerDataState(folder) === "sure") || null;
+function findFormerFolder(rootPaths) {
+  return [rootPaths.oldBoard, rootPaths.root].find((folder) => readFormerDataState(folder) === "sure") || null;
 }
 
 // Summary: findUnsureOldVersionData shall return `{place, hasBoardFile}` of a folder or a file that may be of 0.7.x or of somebody else, or null.
 // Spec: FR-1056, FR-1067, FR-1084
 // @purity non-pure
-function findUnsureOldVersionData(layout) {
-  const boardFolderState = readFormerDataState(layout.oldBoard);
+function findUnsureOldVersionData(rootPaths) {
+  const boardFolderState = readFormerDataState(rootPaths.oldBoard);
   // Why: Each read runs only when the answer before it leaves the question open, as unsureOldVersionDataOf asks in its order; a file
   // that cannot be read throws FileUnreadable only where the answer needs it. A place that is not read counts as "none" there.
-  const rootState = boardFolderState === "unsure" ? "none" : readFormerDataState(layout.root);
-  const hasBoardFolderEntries = boardFolderState === "none" && rootState !== "unsure" && isFolder(layout.oldBoard)
-    && fs.readdirSync(layout.oldBoard).length > 0;
+  const rootState = boardFolderState === "unsure" ? "none" : readFormerDataState(rootPaths.root);
+  const hasBoardFolderEntries = boardFolderState === "none" && rootState !== "unsure" && isFolder(rootPaths.oldBoard)
+    && fs.readdirSync(rootPaths.oldBoard).length > 0;
   return unsureOldVersionDataOf({ boardFolderState, rootState, hasBoardFolderEntries });
 }
 
@@ -124,8 +125,8 @@ function foreignNamesIn(folder, isFormerName) {
 // Spec: FR-1062, FR-1108, IMPS-667
 // Why: In the Data Root only the named entries move, so there only the folders among them count.
 // @purity semi-pure-mutable
-function hasForeignFiles(layout, folder) {
-  const isWholeFolderMoved = folder === layout.oldBoard;
+function hasForeignFiles(rootPaths, folder) {
+  const isWholeFolderMoved = folder === rootPaths.oldBoard;
   return Object.entries(FORMER_FILE_NAMES).some(([name, pattern]) => foreignNamesIn(path.join(folder, name), (each) => pattern.test(each)).length > 0)
     || (isWholeFolderMoved && foreignNamesIn(folder, (name) => FORMER_ENTRY_NAMES.includes(name)).length > 0);
 }
@@ -141,19 +142,22 @@ function checkFormerWork(folder) {
 }
 
 // Summary: formerLanPaths shall return the paths of the LAN files of 0.7.x, or null without its data.
-// Spec: FR-1031, IMPS-581
+// Spec: FR-1031, IMPS-581, IMPS-744
+// Why: 0.7.x named the file of the certificate settings `cert-info.json`.
 // @purity non-pure
-function formerLanPaths(layout) {
-  const folder = findFormerFolder(layout);
-  return folder === null ? null : lanFolderPaths(folder);
+function formerLanPaths(rootPaths) {
+  const folder = findFormerFolder(rootPaths);
+  if (folder === null) return null;
+  const paths = lanFolderPaths(folder);
+  return Object.freeze({ ...paths, certSettings: paths.formerCertSettings });
 }
 
 // Summary: readFormerControlPorts shall return the control ports that a Server of 0.7.x named last in the logs of its data folders.
 // Spec: FR-1032, IMPS-618
 // Why: A Server of 0.7.x on another port than the one of this start writes into the same folder.
 // @purity non-pure
-function readFormerControlPorts(layout) {
-  const ports = [layout.oldBoard, layout.root].flatMap((folder) => formerLogEvents(folder)
+function readFormerControlPorts(rootPaths) {
+  const ports = [rootPaths.oldBoard, rootPaths.root].flatMap((folder) => formerLogEvents(folder)
     .map((event) => event && event.controlPort)
     .filter((port) => Number.isInteger(port) && port > 0 && port < 65536).slice(-1));
   return [...new Set(ports)];

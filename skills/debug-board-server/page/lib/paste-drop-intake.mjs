@@ -1,4 +1,4 @@
-// Summary: SceneIntake (Framework) shall take a drawing that a Person pastes or drops before Excalidraw gets it, and add it through
+// Summary: PasteDropIntake (Framework) shall take a drawing that a Person pastes or drops before Excalidraw gets it, and add it through
 // one paste of Excalidraw.
 // Spec: FR-303, FR-791, FR-971, FR-985, FR-1010, IMPS-360, IMPS-366, IMPS-370
 // Why: The decisions (the kind of a paste, the scene of a file, the clean-up) stand in the Entity module scene-import.mjs.
@@ -8,7 +8,7 @@ import {
   REFUSED_IN_FILE, REFUSED_IN_JSON, cleanScene, isAboveBodyLimit, isPossibleSceneFile, leftOutText, pasteKindOf, refusalText, sceneOfFile,
   sceneOfSvg, withPasteMark,
 } from "./scene-import.mjs";
-import { TOAST_MS } from "./toast-list.mjs";
+import { TOAST_MS } from "./toast-presenter.mjs";
 import { textOf } from "./ui-text.mjs";
 
 // Why: Excalidraw takes a paste with Shift as plain text for 100 ms after the key.
@@ -26,10 +26,10 @@ function isOtherInput(target) {
     && target.closest("input, textarea, [contenteditable=true]") !== null;
 }
 
-// Summary: createSceneIntake shall return the listeners of paste and drop, through the ports of the Page.
+// Summary: createPasteDropIntake shall return the listeners of paste and drop, through the ports of the Page.
 // Why: `ports` holds what other parts of the Page own: `getApi`, `isEditingText`, `showToast`, `texts`, `noteFailure`, and `focusBoard`.
 // @purity non-pure
-export function createSceneIntake(ports) {
+export function createPasteDropIntake(ports) {
   // Why: The events that the Page itself sends to Excalidraw, which the listeners let through.
   const replayedEvents = new WeakSet();
   let lastPlainPasteKeyMs = -Infinity;

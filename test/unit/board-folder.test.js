@@ -40,19 +40,19 @@ function makeClock(startMs) {
 // Spec: IMPS-536, IMPS-538, IMPS-539
 test("dataRootPaths puts every path of 5.4 under the Data Root", () => {
   const root = path.resolve("data-root");
-  const layout = dataRootPaths(root);
-  assert.equal(layout.dataVersion, path.join(root, "data-version.json"));
-  assert.equal(layout.migrationLock, path.join(root, "migration.lock"));
-  assert.equal(layout.migratingReady, path.join(root, ".grwb-migrating", "ready.json"));
-  assert.equal(layout.boardIdRedirects, path.join(root, "board-id-redirects.json"));
-  assert.equal(layout.debugLog, path.join(root, "debug.log"));
-  assert.equal(layout.debugLogOld, path.join(root, "debug.1.log"));
-  assert.equal(layout.serverLog, path.join(root, "server.log"));
-  assert.equal(layout.lan.ca, path.join(root, "lan", "ca.crt"));
-  assert.equal(layout.boardFolder("a"), path.join(root, "boards", "a"));
-  assert.equal(layout.archiveFolder("a"), path.join(root, "archive", "a"));
-  assert.equal(layout.deletingFolder("a", 5), path.join(root, ".deleting", "a-5"));
-  const paths = boardFolderPaths(layout.boardFolder("a"));
+  const rootPaths = dataRootPaths(root);
+  assert.equal(rootPaths.dataVersion, path.join(root, "data-version.json"));
+  assert.equal(rootPaths.migrationLock, path.join(root, "migration.lock"));
+  assert.equal(rootPaths.migratingReady, path.join(root, ".grwb-migrating", "ready.json"));
+  assert.equal(rootPaths.boardIdRedirects, path.join(root, "board-id-redirects.json"));
+  assert.equal(rootPaths.debugLog, path.join(root, "debug.log"));
+  assert.equal(rootPaths.debugLogOld, path.join(root, "debug.1.log"));
+  assert.equal(rootPaths.serverLog, path.join(root, "server.log"));
+  assert.equal(rootPaths.lan.ca, path.join(root, "lan", "ca.crt"));
+  assert.equal(rootPaths.boardFolder("a"), path.join(root, "boards", "a"));
+  assert.equal(rootPaths.archiveFolder("a"), path.join(root, "archive", "a"));
+  assert.equal(rootPaths.deletingFolder("a", 5), path.join(root, ".deleting", "a-5"));
+  const paths = boardFolderPaths(rootPaths.boardFolder("a"));
   assert.equal(paths.sends, path.join(root, "boards", "a", "sends.json"));
   assert.equal(paths.svgLinks, path.join(root, "boards", "a", "svg-links.json"));
   assert.equal(paths.meta, path.join(root, "boards", "a", "meta.json"));
@@ -535,11 +535,11 @@ function catalogWithHeldTokenAndBadFolderName(t) {
   const first = createBoardCatalog(root, () => 1);
   const { token } = first.add({ id: "a", title: "A" });
   first.add({ id: "b", title: "B" });
-  fs.cpSync(first.layout.boardFolder("a"), path.join(first.layout.boards, "a - Copy"), { recursive: true });
+  fs.cpSync(first.rootPaths.boardFolder("a"), path.join(first.rootPaths.boards, "a - Copy"), { recursive: true });
   const real = fs.readFileSync;
   t.after(() => { fs.readFileSync = real; });
   fs.readFileSync = (file, ...rest) => {
-    if (String(file) === path.join(first.layout.boardFolder("a"), "token.txt")) throw Object.assign(new Error("EPERM"), { code: "EPERM" });
+    if (String(file) === path.join(first.rootPaths.boardFolder("a"), "token.txt")) throw Object.assign(new Error("EPERM"), { code: "EPERM" });
     return real(file, ...rest);
   };
   const catalog = createBoardCatalog(root, () => 2);

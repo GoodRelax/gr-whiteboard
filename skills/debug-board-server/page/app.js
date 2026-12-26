@@ -12,11 +12,11 @@ import { createBoardApiClient } from "./page/board-api-client.mjs";
 import { boardBaseOf, boardIdOf, urlForBoardIdOf } from "./page/board-path.mjs";
 import { createJobRunners } from "./page/claude-jobs.mjs";
 import { createPalette } from "./page/palette.mjs";
-import { isServerComputerHost, paletteFactsOf, paletteViewOf } from "./page/palette-view.mjs";
-import { createSceneIntake } from "./page/scene-intake.mjs";
+import { isServerComputerHost, paletteFactsOf, paletteViewOf } from "./page/palette-presenter.mjs";
+import { createPasteDropIntake } from "./page/paste-drop-intake.mjs";
 import { createSceneSync } from "./page/scene-sync.mjs";
 import { createStreamConnection } from "./page/stream-connection.mjs";
-import { TOAST_MS, nextToasts, openToastsOf, sentToastOf, toastViewOf } from "./page/toast-list.mjs";
+import { TOAST_MS, nextToasts, openToastsOf, sentToastOf, toastViewOf } from "./page/toast-presenter.mjs";
 import { textOf, textsOf } from "./page/ui-text.mjs";
 import { createViewScroller } from "./page/view-scroller.mjs";
 
@@ -44,7 +44,7 @@ let excalidrawApi = null;
 let isLeader = false;
 let isFirstStream = true;
 // Why: The facts of the palette that come from the Server or from the Person; the view adds the connection, the Leader role, and the
-// held scroll from their own owners (palette-view.mjs).
+// held scroll from their own owners (palette-presenter.mjs).
 let paletteFacts = {
   signal: "unwatched", watchers: { count: 0, names: [] }, title: "", unsentChangeCount: 0, isAutoSendOn: false, isLanMode: false, lanLinks: [], unloadAtMs: null,
   isPanelShown: true, isHelpShown: true, isServerComputerPage: isServerComputerHost(window.location.hostname),
@@ -92,7 +92,7 @@ const viewScroller = createViewScroller({
   focusBoard,
 });
 
-const sceneIntake = createSceneIntake({
+const pasteDropIntake = createPasteDropIntake({
   getApi: () => excalidrawApi, isEditingText: () => sceneSync.isEditingText(), showToast, texts, noteFailure, focusBoard,
 });
 
@@ -282,7 +282,7 @@ async function sendToClaude() {
 // Why: Neither Excalidraw 0.18.1 nor the browser uses Ctrl+Shift+Enter on a page; the Page catches it before Excalidraw sees Ctrl+Enter.
 // @purity non-pure
 function onKeyDown(event) {
-  sceneIntake.notePlainPasteKey(event);
+  pasteDropIntake.notePlainPasteKey(event);
   if (event.key !== "Enter" || !event.shiftKey || event.altKey || !(event.ctrlKey || event.metaKey)) return;
   if (event.isComposing) return;
   event.preventDefault();
@@ -490,7 +490,7 @@ function reportActivity() {
 // @purity non-pure
 function onInput(event) {
   lastInputMs = Date.now();
-  if (event.type === "keydown") client.noteKey();
+  if (event.type === "keydown") client.noteKeyPress();
   if (event.type === "keydown" || event.type === "pointerdown") {
     lastPressMs = lastInputMs;
     viewScroller.stopScroll();
@@ -523,7 +523,7 @@ function start() {
     viewScroller.stopScroll();
     reportActivity();
   }, { capture: true, passive: true });
-  window.addEventListener("mousemove", sceneIntake.noteMousePoint, { capture: true, passive: true });
+  window.addEventListener("mousemove", pasteDropIntake.noteMousePoint, { capture: true, passive: true });
   // Spec: FR-974
   // Why: The message field is a part of Excalidraw; its close button keeps the focus and then goes away with it.
   // Why: The Person closed the open toasts, so the look of showOpenToasts after TOAST_CHECK_MS must not show them again.
@@ -534,8 +534,8 @@ function start() {
     setTimeout(focusBoard, 0);
   }, true);
   window.addEventListener("keydown", onKeyDown, true);
-  window.addEventListener("paste", sceneIntake.onPaste, true);
-  window.addEventListener("drop", sceneIntake.onDrop, true);
+  window.addEventListener("paste", pasteDropIntake.onPaste, true);
+  window.addEventListener("drop", pasteDropIntake.onDrop, true);
   document.addEventListener("visibilitychange", onVisibilityChange);
   setTimeout(() => setPaletteFacts({ isHelpShown: false }), HELP_MS);
   createRoot(document.getElementById("root")).render(h(App));

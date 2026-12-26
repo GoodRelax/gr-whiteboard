@@ -20,7 +20,7 @@ const {
 const {
   AT_TRY_LIMIT, BOARD_LIFECYCLE_STATE_MACHINE, FOLDER_MOVE_GAP_MS, FOLDER_MOVE_TRIES, UNDER_TRY_LIMIT, createBoardLifecycle,
 } = require(path.join(LIB, "board-lifecycle"));
-const { SERVER_STATE_MACHINE } = require(path.join(LIB, "server-state"));
+const { SERVER_STATE_MACHINE } = require(path.join(LIB, "server-state-machine"));
 const { parseConfig } = require(path.join(LIB, "config"));
 const { createEventSink } = require(path.join(LIB, "event-sink"));
 const { cellKeyOf, cellTitleOf, cellsOf, machineOf, pairsWithoutCellOf } = require("./state-machine-cells");
@@ -935,7 +935,7 @@ test("given a new notice from the files of an Unloaded Board, when the Server st
   const { host, kept } = noticeSetup(t);
   host.open("a", {});
   host.open("b", {});
-  host.readStoredBoard("c").status();
+  host.readUnloadedBoard("c").status();
   assert.equal(kept.left.length, 1, "a new notice is kept before any stop");
   host.stopAll("request");
   assert.equal(kept.left.length, 1);
@@ -1306,7 +1306,7 @@ function unloadedSetup(t) {
   session.deleteItems({ ids: ["a"] });
   const loadedStatus = session.status();
   context.host.close("plan", "request");
-  return Object.assign(context, { loadedStatus, view: context.host.readStoredBoard("plan") });
+  return Object.assign(context, { loadedStatus, view: context.host.readUnloadedBoard("plan") });
 }
 
 // Spec: FR-245, FR-774

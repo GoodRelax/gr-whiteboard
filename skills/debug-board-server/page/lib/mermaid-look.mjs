@@ -1,7 +1,7 @@
 // Summary: MermaidLook (Adapter) shall give the options of Mermaid and the look of each Skeleton of a Mermaid drawing.
 // Spec: FR-116, FR-264, FR-522, FR-921, FR-1141, FR-1142, IMPS-107, IMPS-163, IMPS-164, IMPS-165, IMPS-697
 
-import { CLAUDE_COLOR, FONT_NAMES } from "./board-look.mjs";
+import { CLAUDE_COLOR, FONT_NAMES } from "./excalidraw-look.mjs";
 
 // Spec: FR-1141, IMPS-697
 export const FONT_FAMILY_BY_FONT = Object.freeze({ handDrawn: 5, normal: 6, code: 8 });

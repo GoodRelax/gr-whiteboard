@@ -7,8 +7,9 @@ const os = require("os");
 const path = require("path");
 const {
   DEFAULT_BOARD_TITLE, MIGRATION_WAIT_LIMIT_MS, forgetKeptFolder, checkMigrationDue, isProcessAlive, readKeptFolder, migrateIfNeeded,
+  moveFormerCertSettings,
 } = require("../../skills/debug-board-server/scripts/lib/migration");
-const { createBoardCatalog } = require("../../skills/debug-board-server/scripts/lib/board-folder");
+const { createBoardCatalog, lanFolderPaths } = require("../../skills/debug-board-server/scripts/lib/board-folder");
 
 // Why: The pid of a process that does not run; the tests pass their own process check anyway.
 const DEAD_PID = 999999;
@@ -142,7 +143,7 @@ test("given a board folder of 0.7.x, when the migration runs, then board/ become
   assert.deepEqual(migrateIfNeeded(root, testPorts()), { migrationOutcome: "Done" });
 });
 
-// Spec: SCN-445, GL-4, FR-1019, IMPS-566, IMPS-567
+// Spec: SCN-445, GL-4, FR-1019, IMPS-566, IMPS-567, IMPS-744
 test("SCN-445: The migration writes the new keys", () => {
   const root = makeRoot();
   const old = makeOldBoard(root);
@@ -165,12 +166,40 @@ test("SCN-445: The migration writes the new keys", () => {
   assert.deepEqual(readJson(path.join(folder, "snapshots", "3.json")), { formatVersion: 2, opId: 3, opKind: "draw", atMs: 7, elements: [], changedElements: [{ id: "a", version: 1 }] });
   assert.equal(fs.readFileSync(path.join(folder, "snapshots", "4.json"), "utf8"), "{broken", "a broken file stays for its reader");
   assert.deepEqual(readJson(path.join(folder, "snapshots", "last-op-id.json")), { formatVersion: 1, opId: 4 });
-  assert.deepEqual(readJson(path.join(root, "lan", "cert-info.json")), {
+  assert.deepEqual(readJson(path.join(root, "lan", "cert-settings.json")), {
     formatVersion: 2, lanAddresses: ["10.0.0.2"], certAddresses: ["10.0.0.2"], caSerial: "01", createdMs: 1, notAfterMs: 2,
   });
+  assert.equal(fs.existsSync(path.join(root, "lan", "cert-info.json")), false, "the copy has the new name only");
   assert.equal(fs.readFileSync(path.join(folder, "unload-copies", "one.excalidraw"), "utf8"), "copy");
   assert.equal(fs.existsSync(path.join(folder, "exports")), false);
   assert.deepEqual(bytesOf(path.join(root, "board.migrated")), before);
+});
+
+// Spec: IMPS-745
+test("given lan/cert-info.json and no cert-settings.json, when moveFormerCertSettings runs, then the file has the name cert-settings.json and the same content", () => {
+  const lan = lanFolderPaths(path.join(makeRoot(), "lan"));
+  fs.mkdirSync(lan.folder);
+  fs.writeFileSync(lan.formerCertSettings, "{\"formatVersion\":2,\"caSerial\":\"01\"}");
+  moveFormerCertSettings(lan);
+  assert.deepEqual([fs.readFileSync(lan.certSettings, "utf8"), fs.existsSync(lan.formerCertSettings)], ["{\"formatVersion\":2,\"caSerial\":\"01\"}", false]);
+});
+
+// Spec: IMPS-745
+test("given both lan/cert-info.json and cert-settings.json, when moveFormerCertSettings runs, then both files stay as they are", () => {
+  const lan = lanFolderPaths(path.join(makeRoot(), "lan"));
+  fs.mkdirSync(lan.folder);
+  fs.writeFileSync(lan.formerCertSettings, "former");
+  fs.writeFileSync(lan.certSettings, "now");
+  moveFormerCertSettings(lan);
+  assert.deepEqual([fs.readFileSync(lan.formerCertSettings, "utf8"), fs.readFileSync(lan.certSettings, "utf8")], ["former", "now"]);
+});
+
+// Spec: IMPS-745
+test("given a lan folder with no cert-info.json, when moveFormerCertSettings runs, then it makes no file", () => {
+  const lan = lanFolderPaths(path.join(makeRoot(), "lan"));
+  fs.mkdirSync(lan.folder);
+  moveFormerCertSettings(lan);
+  assert.deepEqual(fs.readdirSync(lan.folder), []);
 });
 
 // Spec: IMPS-264, IMPS-265

@@ -33,8 +33,8 @@ async function boardWith(t, elements, flags = []) {
 
 // Summary: readDebugLines shall return the lines of debug.log of the Data Root as objects, or none while the file is missing.
 function readDebugLines(server) {
-  if (!fs.existsSync(server.layout.debugLog)) return [];
-  return fs.readFileSync(server.layout.debugLog, "utf8").split("\n").filter(Boolean).map((line) => JSON.parse(line));
+  if (!fs.existsSync(server.rootPaths.debugLog)) return [];
+  return fs.readFileSync(server.rootPaths.debugLog, "utf8").split("\n").filter(Boolean).map((line) => JSON.parse(line));
 }
 
 function writeFile(folder, name, data) {
@@ -270,7 +270,7 @@ test("SC-177: The path stays on the PC side", async (t) => {
 // Spec: UC-24.OK, IMPS-402, IMPS-548
 test("given an imported SVG, when the Board Folder is read, then no file of it holds the SVG markup or the SVG in base64", async (t) => {
   const { server } = await importSvgFromSecretPlace(t);
-  const boardFiles = fs.readdirSync(server.layout.boardFolder("hiring"), { recursive: true, withFileTypes: true }).filter((entry) => entry.isFile());
+  const boardFiles = fs.readdirSync(server.rootPaths.boardFolder("hiring"), { recursive: true, withFileTypes: true }).filter((entry) => entry.isFile());
   for (const entry of boardFiles) {
     const text = fs.readFileSync(path.join(entry.parentPath || entry.path, entry.name), "utf8");
     assert.equal(text.includes("<rect") || text.includes(Buffer.from(SVG_TEXT).toString("base64")), false, entry.name);

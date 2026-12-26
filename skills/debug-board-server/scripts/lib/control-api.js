@@ -7,8 +7,8 @@
 const http = require("http");
 const { AppError, faultCodeOf } = require("./app-error");
 const { isBoardId, watcherNameOf, WATCHER_NAME_RULE } = require("./board-id");
-const { SCHEMA_VERSION } = require("./event-format");
-const { sendJson, readBody, parseJsonBody, refuse, listenOn, closeServer } = require("./http-request-reply");
+const { OUTPUT_FORMAT_VERSION } = require("./output-format-version");
+const { sendJson, readBody, parseJsonBody, refuse, listenOn, closeServer } = require("./http-server-transport");
 const { isPoint, lineHeightOf, pointOf } = require("./request-rules");
 const { isUnderBoards, matchControl, splitTarget } = require("./route-table");
 
@@ -141,7 +141,7 @@ function createControlApi({ host, config, clock, redact, debugLog, onStop }) {
   // Why: A route that only reads works on an Unloaded Board too, from its files, and loads nothing (FR-245, FR-776).
   // @purity semi-pure-mutable
   function readerOf(found) {
-    return found.isLoaded ? host.sessionFor(found.id) : host.readStoredBoard(found.id);
+    return found.isLoaded ? host.sessionFor(found.id) : host.readUnloadedBoard(found.id);
   }
 
   // Summary: openBoard shall load the Board for a session of the Agent.
@@ -271,7 +271,7 @@ function createControlApi({ host, config, clock, redact, debugLog, onStop }) {
     };
     const watcher = session.openWatch(wanted, sessionKeyOf(query.get("session")), writeLine, endStream);
     res.writeHead(200, { "content-type": "application/x-ndjson; charset=utf-8", "cache-control": "no-store" });
-    const started = { formatVersion: SCHEMA_VERSION, event: "WatchStarted", board: session.id, watcherName: watcher.name, atMs: clock.now() };
+    const started = { formatVersion: OUTPUT_FORMAT_VERSION, event: "WatchStarted", board: session.id, watcherName: watcher.name, atMs: clock.now() };
     res.write(`${JSON.stringify(started)}\n`);
     isStreamStarted = true;
     for (const line of earlyLines.splice(0, earlyLines.length)) writeLine(line);
@@ -307,8 +307,8 @@ function createControlApi({ host, config, clock, redact, debugLog, onStop }) {
   // @purity non-pure
   async function runBoardRoute(context) {
     const { route, found } = context;
-    const hostHandler = HOST_ROUTE_ACTIONS[route.name];
-    if (hostHandler) return hostHandler(context);
+    const hostRouteAction = HOST_ROUTE_ACTIONS[route.name];
+    if (hostRouteAction) return hostRouteAction(context);
     const session = host.sessionFor(found.id);
     if (route.isTouch) session.touch();
     return SESSION_HANDLERS[route.name]({ ...context, session });

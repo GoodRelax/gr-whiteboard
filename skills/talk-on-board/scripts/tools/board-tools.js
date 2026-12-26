@@ -147,7 +147,7 @@ async function openLoaded(context, id, args, { isNew }) {
   const lines = [parts.filter((part) => part !== "").join(" ")];
   if (!json.watcherName) lines.push(watchLine(config, boardId, name, session.sessionKey), AGAIN_LINE);
   const text = withTitle(`ok open board=${safeWord(boardId)} title=`, json.title, ` ${lines.join("\n")}`, BUDGET.open);
-  return { text: [text, ...noticeLines(json.notices), ...(status.isLanModeEnded ? [LAN_MODE_ENDED_LINE] : [])].join("\n") };
+  return { text: [text, ...noticeLines(json.notices), ...(status.isLanModeEndedAt ? [LAN_MODE_ENDED_LINE] : [])].join("\n") };
 }
 
 // Spec: FR-213, FR-694, FR-698

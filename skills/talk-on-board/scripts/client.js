@@ -25,10 +25,10 @@ const path = require("path");
 
 const { OPERATION_TIMEOUT_MS, openLineStream, request, requestJson } = require("./lib/control-client");
 const { renameFormerFlags } = require("../../debug-board-server/scripts/lib/former-names");
-const { SCHEMA_VERSION } = require("../../debug-board-server/scripts/lib/event-format");
+const { OUTPUT_FORMAT_VERSION } = require("../../debug-board-server/scripts/lib/output-format-version");
 const { eventLevelOf } = require("../../debug-board-server/scripts/lib/event-sink");
 const { createTimer } = require("../../debug-board-server/scripts/lib/timer-state-machine");
-const { WATCH_CLIENT_STATE_MACHINE, missedSendsOf, watchClientCellOf } = require("./lib/watch-client-state");
+const { WATCH_CLIENT_STATE_MACHINE, missedSendsOf, watchClientStateCellOf } = require("./lib/watch-client-state-machine");
 const { briefSent, pickFields } = require("./lib/brief");
 
 const DEFAULT_PORT = 47831;
@@ -117,7 +117,7 @@ function shortSent(event, board) {
   const messages = Array.isArray(event.messages) ? event.messages : [];
   const names = [...new Set(messages.flatMap((message) => (Array.isArray(message.to) ? message.to : [])))];
   return JSON.stringify({
-    formatVersion: SCHEMA_VERSION,
+    formatVersion: OUTPUT_FORMAT_VERSION,
     event: "MessagesSent",
     board: event.board || board,
     atMs: event.atMs,
@@ -205,7 +205,7 @@ async function waitForReady(args) {
     if (performance.now() >= deadlineMs) break;
     await delay(POLL_MS);
   }
-  process.stdout.write(JSON.stringify({ formatVersion: SCHEMA_VERSION, event: "StartTimeout", problemText: `no ServerStarted in ${args.log}` }) + "\n");
+  process.stdout.write(JSON.stringify({ formatVersion: OUTPUT_FORMAT_VERSION, event: "StartTimeout", problemText: `no ServerStarted in ${args.log}` }) + "\n");
   process.exit(1);
 }
 
@@ -214,9 +214,9 @@ async function waitForReady(args) {
 function refusalLine(refusal) {
   try {
     const { errorCode, problemText } = JSON.parse(refusal.text);
-    return JSON.stringify({ formatVersion: SCHEMA_VERSION, errorCode: String(errorCode), problemText: String(problemText) });
+    return JSON.stringify({ formatVersion: OUTPUT_FORMAT_VERSION, errorCode: String(errorCode), problemText: String(problemText) });
   } catch (error) {
-    return JSON.stringify({ formatVersion: SCHEMA_VERSION, errorCode: `Http${refusal.status}` });
+    return JSON.stringify({ formatVersion: OUTPUT_FORMAT_VERSION, errorCode: `Http${refusal.status}` });
   }
 }
 
@@ -262,7 +262,7 @@ function createWatchClient({ board, openStream, readSends, print, exit, warn, cl
     printRefusal: (refusal) => end(refusalLine(refusal), 1),
     // @purity non-pure
     printLost() {
-      const lost = { formatVersion: SCHEMA_VERSION, event: "WatchLost", board: boardId, atMs: clock.now(), level: eventLevelOf("WatchLost") };
+      const lost = { formatVersion: OUTPUT_FORMAT_VERSION, event: "WatchLost", board: boardId, atMs: clock.now(), level: eventLevelOf("WatchLost") };
       end(JSON.stringify(lost), 1);
     },
   });
@@ -270,7 +270,7 @@ function createWatchClient({ board, openStream, readSends, print, exit, warn, cl
   // Summary: dispatch shall move the watch by the table and run the effect of the transition after the state changed.
   // @purity non-pure
   function dispatch(eventName, detail) {
-    const cell = watchClientCellOf(currentWatchClientState, eventName);
+    const cell = watchClientStateCellOf(currentWatchClientState, eventName);
     if (cell === "error") warn(`${eventName} in the state ${currentWatchClientState}`);
     if (typeof cell !== "object") return;
     currentWatchClientState = cell.target;
@@ -294,7 +294,7 @@ function createWatchClient({ board, openStream, readSends, print, exit, warn, cl
     }
     if (currentWatchClientState === "Ended") return;
     for (const { atMs, sentContent } of missedSendsOf(records, fromMs, untilMs)) {
-      const event = { formatVersion: SCHEMA_VERSION, ...sentContent, atMs };
+      const event = { formatVersion: OUTPUT_FORMAT_VERSION, ...sentContent, atMs };
       printEvent(event, JSON.stringify(event));
     }
   }
@@ -358,10 +358,10 @@ async function printSent(args) {
   const reply = await read(args.sentAtMs === null ? "since=0" : `sentAtMs=${args.sentAtMs}`);
   const record = args.sentAtMs === null ? (reply.sends || []).pop() : reply;
   if (!record || !record.sentContent) {
-    process.stdout.write(`${JSON.stringify({ formatVersion: SCHEMA_VERSION, errorCode: reply.errorCode || "UnknownSend", problemText: reply.problemText || "no Send" })}\n`);
+    process.stdout.write(`${JSON.stringify({ formatVersion: OUTPUT_FORMAT_VERSION, errorCode: reply.errorCode || "UnknownSend", problemText: reply.problemText || "no Send" })}\n`);
     process.exit(1);
   }
-  const event = { formatVersion: SCHEMA_VERSION, ...record.sentContent, atMs: record.atMs };
+  const event = { formatVersion: OUTPUT_FORMAT_VERSION, ...record.sentContent, atMs: record.atMs };
   process.stdout.write(`${JSON.stringify(args.printsBriefFields ? briefSent(event) : event)}\n`);
   process.exit(0);
 }
@@ -376,7 +376,7 @@ async function readInput(args) {
 // Spec: IMPS-160, IMPS-161
 // @purity non-pure
 function failInvalidJson(what) {
-  process.stdout.write(JSON.stringify({ formatVersion: SCHEMA_VERSION, errorCode: "InvalidJson", problemText: `the input is not ${what}` }) + "\n");
+  process.stdout.write(JSON.stringify({ formatVersion: OUTPUT_FORMAT_VERSION, errorCode: "InvalidJson", problemText: `the input is not ${what}` }) + "\n");
   process.exit(1);
 }
 
@@ -463,7 +463,7 @@ async function main() {
 if (require.main === module) {
   main().catch((error) => {
     // @purity non-pure
-    process.stdout.write(JSON.stringify({ formatVersion: SCHEMA_VERSION, errorCode: "ReplyTimeout", problemText: String(error && error.message) }) + "\n");
+    process.stdout.write(JSON.stringify({ formatVersion: OUTPUT_FORMAT_VERSION, errorCode: "ReplyTimeout", problemText: String(error && error.message) }) + "\n");
     process.exit(1);
   });
 }

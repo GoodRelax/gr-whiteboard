@@ -1,6 +1,6 @@
 "use strict";
 
-// Summary: ServerState (Entity) runs the ServerStateMachine (4.4.1) of the Board Server: the table, one cell per event and state,
+// Summary: ServerStateMachine (Entity) runs the state transition table (4.4.1) of the Board Server: the table, one cell per event and state,
 // and one generic dispatcher over the table.
 // Spec: FR-008, FR-237, FR-298, FR-572, FR-752, FR-1054, IMPS-435, IMPS-601
 // Why: R4 asks for the table as data and one routine that runs it; the Host (host-boards.js) raises most of the events (a load, the
@@ -23,20 +23,20 @@ const INITIAL_SERVER_STATE = "Starting";
 // Spec: IMPS-435, IMPS-436
 const STOPPING_STATES = Object.freeze(["Stopping", "Stopped"]);
 
-// Summary: serverCellOf shall return the cell of `eventName` in `stateName`: the next state, "ignore", or "error".
+// Summary: serverStateCellOf shall return the cell of `eventName` in `stateName`: the next state, "ignore", or "error".
 // Why: A final state has no cell, so every event there is "ignore".
 // @purity pure
-function serverCellOf(stateName, eventName) {
+function serverStateCellOf(stateName, eventName) {
   const row = SERVER_STATE_MACHINE[eventName];
   return stateName in row ? row[stateName] : "ignore";
 }
 
-// Summary: createServerState shall return the ServerStateMachine of one Board Server, in Starting.
+// Summary: createServerStateMachine shall return the ServerStateMachine of one Board Server, in Starting.
 // Why: `effects.clearEmptyServerTimer()` runs at each transition into a state other than Waiting; `effects.raiseServerStopStarted()`
 // runs at each transition into Stopping from another state (4.4.1). `onStateError(eventName, stateName)` gets a cell "error", which
 // cannot happen by design; it goes to debug.log, and the Server stays in its state (4.4 of the spec).
 // @purity non-pure
-function createServerState({ effects, onStateError }) {
+function createServerStateMachine({ effects, onStateError }) {
   let currentServerState = INITIAL_SERVER_STATE;
 
   return Object.freeze({
@@ -44,7 +44,7 @@ function createServerState({ effects, onStateError }) {
     // @purity non-pure
     dispatch(eventName) {
       const sourceState = currentServerState;
-      const cell = serverCellOf(sourceState, eventName);
+      const cell = serverStateCellOf(sourceState, eventName);
       if (cell === "error") {
         onStateError(eventName, sourceState);
       } else if (cell !== "ignore") {
@@ -61,4 +61,4 @@ function createServerState({ effects, onStateError }) {
   });
 }
 
-module.exports = { SERVER_STATE_MACHINE, createServerState, serverCellOf };
+module.exports = { SERVER_STATE_MACHINE, createServerStateMachine, serverStateCellOf };

@@ -20,8 +20,8 @@ const LONG_SAVE_FLAGS = Object.freeze(["--save-ms", "600000"]);
 const isWindows = process.platform === "win32";
 
 const fiveTexts = () => [1, 2, 3, 4, 5].map((number) => textElement(`note${number}`, `note ${number}`, { y: 60 * number }));
-const boardPathOf = (server, id) => path.join(server.layout.boardFolder(id), "board.json");
-const archivedPathOf = (server, id) => path.join(server.layout.archiveFolder(id), "board.json");
+const boardPathOf = (server, id) => path.join(server.rootPaths.boardFolder(id), "board.json");
+const archivedPathOf = (server, id) => path.join(server.rootPaths.archiveFolder(id), "board.json");
 
 function savedTexts(filePath) {
   return readJson(filePath).elements.map((each) => each.text).sort();
@@ -39,7 +39,7 @@ async function loadedIds(server) {
 
 // Summary: blockSaves shall make each later save of a Board fail, because a folder has the name of the temporary file.
 function blockSaves(server, boardId) {
-  fs.mkdirSync(path.join(server.layout.boardFolder(boardId), "meta.json.tmp"));
+  fs.mkdirSync(path.join(server.rootPaths.boardFolder(boardId), "meta.json.tmp"));
 }
 
 // Summary: eightBoards shall load "b1" to "b8" and touch them in this order, so "b1" has the oldest touch.
@@ -72,7 +72,7 @@ test("SC-154: An ID clash", async (t) => {
   const clash = await server.control("/v1/boards", { id: "ramen-costs", title: "Other" });
   assert.deepEqual([clash.json.errorCode, clash.json.id, clash.json.title], ["BoardExists", "ramen-costs", "Ramen costs"]);
   assert.equal(fs.readFileSync(server.pathsOf("ramen-costs").meta, "utf8"), before);
-  assert.deepEqual(fs.readdirSync(server.layout.boards).sort(), ["ramen-costs"]);
+  assert.deepEqual(fs.readdirSync(server.rootPaths.boards).sort(), ["ramen-costs"]);
 });
 
 // Summary: startServerWithRenamedBoard shall start a Server whose Board "hiring" has an open Page, the unsaved text "late note", and one delete, and rename the Board to "dev-fun".
@@ -92,7 +92,7 @@ test("SC-153: The ID changes while a Page is open", async (t) => {
   const { server, token, page, renamed } = await startServerWithRenamedBoard(t);
   assert.deepEqual([renamed.status, renamed.json.id, renamed.json.board], [200, "dev-fun", "dev-fun"]);
   assert.ok(savedTexts(boardPathOf(server, "dev-fun")).includes("late note"));
-  assert.equal(fs.existsSync(server.layout.boardFolder("hiring")), false);
+  assert.equal(fs.existsSync(server.rootPaths.boardFolder("hiring")), false);
   assert.equal(server.tokenOf("dev-fun"), token);
   assert.deepEqual(await page.waitFor("boardIdChanged"), { newBoardId: "dev-fun" });
   assert.equal(page.isClosed(), false);
@@ -107,7 +107,7 @@ test("SC-201: Undo after a rename", async (t) => {
   assert.equal((await current("/delete-items", { ids: ["box2"] })).status, 200);
   for (let count = 0; count < 2; count += 1) assert.equal((await current("/undo", {})).status, 200);
   assert.deepEqual((await current("/board")).json.items.map((item) => item.id).sort(), ["box1", "box2", "late1"]);
-  assert.equal(fs.existsSync(server.layout.boardFolder("hiring")), false);
+  assert.equal(fs.existsSync(server.rootPaths.boardFolder("hiring")), false);
 });
 
 // Spec: SCN-402, FR-678, FR-956, IMPS-281
@@ -116,7 +116,7 @@ test("SCN-402: An old ID after 30 days", async (t) => {
   await first.createBoard("dev-fun");
   assert.equal(await first.stop(), 0);
   const ended = { oldBoardId: "hiring", newBoardId: "dev-fun", expiresAtMs: Date.now() - DAY_MS };
-  fs.writeFileSync(first.layout.boardIdRedirects, JSON.stringify({ formatVersion: 1, redirects: [ended] }));
+  fs.writeFileSync(first.rootPaths.boardIdRedirects, JSON.stringify({ formatVersion: 1, redirects: [ended] }));
   const second = await startServer(t, { dataRoot: first.dataRoot });
   const reply = await second.board("hiring")("/status");
   assert.deepEqual([reply.status, reply.json.errorCode], [404, "UnknownBoard"]);
@@ -171,10 +171,10 @@ async function startServerWithSavedHiring(t) {
 // Spec: SCN-369, UC-4.OK, FR-675, FR-676, IMPS-277, IMPS-278
 test("SCN-369: A rename of the folder which fails", ONLY_WINDOWS_HOLDS, async (t) => {
   const { server, board } = await startServerWithSavedHiring(t);
-  const release = holdFolder(server.layout.boardFolder("hiring"));
+  const release = holdFolder(server.rootPaths.boardFolder("hiring"));
   assert.equal((await board("/rename", { newBoardId: "dev-fun" })).json.errorCode, "RenameFailed");
-  assert.equal(fs.existsSync(server.layout.boardFolder("dev-fun")), false);
-  assert.deepEqual(readJson(server.layout.boardIdRedirects).redirects, []);
+  assert.equal(fs.existsSync(server.rootPaths.boardFolder("dev-fun")), false);
+  assert.deepEqual(readJson(server.rootPaths.boardIdRedirects).redirects, []);
   assert.equal(readJson(boardPathOf(server, "hiring")).elements.length, 5);
   release();
 });
@@ -182,9 +182,9 @@ test("SCN-369: A rename of the folder which fails", ONLY_WINDOWS_HOLDS, async (t
 // Spec: SC-198, UC-5.OK, FR-1003, FR-1004, IMPS-556
 test("SC-198: A folder move that fails", ONLY_WINDOWS_HOLDS, async (t) => {
   const { server, board } = await startServerWithSavedHiring(t);
-  const release = holdFolder(server.layout.boardFolder("hiring"));
+  const release = holdFolder(server.rootPaths.boardFolder("hiring"));
   assert.equal((await board("/archive", {})).json.errorCode, "FolderMoveFailed");
-  assert.equal(fs.existsSync(server.layout.archiveFolder("hiring")), false);
+  assert.equal(fs.existsSync(server.rootPaths.archiveFolder("hiring")), false);
   assert.equal((await rowsOf(server)).get("hiring").isLoaded, false);
   assert.equal(readJson(boardPathOf(server, "hiring")).elements.length, 5);
   release();
@@ -193,7 +193,7 @@ test("SC-198: A folder move that fails", ONLY_WINDOWS_HOLDS, async (t) => {
 // Spec: SCN-381, UC-7.OK, FR-1003, FR-1004, IMPS-556
 test("SCN-381: A deletion of a folder which another program holds", ONLY_WINDOWS_HOLDS, async (t) => {
   const { server, board } = await startServerWithSavedHiring(t);
-  const release = holdFolder(server.layout.boardFolder("hiring"));
+  const release = holdFolder(server.rootPaths.boardFolder("hiring"));
   assert.equal((await board("", { isDeletionPermitted: true }, "DELETE")).json.errorCode, "FolderMoveFailed");
   assert.equal(readJson(boardPathOf(server, "hiring")).elements.length, 5);
   release();
@@ -203,10 +203,10 @@ test("SCN-381: A deletion of a folder which another program holds", ONLY_WINDOWS
 test("SCN-421: A restore of a folder which another program holds", ONLY_WINDOWS_HOLDS, async (t) => {
   const { server, board } = await startServerWithSavedHiring(t);
   assert.equal((await board("/archive", {})).status, 200);
-  const release = holdFolder(server.layout.archiveFolder("hiring"));
+  const release = holdFolder(server.rootPaths.archiveFolder("hiring"));
   assert.equal((await board("/unarchive", {})).json.errorCode, "FolderMoveFailed");
   assert.equal(readJson(archivedPathOf(server, "hiring")).elements.length, 5);
-  assert.equal(fs.existsSync(server.layout.boardFolder("hiring")), false);
+  assert.equal(fs.existsSync(server.rootPaths.boardFolder("hiring")), false);
   release();
 });
 
@@ -227,7 +227,7 @@ test("SCN-234: Archive a Board", async (t) => {
   const { server, watch } = await startServerWithArchivedHiring(t);
   assert.equal((await watch.waitFor("BoardUnloaded")).reason, "archived");
   assert.equal(savedTexts(archivedPathOf(server, "hiring")).length, 6);
-  assert.equal(fs.existsSync(server.layout.boardFolder("hiring")), false);
+  assert.equal(fs.existsSync(server.rootPaths.boardFolder("hiring")), false);
 });
 
 // Spec: SCN-389, UC-5.OK, FR-711, FR-1002
@@ -247,7 +247,7 @@ test("SCN-382: A new Board with the ID of an archived Board", async (t) => {
   const { server } = await startServerWithArchivedHiring(t);
   const clash = await server.control("/v1/boards", { id: "hiring", title: "New plan" });
   assert.deepEqual([clash.json.errorCode, clash.json.title, clash.json.isArchived], ["BoardExists", "Hiring", true]);
-  assert.equal(fs.existsSync(server.layout.boardFolder("hiring")), false);
+  assert.equal(fs.existsSync(server.rootPaths.boardFolder("hiring")), false);
 });
 
 // Spec: SCN-235, UC-6.OK, FR-216
@@ -255,7 +255,7 @@ test("SCN-235: Restore an archived Board", async (t) => {
   const { server, board } = await startServerWithArchivedHiring(t);
   assert.equal((await board("/unarchive", {})).status, 200);
   assert.ok(savedTexts(boardPathOf(server, "hiring")).includes("late note"));
-  assert.equal(fs.existsSync(server.layout.archiveFolder("hiring")), false);
+  assert.equal(fs.existsSync(server.rootPaths.archiveFolder("hiring")), false);
 });
 
 // Summary: startServerWithRedirectedHiring shall start a Server whose Board "jobs" is renamed to "hiring", so a Board ID Redirect leads to it, and whose 5 texts are saved with an open Page.
@@ -285,9 +285,9 @@ test("SCN-390: A deletion of a Board without confirm true", async (t) => {
 test("SCN-391: A deletion of a Board with confirm true", async (t) => {
   const { server, board } = await startServerWithRedirectedHiring(t);
   assert.equal((await board("", { isDeletionPermitted: true }, "DELETE")).status, 200);
-  assert.equal(fs.existsSync(server.layout.boardFolder("hiring")), false);
-  assert.deepEqual(fs.existsSync(server.layout.deleting) ? fs.readdirSync(server.layout.deleting) : [], []);
-  assert.deepEqual(readJson(server.layout.boardIdRedirects).redirects, []);
+  assert.equal(fs.existsSync(server.rootPaths.boardFolder("hiring")), false);
+  assert.deepEqual(fs.existsSync(server.rootPaths.deleting) ? fs.readdirSync(server.rootPaths.deleting) : [], []);
+  assert.deepEqual(readJson(server.rootPaths.boardIdRedirects).redirects, []);
 });
 
 // Summary: startServerWith50Boards shall start a Server with the archived Board "hiring" and 50 stored Boards, and return the Server and a create of a Board.
@@ -314,7 +314,7 @@ test("SCN-236: Restore a Board with 50 stored Boards", async (t) => {
   const { server } = await startServerWith50Boards(t);
   const refused = await server.board("hiring")("/unarchive", {});
   assert.deepEqual([refused.json.errorCode, refused.json.storedCount], ["TooManyBoards", 50]);
-  assert.ok(fs.existsSync(server.layout.archiveFolder("hiring")));
+  assert.ok(fs.existsSync(server.rootPaths.archiveFolder("hiring")));
 });
 
 // Summary: startServerWithNinthBoardOpened shall load "b1" to "b8" with the oldest touch and the unsaved text "late note" on "b1", and then open "b9".

@@ -2,7 +2,7 @@
 // Why: A fresh Page has no key and no click yet, so it counts as a Person who has done nothing for 5 s.
 // Why: The Pages here have the fake clock, so a test moves the time of a scroll instead of waiting for it.
 
-import { CLEAR_X, box, expect, integrationHelpers, isInside, note, settlePageTasks, test } from "./page-actions.mjs";
+import { CLEAR_X, box, expect, boardServerFixtures, isInside, note, settlePageTasks, test } from "./page-actions.mjs";
 
 const PADDING_PX = 40;
 // Why: One scroll of the Page takes SCROLL_MS (300 ms, page/lib/view-scroller.mjs).
@@ -201,7 +201,7 @@ async function smallAnswers(board) {
 async function expectWholeAnswers(board, person, other) {
   await expect(person.page.locator(".wbp-leader")).toBeVisible();
   for (const answerId of Object.keys(SMALL_ANSWERS)) {
-    const { width, height } = await integrationHelpers.until(async () => {
+    const { width, height } = await boardServerFixtures.until(async () => {
       // @purity non-pure
       const item = await board.item(answerId);
       return item.width > 30 && item.height > 12 ? item : null;
@@ -239,7 +239,7 @@ for (const [name, openForMs] of [["that has been open for a while", LAYOUT_SETTL
 test("SCN-269: The next Leader Page measures the Answers again (a Page that is the Leader Page from its start)", async ({ board }) => {
   const leader = await smallAnswers(board);
   leader.close();
-  await integrationHelpers.until(async () => (await board.status()).openPageCount === 0, "the end of the first Page");
+  await boardServerFixtures.until(async () => (await board.status()).openPageCount === 0, "the end of the first Page");
   const person = await board.open();
   const other = await board.open();
   await expect(other.page.locator(".wbp-member")).toBeVisible();

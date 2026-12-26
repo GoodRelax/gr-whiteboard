@@ -21,12 +21,12 @@ const { readFlags } = require("./lib/config");
 const { protectSecretFile, readVersionedJson, uniqueTempPathOf, writeFileAtomic, writeSecretFile } = require("./lib/board-folder-file-store");
 const { realLockPorts, takeFileLock } = require("./lib/file-lock");
 const { lanAddresses } = require("./lib/lan");
-const { CERT_INFO_VERSION, isCaValidAt, isCertPairMismatched, isCertUsable, createBoardCa, createServerCert, saveBoardCa } = require("./lib/cert");
-const { isLanModeEnded } = require("./lib/cert-lifetime");
-const { formerLanPaths } = require("./lib/former-layout-probe");
+const { CERT_SETTINGS_VERSION, isCaValidAt, isCertPairMismatched, isCertUsable, createBoardCa, createServerCert, saveBoardCa } = require("./lib/cert");
+const { isLanModeEndedAt } = require("./lib/cert-lifetime");
+const { formerLanPaths } = require("./lib/former-data-probe");
 const { renameFormerFlags } = require("./lib/former-names");
 const { migrateWithNoFormerServer } = require("./lib/former-server");
-const { checkMigrationDue, migratedCertInfo } = require("./lib/migration");
+const { checkMigrationDue, migratedCertSettings, moveFormerCertSettings } = require("./lib/migration");
 
 const SKILL_DIR = path.resolve(__dirname, "..");
 const MIN_NODE_MAJOR = 20;
@@ -99,23 +99,27 @@ function validCaSerialOf(paths, forge, nowMs) {
   return isCaValidAt(ca.validity.notAfter.getTime(), nowMs) ? ca.serialNumber : null;
 }
 
-// Summary: readCertInfo shall return the content of `cert-info.json`, or null without a good file.
-// Spec: FR-771, IMPS-542
+// Summary: readCertSettings shall return the content of `cert-settings.json`, or of `cert-info.json` while `cert-settings.json` is missing,
+// or null without a good file.
+// Spec: FR-771, IMPS-542, IMPS-746
 // Why: A newer `formatVersion` throws UnsupportedDataVersion, so setup never writes over a file of a newer version.
 // @purity semi-pure-mutable
-function readCertInfo(paths) {
-  return readVersionedJson(paths.certInfo, CERT_INFO_VERSION).data || null;
+function readCertSettings(paths) {
+  const isFormerNameOnly = !fs.existsSync(paths.certSettings) && fs.existsSync(paths.formerCertSettings);
+  const filePath = isFormerNameOnly ? paths.formerCertSettings : paths.certSettings;
+  return readVersionedJson(filePath, CERT_SETTINGS_VERSION).data || null;
 }
 
-// Summary: check shall return the result of `--checks-lan-mode` for the LAN files in `paths`; `info` is the content of `cert-info.json`.
+// Summary: check shall return the result of `--checks-lan-mode` for the LAN files in `paths`; `certSettings` is the content of
+// `cert-settings.json`.
 // Spec: FR-064
 // Why: With no node-forge, nobody can read the serial of the CA, so then the certificate counts by its addresses and its end.
 // @purity semi-pure-mutable
-function check(paths, info, nowMs) {
+function check(paths, certSettings, nowMs) {
   const addresses = lanAddresses(os.networkInterfaces());
   const hasCertFiles = fs.existsSync(paths.cert) && fs.existsSync(paths.key);
   const caSerial = validCaSerialOf(paths, loadForge(), nowMs);
-  const isCertReady = hasCertFiles && isCertUsable(info, addresses, nowMs, caSerial === null ? undefined : caSerial);
+  const isCertReady = hasCertFiles && isCertUsable(certSettings, addresses, nowMs, caSerial === null ? undefined : caSerial);
   return {
     formatVersion: RESULT_VERSION,
     isOk: isNodeNewEnough(process.version),
@@ -185,7 +189,7 @@ function setupLan(paths, nowMs) {
     return { formatVersion: RESULT_VERSION, isOk: false, step: "node", tail: [`Node.js ${process.version} is too old; version ${MIN_NODE_MAJOR} or later is needed`] };
   }
   // Why: After `caNotAfter` no key of LAN mode may sign, so nothing is installed and nothing in `lan/` changes (ADR-55).
-  if (isLanModeEnded(nowMs)) return { formatVersion: RESULT_VERSION, isOk: false, step: "ca", tail: [LAN_MODE_ENDED_TEXT] };
+  if (isLanModeEndedAt(nowMs)) return { formatVersion: RESULT_VERSION, isOk: false, step: "ca", tail: [LAN_MODE_ENDED_TEXT] };
   if (loadForge() === null) {
     // Why: In the skill folder, its package.json pins the version. Elsewhere: the same fixed version, by name.
     const npm = forgeDir === SKILL_DIR
@@ -204,7 +208,7 @@ function setupLan(paths, nowMs) {
 }
 
 // Summary: makeLanFiles shall make what `lan/` lacks, under the lock of setup, and return the result line.
-// Spec: FR-155, FR-156, FR-559, FR-860, FR-861, FR-1042, IMPS-539, IMPS-593, IMPS-741
+// Spec: FR-155, FR-156, FR-559, FR-860, FR-861, FR-1042, IMPS-539, IMPS-593, IMPS-741, IMPS-745
 // @purity non-pure
 function makeLanFiles(paths, forge, nowMs) {
   // Why: The CA is made once and kept, because the user trusts it once.
@@ -221,16 +225,17 @@ function makeLanFiles(paths, forge, nowMs) {
     saveBoardCa(paths, ca, nowMs);
     caSerial = ca.serial;
   }
-  const info = readCertInfo(paths);
+  moveFormerCertSettings(paths);
+  const certSettings = readCertSettings(paths);
   const result = { formatVersion: RESULT_VERSION, isOk: true, step: "done", isCaCreated, isCertCreated: false, caPath: paths.ca, lanAddresses: addresses, tail: [] };
-  if (hasMatchingCertFiles(paths) && isCertUsable(info, addresses, nowMs, caSerial)) return result;
+  if (hasMatchingCertFiles(paths) && isCertUsable(certSettings, addresses, nowMs, caSerial)) return result;
   const made = createServerCert(forge, {
     caCertPem: fs.readFileSync(paths.ca, "utf8"), caKeyPem: fs.readFileSync(paths.caKey, "utf8"), lanAddresses: addresses, nowMs,
   });
   writeSecretFile(paths.key, made.keyPem, uniqueTempPathOf(paths.key));
   writeFileAtomic(paths.cert, made.certPem, uniqueTempPathOf(paths.cert));
-  writeFileAtomic(paths.certInfo, JSON.stringify(made.info) + "\n", uniqueTempPathOf(paths.certInfo));
-  return { ...result, isCertCreated: true, certAddresses: made.info.certAddresses };
+  writeFileAtomic(paths.certSettings, JSON.stringify(made.certSettings) + "\n", uniqueTempPathOf(paths.certSettings));
+  return { ...result, isCertCreated: true, certAddresses: made.certSettings.certAddresses };
 }
 
 // Summary: runCheck shall report the LAN files where they are now, also in a 0.7.x data folder, and change nothing.
@@ -238,12 +243,12 @@ function makeLanFiles(paths, forge, nowMs) {
 // Why: A Server of 0.7.x may still run on the folder, and a question must not move its files.
 // @purity non-pure
 function runCheck(dataRoot, nowMs) {
-  const layout = dataRootPaths(dataRoot);
-  const formerPaths = checkMigrationDue(dataRoot) && !fs.existsSync(layout.lan.folder) ? formerLanPaths(layout) : null;
+  const rootPaths = dataRootPaths(dataRoot);
+  const formerPaths = checkMigrationDue(dataRoot) && !fs.existsSync(rootPaths.lan.folder) ? formerLanPaths(rootPaths) : null;
   const isOldLayout = formerPaths !== null;
-  const paths = isOldLayout ? formerPaths : layout.lan;
-  const info = readCertInfo(paths);
-  return check(paths, isOldLayout && info !== null ? migratedCertInfo(info) : info, nowMs);
+  const paths = isOldLayout ? formerPaths : rootPaths.lan;
+  const certSettings = readCertSettings(paths);
+  return check(paths, isOldLayout && certSettings !== null ? migratedCertSettings(certSettings) : certSettings, nowMs);
 }
 
 // Summary: main shall migrate the Data Root before `--prepares-lan-mode` reads or makes anything in it; `--checks-lan-mode` only reads.

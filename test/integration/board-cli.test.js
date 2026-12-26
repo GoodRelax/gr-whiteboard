@@ -289,14 +289,26 @@ for (const mode of ["--checks-lan-mode", "--prepares-lan-mode"]) {
 }
 
 // Spec: IMPS-544, IMPS-545
-test("given a cert-info.json of a newer version, when setup.js --checks-lan-mode runs, then it refuses with UnsupportedDataVersion and leaves the file as it is", async (t) => {
+test("given a cert-settings.json of a newer version, when setup.js --checks-lan-mode runs, then it refuses with UnsupportedDataVersion and leaves the file as it is", async (t) => {
   const root = fixtures.tempFolder(t, "cli-cert");
+  fs.mkdirSync(path.join(root, "lan"));
+  const file = path.join(root, "lan", "cert-settings.json");
+  fs.writeFileSync(file, "{\"formatVersion\":3}");
+  const reply = await runCli(t, fixtures.SETUP, ["--checks-lan-mode", "--data-root", root]);
+  assert.deepEqual([reply.code, reply.json.errorCode, reply.json.step], [1, "UnsupportedDataVersion", "setup"]);
+  assert.equal(fs.readFileSync(file, "utf8"), "{\"formatVersion\":3}");
+});
+
+// Spec: IMPS-544, IMPS-545, IMPS-746, FR-1031
+test("given only the former name lan/cert-info.json of a newer version, when setup.js --checks-lan-mode runs, then it reads that file, refuses with UnsupportedDataVersion, and leaves the file under its name", async (t) => {
+  const root = fixtures.tempFolder(t, "cli-cert-former");
+  fs.writeFileSync(path.join(root, "data-version.json"), "{\"formatVersion\":2}");
   fs.mkdirSync(path.join(root, "lan"));
   const file = path.join(root, "lan", "cert-info.json");
   fs.writeFileSync(file, "{\"formatVersion\":3}");
   const reply = await runCli(t, fixtures.SETUP, ["--checks-lan-mode", "--data-root", root]);
   assert.deepEqual([reply.code, reply.json.errorCode, reply.json.step], [1, "UnsupportedDataVersion", "setup"]);
-  assert.equal(fs.readFileSync(file, "utf8"), "{\"formatVersion\":3}");
+  assert.deepEqual([fs.readFileSync(file, "utf8"), fs.existsSync(path.join(root, "lan", "cert-settings.json"))], ["{\"formatVersion\":3}", false]);
 });
 
 // Section: the start of a Board Server

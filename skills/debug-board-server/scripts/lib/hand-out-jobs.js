@@ -11,7 +11,7 @@ const { placeAnswer, clearOfItems, estimateSize, frameworkBoxesOf } = require(".
 const { chooseOrigin } = require("./operation-plans");
 const { createTimer } = require("./timer-state-machine");
 
-// Why: The font size that the Page uses for Answers (`ANSWER_FONT_SIZE` of page/lib/board-look.mjs).
+// Why: The font size that the Page uses for Answers (`ANSWER_FONT_SIZE` of page/lib/excalidraw-look.mjs).
 const ANSWER_FONT_SIZE_PX = 20;
 // Spec: IMPS-85, IMPS-103, IMPS-121, FR-278
 // Why: Jobs that change the Board for the Agent (Operations).
@@ -125,10 +125,10 @@ function createHandOutJobs({
     return Object.assign(payload, { opId: job.opId, figure: job.figure, ...body, x: job.drawingStartPoint.x, y: job.drawingStartPoint.y, ...asked });
   }
 
-  // Summary: assignNextJob shall give the first waiting Job to the Leader when no Job runs, or end it when every Page had its try.
+  // Summary: handOutNextJob shall give the first waiting Job to the Leader when no Job runs, or end it when every Page had its try.
   // Spec: IMPS-33, IMPS-55
   // @purity non-pure
-  function assignNextJob() {
+  function handOutNextJob() {
     if (current !== null || jobs.length === 0) return;
     const pageId = syncPages.leaderPageId(jobs[0].tried);
     if (pageId === null) {
@@ -157,7 +157,7 @@ function createHandOutJobs({
       events.emit({ event: "JobRetried", jobId, jobKind: job.kind });
       current = null;
       jobs.unshift(job);
-      assignNextJob();
+      handOutNextJob();
       return;
     }
     endJob(new AppError("JobTimeout", 504, `the page did not finish job ${jobId}`));
@@ -179,7 +179,7 @@ function createHandOutJobs({
     } else {
       job.resolve(result);
     }
-    assignNextJob();
+    handOutNextJob();
   }
 
   // @purity non-pure
@@ -199,7 +199,7 @@ function createHandOutJobs({
     // Why: A caller may stop waiting (an Answer replies 202 after a while); a later failure must not crash the Server.
     done.catch(() => {});
     jobs.push(job);
-    assignNextJob();
+    handOutNextJob();
     return { jobId: job.id, done };
   }
 
@@ -382,7 +382,7 @@ function createHandOutJobs({
     rejectJobs,
     notePageJoined,
     notePageLeft,
-    assignNextJob,
+    handOutNextJob,
     // @purity semi-pure-mutable
     queueLength: () => jobs.length + (current ? 1 : 0),
   });

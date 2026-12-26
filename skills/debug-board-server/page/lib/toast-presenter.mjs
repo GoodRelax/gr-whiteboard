@@ -1,4 +1,4 @@
-// Summary: ToastList (Adapter) shall join the toasts of the Page (the short messages in the message field of Excalidraw), because
+// Summary: ToastPresenter (Adapter) shall join the toasts of the Page (the short messages in the message field of Excalidraw), because
 // Excalidraw shows one at a time.
 // Spec: FR-1078
 // Why: Without it, a later toast would hide the toast that the Board did not take an Item.

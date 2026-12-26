@@ -6,7 +6,7 @@
 // Why: The processes and the clock come in as ports (`startServer`, `setupLan`, `clock`), so a test needs neither. No tool stops a Board
 // Server for a mode: LAN mode starts beside the local address (R-315).
 
-const { isLanModeEnded } = require("../../../debug-board-server/scripts/lib/cert-lifetime");
+const { isLanModeEndedAt } = require("../../../debug-board-server/scripts/lib/cert-lifetime");
 const { ToolError } = require("./tool-error");
 
 // Spec: IMPS-344
@@ -121,7 +121,7 @@ function createServerGate({ control, startServer, setupLan, clock }) {
   }
 
   // Summary: startLanModeIfOff shall return the status of the Server with LAN mode on, after `setup.js --prepares-lan-mode` and `POST /v1/start-lan-mode`
-  // when LAN mode is off, or the status with `isLanModeEnded: true` after `caNotAfter`; it throws the ToolError of a refusal.
+  // when LAN mode is off, or the status with `isLanModeEndedAt: true` after `caNotAfter`; it throws the ToolError of a refusal.
   // Spec: FR-1216, FR-1217, FR-1230, FR-1231, FR-1232, FR-1233, IMPS-727, IMPS-734
   // Why: After `caNotAfter` the Board opens on this computer only, with neither the setup nor the request (ADR-55). A refusal ends the call
   // before the open of the Board (FR-1233); the ToolError carries the `next:` line of FR-1232.
@@ -131,7 +131,7 @@ function createServerGate({ control, startServer, setupLan, clock }) {
   // at once from one MCP Server (R4 race, review N No 1).
   // @purity non-pure
   async function startLanModeIfOff(status) {
-    if (isLanModeEnded(clock.now())) return { ...status, isLanModeEnded: true };
+    if (isLanModeEndedAt(clock.now())) return { ...status, isLanModeEndedAt: true };
     if (status.isLanMode === true) return status;
     if (!lanStartPromise) {
       lanStartPromise = setupAndRequestLanMode().finally(() => {

@@ -4,7 +4,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { boardOf, box, expect, integrationHelpers, settlePageTasks, test } from "./page-actions.mjs";
+import { boardOf, box, expect, boardServerFixtures, settlePageTasks, test } from "./page-actions.mjs";
 import { textOf, textsOf } from "../../skills/debug-board-server/page/lib/ui-text.mjs";
 
 const UI_TEXT_FILE = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "skills", "debug-board-server", "page", "ui-text.json");
@@ -297,7 +297,7 @@ function markLookOf(locator) {
 // Spec: SCN-603, UC-19.OK, UC-1.OK, FR-1147, FR-1170, FR-1148, IMPS-683
 // Why: The test stops a Board Server of its own, so the shared Board Server of the worker keeps serving.
 test("SCN-603: The stopped mark is a mark", async ({ scope, openOn }) => {
-  const server = await integrationHelpers.startServer(scope.t, { flags: ["--job-timeout-ms", "40000"] });
+  const server = await boardServerFixtures.startServer(scope.t, { flags: ["--job-timeout-ms", "40000"] });
   const control = await server.createBoard("default", "Notes");
   const board = boardOf({ server, mcp: null, id: "default", control, scope, open: (options) => openOn(server, "default", options) });
   const person = await board.open();

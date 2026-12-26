@@ -32,7 +32,7 @@ export function createBoardApiClient({ getBoardBase, boardToken, pageId }) {
 
   // Spec: IMPS-350
   // @purity non-pure
-  function noteKey() {
+  function noteKeyPress() {
     keyCount += 1;
   }
 
@@ -76,5 +76,5 @@ export function createBoardApiClient({ getBoardBase, boardToken, pageId }) {
     streamAbort = new AbortController();
   }
 
-  return Object.freeze({ noteDebug, noteFailure, noteKey, post, abortStreamRequests });
+  return Object.freeze({ noteDebug, noteFailure, noteKeyPress, post, abortStreamRequests });
 }

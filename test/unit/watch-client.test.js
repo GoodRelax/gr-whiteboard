@@ -7,7 +7,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { boardPath, createWatchClient, parseArgs } = require("../../skills/talk-on-board/scripts/client");
-const { WATCH_CLIENT_STATE_MACHINE } = require("../../skills/talk-on-board/scripts/lib/watch-client-state");
+const { WATCH_CLIENT_STATE_MACHINE } = require("../../skills/talk-on-board/scripts/lib/watch-client-state-machine");
 
 const SPEC_MACHINE = require("../../docs/data/state-machines.json").stateMachines.find((machine) => machine.name === "WatchClientStateMachine");
 

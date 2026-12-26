@@ -1,6 +1,6 @@
 "use strict";
 
-// Summary: ReadStoredBoard (Use Case) answers the reads of a Board from its files, with no load.
+// Summary: ReadUnloadedBoard (Use Case) answers the reads of a Board from its files, with no load.
 // Spec: FR-245, IMPS-440
 
 const { createAsideNotes } = require("./aside-notes");
@@ -23,13 +23,13 @@ function linksOf({ config, networkOf, id, token }) {
   return { url: urls.local, lanUrls: urls.lan };
 }
 
-// Summary: createReadStoredBoard shall read one Unloaded Board from its files, and load nothing.
+// Summary: createReadUnloadedBoard shall read one Unloaded Board from its files, and load nothing.
 // Spec: FR-245, FR-774, FR-775, FR-776
 // Why: A file that cannot be read is kept aside as at a load, so its warning goes out here.
 // Why: The ports `store` (loadBoard, loadBaseline, namesIn, createFileStore, createSentLog) and `excalidrawFormat`
 // (toExcalidrawFile) come from the wiring (board-server-ports.js), so this Use Case imports no Adapter.
 // @purity non-pure
-function createReadStoredBoard({ id, catalog, config, events, clock, networkOf, store, excalidrawFormat, asideNotes = createAsideNotes() }) {
+function createReadUnloadedBoard({ id, catalog, config, events, clock, networkOf, store, excalidrawFormat, asideNotes = createAsideNotes() }) {
   const pathsOf = () => catalog.pathsOf(id);
 
   // @purity non-pure
@@ -92,4 +92,4 @@ function createReadStoredBoard({ id, catalog, config, events, clock, networkOf, 
   });
 }
 
-module.exports = { createReadStoredBoard, linksOf };
+module.exports = { createReadUnloadedBoard, linksOf };

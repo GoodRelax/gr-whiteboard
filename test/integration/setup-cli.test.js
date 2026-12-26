@@ -78,16 +78,16 @@ function writeDirectLanData(root) {
   for (const name of ["ca-key.pem", "ca.crt", "cert.pem", "key.pem"]) fs.writeFileSync(path.join(root, name), `old ${name}`);
   fs.writeFileSync(path.join(root, "token.txt"), "token-0123456789-abcdef\n");
   fs.writeFileSync(path.join(root, "board.json"), "{\"formatVersion\":1,\"elements\":[]}");
-  const certInfo = { addresses: lanAddresses(os.networkInterfaces()), named: [], caSerial: "01", createdMs: 1, notAfterMs: Date.now() + 1e10 };
-  fs.writeFileSync(path.join(root, "cert-info.json"), JSON.stringify(certInfo));
+  const certSettings = { addresses: lanAddresses(os.networkInterfaces()), named: [], caSerial: "01", createdMs: 1, notAfterMs: Date.now() + 1e10 };
+  fs.writeFileSync(path.join(root, "cert-info.json"), JSON.stringify(certSettings));
 }
 
 // Spec: FR-064, FR-1031, IMPS-581
 test("given a 0.7.x data folder with LAN files in board/, when setup.js --checks-lan-mode runs, then it reports the usable certificate and changes nothing", async (t) => {
   const root = makeRoot(t);
   makeOldBoard(root);
-  const certInfo = { addresses: lanAddresses(os.networkInterfaces()), named: [], caSerial: "01", createdMs: 1, notAfterMs: Date.now() + 1e10 };
-  fs.writeFileSync(path.join(root, "board", "cert-info.json"), JSON.stringify(certInfo));
+  const certSettings = { addresses: lanAddresses(os.networkInterfaces()), named: [], caSerial: "01", createdMs: 1, notAfterMs: Date.now() + 1e10 };
+  fs.writeFileSync(path.join(root, "board", "cert-info.json"), JSON.stringify(certSettings));
   const reply = await runSetup(["--checks-lan-mode", "--data-root", root, "--forge-dir", path.join(root, "forge")]);
   assert.deepEqual([reply.code, reply.json.isCertUsable, reply.json.isLanReady], [0, true, false]);
   assert.deepEqual(fs.readdirSync(root), ["board"]);
@@ -341,7 +341,7 @@ test("SCN-653: Two runs of setup.js --prepares-lan-mode side by side", {
   assert.deepEqual(replies.map((reply) => [reply.code, reply.json.isOk]), [[0, true], [0, true]], JSON.stringify(replies.map((reply) => reply.json)));
   assert.equal(replies.filter((reply) => reply.json.isCaCreated).length, 1, "only one run makes the CA");
   const lan = path.join(root, "lan");
-  assert.deepEqual(fs.readdirSync(lan).sort(), ["ca-key.pem", "ca.crt", "cert-info.json", "cert.pem", "key.pem"], "no temporary file, no lock, no kept CA");
+  assert.deepEqual(fs.readdirSync(lan).sort(), ["ca-key.pem", "ca.crt", "cert-settings.json", "cert.pem", "key.pem"], "no temporary file, no lock, no kept CA");
   const textOf = (name) => fs.readFileSync(path.join(lan, name), "utf8");
   assert.equal(isCertPairMismatched(textOf("cert.pem"), textOf("key.pem"), textOf("ca.crt")), false);
 });
@@ -386,11 +386,27 @@ test("SCN-503: The LAN setup beside later work", { skip: lanAddresses(os.network
   fs.mkdirSync(lan);
   for (const name of ["ca.crt", "ca-key.pem", "cert.pem", "key.pem"]) fs.writeFileSync(path.join(lan, name), `good ${name}`);
   const addresses = lanAddresses(os.networkInterfaces());
-  const certInfo = { formatVersion: 2, lanAddresses: addresses, certAddresses: addresses, caSerial: "01", createdMs: 1, notAfterMs: Date.now() + 1e10 };
-  fs.writeFileSync(path.join(lan, "cert-info.json"), JSON.stringify(certInfo));
+  const certSettings = { formatVersion: 2, lanAddresses: addresses, certAddresses: addresses, caSerial: "01", createdMs: 1, notAfterMs: Date.now() + 1e10 };
+  fs.writeFileSync(path.join(lan, "cert-settings.json"), JSON.stringify(certSettings));
   makeOldBoard(root);
   const before = textsOf(path.join(root, "board"));
   const reply = await runSetup(["--prepares-lan-mode", "--data-root", root, "--forge-dir", makeFakeForge(t), "--control-port", String(await freePort())]);
   assert.deepEqual([reply.code, reply.json.isOk], [0, true], JSON.stringify(reply.json));
   assert.deepEqual(textsOf(path.join(root, "board")), before);
+});
+
+// Spec: IMPS-745, IMPS-746
+// Why: A build of 0.8.0 before the rename wrote `lan/cert-info.json` into a Data Root of version 2.
+test("given a Data Root of version 2 with lan/cert-info.json and no cert-settings.json, when setup.js --prepares-lan-mode runs, then lan/ holds cert-settings.json and no cert-info.json", { skip: lanAddresses(os.networkInterfaces()).length === 0 && "this computer has no LAN address" }, async (t) => {
+  const root = makeRoot(t);
+  const lan = path.join(root, "lan");
+  fs.writeFileSync(path.join(root, "data-version.json"), "{\"formatVersion\":2}");
+  fs.mkdirSync(lan);
+  for (const name of ["ca.crt", "ca-key.pem", "cert.pem", "key.pem"]) fs.writeFileSync(path.join(lan, name), `good ${name}`);
+  const addresses = lanAddresses(os.networkInterfaces());
+  const certSettings = { formatVersion: 2, lanAddresses: addresses, certAddresses: addresses, caSerial: "01", createdMs: 1, notAfterMs: Date.now() + 1e10 };
+  fs.writeFileSync(path.join(lan, "cert-info.json"), JSON.stringify(certSettings));
+  const reply = await runSetup(["--prepares-lan-mode", "--data-root", root, "--forge-dir", makeFakeForge(t), "--control-port", String(await freePort())]);
+  assert.deepEqual([reply.code, reply.json.isOk], [0, true], JSON.stringify(reply.json));
+  assert.deepEqual([fs.existsSync(path.join(lan, "cert-settings.json")), fs.existsSync(path.join(lan, "cert-info.json"))], [true, false]);
 });

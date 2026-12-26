@@ -7,7 +7,7 @@
 const http = require("http");
 const { AppError } = require("./app-error");
 const { dataRootPaths } = require("./board-folder");
-const { readFormerControlPorts } = require("./former-layout-probe");
+const { readFormerControlPorts } = require("./former-data-probe");
 const { checkOldVersionDataBeside, checkMigrationDue, migrateIfNeeded } = require("./migration");
 
 const REQUEST_TIMEOUT_MS = 3000;

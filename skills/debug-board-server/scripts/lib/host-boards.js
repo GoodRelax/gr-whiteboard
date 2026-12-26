@@ -4,7 +4,7 @@
 // Spec: FR-200, FR-211, FR-237, FR-245, ADR-012, ADR-013
 // Why: Every lifecycle step runs with no `await`, so two requests never interleave inside one. Each stored Board has its own
 // BoardLifecycleStateMachine (4.4.5, board-lifecycle.js); a request waits in an in-between state only for the FolderMoveRetryTimer,
-// so the lifecycle calls return a Promise of the reply. The ServerStateMachine is server-state.js (4.4.1).
+// so the lifecycle calls return a Promise of the reply. The ServerStateMachine is server-state-machine.js (4.4.1).
 // Why: The files and the random sources come through `ports` (board-server-ports.js), so this file imports no Adapter (4.1).
 
 const { AppError, faultCodeOf } = require("./app-error");
@@ -14,11 +14,11 @@ const { isBoardId } = require("./board-id");
 const {
   AT_TRY_LIMIT, FOLDER_MOVE_GAP_MS, FOLDER_MOVE_TRIES, NEW_ID_FREE, NEW_ID_IN_USE, NO_NEW_ID, UNDER_TRY_LIMIT, createBoardLifecycle,
 } = require("./board-lifecycle");
-const { createReadStoredBoard, linksOf } = require("./read-stored-board");
+const { createReadUnloadedBoard, linksOf } = require("./read-unloaded-board");
 const { createRunLoadedBoard } = require("./run-loaded-board");
 const { lineHeightOf } = require("./request-rules");
 const { createLanMode } = require("./lan-mode");
-const { createServerState } = require("./server-state");
+const { createServerStateMachine } = require("./server-state-machine");
 const { createTimer } = require("./timer-state-machine");
 
 // Spec: FR-211
@@ -198,8 +198,8 @@ function createHostBoards({
     lanMode.dispatch({ trigger: "ServerStopStarted" });
   }
 
-  // Why: The ServerStateMachine of 4.4.1 (server-state.js); an event that a state cannot have goes to debug.log (4.4 of the spec).
-  const serverState = createServerState({
+  // Why: The ServerStateMachine of 4.4.1 (server-state-machine.js); an event that a state cannot have goes to debug.log (4.4 of the spec).
+  const serverState = createServerStateMachine({
     effects: Object.freeze({ clearEmptyServerTimer: () => emptyServerTimer.clear(), raiseServerStopStarted }),
     onStateError: (eventName, stateName) => debugLog.write({ component: "ServerStateMachine", event: eventName, errorCode: `UnexpectedIn${stateName}` }),
   });
@@ -933,8 +933,8 @@ function createHostBoards({
     },
     // Spec: FR-245, FR-774, FR-775, FR-776
     // @purity semi-pure-mutable
-    readStoredBoard(id) {
-      return createReadStoredBoard({
+    readUnloadedBoard(id) {
+      return createReadUnloadedBoard({
         id: entryOf(id).id, catalog, config, events, clock, networkOf: lanNetwork, store: ports.store, excalidrawFormat: ports.excalidrawFormat,
         asideNotes,
       });

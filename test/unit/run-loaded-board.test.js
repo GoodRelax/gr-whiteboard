@@ -1515,7 +1515,7 @@ function closedWithUnsentText(t) {
 // Spec: FR-076, IMPS-72
 test("the first unsent text of a Board is still unsent after a close and the next open", (t) => {
   const { host } = closedWithUnsentText(t);
-  assert.equal(host.readStoredBoard("plan").status().unsentChangeCount, 1);
+  assert.equal(host.readUnloadedBoard("plan").status().unsentChangeCount, 1);
   host.open("plan", {});
   assert.equal(host.sessionFor("plan").status().unsentChangeCount, 1);
 });
@@ -1689,7 +1689,7 @@ test("a file that a look at an unloaded Board set aside is told at the next open
   keepServerOpen(host);
   host.close("plan");
   fs.writeFileSync(paths.board, "{");
-  host.readStoredBoard("plan").status();
+  host.readUnloadedBoard("plan").status();
   host.rename("plan", { id: "plan-b" });
   assert.match((await host.open("plan-b", {})).notices.join(), /^board\.json could not be read/);
 });

@@ -47,11 +47,11 @@ function textOfMessage(sends, id) {
   throw new ToolError("UnknownItem", `ids=${safeWord(id)}`, "give the id of a msg line of the last 20 Sends");
 }
 
-// Summary: withoutRead shall leave out the Sends whose `seq` is in `readSeqs`, and count them in no number.
+// Summary: unreadSendsOf shall leave out the Sends whose `seq` is in `readSeqs`, and count them in no number.
 // Spec: FR-757, FR-759
 // Why: When only expired Sends are unread, the newest ones stay, so the reply can still tell how many are lost.
 // @purity pure
-function withoutRead(found, readSeqs) {
+function unreadSendsOf(found, readSeqs) {
   const sends = found.sends.filter((record) => !readSeqs.includes(record.seq));
   if (sends.length === 0) return found;
   const expiredReadCount = readSeqs.length - (found.sends.length - sends.length);
@@ -74,4 +74,4 @@ function shownSeqsOf(sends, sendPartNumbers, shownPartNumbers) {
   return sends.filter((_, index) => sendPartNumbers[index].every((each) => shownPartNumbers.has(each))).map((record) => record.seq);
 }
 
-module.exports = { messagesOf, newestMessageId, personTextOf, sendsInReadRange, shownSeqsOf, textOfMessage, withoutRead };
+module.exports = { messagesOf, newestMessageId, personTextOf, sendsInReadRange, shownSeqsOf, textOfMessage, unreadSendsOf };

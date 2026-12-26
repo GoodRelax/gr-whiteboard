@@ -2,7 +2,7 @@
 // Why: How fast a change arrives (NFR-38) is a performance check in sync-latency.spec.mjs.
 
 import fs from "node:fs";
-import { CLEAR_X, box, expect, integrationHelpers, test } from "./page-actions.mjs";
+import { CLEAR_X, box, expect, boardServerFixtures, test } from "./page-actions.mjs";
 import { plainSvg, pngOf, pngUrl } from "./pictures.mjs";
 
 const PNG = pngOf(20, 10, [47, 158, 68, 255]);
@@ -86,7 +86,7 @@ test("SC-191: A vanished Element comes back", async ({ board }) => {
   const person = await board.open();
   const vanishedLines = () => {
     // @purity semi-pure-mutable
-    const { debugLog } = board.server.layout;
+    const { debugLog } = board.server.rootPaths;
     const text = fs.existsSync(debugLog) ? fs.readFileSync(debugLog, "utf8") : "";
     return text.split("\n").filter((line) => line.includes(board.id) && line.includes("vanished"));
   };
@@ -100,7 +100,7 @@ test("SC-191: A vanished Element comes back", async ({ board }) => {
   await person.drawBox({ x: 300, y: 400 }, { x: 420, y: 480 });
   await expect.poll(async () => (await person.elements()).length).toBe(3);
   expect((await person.element("lost")).x).toBe(300);
-  await integrationHelpers.until(() => vanishedLines().length > 0, "the vanished line of debug.log");
+  await boardServerFixtures.until(() => vanishedLines().length > 0, "the vanished line of debug.log");
   // Why: The Page sends its debug events with its next post of Elements, so a second drawing that reaches the Server is the barrier.
   await person.drawBox({ x: 500, y: 400 }, { x: 620, y: 480 });
   await expect.poll(async () => (await board.items()).length, { message: "the second drawing on the Server" }).toBe(4);
@@ -133,7 +133,7 @@ test("SCN-243: A picture which the Board Server refuses", async ({ board }) => {
   }, file);
   for (const [i, file] of files.entries()) {
     await post(file);
-    await integrationHelpers.until(() => rejected().length === i + 1, `FileRefused for ${file.id}`);
+    await boardServerFixtures.until(() => rejected().length === i + 1, `FileRefused for ${file.id}`);
   }
   // Why: A good picture after the others shows that the second Page has everything that came before.
   expect(await post({ id: "accepted-png-01", mimeType: "image/png", dataURL: pngUrl(PNG) })).toBe(200);

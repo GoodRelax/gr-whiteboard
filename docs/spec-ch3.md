@@ -745,6 +745,8 @@ Chapter 3 holds the behavior which a person, the Agent, or another program sees 
 | FR-1045 | If a Page sends a new Element of the type `embeddable` or `iframe`, or of a type which Excalidraw 0.18.1 does not have, then the system shall leave the Element out of the Board. | GL-1 | — |
 | FR-1046 | When a Page sends a new Element, the system shall clear `link` of the Element. | GL-1 | — |
 | FR-1047 | When a Page sends a new Element, the system shall remove the mark of an Answer and of a Claude Item from the Element. | GL-1, UC-11.OK | — |
+| FR-1244 | If the Board Server ends before the Board Server has saved an Answer or a Claude Item, and an open Page sends the Element again (FR-964), then the system shall take the Element as a new Element of the Person without the mark (FR-1047), so the next Send lists the Element as added (FR-075). | GL-1, UC-19.OK | R-325 |
+| FR-1245 | If a Person adds an Element with a link while the Page has no Board Server, then the system shall clear the link of the Element on the Page and on the Board when the stream opens again (FR-964, FR-1046). | GL-1, UC-19.OK | R-325 |
 | FR-1048 | If a Page sends an Element with another `type` than the Element of the same ID on the Board, then the system shall leave the Element on the Board unchanged. | GL-8 | — |
 | FR-1049 | If an Item which a Page adds, or a deleted Item which a Page brings back, would take the Board above the Board Element Limit of 5.1, then the system shall leave the change out of the Board. | GL-4 | — |
 | FR-1050 | While the Items of a Board are above the Board Size Limit of 5.1, the system shall refuse each change of a Page which makes an Item larger, adds an Item, or brings a deleted Item back. | GL-4 | — |
@@ -1079,7 +1081,7 @@ Chapter 3 holds the behavior which a person, the Agent, or another program sees 
 
 | ID | Requirement sentence | traces | Basis |
 | -- | -------------------- | ------ | ----- |
-| NFR-006 | The system shall give `formatVersion` to every Event (2) and to every JSON data file of 5.4 except `migration.lock` and `server.lock` (`data-version.json`, `baseline.json`, `cert-info.json`, and each Snapshot: 2; the other files: 1). | GL-4 | — |
+| NFR-006 | The system shall give `formatVersion` to every Event (2) and to every JSON data file of 5.4 except `migration.lock` and `server.lock` (`data-version.json`, `baseline.json`, `cert-settings.json`, and each Snapshot: 2; the other files: 1). | GL-4 | — |
 | NFR-22 | If the system reads an unknown `formatVersion`, then the system shall treat the unknown `formatVersion` as a breaking change. | GL-4 | — |
 | NFR-007 | The system shall give in `ServerStarted` and in the status the `version` value from `package.json` of `debug-board-server`. | UC-1.OK | — |
 
