@@ -2,9 +2,9 @@
   "$schema": "https://goodrelax.github.io/gr-scheduler/spec/_source/grs-document.schema.json",
   "schemaVersionUtc": "2026-11-29T06:07:34Z",
   "documentStamp": {
-    "scheduleDataUpdatedAt": "2026-12-26T04:25:00Z",
+    "scheduleDataUpdatedAt": "2026-12-26T04:57:00Z",
     "documentUpdatedAt": "2026-10-30T19:40:00Z",
-    "fileSavedAt": "2026-12-26T04:25:00Z",
+    "fileSavedAt": "2026-12-26T04:57:00Z",
     "lastEditedBy": {
       "type": "agent",
       "name": "pmo-claude"
@@ -79,7 +79,7 @@
       "title": "ホワイトボードの計画",
       "subject": "ホワイトボード（excalidraw-room-chat → whiteboard-chat-for-claude）の、済み・今・次・その後",
       "creationDate": "2026-10-31T04:40:00",
-      "revision": 185,
+      "revision": 186,
       "startDate": "2026-10-29T22:44:00",
       "calendarUid": 1,
       "defaultStartTime": "00:00:00",
@@ -88,7 +88,7 @@
       "minutesPerWeek": 10080,
       "daysPerMonth": 30,
       "weekStartDay": 1,
-      "statusDate": "2026-12-26T13:25:00"
+      "statusDate": "2026-12-26T13:57:00"
     },
     "calendars": [
       {
@@ -7262,12 +7262,12 @@
       },
       {
         "uid": 284,
-        "name": "🌒 組 C 1: 作業中の印（R-330）、写しの保持（R-331、R-333）、WebKit だけの落ち 3 件、取り込みの状態表（〜15:15）",
+        "name": "🌕 組 C 1: 作業中の印（R-330）、写しの保持（R-331、R-333）、WebKit だけの落ち 3 件、取り込みの状態表",
         "start": "2026-12-26T13:25:00",
-        "finish": "2026-12-26T15:15:00",
+        "finish": "2026-12-26T13:55:00",
         "milestone": false,
-        "percentComplete": 0,
-        "notes": "【12-26 PMO】13:3x に始めた。終わりは 12 代目の見込み 15:15。取り込みの状態表を足した。\n【12-26 PMO】12 代目の決め: SC-136 を待たずに B3 の後から始める。SC-136 の直しは最後に、別のタスク（組 C 2）にした。2 時間の内訳は PMO の推定（1.5 + 0.5）。\n【12-26 PMO】12 代目の決め: SC-136 の裁定の後に、その直しと WebKit だけの落ち 3 件を足し、2 時間にした。\n【12-26 PMO】12 代目の決め: 同じページとサーバーのファイルなので、元のタスク 284 と 287 を 1 つの組にまとめた（287 は消した）。写しの名は <ボードの id>-yyyymmdd-hhmm.json（R-333）。長さは 12 代目の見込み。\n【12-26 PMO】12 代目の決め: 同じページのファイルなので書き手を 1 つにし、組 B2（283）の後に行う。\n【12-26 PMO】R-330 で行うと決まった。\n【12-26 PMO】長さは 12 代目の見込み。",
+        "percentComplete": 100,
+        "notes": "【12-26 PMO】13:25〜13:55 に済んだ（試験は落ち 0）。WebKit の 1 件は原因不明で、通し 2 回目で見る。\n【12-26 PMO】13:3x に始めた。終わりは 12 代目の見込み 15:15。取り込みの状態表を足した。\n【12-26 PMO】12 代目の決め: SC-136 を待たずに B3 の後から始める。SC-136 の直しは最後に、別のタスク（組 C 2）にした。2 時間の内訳は PMO の推定（1.5 + 0.5）。\n【12-26 PMO】12 代目の決め: SC-136 の裁定の後に、その直しと WebKit だけの落ち 3 件を足し、2 時間にした。\n【12-26 PMO】12 代目の決め: 同じページとサーバーのファイルなので、元のタスク 284 と 287 を 1 つの組にまとめた（287 は消した）。写しの名は <ボードの id>-yyyymmdd-hhmm.json（R-333）。長さは 12 代目の見込み。\n【12-26 PMO】12 代目の決め: 同じページのファイルなので書き手を 1 つにし、組 B2（283）の後に行う。\n【12-26 PMO】R-330 で行うと決まった。\n【12-26 PMO】長さは 12 代目の見込み。",
         "siblingIndex": 175,
         "grs": {
           "style": {
@@ -7302,16 +7302,17 @@
             "lagFormat": 7
           }
         ],
-        "actualStart": "2026-12-26T13:25:00"
+        "actualStart": "2026-12-26T13:25:00",
+        "actualFinish": "2026-12-26T13:55:00"
       },
       {
         "uid": 291,
-        "name": "🌑 組 C 2: SC-136 の直し 30 分と、問 107 が b の時の入口閉じ 1 時間（1.5 時間）",
-        "start": "2026-12-26T15:30:00",
+        "name": "🌒 組 C 2: 組 C 1 の返し物 2 件（45 分）、SC-136 の直し 30 分、問 107 が b の時の入口閉じ 1 時間",
+        "start": "2026-12-26T13:55:00",
         "finish": "2026-12-26T17:00:00",
         "milestone": false,
         "percentComplete": 0,
-        "notes": "【12-26 PMO】12 代目の決め: 問 107 が b の時だけ、入口を閉じる作業 1 時間を足す。今は長い方（1.5 時間）で置き、a なら 30 分に縮める。\n【12-26 PMO】★ 290 の裁定の後、組 C 1 の続きで同じ書き手が行う。長さは PMO の推定。",
+        "notes": "【12-26 PMO】13:5x に前倒しで始めた（12 代目）。先に組 C 1 の返し物 2 件（約 45 分）。SC-136 と問 107 の直しは ★ 問 106・107 の答えの後なので、290・292 からの線は「終わりだけを止める線」にした。\n【12-26 PMO】12 代目の決め: 問 107 が b の時だけ、入口を閉じる作業 1 時間を足す。今は長い方（1.5 時間）で置き、a なら 30 分に縮める。\n【12-26 PMO】★ 290 の裁定の後、組 C 1 の続きで同じ書き手が行う。長さは PMO の推定。",
         "siblingIndex": 176,
         "grs": {
           "style": {
@@ -7341,17 +7342,18 @@
           },
           {
             "predecessorUid": 290,
-            "type": 1,
+            "type": 0,
             "linkLag": 0,
             "lagFormat": 7
           },
           {
             "predecessorUid": 292,
-            "type": 1,
+            "type": 0,
             "linkLag": 0,
             "lagFormat": 7
           }
-        ]
+        ],
+        "actualStart": "2026-12-26T13:55:00"
       },
       {
         "uid": 134,
@@ -11415,8 +11417,22 @@
       },
       {
         "uid": 290,
-        "name": "🌑 ★ オーナーが SC-136 を裁定する（電話を横にした低い画面で、パレットが Undo/Redo に重なる）（期限 12-26 15:30）",
-        "start": "2026-12-26T12:16:00",
+        "name": "🌒 ★ オーナーが問 106 SC-136 を裁定する（電話を横にした低い画面で、パレットが Undo/Redo に重なる）（期限 12-26 15:30）",
+        "start": "2026-12-26T13:25:00",
+        "finish": "2026-12-26T15:30:00",
+        "milestone": false
+      },
+      {
+        "uid": 292,
+        "name": "🌒 ★ オーナーが問 107 に答える（Mermaid を貼る入口を閉じて部品を減らすか）（期限 12-26 15:30）",
+        "start": "2026-12-26T13:25:00",
+        "finish": "2026-12-26T15:30:00",
+        "milestone": false
+      },
+      {
+        "uid": 293,
+        "name": "🌒 ★ オーナーが問 108 に答える（esm.sh の作り直しへの備え）（期限 12-26 15:30）",
+        "start": "2026-12-26T13:25:00",
         "finish": "2026-12-26T15:30:00",
         "milestone": false
       },
@@ -11492,30 +11508,30 @@
       },
       {
         "uid": 288,
-        "name": "🌑 組 B3 の中: 部品を減らす調べ（Mermaid を貼る分を外せるか、30 分）",
-        "start": "2026-12-26T12:15:00",
-        "finish": "2026-12-26T12:45:00",
+        "name": "🌕 組 B3 の中: 部品を減らす調べ（Mermaid を貼る分を外せるか、30 分）",
+        "start": "2026-12-26T12:16:00",
+        "finish": "2026-12-26T13:22:00",
         "milestone": false
       },
       {
         "uid": 289,
-        "name": "🌒 組 B3: 部品の届け方の作り直し（R-332、2 時間、調べ 288 を含む）",
+        "name": "🌕 組 B3: 部品の届け方の作り直し（R-332、2 時間、調べ 288 を含む）",
         "start": "2026-12-26T12:16:00",
-        "finish": "2026-12-26T14:30:00",
+        "finish": "2026-12-26T13:22:00",
         "milestone": false
       },
       {
         "uid": 284,
-        "name": "🌑 組 C 1: 作業中の印（R-330）、写しの保持（R-331、R-333）、WebKit だけの落ち 3 件（1.5 時間）",
-        "start": "2026-12-26T14:30:00",
-        "finish": "2026-12-26T16:00:00",
+        "name": "🌒 組 C 1: 作業中の印（R-330）、写しの保持（R-331、R-333）、WebKit だけの落ち 3 件、取り込みの状態表（〜15:15）",
+        "start": "2026-12-26T13:25:00",
+        "finish": "2026-12-26T15:15:00",
         "milestone": false
       },
       {
         "uid": 291,
-        "name": "🌑 組 C 2: SC-136 の直し（30 分）",
-        "start": "2026-12-26T16:00:00",
-        "finish": "2026-12-26T16:30:00",
+        "name": "🌑 組 C 2: SC-136 の直し 30 分と、問 107 が b の時の入口閉じ 1 時間（1.5 時間）",
+        "start": "2026-12-26T15:30:00",
+        "finish": "2026-12-26T17:00:00",
         "milestone": false
       },
       {
@@ -11528,15 +11544,15 @@
       {
         "uid": 285,
         "name": "🌑 UAT の前の全部の通し 2 回目（回し直し、1 時間、推定。BOSSBOSS の枠）",
-        "start": "2026-12-26T16:30:00",
-        "finish": "2026-12-26T17:30:00",
+        "start": "2026-12-26T17:00:00",
+        "finish": "2026-12-26T18:00:00",
         "milestone": false
       },
       {
         "uid": 277,
         "name": "🌑 UAT の写しの作り直しと起動の試し（30 分、推定）",
-        "start": "2026-12-26T17:30:00",
-        "finish": "2026-12-26T18:00:00",
+        "start": "2026-12-26T18:00:00",
+        "finish": "2026-12-26T18:30:00",
         "milestone": false
       },
       {
@@ -13535,6 +13551,14 @@
         "name": "pmo-claude"
       },
       "changeDescription": "Saved the plan of revision 184 as the baseline before this change. Task 289 (group B3) and the study inside it (288) finished 2026-12-26 13:22; group C 1 (284) started. CGQA questions 106 (SC-136, task 290), 107 (task 292) and 108 (task 293) are out, due 15:30. Group C 2 (291) is planned at 1.5 hours in case question 107 is b. The UAT copy can be ready at 2026-12-26T18:30:00; the UAT stays on 2026-12-27 14:00."
+    },
+    {
+      "changedAt": "2026-12-26T04:57:00Z",
+      "changedBy": {
+        "editorType": "agent",
+        "name": "pmo-claude"
+      },
+      "changeDescription": "Saved the plan of revision 185 as the baseline before this change. Group C 1 (284) finished 2026-12-26 13:55. Group C 2 (291) started early with two returns from group C 1; the SC-136 fix and the question 107 work still wait for the owner answers, so those links only hold its finish. The UAT copy can be ready at 2026-12-26T18:30:00; the UAT stays on 2026-12-27 14:00."
     }
   ]
 }
