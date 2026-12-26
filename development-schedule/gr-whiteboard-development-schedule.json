@@ -2,9 +2,9 @@
   "$schema": "https://goodrelax.github.io/gr-scheduler/spec/_source/grs-document.schema.json",
   "schemaVersionUtc": "2026-11-29T06:07:34Z",
   "documentStamp": {
-    "scheduleDataUpdatedAt": "2026-12-26T11:39:00Z",
+    "scheduleDataUpdatedAt": "2026-12-26T16:27:00Z",
     "documentUpdatedAt": "2026-10-30T19:40:00Z",
-    "fileSavedAt": "2026-12-26T11:39:00Z",
+    "fileSavedAt": "2026-12-26T16:27:00Z",
     "lastEditedBy": {
       "type": "agent",
       "name": "pmo-claude"
@@ -79,7 +79,7 @@
       "title": "ホワイトボードの計画",
       "subject": "ホワイトボード（excalidraw-room-chat → whiteboard-chat-for-claude）の、済み・今・次・その後",
       "creationDate": "2026-10-31T04:40:00",
-      "revision": 199,
+      "revision": 200,
       "startDate": "2026-10-29T22:44:00",
       "calendarUid": 1,
       "defaultStartTime": "00:00:00",
@@ -88,7 +88,7 @@
       "minutesPerWeek": 10080,
       "daysPerMonth": 30,
       "weekStartDay": 1,
-      "statusDate": "2026-12-26T20:39:00"
+      "statusDate": "2026-12-27T01:27:00"
     },
     "calendars": [
       {
@@ -6806,12 +6806,12 @@
       },
       {
         "uid": 297,
-        "name": "🌒 ★ オーナーが問 109 に答える（外に出る名 17 件）（期限 12-26 19:30）",
+        "name": "🌕 ★ オーナーが問 109 に答える（外に出る名 17 件）（期限 12-26 19:30）",
         "start": "2026-12-26T17:50:00",
-        "finish": "2026-12-26T21:38:00",
+        "finish": "2026-12-27T01:25:00",
         "milestone": false,
-        "percentComplete": 0,
-        "notes": "【12-26 PMO】期限 19:30 を過ぎて答え待ち。終わりを今から 1 時間の仮置きにした（UAT の前に要る）。\n【12-26 PMO】名の確かめ（NDD A.2）で裁定が要った。CGQA 133 回目。",
+        "percentComplete": 100,
+        "notes": "【12-27 PMO】オーナーが 01:2x に答えた（R-337 = a）。\n【12-26 PMO】期限 19:30 を過ぎて答え待ち。終わりを今から 1 時間の仮置きにした（UAT の前に要る）。\n【12-26 PMO】名の確かめ（NDD A.2）で裁定が要った。CGQA 133 回目。",
         "grs": {
           "style": {
             "taskShape": "rectangle",
@@ -6833,16 +6833,17 @@
         },
         "siblingIndex": 163,
         "actualStart": "2026-12-26T17:50:00",
-        "deadline": "2026-12-26T19:30:00"
+        "deadline": "2026-12-26T19:30:00",
+        "actualFinish": "2026-12-27T01:25:00"
       },
       {
         "uid": 303,
-        "name": "🌒 ★ オーナーが週の使用量の配分を決める（BOSSBOSS の問い。302 は 12-27 02:00 より前に始めたい）",
+        "name": "🌕 ★ オーナーが週の使用量の配分を決める（BOSSBOSS の問い。302 は 12-27 02:00 より前に始めたい）",
         "start": "2026-12-26T20:39:00",
-        "finish": "2026-12-26T21:39:00",
+        "finish": "2026-12-27T01:00:00",
         "milestone": false,
-        "percentComplete": 0,
-        "notes": "【12-26 PMO】週の使用量 44 %。BOSSBOSS の頼みで、配分の答えまで新しい作業者を立てない（12 代目）。終わりは仮置き（今から 1 時間）。302 が 02:00 までに始まれば UAT に間に合う。",
+        "percentComplete": 100,
+        "notes": "【12-27 PMO】オーナーが 01:0x に決めた: GRWB は 12-30 19:00 まで合計 5 %、同時の作業者 2 人まで、全体 85 % で GRWB は新しい仕事を止める。\n【12-26 PMO】週の使用量 44 %。BOSSBOSS の頼みで、配分の答えまで新しい作業者を立てない（12 代目）。終わりは仮置き（今から 1 時間）。302 が 02:00 までに始まれば UAT に間に合う。",
         "grs": {
           "style": {
             "taskShape": "rectangle",
@@ -6864,7 +6865,8 @@
         },
         "siblingIndex": 164,
         "deadline": "2026-12-27T02:00:00",
-        "actualStart": "2026-12-26T20:39:00"
+        "actualStart": "2026-12-26T20:39:00",
+        "actualFinish": "2026-12-27T01:00:00"
       },
       {
         "uid": 262,
@@ -7707,12 +7709,12 @@
       },
       {
         "uid": 299,
-        "name": "🌑 組 E 2: 問 109 で決まった名の直し（20 分、名指しの単体の試験で確かめる）",
-        "start": "2026-12-26T21:38:00",
-        "finish": "2026-12-26T21:58:00",
+        "name": "🌒 組 E 2: 問 109 で決まった名の直し（40 分、名指しの単体の試験で確かめる）",
+        "start": "2026-12-27T01:25:00",
+        "finish": "2026-12-27T02:05:00",
         "milestone": false,
         "percentComplete": 0,
-        "notes": "【12-26 PMO】★ 問 109 の答えの後。長さは 12 代目の見込み。",
+        "notes": "【12-27 PMO】01:2x に始まった。長さは BOSS の見込みで 40 分。\n【12-26 PMO】★ 問 109 の答えの後。長さは 12 代目の見込み。",
         "siblingIndex": 186,
         "grs": {
           "style": {
@@ -7746,16 +7748,17 @@
             "linkLag": 0,
             "lagFormat": 7
           }
-        ]
+        ],
+        "actualStart": "2026-12-27T01:25:00"
       },
       {
         "uid": 302,
-        "name": "🌑 WebKit の図を引く試験の不安定を直す（1 時間、夜、UAT の前）",
-        "start": "2026-12-26T21:39:00",
-        "finish": "2026-12-26T22:39:00",
+        "name": "🌒 WebKit の図を引く試験の不安定を直す（1 時間、夜、UAT の前）",
+        "start": "2026-12-27T01:20:00",
+        "finish": "2026-12-27T01:57:00",
         "milestone": false,
-        "percentComplete": 0,
-        "notes": "【12-26 PMO】まだ始めていない。オーナーの使用量の配分の答え（タスク 303）の後に始める。\n【12-26 PMO】5 回に 2 回落ちる。長さは 12 代目の見込み。",
+        "percentComplete": 50,
+        "notes": "【12-27 PMO】組 F。01:20 に始まり、01:25 に試験の側の直しを書き終えた。残りは BOSS の試験（WebKit で同期の spec を 10 回、ドラッグの spec 7 本を 3 ブラウザー、目安 30 分）。\n【12-26 PMO】まだ始めていない。オーナーの使用量の配分の答え（タスク 303）の後に始める。\n【12-26 PMO】5 回に 2 回落ちる。長さは 12 代目の見込み。",
         "grs": {
           "style": {
             "taskShape": "rectangle",
@@ -7789,16 +7792,17 @@
             "linkLag": 0,
             "lagFormat": 7
           }
-        ]
+        ],
+        "actualStart": "2026-12-27T01:20:00"
       },
       {
         "uid": 301,
         "name": "🌑 UAT の写しの作り直し（組 E 2 の分、10 分）",
-        "start": "2026-12-26T21:58:00",
-        "finish": "2026-12-26T22:08:00",
+        "start": "2026-12-27T02:05:00",
+        "finish": "2026-12-27T02:15:00",
         "milestone": false,
         "percentComplete": 0,
-        "notes": "【12-26 PMO】長さは 12 代目の見込み。",
+        "notes": "【12-27 PMO】組 E 2 と組 F の試験とコミットの後。\n【12-26 PMO】長さは 12 代目の見込み。",
         "grs": {
           "style": {
             "taskShape": "rectangle",
@@ -7822,6 +7826,12 @@
         "predecessorLinks": [
           {
             "predecessorUid": 299,
+            "type": 1,
+            "linkLag": 0,
+            "lagFormat": 7
+          },
+          {
+            "predecessorUid": 302,
             "type": 1,
             "linkLag": 0,
             "lagFormat": 7
@@ -11836,6 +11846,13 @@
         "milestone": false
       },
       {
+        "uid": 303,
+        "name": "🌒 ★ オーナーが週の使用量の配分を決める（BOSSBOSS の問い。302 は 12-27 02:00 より前に始めたい）",
+        "start": "2026-12-26T20:39:00",
+        "finish": "2026-12-26T21:39:00",
+        "milestone": false
+      },
+      {
         "uid": 262,
         "name": "🌑 ★ オーナーが再 UAT のナビのセッションを立てる",
         "start": "2026-12-27T13:30:00",
@@ -11983,17 +12000,17 @@
         "milestone": true
       },
       {
-        "uid": 302,
-        "name": "🌑 WebKit の図を引く試験の不安定を直す（1 時間、夜、UAT の前）",
-        "start": "2026-12-26T20:38:00",
-        "finish": "2026-12-26T21:38:00",
-        "milestone": false
-      },
-      {
         "uid": 299,
         "name": "🌑 組 E 2: 問 109 で決まった名の直し（20 分、名指しの単体の試験で確かめる）",
         "start": "2026-12-26T21:38:00",
         "finish": "2026-12-26T21:58:00",
+        "milestone": false
+      },
+      {
+        "uid": 302,
+        "name": "🌑 WebKit の図を引く試験の不安定を直す（1 時間、夜、UAT の前）",
+        "start": "2026-12-26T21:39:00",
+        "finish": "2026-12-26T22:39:00",
         "milestone": false
       },
       {
@@ -14118,6 +14135,14 @@
         "name": "pmo-claude"
       },
       "changeDescription": "Saved the plan of revision 198 as the baseline before this change. Added owner task 303 (weekly usage allocation, asked by the cross-team BOSS; provisional end 21:39); task 302 (flaky WebKit test) waits for it and should start before 2026-12-27 02:00. The UAT stays on 2026-12-27 14:00."
+    },
+    {
+      "changedAt": "2026-12-26T16:27:00Z",
+      "changedBy": {
+        "editorType": "agent",
+        "name": "pmo-claude"
+      },
+      "changeDescription": "Saved the plan of revision 199 as the baseline before this change. Owner tasks 297 (question 109, ruling R-337) and 303 (weekly usage allocation) are done. Task 299 (group E2) started; its estimate is now 40 minutes. Task 302 (group F, flaky WebKit test) is written and waits for its tests. Task 301 (UAT copy rebuild) now follows both 299 and 302. The UAT stays on 2026-12-27 14:00."
     }
   ]
 }
