@@ -1,10 +1,11 @@
 // Summary: The Page (Framework) shall join the parts of the Page: Excalidraw, the Person, the palette, the stream, the sync with the
 // Server, and the Jobs of Claude on the Leader Page.
-// Why: It is a plain browser module with no build step. React and Excalidraw come from esm.sh (see the import map).
+// Why: It is a plain browser module with no build step. React and Excalidraw come from /vendor/ of the Board Server, which fetches them into the Data Root (see the import map).
 // Why: The decisions that need no browser stand in the Entity modules of page/lib, so unit tests read them (ADR-022); the sync, the
 // view, paste and drop, the stream, the Jobs, and the palette stand there too, so this module only joins the parts.
 
 import "./page/export-source.mjs";
+import "./page/excalidraw-asset-path.mjs";
 import React from "react";
 import { createRoot } from "react-dom/client";
 import { Excalidraw } from "@excalidraw/excalidraw";

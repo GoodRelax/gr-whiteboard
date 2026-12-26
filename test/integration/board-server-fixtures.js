@@ -12,6 +12,7 @@ const path = require("path");
 const { spawn } = require("child_process");
 const { boardFolderPaths, dataRootPaths } = require("../../skills/debug-board-server/scripts/lib/board-folder");
 const { isPermittedAddress, lanAddresses } = require("../../skills/debug-board-server/scripts/lib/lan");
+const { readVendorCacheFolder } = require("../vendor-cache");
 
 const SCRIPTS = path.join(__dirname, "..", "..", "skills");
 const SERVER = path.join(SCRIPTS, "debug-board-server", "scripts", "server.js");
@@ -19,6 +20,10 @@ const BOARD_CLI = path.join(SCRIPTS, "debug-board-server", "scripts", "board.js"
 const SETUP = path.join(SCRIPTS, "debug-board-server", "scripts", "setup.js");
 const CLIENT = path.join(SCRIPTS, "talk-on-board", "scripts", "client.js");
 const MCP = path.join(SCRIPTS, "talk-on-board", "scripts", "mcp.js");
+// Spec: IMPS-758
+// Why: Each Board Server of the tests (also through board.js and mcp.js) takes the libraries of the Page from the cache of the
+// tests, never from the internet; `node test/vendor-cache.js` fills the cache once.
+process.env.GRWB_VENDOR_SOURCE = readVendorCacheFolder();
 const HOST = "127.0.0.1";
 // Why: Below the dynamic range (49152 and up on Windows and macOS, 32768 and up on Linux), so no outgoing connection takes
 // a port between the probe and the use, and far below 47830 to 47832 of a real Board Server.
@@ -213,13 +218,19 @@ function openPage(t, { port, boardId, token, pageId, isPageVisible }) {
   const target = `/b/${boardId}/api/stream?boardToken=${encodeURIComponent(token)}&pageId=${pageId}${visible}`;
   const req = http.get({ host: HOST, port, path: target, agent: false }, (res) => {
     // @purity non-pure
-    let buffer = "";
+    // Why: The chunks after the last end of an event wait in a list and join only when a chunk ends an event, so a first event of
+    // 60 MB (a Board near the size limit, SCN-522) costs one join and one split, not one split of the whole text for each chunk.
+    const pendingChunks = [];
+    let lastChar = "";
     res.setEncoding("utf8");
     res.on("data", (chunk) => {
-      buffer += chunk;
-      if (res.statusCode !== 200) return;
-      const blocks = buffer.split("\n\n");
-      buffer = blocks.pop();
+      pendingChunks.push(chunk);
+      const endsEvent = chunk.includes("\n\n") || (lastChar === "\n" && chunk.startsWith("\n"));
+      if (chunk.length > 0) lastChar = chunk[chunk.length - 1];
+      if (res.statusCode !== 200 || !endsEvent) return;
+      const blocks = pendingChunks.join("").split("\n\n");
+      pendingChunks.length = 0;
+      pendingChunks.push(blocks.pop());
       for (const block of blocks) {
         const type = /^event: (.*)$/m.exec(block);
         const data = /^data: (.*)$/m.exec(block);
@@ -227,7 +238,7 @@ function openPage(t, { port, boardId, token, pageId, isPageVisible }) {
       }
     });
     res.on("end", () => {
-      if (res.statusCode !== 200) refusal = { status: res.statusCode, json: jsonOrNull(buffer) };
+      if (res.statusCode !== 200) refusal = { status: res.statusCode, json: jsonOrNull(pendingChunks.join("")) };
     });
     res.on("error", () => undefined);
     res.on("close", () => {
@@ -360,17 +371,17 @@ function readJson(filePath) {
 // Summary: serverOn shall return the calls to a Board Server on known ports and a known Data Root, whoever started it.
 // @purity pure
 function serverOn(t, { dataRoot, port, controlPort }) {
-  const rootPaths = dataRootPaths(dataRoot);
+  const pathsOfDataRoot = dataRootPaths(dataRoot);
   let pageCount = 0;
-  const events = () => readEvents(rootPaths.serverLog);
+  const events = () => readEvents(pathsOfDataRoot.serverLog);
   // Why: GET without a body, POST with one; a third value names another method.
   const control = (target, body, method) => request(controlPort, method || (body === undefined ? "GET" : "POST"), target, { body });
-  const pathsOf = (boardId) => boardFolderPaths(rootPaths.boardFolder(boardId));
+  const pathsOf = (boardId) => boardFolderPaths(pathsOfDataRoot.boardFolder(boardId));
   const tokenOf = (boardId) => fs.readFileSync(pathsOf(boardId).token, "utf8").trim();
 
   return Object.freeze({
-    dataRoot, port, controlPort, rootPaths, events, control, pathsOf, tokenOf,
-    logPath: rootPaths.serverLog,
+    dataRoot, port, controlPort, pathsOfDataRoot, events, control, pathsOf, tokenOf,
+    logPath: pathsOfDataRoot.serverLog,
     allEvents: (name) => events().filter((event) => event.event === name),
     waitForEvent: (name, matches = () => true, limitMs) => until(
       () => events().find((event) => event.event === name && matches(event)), `the Event ${name} in server.log`, limitMs,

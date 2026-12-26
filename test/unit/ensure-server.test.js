@@ -10,11 +10,15 @@ const { ToolError } = require("../../skills/talk-on-board/scripts/lib/tool-error
 // Why: `server.status` null means that nothing listens. Time passes only in `delay`.
 // @purity non-pure
 function makeGate(status, options = {}) {
-  const server = { status, starts: [], stops: 0, setups: 0, lanRequests: 0 };
+  const server = { status, starts: [], stops: 0, setups: 0, lanRequests: 0, statusResetCount: 0 };
   let now = options.nowMs || 0;
   const control = {
     // @purity non-pure
     async call(method, urlPath) {
+      if (urlPath === "/v1/status" && server.statusResetCount > 0) {
+        server.statusResetCount -= 1;
+        throw new ToolError("NetworkFailed", "\"read ECONNRESET\" code=ECONNRESET");
+      }
       if (server.status === null) throw new ToolError("NoServer");
       if (urlPath === "/v1/start-lan-mode") {
         server.lanRequests += 1;
@@ -281,6 +285,31 @@ test("given a Server that ends while it reads the request, when the connection r
     throw new ToolError("NetworkFailed", "\"read ECONNRESET\" code=ECONNRESET");
   });
   assert.deepEqual([got, requestCount, server.starts], ["Waiting", 2, ["start"]]);
+});
+
+// Spec: FR-694, IMPS-635, IMPS-174, IMPS-437
+test("given a Server that ends while it reads the request and the next status request, when both connections reset, then the request goes to a new Server", async () => {
+  const { server, gate } = makeGate(RUNNING);
+  let requestCount = 0;
+  const got = await gate.withServer({}, async (status) => {
+    requestCount += 1;
+    if (requestCount > 1) return status.state;
+    server.status = { ...RUNNING, state: "Stopping" };
+    server.exitAt = 300;
+    server.statusResetCount = 1;
+    throw new ToolError("NetworkFailed", "\"read ECONNRESET\" code=ECONNRESET");
+  });
+  assert.deepEqual([got, requestCount, server.starts], ["Waiting", 2, ["start"]]);
+});
+
+// Spec: IMPS-174, IMPS-635
+test("given a Server whose status requests keep resetting, when the request resets, then the reply is NetworkFailed after 5 s and no Server starts", async () => {
+  const { server, gate, now } = makeGate(RUNNING);
+  await assert.rejects(gate.withServer({}, async () => {
+    server.statusResetCount = 1000;
+    throw new ToolError("NetworkFailed", "\"read ECONNRESET\" code=ECONNRESET");
+  }), isCode("NetworkFailed"));
+  assert.deepEqual([now(), server.starts], [5000, []]);
 });
 
 // Spec: IMPS-174, IMPS-635

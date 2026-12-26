@@ -127,7 +127,7 @@ function within(promise, timeoutMs, clock) {
 // Spec: IMPS-4, IMPS-435
 // Why: `onStop()` runs after the reply of `POST /v1/stop`; `redact(text)` hides every Token.
 // @purity non-pure
-function createControlApi({ host, config, clock, redact, debugLog, onStop }) {
+function createControlApi({ host, config, clock, pageLibraryFetcher, redact, debugLog, onStop }) {
   let port = 0;
   // Why: The session ends its watch streams; this set is the last guard for one that it did not end (IMPS-439).
   const openStreams = new Set();
@@ -144,12 +144,14 @@ function createControlApi({ host, config, clock, redact, debugLog, onStop }) {
     return found.isLoaded ? host.sessionFor(found.id) : host.readUnloadedBoard(found.id);
   }
 
-  // Summary: openBoard shall load the Board for a session of the Agent.
-  // Spec: IMPS-200, IMPS-63
-  // Why: `host.open` gives a Promise (ADR-013); the touch follows the load, with the ID of the reply.
+  // Summary: openBoard shall load the Board for a session of the Agent, once the libraries of the Page are ready.
+  // Spec: IMPS-200, IMPS-63, IMPS-759
+  // Why: `host.open` gives a Promise (ADR-013); the touch follows the load, with the ID of the reply. The wait for the libraries
+  // comes before the load, so a refused open loads nothing; the link of the reply then opens a whole Page.
   // @purity non-pure
   async function openBoard({ found, body, route }) {
     const options = { sessionKey: sessionKeyOf(body.session), lineHeight: lineHeightOf(body.lineHeight) };
+    await pageLibraryFetcher.whenReady();
     const reply = await host.open(found.id, options);
     if (route.isTouch) host.sessionFor(reply.id).touch();
     return reply;

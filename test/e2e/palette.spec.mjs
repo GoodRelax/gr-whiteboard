@@ -4,7 +4,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { boardOf, box, expect, boardServerFixtures, settlePageTasks, test } from "./page-actions.mjs";
+import { boardOf, box, expect, boardServerFixtures, isClipboardTestable, settlePageTasks, test } from "./page-actions.mjs";
 import { textOf, textsOf } from "../../skills/debug-board-server/page/lib/ui-text.mjs";
 
 const UI_TEXT_FILE = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "skills", "debug-board-server", "page", "ui-text.json");
@@ -22,9 +22,14 @@ const SIGNAL_MARKS = Object.freeze({
 });
 // Why: `top` is the distance of the palette from the top of the window (FR-581, FR-582).
 const SIZES = Object.freeze([
-  { width: 375, height: 812, top: 196 }, { width: 729, height: 800, top: 196 }, { width: 820, height: 1180, top: 68 }, { width: 1024, height: 800, top: 68 },
-  { width: 1097, height: 800, top: 68 }, { width: 1280, height: 800, top: 68 }, { width: 1920, height: 800, top: 68 },
+  { width: 375, height: 812, top: 196 }, { width: 844, height: 390, top: 196 }, { width: 729, height: 800, top: 196 }, { width: 820, height: 1180, top: 68 },
+  { width: 1024, height: 800, top: 68 }, { width: 1180, height: 820, top: 68 }, { width: 1097, height: 800, top: 68 }, { width: 1280, height: 800, top: 68 },
+  { width: 1920, height: 800, top: 68 },
 ]);
+// Why: FR-1247 puts the palette in one row in a window of at most 560 px height.
+const ROW_LAYOUT_MAX_WINDOW_HEIGHT_PX = 560;
+// Why: LAN mode adds Join to the row: one button of 36 px and one gap of 2 px. The shared Server runs with LAN mode off.
+const JOIN_WIDTH_PX = 38;
 
 // Summary: isBubbleShown shall return whether the tooltip of a button shows now.
 // @purity non-pure
@@ -45,7 +50,7 @@ function hasBoardFocus(person) {
   return person.page.evaluate(() => document.activeElement.classList.contains("excalidraw-container"));
 }
 
-// Spec: SC-136, UC-19.OK, FR-171, FR-581, FR-582
+// Spec: SC-136, UC-19.OK, FR-171, FR-581, FR-582, FR-1247
 for (const { width, height, top } of SIZES) {
   test(`SC-136: The palette covers no Excalidraw control (${width}x${height})`, async ({ board }) => {
     const person = await board.open({ size: { width, height } });
@@ -54,6 +59,15 @@ for (const { width, height, top } of SIZES) {
     expect(palette.x).toBeGreaterThanOrEqual(0);
     expect(palette.x + palette.width).toBeLessThanOrEqual(width);
     expect(palette.y + palette.height).toBeLessThanOrEqual(height);
+    if (height <= ROW_LAYOUT_MAX_WINDOW_HEIGHT_PX) {
+      const middles = await person.palette.evaluate((node) => [...node.children].map((child) => {
+        // @purity semi-pure-mutable
+        const at = child.getBoundingClientRect();
+        return Math.round(at.top + at.height / 2);
+      }));
+      expect(new Set(middles).size, "one row").toBe(1);
+      expect(palette.x - JOIN_WIDTH_PX, "room for Join in LAN mode").toBeGreaterThanOrEqual(0);
+    }
     const covered = await person.page.evaluate((area) => {
       // @purity semi-pure-mutable
       // Why: The bottom bar itself is a clear layer over the whole window that takes no click; its island is what a Person sees.
@@ -109,7 +123,12 @@ test("SC-137: The glyph of the Signal working", async ({ board }) => {
   await board.tool("show_activity", { activity: "working" });
   await expect(person.mark).toHaveClass(/wbp-working/);
   const arc = person.mark.locator("svg");
+  // Why: The arc and its arrowhead (R-330); the same two lines while the arc turns and while it stands still.
+  const lines = arc.locator("path");
+  const arrowhead = "M21 3.2 L19.8 7.5 L15.4 6.3";
   await person.page.emulateMedia({ reducedMotion: "no-preference" });
+  await expect(lines).toHaveCount(2);
+  await expect(lines.nth(1)).toHaveAttribute("d", arrowhead);
   await expect(arc).toHaveCSS("animation-name", "wbp-spin");
   await expect(arc).toHaveCSS("animation-duration", "1.2s");
   await expect(arc).toHaveCSS("animation-iteration-count", "infinite");
@@ -118,6 +137,8 @@ test("SC-137: The glyph of the Signal working", async ({ board }) => {
   await person.page.emulateMedia({ reducedMotion: "reduce" });
   await expect(arc).toHaveCSS("animation-name", "none");
   await expect(arc).toHaveCSS("transform", "none");
+  await expect(lines).toHaveCount(2);
+  await expect(lines.nth(1)).toHaveAttribute("d", arrowhead);
   watch.close();
 });
 
@@ -184,7 +205,8 @@ test("SCN-283: A key after a dialog (a notice)", async ({ board }) => {
 test("SCN-280: The grip does not move the palette", async ({ board }) => {
   const person = await board.open();
   const before = await person.palette.boundingBox();
-  expect([before.y, 1000 - before.x - before.width]).toEqual([68, 16]);
+  // Why: Firefox lays the window out in 1/60 px, so the right gap may be 1/6 px off 16 px; whole pixels count here.
+  expect([before.y, 1000 - before.x - before.width].map(Math.round)).toEqual([68, 16]);
   const grip = await person.palette.locator(".wbp-grip").boundingBox();
   await person.page.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2);
   await person.page.mouse.down();
@@ -322,7 +344,10 @@ test("SCN-603: The stopped mark is a mark", async ({ scope, openOn }) => {
   await expect(copy).toHaveText(textOf(TEXTS, "TXT-48"));
   await copy.click();
   await expect(copy).toHaveText(textOf(TEXTS, "TXT-49"));
-  expect(await person.page.evaluate(() => navigator.clipboard.readText())).toBe(textOf(TEXTS, "TXT-57", { title: "Notes" }));
+  // Why: Outside Chromium the test cannot read the clipboard (6.1 of the spec); the words of the button still show the copy.
+  if (isClipboardTestable(person.page)) {
+    expect(await person.page.evaluate(() => navigator.clipboard.readText())).toBe(textOf(TEXTS, "TXT-57", { title: "Notes" }));
+  }
 });
 
 // Spec: SCN-604, UC-9.OK, FR-1149, IMPS-683

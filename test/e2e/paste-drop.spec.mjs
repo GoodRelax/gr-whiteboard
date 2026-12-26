@@ -1,7 +1,7 @@
 // Summary: Playwright tests of paste and drop: what a Person brings from the clipboard or a file, what the Board refuses, and the words for it.
 
 import fs from "node:fs";
-import { CLEAR_X, box, expect, note, settlePageTasks, test } from "./page-actions.mjs";
+import { CLEAR_X, box, expect, note, settlePageTasks, skipUnlessClipboardTestable, test } from "./page-actions.mjs";
 import { markdownImage, overLimitScene, plainSvg, pngOf, pngUrl, sceneFile, sceneText, savedScene, svgFile, svgWithScene } from "./pictures.mjs";
 
 const PNG = pngOf(100, 50, [47, 158, 68, 255]);
@@ -329,6 +329,7 @@ test("SCN-395: The ways to put an image on the Board", async ({ board }) => {
     if (await person.call((app) => app.state.pendingImageElementId ?? null)) await person.clickAt({ x: CLEAR_X, y: 200 });
     return images();
   }).toBe(1);
+  skipUnlessClipboardTestable(person.page);
   await person.page.evaluate(async (base64) => {
     // @purity non-pure
     const bytes = Uint8Array.from(atob(base64), (char) => char.charCodeAt(0));
@@ -408,6 +409,7 @@ test("Ctrl+C on one Page and Ctrl+V on another Board bring the Items over", asyn
   const otherId = `${board.id}-c`;
   const other = await server.createBoard(otherId, "Other");
   const first = await board.open();
+  skipUnlessClipboardTestable(first.page);
   await first.page.keyboard.press("Control+A");
   await first.page.keyboard.press("Control+C");
   await expect.poll(() => first.page.evaluate(async () => (await navigator.clipboard.readText()).includes("excalidraw/clipboard"))).toBe(true);

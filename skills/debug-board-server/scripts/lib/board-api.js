@@ -1,7 +1,7 @@
 "use strict";
 
 // Summary: BoardApi (Adapter) serves the Page and carries the requests of the Pages to the session of their Board (5.2 of the spec).
-// Spec: IMPS-251, IMPS-254, IMPS-271, IMPS-279, IMPS-334, IMPS-335, IMPS-421
+// Spec: IMPS-251, IMPS-254, IMPS-271, IMPS-279, IMPS-334, IMPS-335, IMPS-421, IMPS-749, IMPS-760
 // Why: The order of each request is Origin, Board ID, Token, body, then the session. No `await` lies between the
 // lookup of the session and its use, so an unload or a rename never falls between them (11.2 of the architecture).
 
@@ -28,7 +28,6 @@ const CLOSE_LIMIT_MS = 1000;
 const MAX_WAITING_CHARS = 64 * 1024 * 1024;
 // Why: A Page that reads takes its last events in this time; one that does not read would hold them for minutes.
 const END_LIMIT_MS = 10000;
-const PAGE_ORIGIN = "https://esm.sh";
 const LOCAL_ADDRESS = "127.0.0.1";
 const EVERY_ADDRESS = "0.0.0.0";
 // Spec: IMPS-271
@@ -40,9 +39,15 @@ const PAGE_MODULE_NAMES = Object.freeze([
   "claude-jobs.mjs", "connection-state.mjs", "edit-plan.mjs", "export-source.mjs", "element-author.mjs",
   "join-dialog.mjs", "mermaid-look.mjs", "palette-presenter.mjs", "palette.mjs", "region-render.mjs", "scene-import.mjs",
   "paste-drop-intake.mjs", "scene-sync.mjs", "size-limits.mjs", "stream-connection.mjs", "svg-size.mjs", "text-measure.mjs",
-  "toast-presenter.mjs", "ui-text.mjs", "view-guard.mjs", "view-scroller.mjs",
+  "toast-presenter.mjs", "ui-text.mjs", "view-guard.mjs", "view-scroller.mjs", "excalidraw-asset-path.mjs",
 ]);
 const UI_TEXT_NAME = "ui-text.json";
+// Spec: IMPS-749, IMPS-750
+// Why: The copies of the libraries of the Page come from `pageLibraryFetcher` (page-library-fetcher.js, R-332), which knows the list.
+const VENDOR_CONTENT_TYPES = Object.freeze({ ".mjs": "text/javascript; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".woff2": "font/woff2" });
+// Why: The path of each copy holds the version of its package, so a browser may keep the file; an iPad on the LAN then loads the
+// libraries once (about 7 MB at the first Page).
+const VENDOR_CACHE_CONTROL = "public, max-age=31536000, immutable";
 
 // Spec: IMPS-351, IMPS-352
 const MAX_DEBUG_EVENTS = 50;
@@ -57,18 +62,18 @@ const JOB_CODES = Object.freeze([
   "BoardNotLoaded", "ImportUnsupported", "JobFailed", "JobTimeout", "MermaidError", "MermaidUnsupported", "SnapshotFailed", "UnknownJob",
 ]);
 
-// Spec: FR-863, NFR-014, FR-939, NFR-011, NFR-24
-// Why: The page loads React and Excalidraw from esm.sh (R-005). Nothing else may be loaded or called.
+// Spec: FR-863, NFR-014, FR-939, NFR-011, NFR-24, FR-1246
+// Why: The Board Server serves every library of the Page itself (R-325), so the Page loads and calls nothing outside it.
 // @purity pure
 function contentSecurityPolicy(importMapHash) {
   return [
     "default-src 'self'",
-    `script-src 'self' ${PAGE_ORIGIN} 'sha256-${importMapHash}'`,
-    `style-src 'self' 'unsafe-inline' ${PAGE_ORIGIN}`,
-    `font-src 'self' data: ${PAGE_ORIGIN}`,
+    `script-src 'self' 'sha256-${importMapHash}'`,
+    "style-src 'self' 'unsafe-inline'",
+    "font-src 'self' data:",
     "img-src 'self' data: blob:",
-    `connect-src 'self' ${PAGE_ORIGIN}`,
-    `worker-src 'self' blob: ${PAGE_ORIGIN}`,
+    "connect-src 'self'",
+    "worker-src 'self' blob:",
     "frame-ancestors 'none'",
     "base-uri 'none'",
     "form-action 'none'",
@@ -177,7 +182,7 @@ const POST_HANDLERS = Object.freeze({
 // Why: `redact(text)` hides every Token. The local port is http on 127.0.0.1 from the start; the ports of LAN mode open only when
 // LAN mode starts (listenLan, called by the LanModeStateMachine, 4.4.14), beside the local port.
 // @purity non-pure
-function createBoardApi({ host, config, clock, pageDir, redact, debugLog }) {
+function createBoardApi({ host, config, clock, pageDir, pageLibraryFetcher, redact, debugLog }) {
   const files = loadPageFiles(pageDir);
   // Why: The CA certificate of LAN mode, or null until LAN mode starts with a CA.
   let caDer = null;
@@ -190,6 +195,25 @@ function createBoardApi({ host, config, clock, pageDir, redact, debugLog }) {
       "content-type": `${type}; charset=utf-8`,
       "cache-control": "no-store",
       "content-security-policy": csp,
+      "x-content-type-options": "nosniff",
+      "referrer-policy": "no-referrer",
+    });
+    res.end(body);
+  }
+
+  // Summary: sendVendorFile shall send one checked copy of a library with its content type, the Content Security Policy, and a long
+  // cache, or reply PageLibrariesUnavailable while the copies are not ready.
+  // Spec: IMPS-750, IMPS-760
+  // Why: Only a path of the list becomes a file path (`pageLibraryFetcher.checkedFilePathOf`), so no path from a URL reaches the disk (ADR-022).
+  // @purity non-pure
+  async function sendVendorFile(res, filePath) {
+    const unready = pageLibraryFetcher.unreadyError();
+    if (unready !== null) throw unready;
+    const body = await fs.promises.readFile(filePath);
+    res.writeHead(200, {
+      "content-type": VENDOR_CONTENT_TYPES[path.extname(filePath)],
+      "cache-control": VENDOR_CACHE_CONTROL,
+      "content-security-policy": files.csp,
       "x-content-type-options": "nosniff",
       "referrer-policy": "no-referrer",
     });
@@ -327,11 +351,20 @@ function createBoardApi({ host, config, clock, pageDir, redact, debugLog }) {
     sendJson(res, 200, POST_HANDLERS[route.name](session, pageId, body));
   }
 
+  // Summary: sendPage shall send the Page, or reply PageLibrariesUnavailable while the copies of the libraries are not ready.
+  // Spec: FR-200, IMPS-760
+  // @purity non-pure
+  function sendPage(res) {
+    const unready = pageLibraryFetcher.unreadyError();
+    if (unready !== null) throw unready;
+    sendFile(res, "text/html", files.html);
+  }
+
   // Spec: FR-693
   // @purity non-pure
   async function serveBoardRoute(req, res, route, query) {
     if (!isBoardId(route.boardId)) throw new AppError("InvalidBoardId", 400, "the Board ID breaks the rule of Board IDs");
-    if (route.name === "page") sendFile(res, "text/html", files.html);
+    if (route.name === "page") sendPage(res);
     else if (route.name === "stream") openStream(res, route, query);
     else await servePost(req, res, route);
   }
@@ -371,6 +404,14 @@ function createBoardApi({ host, config, clock, pageDir, redact, debugLog }) {
           sendFile(res, "application/json", files.uiText);
           return;
         }
+        break;
+      // Spec: IMPS-749
+      case "vendorFile":
+        if (pageLibraryFetcher.checkedFilePathOf(route.rest) !== null && VENDOR_CONTENT_TYPES[path.extname(route.rest)] !== undefined) {
+          await sendVendorFile(res, pageLibraryFetcher.checkedFilePathOf(route.rest));
+          return;
+        }
+        break;
     }
     throw new AppError("UnknownRoute", 404, "no such path or method");
   }

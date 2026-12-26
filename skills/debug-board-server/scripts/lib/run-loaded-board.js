@@ -376,7 +376,7 @@ function createRunLoadedBoard({
     const detail = { reason };
     if (reason === "idle") {
       detail.idleMinutes = Math.round(idleMs / 60000);
-      const exportPath = keepBoardOnDisk.exportBoard();
+      const exportPath = keepBoardOnDisk.writeUnloadCopy();
       if (exportPath !== null) detail.exportPath = exportPath;
     }
     return { detail, isSaved: isSavedForRoom || keepBoardOnDisk.saveAll() };

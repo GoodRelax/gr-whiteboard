@@ -75,10 +75,10 @@ function readFileSize(filePath) {
 // Why: With `options.isOff` nothing is written, because a file of the user keeps the name of the log.
 // @purity non-pure
 function createDebugLog(dataRoot, clock, options = {}) {
-  const rootPaths = dataRootPaths(dataRoot);
+  const pathsOfDataRoot = dataRootPaths(dataRoot);
   const fileOps = { appendFileSync: fs.appendFileSync, renameSync: fs.renameSync, ...options.fileOps };
   const maxBytes = options.maxBytes || DEBUG_LOG_MAX_BYTES;
-  let size = readFileSize(rootPaths.debugLog);
+  let size = readFileSize(pathsOfDataRoot.debugLog);
   let failures = 0;
 
   return Object.freeze({
@@ -91,15 +91,15 @@ function createDebugLog(dataRoot, clock, options = {}) {
         const line = JSON.stringify(debugRecord(fields, clock())) + "\n";
         const bytes = Buffer.byteLength(line, "utf8");
         if (size > 0 && size + bytes > maxBytes) {
-          fileOps.renameSync(rootPaths.debugLog, rootPaths.debugLogOld);
+          fileOps.renameSync(pathsOfDataRoot.debugLog, pathsOfDataRoot.debugLogOld);
           size = 0;
         }
-        fileOps.appendFileSync(rootPaths.debugLog, line, "utf8");
+        fileOps.appendFileSync(pathsOfDataRoot.debugLog, line, "utf8");
         size += bytes;
         return true;
       } catch (error) {
         failures += 1;
-        size = readFileSize(rootPaths.debugLog);
+        size = readFileSize(pathsOfDataRoot.debugLog);
         return false;
       }
     },

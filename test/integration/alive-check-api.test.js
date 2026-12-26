@@ -131,7 +131,9 @@ async function aliveApi(t) {
   host.start();
   host.create({ id: "plan", title: "Plan" });
   await host.open("plan", {});
-  const api = createControlApi({ host, config, clock, redact: (text) => text, debugLog: { write: () => true }, onStop: () => {} });
+  const api = createControlApi({
+    host, config, clock, redact: (text) => text, debugLog: { write: () => true }, onStop: () => {}, pageLibraryFetcher: { whenReady: async () => {} },
+  });
   const port = await api.listen(0);
   const watches = [];
   t.after(async () => {

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>gr-whiteboard</title>
-<link rel="stylesheet" href="https://esm.sh/@excalidraw/excalidraw@0.18.1/dist/prod/index.css">
+<link rel="stylesheet" href="/vendor/packages/@excalidraw/excalidraw@0.18.1/dist/prod/index.css">
 <style>
   html, body, #root { height: 100%; margin: 0; }
   #full-page-message { position: fixed; inset: 0; display: none; align-items: center; justify-content: center;
@@ -38,6 +38,16 @@
   .wbp-dim svg { opacity: 0.35; }
   .wbp-grip, .wbp-grip:hover { height: 14px; opacity: 0.5; background: transparent; }
   .wbp-grip svg { width: 16px; height: 16px; }
+  /* Spec: FR-1247 */
+  /* Why: A phone held sideways is about 390 px high, so one column of the palette would end below the window, and two columns
+     reached the undo and redo of the bottom bar. One row of 36 px buttons is 44 px high and about 310 px wide with Join (LAN mode),
+     so it stays inside the window and under the right column. The rules stand after the base rules of the grip and the separator,
+     so they win at the same specificity. */
+  @media (max-height: 560px) {
+    .wbp { flex-direction: row; flex-wrap: nowrap; }
+    .wbp-grip, .wbp-grip:hover { width: 14px; height: 36px; }
+    .wbp-sep { width: 1px; height: 24px; margin: 0 3px; }
+  }
   .wbp-count { position: absolute; top: -3px; left: -5px; min-width: 16px; height: 16px; padding: 0 4px; box-sizing: border-box;
     border-radius: 8px; background: #e03131; color: #fff; font: 700 10px/16px system-ui, sans-serif; text-align: center; }
   .wbp-reading { color: #e8590c; }
@@ -96,7 +106,7 @@
   /* Why: Excalidraw 0.18.1 has no option to fold its left panel. In the phone layout the panel is at the bottom, so it stays. */
   .wbp-panel-folded .excalidraw:not(.excalidraw--mobile) .App-menu__left { display: none !important; }
 </style>
-<script type="importmap">{"imports":{"react":"https://esm.sh/react@19.2.8","react/jsx-runtime":"https://esm.sh/react@19.2.8/jsx-runtime","react-dom":"https://esm.sh/react-dom@19.2.8","react-dom/client":"https://esm.sh/react-dom@19.2.8/client","@excalidraw/excalidraw":"https://esm.sh/@excalidraw/excalidraw@0.18.1/dist/prod/index.js?external=react,react-dom","@excalidraw/mermaid-to-excalidraw":"https://esm.sh/@excalidraw/mermaid-to-excalidraw@2.2.2?deps=mermaid@11.13.0","qrcode-generator":"https://esm.sh/qrcode-generator@2.0.4"}}</script>
+<script type="importmap">{"imports":{"react":"/vendor/packages/react@19.2.8/es2022/react.mjs","react/jsx-runtime":"/vendor/packages/react@19.2.8/es2022/jsx-runtime.mjs","react-dom":"/vendor/packages/react-dom@19.2.8/es2022/react-dom.mjs","react-dom/client":"/vendor/packages/react-dom@19.2.8/es2022/client.mjs","@excalidraw/excalidraw":"/vendor/packages/@excalidraw/excalidraw@0.18.1/X-ZXJlYWN0LHJlYWN0LWRvbQ/es2022/dist/prod/index.mjs","@excalidraw/mermaid-to-excalidraw":"/vendor/packages/@excalidraw/mermaid-to-excalidraw@2.2.2/X-ZG1lcm1haWRAMTEuMTMuMA/es2022/mermaid-to-excalidraw.mjs","qrcode-generator":"/vendor/packages/qrcode-generator@2.0.4/es2022/qrcode-generator.mjs"}}</script>
 </head>
 <body>
 <div id="root"></div>

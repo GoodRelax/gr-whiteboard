@@ -1,10 +1,10 @@
 // Summary: ViewScroller (Framework) shall move the view of Excalidraw to the Items and the Regions that the Person needs to see.
-// Spec: FR-022, FR-035, FR-107, FR-250, FR-251, FR-317, FR-1143
+// Spec: FR-022, FR-035, FR-107, FR-250, FR-251, FR-317, FR-1143, IMPS-763
 // Why: The decisions (whether to scroll, and where to) stand in the Entity module view-guard.mjs; this module moves the view by them.
 
 import { CaptureUpdateAction, getCommonBounds } from "@excalidraw/excalidraw";
 import { isPersonText } from "./element-author.mjs";
-import { followedTextOf, isInView, isScrollHeld, viewOfAnswer, viewOfDrawing, viewOfWhole } from "./view-guard.mjs";
+import { followedTextOf, isInView, isScrollHeld, viewAfterMoveOf, viewOfAnswer, viewOfDrawing, viewOfWhole } from "./view-guard.mjs";
 
 const SCROLL_MS = 300;
 // Why: The first fit waits this long at most for the canvas to get a size (R-185).
@@ -28,6 +28,8 @@ function isBox(value) {
 export function createViewScroller(ports) {
   let heldTarget = null;
   let scrollRunNumber = 0;
+  // Why: The view at the end of the running move, or null when no move runs (IMPS-763).
+  let runningMoveTarget = null;
 
   // @purity semi-pure-mutable
   function hasHeldTarget() {
@@ -35,15 +37,23 @@ export function createViewScroller(ports) {
   }
 
   // @purity semi-pure-mutable
-  function currentView() {
+  function readCurrentView() {
     const state = ports.getApi().getAppState();
     return { scrollX: state.scrollX, scrollY: state.scrollY, zoom: state.zoom.value, width: state.width, height: state.height };
+  }
+
+  // Summary: readViewAfterMove shall return the view in which the Page ends after the running move, or the current view.
+  // Spec: IMPS-763
+  // @purity semi-pure-mutable
+  function readViewAfterMove() {
+    return viewAfterMoveOf(readCurrentView(), runningMoveTarget);
   }
 
   // Summary: stopScroll shall end the running move of the view, because the Person took over.
   // @purity non-pure
   function stopScroll() {
     scrollRunNumber += 1;
+    runningMoveTarget = null;
   }
 
   // Summary: showNew shall scroll to a new Answer or drawing outside the view, or show the "new answer" button while the Person works.
@@ -61,10 +71,10 @@ export function createViewScroller(ports) {
     showOrHold({ kind: "region", box: region }, region);
   }
 
-  // Spec: FR-250, FR-251
+  // Spec: FR-250, FR-251, IMPS-763
   // @purity non-pure
   function showOrHold(target, box) {
-    const view = currentView();
+    const view = readViewAfterMove();
     if (!(view.width > 0 && view.height > 0) || isInView(box, view)) return;
     const isHeld = isScrollHeld({ isEditing: ports.isEditing(), nowMs: Date.now(), lastInputMs: ports.lastPressMs() });
     ports.noteDebug(isHeld ? { event: "scroll", isScrollDeferred: true } : { event: "scroll", isScrolled: true });
@@ -87,7 +97,7 @@ export function createViewScroller(ports) {
   // @purity non-pure
   function scrollToTarget(target) {
     if (target.kind === "region") {
-      moveView(viewOfDrawing(target.box, currentView()));
+      moveView(viewOfDrawing(target.box, readViewAfterMove()));
       return;
     }
     const scene = ports.getApi().getSceneElements();
@@ -95,11 +105,11 @@ export function createViewScroller(ports) {
     if (elements.length === 0) return;
     const box = boxOfAll(elements);
     if (target.kind === "drawing") {
-      moveView(viewOfDrawing(box, currentView()));
+      moveView(viewOfDrawing(box, readViewAfterMove()));
       return;
     }
     const personTexts = scene.filter((element) => isPersonText(element) && !element.containerId);
-    moveView(viewOfAnswer(box, followedTextOf(box, personTexts), currentView()));
+    moveView(viewOfAnswer(box, followedTextOf(box, personTexts), readViewAfterMove()));
   }
 
   // @purity non-pure
@@ -112,7 +122,8 @@ export function createViewScroller(ports) {
   function moveView(to) {
     scrollRunNumber += 1;
     const runNumber = scrollRunNumber;
-    const from = currentView();
+    runningMoveTarget = to;
+    const from = readCurrentView();
     const startMs = performance.now();
     const isJump = document.hidden || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const step = () => {
@@ -123,6 +134,7 @@ export function createViewScroller(ports) {
       const at = (name) => from[name] + (to[name] - from[name]) * eased;
       showView({ scrollX: at("scrollX"), scrollY: at("scrollY"), zoom: at("zoom") });
       if (part < 1) requestAnimationFrame(step);
+      else runningMoveTarget = null;
     };
     step();
   }
@@ -145,7 +157,7 @@ export function createViewScroller(ports) {
       // @purity non-pure
       const zoom = api.getAppState().zoom.value;
       if (Number.isFinite(zoom) && zoom > 0) {
-        const view = currentView();
+        const view = readCurrentView();
         if (live.length > 0 && !isInView(boxOfAll(live), view)) showView(viewOfWhole(boxOfAll(live), view));
         return;
       }

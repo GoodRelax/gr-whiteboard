@@ -9,11 +9,11 @@
 const crypto = require("crypto");
 const { version: PACKAGE_VERSION } = require("../../package.json");
 const {
-  createFileStore, createSnapshotStore, filePathIn, keepBrokenFile, loadBaseline, loadBoard, namesIn, pauseMs, readExportFolder,
-  saveBaseline, saveBoard, writeFileAtomic, writePictureFileIn,
+  createFileStore, createSnapshotStore, deleteExpiredUnloadCopies, filePathIn, keepBrokenFile, loadBaseline, loadBoard, namesIn, pauseMs,
+  readUnloadCopyFolder, saveBaseline, saveBoard, writeFileAtomic, writePictureFileIn,
 } = require("./board-folder-file-store");
 const { eventLine } = require("./event-sink");
-const { exportFileName, parseExcalidrawFile, toExcalidrawFile } = require("./excalidraw-file-codec");
+const { parseExcalidrawFile, toExcalidrawFile } = require("./excalidraw-file-codec");
 const { createSentLog } = require("./sent-log");
 const { createSvgLinks, isPlacedFileId } = require("./svg-links");
 
@@ -34,10 +34,10 @@ function randomElementId() {
 // a new Element ID. `version` is the version of the plugin for `GET /v1/status`.
 const BOARD_SERVER_PORTS = Object.freeze({
   store: Object.freeze({
-    loadBoard, saveBoard, loadBaseline, saveBaseline, keepBrokenFile, namesIn, readExportFolder, filePathIn, writeFileAtomic,
-    writePictureFileIn, pauseMs, createFileStore, createSnapshotStore, createSentLog, createSvgLinks,
+    loadBoard, saveBoard, loadBaseline, saveBaseline, keepBrokenFile, namesIn, readUnloadCopyFolder, deleteExpiredUnloadCopies,
+    filePathIn, writeFileAtomic, writePictureFileIn, pauseMs, createFileStore, createSnapshotStore, createSentLog, createSvgLinks,
   }),
-  excalidrawFormat: Object.freeze({ toExcalidrawFile, exportFileName, parseExcalidrawFile }),
+  excalidrawFormat: Object.freeze({ toExcalidrawFile, parseExcalidrawFile }),
   eventLine,
   isPlacedFileId,
   nonce: randomNonce,

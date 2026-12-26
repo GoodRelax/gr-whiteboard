@@ -41,7 +41,7 @@ test("SC-129: The warning of the idle time", async (t) => {
   assert.ok(unloadAtMs > scheduled.atMs, "the warning tells a time after the warning");
 });
 
-// Spec: SC-128, FR-161, FR-568
+// Spec: SC-128, FR-161, FR-568, IMPS-761
 test("SC-128: The idle time ends", async (t) => {
   const { server, page, watch } = await idleBoardWithWatch(t);
   const { unloadAtMs } = await waitForWarning(page);
@@ -51,7 +51,7 @@ test("SC-128: The idle time ends", async (t) => {
   assert.deepEqual([unloaded.reason, unloaded.idleMinutes], ["idle", 0]);
   const { unloadCopies } = server.pathsOf("hiring");
   assert.equal(path.dirname(unloaded.exportPath), unloadCopies);
-  assert.match(path.basename(unloaded.exportPath), /^whiteboard-\d{8}-\d{6}\.excalidraw$/);
+  assert.match(path.basename(unloaded.exportPath), /^hiring-\d{8}-\d{4}\.json$/, "the name of R-333");
   const copy = fixtures.readJson(unloaded.exportPath);
   assert.deepEqual([copy.type, copy.version, copy.elements.map((element) => element.id)], ["excalidraw", 2, ["r1"]]);
   assert.ok(fixtures.readJson(server.pathsOf("hiring").board).elements.some((element) => element.id === "r1"), "board.json is saved as well");
@@ -206,7 +206,7 @@ test("SCN-470: A second idle unload without a change", async (t) => {
   await waitForUnloads(1);
   await server.openBoard("a");
   const [first, second] = await waitForUnloads(2);
-  // Why: The name of a copy has the second in it, and the two unloads are more than a second apart.
+  // Why: Without the check of IMPS-592 the second unload would write a second copy (`-2` in the same minute, IMPS-761).
   assert.ok(second.atMs - first.atMs >= 1000);
   assert.equal(second.exportPath, first.exportPath);
   assert.equal(fs.readdirSync(server.pathsOf("a").unloadCopies).length, 1);

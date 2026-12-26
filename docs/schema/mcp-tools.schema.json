@@ -1237,7 +1237,7 @@
       "additionalProperties": false
     },
     "load_excalidraw": {
-      "description": "Adds the Elements of a `.excalidraw` file. traces: FR-272, FR-274",
+      "description": "Adds the Elements of an Excalidraw file (`.excalidraw`, or `.json` with the same content). traces: FR-272, FR-274",
       "type": "object",
       "required": [
         "file"

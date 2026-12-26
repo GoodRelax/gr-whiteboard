@@ -1,11 +1,12 @@
 "use strict";
 
 // Summary: KeepBoardOnDisk (Use Case) keeps the data of one Loaded Board on disk.
-// Spec: IMPS-414, IMPS-415, FR-040, FR-161
+// Spec: IMPS-414, IMPS-415, FR-040, FR-161, FR-1252
 // Why: It tries a write that failed again at the next save, and tells each fault of saving once (SaveFailed).
 
 const { faultCodeOf } = require("./app-error");
 const { pruneDeleted } = require("./board-store");
+const { newestUnloadCopyOf, unloadCopyNameOf } = require("./unload-copy-rules");
 
 const DELETED_KEEP_MS = 7 * 24 * 60 * 60 * 1000;
 
@@ -26,21 +27,22 @@ function elementMapOf(list, nowMs) {
   return elements;
 }
 
-// Summary: newestExportName shall return the name of the newest export when `board.json` did not change after it, or null.
+// Summary: unchangedCopyNameOf shall return the name of the newest copy when `board.json` did not change after it, or null.
 // Spec: FR-161, IMPS-592
-// Why: `exports` are `{name, mtimeMs}`; the names hold the time, so the last name in order is the newest.
+// Why: `copies` are `{name, mtimeMs}` (readUnloadCopyFolder); the modified time tells the newest copy.
 // @purity pure
-function newestExportName({ isBoardDirty, exports, boardMtimeMs }) {
-  const newest = [...exports].sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0)).pop();
-  if (isBoardDirty || newest === undefined || boardMtimeMs === null) return null;
+function unchangedCopyNameOf({ isBoardDirty, copies, boardMtimeMs }) {
+  const newest = newestUnloadCopyOf(copies);
+  if (isBoardDirty || newest === null || boardMtimeMs === null) return null;
   return newest.mtimeMs >= boardMtimeMs ? newest.name : null;
 }
 
 // Summary: createKeepBoardOnDisk shall return the saving of one Loaded Board.
 // Why: `pathsOf()` gives the paths of the current Board ID. `baselineItems()` gives the Baseline to write, and `wasBaselineRead()`
 // tells whether the load read a `baseline.json`. `emit(event)` sends an Event of the Board.
-// Why: The ports `store` (saveBoard, saveBaseline, readExportFolder, filePathIn, writeFileAtomic of board-folder-file-store.js) and
-// `excalidrawFormat` (toExcalidrawFile, exportFileName of excalidraw-file-codec.js) come from the wiring, so this Use Case imports no Adapter.
+// Why: The ports `store` (saveBoard, saveBaseline, readUnloadCopyFolder, deleteExpiredUnloadCopies, filePathIn, writeFileAtomic of
+// board-folder-file-store.js) and `excalidrawFormat` (toExcalidrawFile of excalidraw-file-codec.js) come from the wiring, so this Use Case
+// imports no Adapter.
 // @purity non-pure
 function createKeepBoardOnDisk({
   pathsOf, boardIdOf, catalog, elements, files, fileStore, svgLinks, sentLog, baselineItems, wasBaselineRead, lastTouchMs, emit, clock,
@@ -166,16 +168,22 @@ function createKeepBoardOnDisk({
     }
   }
 
-  // Summary: exportBoard shall write the Board as an `.excalidraw` file into `unload-copies/` and return its path, or null.
-  // Spec: FR-161
-  // Why: A Board that did not change since its last export keeps that file, so the folder does not grow at each idle stop.
+  // Summary: writeUnloadCopy shall delete the copies older than 14 days, write the Board as an Excalidraw file into `unload-copies/`, and
+  // return its path, or null.
+  // Spec: FR-161, FR-1252, IMPS-592, IMPS-761, IMPS-762
+  // Why: A Board that did not change since its newest copy keeps that file, so the folder does not grow at each idle stop. The old
+  // copies go first, so a Board that did not change for 15 days gets a new copy and its folder never stands empty after an unload.
   // @purity non-pure
-  function exportBoard() {
+  function writeUnloadCopy() {
     try {
       const folder = pathsOf().unloadCopies;
-      const newest = newestExportName({ isBoardDirty, ...store.readExportFolder(folder, pathsOf().board) });
-      if (newest !== null) return store.filePathIn(folder, newest);
-      const filePath = store.filePathIn(folder, excalidrawFormat.exportFileName(new Date(clock.now())));
+      const nowMs = clock.now();
+      store.deleteExpiredUnloadCopies(folder, nowMs);
+      const copyFolderState = store.readUnloadCopyFolder(folder, pathsOf().board);
+      const unchanged = unchangedCopyNameOf({ isBoardDirty, copies: copyFolderState.copies, boardMtimeMs: copyFolderState.boardMtimeMs });
+      if (unchanged !== null) return store.filePathIn(folder, unchanged);
+      const name = unloadCopyNameOf({ boardId: boardIdOf(), date: new Date(nowMs), takenNames: copyFolderState.names });
+      const filePath = store.filePathIn(folder, name);
       store.writeFileAtomic(filePath, JSON.stringify(excalidrawFormat.toExcalidrawFile(elements, files)));
       return filePath;
     } catch (error) {
@@ -229,10 +237,10 @@ function createKeepBoardOnDisk({
     storeLink,
     saveChanges,
     saveAll,
-    exportBoard,
+    writeUnloadCopy,
     keepSend,
     markSendsShown,
   });
 }
 
-module.exports = { createKeepBoardOnDisk, elementMapOf, messageOf, newestExportName };
+module.exports = { createKeepBoardOnDisk, elementMapOf, messageOf, unchangedCopyNameOf };

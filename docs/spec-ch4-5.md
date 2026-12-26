@@ -79,7 +79,7 @@ Seven components, one SUB each (R-221). Responsibility sentences follow the SRP 
 | HOST | BoardHosting | Run Boards in one process. | Use Case (13), Entity (9), Framework (2) | 4.2.3 | UC-1, UC-2, UC-3, UC-4, UC-5, UC-6, UC-7, UC-8, FR-200, FR-211 |
 | API | ServerApis | Carry requests between HTTP and the Host. | Adapter (6), Entity (2), Framework (2) | 4.2.4; the paths of 5.2 and 5.3 | UC-9, UC-10, FR-857, FR-048, FR-864 |
 | MCP | McpTools | Give the Agent the tools and the watch of the Agent. | Entity (11), Adapter (10), Framework (2), Use Case (1) | 4.2.5; the tools of 5.11.2 | UC-1, UC-12, UC-13, UC-14, UC-21, UC-22, UC-23, UC-24, FR-140 |
-| PAGE | PageUi | Show a Board in a browser and run the Jobs of the Board. | Entity (12), Framework (10), Adapter (5) | 4.2.6; the Page at `/b/<id>/` | UC-10, UC-11, UC-19, UC-20, UC-23, FR-171 |
+| PAGE | PageUi | Show a Board in a browser and run the Jobs of the Board. | Entity (12), Framework (11), Adapter (5) | 4.2.6; the Page at `/b/<id>/` | UC-10, UC-11, UC-19, UC-20, UC-23, FR-171 |
 | SKILL | SkillsDocs | Tell the Agent and the reader how to use the gr-whiteboard plugin. | text, and Adapter (1: `frame.js`) | The six Skills and the README | UC-25, UC-26, UC-27, UC-28, FR-054, FR-179 |
 
 Each use case of Chapter 2 has one UseCase with the same name. A UseCase runs through the components of the column "Components"; the public interface is the tool, the command, or the part of the Page which starts the UseCase.
@@ -107,7 +107,7 @@ Each use case of Chapter 2 has one UseCase with the same name. A UseCase runs th
 | CheckAgentState | Show what the Agent does. | The Status mark; `show_activity`; `read_status` | PAGE, HOST, MCP | UC-19 |
 | AddImage | Put an image of a Person on the Board. | The image tool, a paste, or a drop on the Page | PAGE, API | UC-20 |
 | SaveBoardFile | Write a Board to an `.excalidraw` file. | `save_excalidraw` | MCP, HOST | UC-21 |
-| LoadBoardFile | Add the Elements of an `.excalidraw` file to a Board. | `load_excalidraw` | MCP, HOST | UC-22 |
+| LoadBoardFile | Add the Elements of an Excalidraw file (`.excalidraw`, or `.json` such as an unload copy) to a Board. | `load_excalidraw` | MCP, HOST | UC-22 |
 | ExportFigure | Write a figure to a PNG or SVG file. | `export_png`; `export_svg` | MCP, HOST, PAGE | UC-23 |
 | ImportPicture | Put a PNG or SVG file on a Board. | `import_png`; `import_svg` | MCP, HOST, PAGE | UC-24 |
 | SortOutWorry | Lead a person through a business framework. | The Skill `consult-on-board`; `frame.js` | SKILL | UC-25 |
@@ -186,7 +186,7 @@ The table lists every module of the component with its layer; the layer is the o
 
 | Public face | Meaning |
 |:---|:---|
-| `dataRootPaths(dataRoot)` | All paths of 5.4, one place; `layout.lan` has the paths of the CA and the certificate. |
+| `dataRootPaths(dataRoot)` | All paths of 5.4, one place; the property `lan` of its result has the paths of the CA and the certificate. |
 | `createBoardCatalog(dataRoot, nowMs)` | Reads every `meta.json` and `token.txt` at start; `list()` (stored and archived, each with `isArchived`), `get(id)`, `resolve(id)` returns `{entry, oldBoardId}` or null (through the Board ID Redirects), `pathsOf(id)`, `add(meta)`, `update(id, patch)`, `rename(oldBoardId, newBoardId)`, `archive(id)`, `restore(id)`, `remove(id)` (through `.deleting`), `addRedirect`, `redirectsTo(id)`, `dropExpired`, `refresh(id)` (reads an entry of FR-1037 again), `takeWarnings()`. `createBoardCatalog` writes the file and the memory in one step (IMPS-333, ADR-021). An entry holds the Board Token, so no reply spreads an entry. |
 | `moveBoardFolder(from, to)` | The sync rename with 5 tries, 100 ms apart (FR-206, 4.4.5). |
 | `createSnapshotStore(pathsOf, nowMs)`, `createFileStore(pathsOf)` | Each takes a function that returns the current paths, so no store closes over a folder name (4.5). |
@@ -275,6 +275,9 @@ The table lists every module of the component with its layer; the layer is the o
 | `scripts/lib/board-api.js` | BoardApi | Adapter | serves the Page and carries the requests of the Pages to the session of their Board (5.2 of the spec). |
 | `scripts/lib/http-server-transport.js` | HttpServerTransport | Adapter | holds the HTTP helpers that the Board API and the Control API share. |
 | `scripts/lib/route-table.js` | RouteTable | Adapter | names every route of the Board API and the Control API, with its body limit and its touch rule. |
+| `scripts/lib/page-library-fetcher.js` | PageLibraryFetcher | Adapter | fetches the libraries of the Page into the Data Root at the first start, checks each file against the list of the plugin, and finds the checked file of a path (FR-1248, IMPS-754 to IMPS-760). |
+| `scripts/lib/esm-module-rules.js` | EsmModuleRules | Entity | reads the import specifiers of an esm.sh module, gives each address of esm.sh its path under `packages/`, and writes a module so that it names the copies on the Board Server (IMPS-752, IMPS-756). |
+| `scripts/lib/npm-tarball.js` | NpmTarball | Adapter | checks an npm tarball against its `integrity`, and reads its files (IMPS-752, IMPS-756). |
 | `scripts/lib/lan.js` | Lan | Entity | chooses the LAN addresses of this computer and makes the links of one Board. |
 | `scripts/lib/cert.js` | Cert | Adapter | makes and checks the certificates of LAN mode: a small CA of this plugin signs the server certificate. |
 | `scripts/lib/cert-lifetime.js` | CertLifetime | Entity | holds the end of LAN mode and the deprecated years of its keys, as rules with no I/O. |
@@ -289,7 +292,7 @@ The table lists every module of the component with its layer; the layer is the o
 
 | Public face | Meaning |
 |:---|:---|
-| `createBoardApi({host, config, clock, pageDir, redact, debugLog})` returns `{listen, listenLan, close}` | The Board API. `server.js` calls `createBoardApi`. `listen()` binds `--port` on 127.0.0.1 with http (FR-044). `listenLan({tls, caDer})` binds `--lan-port` on all addresses with https and, with a CA, `--ca-port` (FR-046, FR-166); the LanModeStateMachine calls `listenLan` (4.4.14). `closeLan()` closes the ports of LAN mode after a failed start (FR-1227) and at the end of the server certificate (FR-1238). `close()` closes every bound port (FR-1229). |
+| `createBoardApi({host, config, clock, pageDir, pageLibraryFetcher, redact, debugLog})` returns `{listen, listenLan, close}` | The Board API. `server.js` calls `createBoardApi`. `listen()` binds `--port` on 127.0.0.1 with http (FR-044). `listenLan({tls, caDer})` binds `--lan-port` on all addresses with https and, with a CA, `--ca-port` (FR-046, FR-166); the LanModeStateMachine calls `listenLan` (4.4.14). `closeLan()` closes the ports of LAN mode after a failed start (FR-1227) and at the end of the server certificate (FR-1238). `close()` closes every bound port (FR-1229). |
 | `createControlApi({host, config, clock, redact, debugLog, onStop})` returns `{listen, close, endStreams}` | The Control API. `onStop` runs after the 202 of `POST /v1/stop`. `endStreams` runs before `close` (FR-298). |
 | `matchControl`, `matchBoard` | `route-table.js`, pure. |
 | `session.addPage(pageId, send, isPageVisible, close)` | The API hands the stream to the session; the session owns the stream. The API calls `remove` of the result when the request closes. |
@@ -340,7 +343,7 @@ The table lists every module of the component with its layer; the layer is the o
 
 #### 4.2.6 PageUi (PAGE)
 
-Files: `page/app.js`, `page/index.html`, the UI text `page/ui-text.json` (IMPS-373, 5.14), and 26 modules in `page/lib/` (R-302, R-325: `app.js` keeps the wiring, and each module holds one responsibility, R2 SRP). The column Layer comes from the `Summary:` line of each file; no Entity module imports an Adapter or a Framework module (R2 CA).
+Files: `page/app.js`, `page/index.html`, the UI text `page/ui-text.json` (IMPS-373, 5.14), the libraries of the Page from `<Data Root>/vendor/` (APR-8, IMPS-749; the plugin holds only the list, R-332), and 27 modules in `page/lib/` (R-302, R-325: `app.js` keeps the wiring, and each module holds one responsibility, R2 SRP). The column Layer comes from the `Summary:` line of each file; no Entity module imports an Adapter or a Framework module (R2 CA).
 
 | Module | Layer | Public face |
 |:---|:---|:---|
@@ -352,6 +355,7 @@ Files: `page/app.js`, `page/index.html`, the UI text `page/ui-text.json` (IMPS-3
 | `claude-jobs.mjs` | Framework | `createJobRunners(ports)`: the runners of the Jobs (`answer`, `draw`, `edit`, `mermaid`, `screenshot`, `export`, `import`). |
 | `connection-state.mjs` | Entity | The table of 4.4.8 and `nextConnectionState(current, event)`. |
 | `edit-plan.mjs` | Entity | `editPlanOf(...)`: the pure plan of an `edit` Job (moves, bound arrows, labels, free space). `freeSpacePlacementOf(job, fresh, scene, boundsOf)` and `elementAboveTombstoneOf(element, floor, versionNonce)` (FR-1135, FR-1136, FR-930), `SHAPE_TYPES`. |
+| `excalidraw-asset-path.mjs` | Framework | Sets `EXCALIDRAW_ASSET_PATH` before Excalidraw loads, so Excalidraw takes its fonts from the Board Server (IMPS-751). |
 | `export-source.mjs` | Framework | Sets `EXCALIDRAW_EXPORT_SOURCE` before Excalidraw loads (IMPS-359). |
 | `element-author.mjs` | Entity | `ANSWER_MARK`, `CLAUDE_MARK`, `FRAMEWORK_MARK`, `isAnswer(element)`, `isByClaude(element)` (answer, claudeItem, framework), `isPersonText(element)`, `markedAsClaude(element)`, `markedAsAnswer(element)`, `newElementsToShowOf(remoteElements, knownIds)` returns `{answerElements, drawingElements}`: who made an Element (IMPS-37, IMPS-101, IMPS-711). |
 | `join-dialog.mjs` | Framework | The Join dialog and the Copy button (FR-576, FR-164 to FR-167). |
@@ -368,7 +372,7 @@ Files: `page/app.js`, `page/index.html`, the UI text `page/ui-text.json` (IMPS-3
 | `text-measure.mjs` | Framework | `loadFonts()`, `measureText(...)`, `measureAnswer(...)`, `layoutLabel(...)`: FR-416. |
 | `toast-presenter.mjs` | Adapter | `nextToasts(...)`, `openToastsOf(toasts, nowMs)`, `toastViewOf(toasts, nowMs)`: joins the notices which are open at the same time, because Excalidraw shows one notice at a time. |
 | `ui-text.mjs` | Entity | `textsOf(json)`, `textOf(texts, id, values)`: the lookup of a wording ID of 5.14. |
-| `view-guard.mjs` | Entity | `isScrollHeld({isEditing, nowMs, lastInputMs})`: FR-250. `isInView(box, view)`, `viewOfDrawing(box, view)`, `viewOfAnswer(answer, followed, view)`, `followedTextOf(answer, personTexts)`, `viewOfWhole(box, view)`: FR-022, IMPS-644. |
+| `view-guard.mjs` | Entity | `isScrollHeld({isEditing, nowMs, lastInputMs})`: FR-250. `isInView(box, view)`, `viewOfDrawing(box, view)`, `viewOfAnswer(answer, followed, view)`, `followedTextOf(answer, personTexts)`, `viewOfWhole(box, view)`: FR-022, IMPS-644. `viewAfterMoveOf(view, moveTarget)`: IMPS-763. |
 | `view-scroller.mjs` | Framework | `createViewScroller(ports)` returns `{hasHeldTarget, stopScroll, showNew, onScrollRequested, showHeldItem, fitWhenSized}`: moves the view to new Items, to a Region, and to the whole Board at the start (FR-022, FR-107, FR-250, FR-1143). |
 
 `app.js` joins React, Excalidraw, the stream (`stream-connection.mjs`), the sync (`scene-sync.mjs`), the view (`view-scroller.mjs`), paste and drop (`paste-drop-intake.mjs`), and the Jobs. New Job runners: `export`, `import`. The `screenshot` runner and the `export` runner share one renderer (IMPS-356). The Page holds no table logic (ADR-015). The `import` runner never uses `loadFromBlob`; the `import` runner draws an `Image` on a canvas (FR-278). `collectChanges` of `scene-sync.mjs` keeps the last copy of each known Element for IMPS-363.
@@ -383,10 +387,10 @@ All `SKILL.md` files, `references/context-saving.md`, `consult-on-board/scripts/
 
 #### 4.2.8 The Page
 
-- Plain browser module. No build. `index.html` has an import map: `react`, `react-dom`, and `@excalidraw/excalidraw` from esm.sh, fixed versions (R-005, NFR-009).
+- Plain browser module. No build. `index.html` has an import map: `react`, `react/jsx-runtime`, `react-dom`, `react-dom/client`, `@excalidraw/excalidraw`, `@excalidraw/mermaid-to-excalidraw`, and `qrcode-generator` name the copies under `/vendor/packages/` (APR-8, NFR-009, IMPS-749); `tools/vendor-page-libraries` prints the import map.
 - Excalidraw options: the image tool is on (FR-080); in the top right, the Signal (IMPS-59: "Claude: reading your text" yellow, "Claude: working on it" blue, "Claude: waiting for you" green; every label is "Claude: verb + object", so the reader sees who does what) and a status label ("connected", "this page writes Claude's answers", or "not connected, trying again").
 - Answer Job: see IMPS-34. Screenshot Job: see IMPS-38, IMPS-43.
-- Draw Job: see IMPS-92. Edit Job: see IMPS-127. Mermaid Job: see IMPS-106, FR-095. The Page imports `@excalidraw/mermaid-to-excalidraw` with a dynamic `import()` at the first Mermaid Job, so Pages without Mermaid load no more code. The import map has the entry `"@excalidraw/mermaid-to-excalidraw": "https://esm.sh/@excalidraw/mermaid-to-excalidraw@2.2.2?deps=mermaid@11.13.0"` (`mermaid` 11.13.0, ruling R-022, NFR-009); the Board Server lets only the sources of FR-093a reach the Page; the Board Server puts the new hash of the import map into the Content Security Policy as before (FR-048).
+- Draw Job: see IMPS-92. Edit Job: see IMPS-127. Mermaid Job: see IMPS-106, FR-095. The Page imports `@excalidraw/mermaid-to-excalidraw` with a dynamic `import()` at the first Mermaid Job, so Pages without Mermaid load no more code. The import map has the entry `@excalidraw/mermaid-to-excalidraw` for the copy of `https://esm.sh/@excalidraw/mermaid-to-excalidraw@2.2.2?deps=mermaid@11.13.0` (`mermaid` 11.13.0, ruling R-022, NFR-009); the Board Server lets only the sources of FR-093a reach the Page; the Board Server puts the new hash of the import map into the Content Security Policy as before (FR-048).
 - When a `draw`, `edit`, or `mermaid` result gets 409 from the Board Server (Job gone, or `SnapshotFailed`), the Page takes the Job result off the Board of the Page again (as IMPS-55), so that only the copy of the Board on the Board Server counts.
 
 ### 4.3 File Structure
@@ -417,6 +421,7 @@ The files of each component are in 4.2.
 | TimerStateMachine | One timer which raises one event to the owner machine. | FR-159, FR-230, FR-237, FR-415, FR-723, FR-748, FR-1113, FR-1208, FR-1210, FR-1238 |
 | AliveCheckStateMachine | The alive check of one session on one Loaded Board, in the Board Server. | UC-19, FR-1207, FR-1208, FR-1209, FR-1210, FR-1213 |
 | LanModeStateMachine | LAN mode of the Board Server, beside the local address. | UC-9, FR-1222, FR-1226, FR-1227, FR-1229, FR-1238 |
+| PageLibraryFetchStateMachine | The fetch of the libraries of the Page into the Data Root, in the Board Server. | UC-10, FR-1248, FR-1249, FR-1250, FR-1251 |
 
 Element: an Excalidraw element as the Page sends the element. The Board Server reads only `id`, `type`, `version`, `versionNonce`, `isDeleted`, `x`, `y`, `width`, `height`, `text`, `containerId`, `updated`, `points`, `startBinding`, `endBinding`, the style fields of 5.9, and `customData.grwbKind`, `customData.grwbFigure`, and `customData.grwbMermaidKind`. The Board Server stores the other fields unchanged.
 
@@ -445,7 +450,7 @@ Job: `jobId` (integer, from 1), `jobKind` (`answer`, `screenshot`, from 0.5.0 `d
 
 Operation (0.5.0): `opId` (integer, from 1, kept across restarts), `opKind` (`draw`, `mermaid`, `edit`, `delete`, and from 0.8.0 `import`, `load`), `atMs`, `changedElements` (list of `{id, version}`: each Element that the Operation added, changed, or deleted, with the `version` of the Element after the Operation), and the Snapshot file. OperationLog keeps a list of at most `undoDepth` Operations; `undo` takes the last one.
 
-The source of the state transition tables and of the state diagrams is `docs/data/state-machines.json` (R-286, APR-7). The tables and the diagrams of 4.4.1 to 4.4.14 come from the JSON by one generator, so each diagram and the table beside the diagram hold the same states, events, and transitions. A cell holds the next state, the guard in `[ ]`, and the effect after `/`. Legend: `-` keeps the state, `ignore` drops the event, `error` marks an event which the state never expects (in the Board Server, the state stays, and the debug log gets one line, FR-1054), and `final` marks a final state, which takes no event. A diagram shows each transition by the trigger and the guard; the table holds the effects. A diagram shows the deferred events of a state in a note (UML deferred event): a deferred event waits in the queue of the event dispatcher until the state ends, and the event dispatcher then takes the deferred event first.
+The source of the state transition tables and of the state diagrams is `docs/data/state-machines.json` (R-286, APR-7). The tables and the diagrams of 4.4.1 to 4.4.15 come from the JSON by one generator, so each diagram and the table beside the diagram hold the same states, events, and transitions. A cell holds the next state, the guard in `[ ]`, and the effect after `/`. Legend: `-` keeps the state, `ignore` drops the event, `error` marks an event which the state never expects (in the Board Server, the state stays, and the debug log gets one line, FR-1054), and `final` marks a final state, which takes no event. A diagram shows each transition by the trigger and the guard; the table holds the effects. A diagram shows the deferred events of a state in a note (UML deferred event): a deferred event waits in the queue of the event dispatcher until the state ends, and the event dispatcher then takes the deferred event first.
 
 Each component has one event dispatcher (UML run-to-completion): the Board Server, each MCP Server, each Page, and each `client.js watch`. An effect which raises an event puts the event into the queue of the same event dispatcher. Each timer is a separate TimerStateMachine (4.4.12), so no effect of another machine waits for time.
 
@@ -961,6 +966,7 @@ stateDiagram-v2
 | AliveCheckTimer (one per session on each Loaded Board) | AliveCheckStateMachine | `aliveCheckAfterMs` | `AliveCheckTimerExpired` | FR-1208 |
 | AliveReplyTimer (one per session on each Loaded Board) | AliveCheckStateMachine | `aliveReplyTimeoutMs` | `AliveReplyTimerExpired` | FR-1210 |
 | ServerCertEndTimer (one in the Board Server, while LAN mode is on) | LanModeStateMachine | the time from the entry into `On` to the end (`notAfter`) of the server certificate which LAN mode uses, never later than `caNotAfter` (FR-558, IMPS-742) | `ServerCertEndTimerExpired` | FR-1238 |
+| OpenWaitTimer (one per open which waits in `Fetching`) | PageLibraryFetchStateMachine | 60 s (IMPS-759) | `OpenWaitTimerExpired` | FR-1249 |
 
 The cells of each table count the tests of the machine (R4 State Transition Tables and Tests): the code group writes one test per cell and per guard branch from the JSON.
 
@@ -1039,6 +1045,36 @@ LAN mode ends in two ways. First, the server certificate which LAN mode uses end
 
 Fault: a bind of `--lan-port` which fails leaves the local port and every Loaded Board as they were (FR-1227), so the user keeps the Boards on the computer. Secondary damage: none, because the start of LAN mode stops nothing.
 
+#### 4.4.15 PageLibraryFetchStateMachine (`currentPageLibraryFetchState`), one in the Board Server (R-332)
+
+<!-- generated:PageLibraryFetchStateMachineDiagram:begin -->
+```mermaid
+stateDiagram-v2
+    [*] --> Ready : [<Data Root>/vendor/<manifest ID>/ exists]
+    [*] --> NotFetched : [no folder <Data Root>/vendor/<manifest ID>/]
+    NotFetched --> Fetching : ListenCompleted
+    NotFetched --> Fetching : OpenRequested
+    Fetching --> Fetching : OpenRequested
+    Ready --> Ready : OpenRequested
+    Unavailable --> Fetching : OpenRequested
+    Fetching --> Ready : FetchSucceeded
+    Fetching --> Unavailable : FetchFailed
+    Fetching --> Fetching : OpenWaitTimerExpired
+```
+<!-- generated:PageLibraryFetchStateMachineDiagram:end -->
+
+<!-- generated:PageLibraryFetchStateMachine:begin -->
+| Event \ State | NotFetched | Fetching | Ready | Unavailable |
+| --- | --- | --- | --- | --- |
+| ListenCompleted (raised by `server.js` once, after the Board API and the Control API listen (IMPS-754): the same point as `ListenCompleted` of the ServerStateMachine, so it has the same name; the machines share no event, so their order does not matter) | Fetching / start the fetch of IMPS-755 | error | ignore | error |
+| OpenRequested (a request `POST /v1/boards/<id>/open` (5.3)) | Fetching / start the fetch of IMPS-755, hold the open, start its OpenWaitTimer | - / hold the open, start its OpenWaitTimer | - / go on with the open | Fetching / start a new fetch of IMPS-755, hold the open, start its OpenWaitTimer |
+| FetchSucceeded (every file of the list is checked, and the folder `<manifest ID>/` is in place (IMPS-755, IMPS-757)) | error | Ready / clear each OpenWaitTimer, go on with each held open | error | error |
+| FetchFailed (a request failed, a tarball failed its `integrity`, or a file differs from the list (IMPS-757)) | error | Unavailable / keep the cause, clear each OpenWaitTimer, reply 503 PageLibrariesUnavailable with the cause to each held open | error | error |
+| OpenWaitTimerExpired (raised by the OpenWaitTimer of one held open, 60 s (IMPS-759)) | error | - / reply 503 PageLibrariesUnavailable (the fetch still runs) to the open of the timer | ignore | ignore |
+<!-- generated:PageLibraryFetchStateMachine:end -->
+
+The machine holds the state of the libraries of the Page for the list of the plugin (`vendor-manifest.json`, manifest ID of IMPS-754): `NotFetched` (no checked libraries, and no fetch runs yet), `Fetching` (one fetch of IMPS-755 runs), `Ready` (the folder `<Data Root>/vendor/<manifest ID>/` holds every checked file), and `Unavailable` (the last fetch failed; the machine keeps the cause). The Board Server enters `Ready` at its creation when the folder exists, and `NotFetched` otherwise; `ListenCompleted` then starts the fetch at once (FR-1248). At most one fetch runs, because only `NotFetched` and `Unavailable` start one. The fetch ends in one event, `FetchSucceeded` or `FetchFailed`, and no effect waits for the fetch (R4 Processing and Timers). An open in `Fetching` waits behind its own OpenWaitTimer (4.4.12): the fetch that ends first answers the open, and an open whose timer ends gets 503 `PageLibrariesUnavailable` while the fetch goes on (IMPS-759). An open in `Unavailable` starts a new fetch, so a computer that comes back on the internet needs no restart. The Board API reads the state for `GET /b/<id>/` and `GET /vendor/<path>` and changes nothing: `Ready` serves the checked file, `Unavailable` replies 503 `PageLibrariesUnavailable` with the kept cause, and `NotFetched` and `Fetching` reply 503 `PageLibrariesUnavailable` with the cause that the fetch still runs (IMPS-760). The cells of the table count the tests of the machine: 20.
+
 ### 4.5 Behavior
 
 #### Message and Answer flow
@@ -1109,7 +1145,7 @@ The transition into `Unloading` (4.4.5) runs steps 1 to 4 (`session.beginUnload(
 
 1. Clear the WarnTimer, the IdleTimer, each WatcherGraceTimer, and the save and tick intervals of the session.
 2. Reject queued and running Jobs with `BoardNotLoaded`, and send `AnswerFailed` for each Answer Job.
-3. For `idle`: write the export file.
+3. For `idle`: delete the copies older than 14 days, and write the copy of FR-161 into `unload-copies/` (FR-1252, IMPS-761, IMPS-762).
 4. Save `sends.json`, `board.json`, `baseline.json` (IMPS-661), and `meta.json`. The save raises `SaveSucceeded` or `SaveFailed`; `SaveFailed` takes the Board back to `Loaded` and starts the WarnTimer and the IdleTimer again (4.4.5).
 5. Send `streamCloseAnnounced {reason}` to each Page, and end the stream of each Page.
 6. Write the last line to each Watcher, and end the stream of each Watcher.
@@ -1716,8 +1752,8 @@ Every path below starts with `/b/<id>`, except the row `Page files`. An old ID i
 | Method and path | Board Token | Body | Reply | traces |
 | --------------- | ----- | ---- | ----- | ------ |
 | `GET /`, `GET /index.html` | no | - | 302 to `/b/default/` (FR-205). | FR-205 |
-| Page files: `GET /app.js`, `GET /page/<name>.mjs`, `GET /page/ui-text.json`, `GET /ca.crt`, `GET /favicon.ico` | no | - | The Page script, the pure modules of the Page (an allow-list), the UI text (IMPS-373), and the CA certificate (FR-560). | FR-200, FR-174, FR-560, FR-166, FR-577 |
-| `GET /` (under `/b/<id>`) | no | - | The Page (HTML), with the Content Security Policy, for any valid `<id>`, an old ID too (FR-207). | FR-200, FR-677, FR-863 |
+| Page files: `GET /app.js`, `GET /page/<name>.mjs`, `GET /page/ui-text.json`, `GET /vendor/<path>`, `GET /ca.crt`, `GET /favicon.ico` | no | - | The Page script, the pure modules of the Page (an allow-list), the UI text (IMPS-373), the copies of the libraries (the allow-list `skills/debug-board-server/vendor-manifest.json`, IMPS-749; 503 `PageLibrariesUnavailable` while the copies are not ready, IMPS-760), and the CA certificate (FR-560). | FR-200, FR-174, FR-560, FR-166, FR-577, FR-1246, FR-1249 |
+| `GET /` (under `/b/<id>`) | no | - | The Page (HTML), with the Content Security Policy, for any valid `<id>`, an old ID too (FR-207); 503 `PageLibrariesUnavailable` while the copies of the libraries are not ready (IMPS-760). | FR-200, FR-677, FR-863, FR-1249 |
 | `GET /api/stream?boardToken=<Board Token>&pageId=<id>&isPageVisible=<0 or 1>` | query | - | The stream events `streamOpened` (with `isLeader`, `boardId`, `title`, `watchers {count, names}`, `lineHeight`, `sendStatus`, `isLanMode`, `lanLinks`, `unloadAtMs`; FR-320, IMPS-206), `elementsChanged`, `filesAdded`, `leaderChanged {isLeader}`, `sendStatusChanged {unsentChangeCount, isAutoSendOn}`, `signalChanged {signal}`, `unloadScheduled {unloadAtMs}`, `lineHeightChanged {lineHeight}` after `open_board` changes the line height (FR-319), `watchersChanged {count, names}`, `boardIdChanged {newBoardId}`, `titleChanged {title}`, `mentionUnmatched {names}` (FR-224), `heartbeatSent`, `streamCloseAnnounced {reason}` (IMPS-324), `lanModeChanged {isLanMode, lanLinks}` when LAN mode starts or ends (FR-1224, FR-1239, IMPS-731), and `jobAssigned` (with `jobId` and `jobKind`). `jobAssigned` of the kind `shot` carries `region`, not `focusId`. 403 `InvalidToken` first (IMPS-334); 409 `BoardNotLoaded` for an Unloaded Board. | FR-022, FR-200 |
 | `POST /api/elements` | header `x-board-token` | `{pageId, elements, editingId?, isPasted?, debugEvents?}`; `editingId` is absent when no Text Item is open in the text editor; `isPasted: true` marks the Elements of one paste or one drop of a figure (IMPS-688) | `{formatVersion, changedElementCount, refusedElements?}`; `refusedElements: [{id?, reason, fieldName?}]` stands when the Board Server left out an Element (IMPS-596) | FR-020, FR-013, FR-1045, FR-1048, FR-1049, FR-1050 |
 | `POST /api/send` | header | `{pageId, debugEvents?}` | `{formatVersion, sentCount, isSaved}` (FR-072, IMPS-669), or 409 `BoardNotLoaded` | FR-431, FR-434, FR-072, FR-433, FR-1109 |
@@ -1754,7 +1790,7 @@ Every reply has `formatVersion`. In the state `Stopping`, every route under `/v1
 | `POST /v1/debug-log` | `{tool, errorCode, durationMs, toolItemCount, board?}` | 200 `{formatVersion}`; the fields pass the list of IMPS-546 | FR-289 |
 | `GET /v1/boards?includesArchived=1` | - | `{formatVersion, boards: [{id, title, isLoaded, openPageCount, watchers: {count, names}, lastUsedMs, isArchived}]}`; with `includesArchived=1`, archived Boards too | FR-215, FR-245 |
 | `POST /v1/boards` | `{id, title}` | 201 `{formatVersion, id, title}`, or 409 `BoardExists`, `TooManyBoards`, or 400 `InvalidBoardId`, `InvalidTitle` | FR-214, FR-208, FR-245 |
-| `POST /v1/boards/<id>/open` | `{session, lineHeight?}` | Loads the Board. `{formatVersion, id, title, openPageCount, watchers, watcherName, isLoadedBeforeOpen, lineHeight, url, lanUrls, keptFolder?, notices?}`; `keptFolder` in the cases of FR-1035 and FR-1064, `notices` (texts) in the cases of FR-1071 and FR-1073. `url` and `lanUrls` are for the opener only and never enter a tool result (FR-148). | FR-212, FR-213, FR-695, FR-424, FR-425, FR-148, NFR-005, FR-1035, FR-1064, FR-1071, FR-1073 |
+| `POST /v1/boards/<id>/open` | `{session, lineHeight?}` | Loads the Board. `{formatVersion, id, title, openPageCount, watchers, watcherName, isLoadedBeforeOpen, lineHeight, url, lanUrls, keptFolder?, notices?}`; `keptFolder` in the cases of FR-1035 and FR-1064, `notices` (texts) in the cases of FR-1071 and FR-1073. `url` and `lanUrls` are for the opener only and never enter a tool result (FR-148). 503 `PageLibrariesUnavailable` when the copies of the libraries of the Page are not ready within 60 s (IMPS-759). | FR-212, FR-213, FR-695, FR-424, FR-425, FR-148, NFR-005, FR-1035, FR-1064, FR-1071, FR-1073, FR-1249 |
 | `GET /v1/boards/<id>/url` | - | `{formatVersion, url, lanUrls}`; loads nothing (IMPS-440). | FR-768, FR-859 |
 | `POST /v1/boards/<id>/close` | - | `{formatVersion, isLoadedBeforeClose, isServerStopping}` | FR-162, FR-178, FR-245, FR-573 |
 | `POST /v1/boards/<id>/archive`, `/unarchive` | - | `{formatVersion}` | FR-710, FR-711, FR-221, FR-216, FR-690 |
@@ -1799,7 +1835,7 @@ Every reply has `formatVersion`. In the state `Stopping`, every route under `/v1
   debug.log, debug.1.log   JSON lines, 100 kB (102,400 bytes) each at most (FR-287 to FR-292)
   debug.log.set-aside-<ms>, debug.1.log.set-aside-<ms>   a file which no Server wrote, kept (IMPS-651)
   board-id-redirects.json  {formatVersion: 1, redirects: [{oldBoardId, newBoardId, expiresAtMs}]}
-  lan/                     ca.crt, ca-key.pem, cert.pem, key.pem, cert-settings.json {formatVersion: 2, lanAddresses, certAddresses, caSerial, createdMs, notAfterMs}; a `cert-info.json` of a build of 0.8.0 before the rename counts as `cert-settings.json` (IMPS-745, IMPS-746)
+  lan/                     ca.crt, ca-key.pem, cert.pem, key.pem, cert-record.json {formatVersion: 2, lanAddresses, certAddresses, caSerial, createdMs, notAfterMs}; a `cert-info.json` of a build of 0.8.0 before the rename counts as `cert-record.json` (IMPS-745, IMPS-746)
   boards/<id>/             one Board Folder
     meta.json              {formatVersion: 1, id, title, createdMs, lastUsedMs, lineHeight?}
     token.txt              the Board Token and a line break
@@ -1811,11 +1847,13 @@ Every reply has `formatVersion`. In the state `Stopping`, every route under `/v1
     snapshots/<opId>.json  {formatVersion: 2, opId, opKind, atMs, elements, changedElements: [{id, version}]}
     <name>.broken-<ms>     a file whose content broke the format, kept (FR-041, FR-516; also baseline.json, sends.json, svg-links.json, meta.json, files/<id>.json)
     board.json.set-aside-<ms>   {formatVersion: 1, elements: [...]}, the Elements of FR-1040
-    unload-copies/whiteboard-YYYYMMDD-HHMMSS.excalidraw   the Board at an idle stop (FR-161)
+    unload-copies/<id>-YYYYMMDD-HHMM.json   the Board at an idle stop (FR-161), `-2`, `-3` for more in one minute (IMPS-761), deleted after 14 days (FR-1252); a copy of the former name whiteboard-YYYYMMDD-HHMMSS.excalidraw follows the same rule
   archive/<id>/            an archived Board Folder
   board.migrated/          the data of 0.7.x, kept (R-212)
   board.migrated-<n>/      the data of 0.7.x of a later migration or import, n from 2, kept (FR-1058, FR-1062)
   node_modules/            node-forge (LAN mode only)
+  vendor/<manifest ID>/    the checked libraries of the Page, at the paths of `files` of `skills/debug-board-server/vendor-manifest.json` (packages/...); the manifest ID is the first 16 hex digits of the SHA-256 of the bytes of the list (IMPS-754, IMPS-755)
+  vendor/.fetching-<manifest ID>/   a fetch which has not ended; the next fetch removes it (IMPS-755)
 ```
 
 | File | Format | traces |
@@ -1828,7 +1866,7 @@ Every reply has `formatVersion`. In the state `Stopping`, every route under `/v1
 | `debug.log`, `debug.1.log` | [debug-log-line.schema.json](schema/debug-log-line.schema.json) | FR-287, FR-289, FR-869 |
 | `board-id-redirects.json` | [board-id-redirects.schema.json](schema/board-id-redirects.schema.json) | FR-207 |
 | `lan/ca.crt`, `lan/ca-key.pem`, `lan/cert.pem`, `lan/key.pem` | PEM (RFC 7468) | FR-155, FR-860 |
-| `lan/cert-settings.json` | [cert-settings.schema.json](schema/cert-settings.schema.json) | FR-771, FR-155, FR-558, FR-861 |
+| `lan/cert-record.json` | [cert-record.schema.json](schema/cert-record.schema.json) | FR-771, FR-155, FR-558, FR-861 |
 | `boards/<id>/meta.json` | [meta.schema.json](schema/meta.schema.json) | FR-203, FR-319 |
 | `boards/<id>/token.txt` | plain text | FR-045 |
 | `boards/<id>/board.json` | [board.schema.json](schema/board.schema.json) | FR-040 |
@@ -1839,7 +1877,8 @@ Every reply has `formatVersion`. In the state `Stopping`, every route under `/v1
 | `boards/<id>/files/<id>.json` | [image-file.schema.json](schema/image-file.schema.json) | FR-083 |
 | `boards/<id>/snapshots/<opId>.json` | [snapshot.schema.json](schema/snapshot.schema.json) | FR-102, FR-103, FR-104 |
 | `boards/<id>/snapshots/last-op-id.json` | [last-op-id.schema.json](schema/last-op-id.schema.json) | FR-515 |
-| `boards/<id>/unload-copies/whiteboard-YYYYMMDD-HHMMSS.excalidraw` | [board-types.schema.json](schema/board-types.schema.json) (`excalidrawFile`) | FR-161, FR-273, FR-822 |
+| `boards/<id>/unload-copies/<id>-YYYYMMDD-HHMM.json` | [board-types.schema.json](schema/board-types.schema.json) (`excalidrawFile`) | FR-161, FR-273, FR-822, FR-1252 |
+| `vendor/<manifest ID>/packages/...` | the bytes whose size and SHA-256 [vendor-manifest.schema.json](schema/vendor-manifest.schema.json) (`files`) gives: JavaScript modules (ECMAScript 2022), CSS, and WOFF2 fonts | FR-1248, FR-1250 |
 
 The formats with `v: 2` are the formats which a 0.7.x release wrote and whose keys 0.8.0 renames. 5.13 says how the migration reads the former keys.
 
@@ -1937,6 +1976,7 @@ The schema of an error reply is [error-reply.schema.json](schema/error-reply.sch
 | `PortInUse` | 409 | `POST /v1/start-lan-mode` could not listen on `--lan-port` (FR-1227). | FR-1227 |
 | `ImportUnsupported` | 422 | The browser cannot draw the SVG, or the size of the SVG is zero or negative (FR-279). | FR-279 |
 | `ServerStopping` | 503 | The Board Server is in the state `Stopping` and refuses a request under `/v1/boards` (FR-298), refused a lifecycle request which waited for a folder move (`ServerStopStarted`, 4.4.5), or rejected a waiting Job (IMPS-5). | FR-298, FR-377 |
+| `PageLibrariesUnavailable` | 503 | The Board Server has no checked libraries of the Page yet (IMPS-759, IMPS-760): the fetch of FR-1248 found no internet or no reply of esm.sh or the npm registry, found a file that differs from the list, or runs longer than 60 s at an open. The message names the cause. | FR-1249 |
 | `DuplicateId` | 409 | A `draw` Skeleton ID is already on the Board and not deleted. The reply has `ids`. | FR-088 |
 | `ItemBusy` | 409 | A Person is typing in an Item of `edit` or `delete`. The reply has `ids`. | FR-488, FR-501 |
 | `PermissionNeeded` | 409 | `delete-items` of more than 20 Items, or a deletion of a Board, without `isDeletionPermitted: true`. For Items, the reply has `itemsToDeleteCount`. | FR-101 |
@@ -2229,7 +2269,7 @@ Every error is a tool result with `isError: true` and two lines: `CODE key=value
 
 - Install (after a Permission of the user): `claude plugin marketplace add GoodRelax/gr-whiteboard`, then `claude plugin install gr-whiteboard@goodrelax --scope user`, then `/reload-plugins`. Update: `claude plugin marketplace update goodrelax`, `claude plugin update gr-whiteboard@goodrelax`. Remove: `claude plugin uninstall gr-whiteboard@goodrelax --keep-data` (without `--keep-data`, the removal deletes the Board).
 - The Board watch: the skill starts the `watch:` line of the `open_board` reply with the Monitor tool.
-- In LAN mode, `streamOpened` (5.2) has `lanLinks` (one entry per LAN address with the Board URL, IMPS-206), a start and an end of LAN mode send `lanModeChanged` to the open Pages (IMPS-731), and the Page on the computer shows "Join from another device" with a QR code of each URL (FR-154; `qrcode-generator` 2.0.4 from esm.sh, MIT).
+- In LAN mode, `streamOpened` (5.2) has `lanLinks` (one entry per LAN address with the Board URL, IMPS-206), a start and an end of LAN mode send `lanModeChanged` to the open Pages (IMPS-731), and the Page on the computer shows "Join from another device" with a QR code of each URL (FR-154; `qrcode-generator` 2.0.4 from the Board Server, MIT).
 
 ### 5.12 Natural Language Implementation Specification
 
@@ -2505,14 +2545,16 @@ Each sentence names a component of 4.2 as the subject. The table has a fourth co
 | IMPS-192 | The Skill shall hold the rule of FR-151 in `SKILL.md`. | FR-151 | — |
 | IMPS-193 | The skill `talk-on-board` shall name no CLI command. | FR-151 | — |
 | IMPS-194 | The CLI and the MCP Server shall choose the fields with one `brief.js`. | FR-152 | R-033 |
-| IMPS-195 | The Page shall make the QR code with `qrcode-generator` 2.0.4 (MIT), loaded from esm.sh with a pinned version in the import map like Excalidraw and Mermaid. | FR-154 | R-038 |
+| IMPS-195 | The Page shall make the QR code with `qrcode-generator` 2.0.4 (MIT), loaded from the Board Server with a pinned version in the import map like Excalidraw and Mermaid. | FR-154 | R-038, R-325 |
 | IMPS-196 | The Board API shall serve the CA certificate of FR-560 at `GET /ca.crt` (in DER form, `application/x-x509-ca-cert`, as an attachment). | FR-560 | — |
 | IMPS-197 | In the case of FR-561, the Board API shall reply 404 to `GET /ca.crt`. | FR-561 | — |
 | IMPS-200 | The Board Server shall count as a touch of FR-159: a Control API request of the Board that changes the Board (Operations, `answer`, `open`), a Page that opens the event stream of the Page, and `POST /api/activity`, `/api/elements`, `/api/files`, `/api/send`, or `/api/auto-send` of the Board. Reads (`GET`, `read_messages`, `read_status`, `read_board`, `take_screenshot`), `POST /v1/boards/<id>/activity` (`show_activity`, and the activities which the AgentActivityStateMachine posts), and watch streams are no touch. | FR-159 | R-039, R-216 |
 | IMPS-201 | The Page shall post `/api/activity` on a key, pointer, paste, drop, or wheel input, at most every 20 s (at once while the warning shows). Each touch of a Board starts the time of the Board again. The MCP Server passes `GRWB_IDLE_UNLOAD_MIN` to `board.js start`. | FR-159 | R-039, R-216 |
 | IMPS-202 | When the Board Server sends the Event `BoardUnloadScheduled` of FR-160, the Board Server shall also send the SSE event `unloadScheduled` (`{unloadAtMs}`) to every Page of the Board. | FR-160, FR-568 | — |
 | IMPS-203 | While the warning of FR-568 shows, `streamOpened` shall have the stop time as `unloadAtMs`; without a warning, `streamOpened` has no `unloadAtMs` (OMPV). | FR-568 | R-302 |
-| IMPS-592 | When the idle time of a Board is over and the Board has not changed since the newest file in `unload-copies/`, the Board Server shall give the path of the newest file as `exportPath`. | FR-161, FR-162 | — |
+| IMPS-592 | When the idle time of a Board is over and the Board has not changed since the newest copy in `unload-copies/` (the copy with the latest modified time), the Board Server shall give the path of the newest copy as `exportPath`. | FR-161, FR-162 | R-331 |
+| IMPS-761 | When a copy of FR-161 would take the name of a file which `unload-copies/` already holds, the Board Server shall add `-2` to the name before `.json`, or the first of `-3`, `-4`, ... that no file holds. | FR-161 | R-333 |
+| IMPS-762 | The Board Server shall count as a copy of FR-1252 only a file whose name has the form `<text>-YYYYMMDD-HHMM.json`, `<text>-YYYYMMDD-HHMM-<n>.json`, or `whiteboard-YYYYMMDD-HHMMSS.excalidraw`, shall delete the old copies before the check of IMPS-592, and shall leave a copy that it cannot delete for the next write or start, without stopping the start or the write. | FR-1252 | R-331 |
 | IMPS-204 | When a touch ends the warning (FR-569), the Board Server shall send `unloadScheduled` with no `unloadAtMs`. | FR-569 | R-302 |
 | IMPS-205 | The Skill shall hold the rule of FR-574 in `SKILL.md`. | FR-574 | R-039 |
 | IMPS-206 | `streamOpened` shall have `lanLinks`: while LAN mode is on, one entry per LAN address that FR-859 offers, with `url` (the Board URL of the Board of the Page on `--lan-port`), `caUrl` (absent while the CA port does not serve, FR-941), `lanAddress`, `interfaceName`, `networkKind` (`wifi`, `wired`, `other`, `virtual`, from the name; the Page shows the text of the wording ID of the kind, 5.14), and `isRecommended` (the address that the default route uses; found with a UDP socket that only connects, so no packet goes out). While LAN mode is off, `lanLinks` is an empty list (no LAN address serves). `streamOpened` shall also have `isLanMode`, true while LAN mode is on, also when FR-859 offers no address (IMPS-743). | FR-576 | NG-1, R-315, BOSS decision under R-302 (review N No 9) |
@@ -2571,6 +2613,7 @@ Each sentence names a component of 4.2 as the subject. The table has a fourth co
 | IMPS-698 | The MCP tool `arrange_figures` shall call `POST /v1/boards/<id>/arrange` with `{aspectRatio, figures?, gapPx?}`. The Board Server shall run one `edit` Operation: a block is a figure, or a run of free texts and Answers whose boxes lie within 600 px of each other; the blocks keep the reading order (top to bottom, then left to right); a row takes blocks from left to right and ends when the row would pass the width which `aspectRatio` gives for the total area of the blocks. | FR-1127, FR-1128 | R-302 |
 | IMPS-699 | The check of an `edit` shall accept the bound text of a shape when the same `edit` moves the shape by the same `deltaXPx` and `deltaYPx`, and shall then drop the Change of the bound text before the Operation. | FR-1129 | R-302 |
 | IMPS-700 | The MCP tool `scroll_view` shall call `POST /v1/boards/<id>/scroll` with `{focusId?, figure?, region?}`. The Board Server shall resolve the area as IMPS-43 does, and send the stream event `scrollRequested {region}` to every Page of the Board; each Page scrolls as FR-317 says, or shows the "new answer" button by FR-250. | FR-1143, FR-1144, FR-1145 | R-302 |
+| IMPS-763 | While a move of the view of FR-107, FR-317, or FR-1143 runs on a Page, the Page shall check a new Answer, drawing, or Region against the view at the end of the move, and shall compute the next move from that view. | FR-107, FR-250, FR-1143 | SCN-599 (WebKit, run of 2026-12-26) |
 
 #### 5.12.8 Many Boards (0.8.0)
 
@@ -2579,7 +2622,7 @@ Each sentence names a component of 4.2 as the subject. The table has a fourth co
 | IMPS-251 | The Board API shall carry the Board ID in the addresses of a Board: `/b/<id>/api/...`. | FR-200 | R-210 |
 | IMPS-252 | The Control API shall carry the Board ID in the addresses of a Board: `/v1/boards/<id>/...`. | FR-200 | R-210 |
 | IMPS-253 | The Control API shall keep `/v1/status` and `/v1/boards` without an ID. | FR-200 | R-210 |
-| IMPS-254 | The Board API shall keep the Page files `/app.js`, `/page/<name>.mjs`, `/ca.crt`, and `/favicon.ico` at the root, because the Page files hold no Board data. | FR-200 | R-210 |
+| IMPS-254 | The Board API shall keep the Page files `/app.js`, `/page/<name>.mjs`, `/vendor/<path>`, `/ca.crt`, and `/favicon.ico` at the root, because the Page files hold no Board data. | FR-200 | R-210, R-325 |
 | IMPS-255 | In the case of FR-201, the Board Server shall reply 400 `InvalidBoardId`. | FR-201 | — |
 | IMPS-256 | `board.js`, `setup.js --prepares-lan-mode`, and `server.js` shall each call `migrateIfNeeded(dataRoot)` before reading or writing any data file under the Data Root, so no process makes a new CA or a new Board first. Only `server.lock` comes earlier (IMPS-569). | FR-653 | R-210, R-212 |
 | IMPS-609 | The signs of 0.7.x in a folder shall be a `token.txt` with a Board Token, a `board.json` with a list `elements`, a `baseline.json` with a list `items`, a `cert-info.json` with a number `notAfterMs`, a `ca.crt` which begins as a certificate in PEM form beside a `ca-key.pem`, and a `server.log` whose first line is an Event with `formatVersion` 1. A folder with two signs holds data of 0.7.x. | FR-653, FR-1056, FR-1059, FR-1067 | — |
@@ -2620,9 +2663,9 @@ Each sentence names a component of 4.2 as the subject. The table has a fourth co
 | IMPS-268 | The caller shall meet FR-663. | FR-663 | R-210, R-212 |
 | IMPS-269 | If a step fails and the caller has taken back every rename, then the caller shall remove the content of the working folder by IMPS-645. Otherwise `ready.json` stays for the next run. | FR-663 | R-210, R-212 |
 | IMPS-584 | If a step fails, then the caller shall remove the lock. | FR-663 | — |
-| IMPS-566 | When the caller makes the copies of IMPS-258, the caller shall write `baseline.json`, each Snapshot, and `cert-settings.json` (IMPS-744) with the new keys of 5.13 and with `formatVersion` 2. | FR-1019 | R-297 |
+| IMPS-566 | When the caller makes the copies of IMPS-258, the caller shall write `baseline.json`, each Snapshot, and `cert-record.json` (IMPS-744) with the new keys of 5.13 and with `formatVersion` 2. | FR-1019 | R-297 |
 | IMPS-567 | When the caller makes the copies of IMPS-258, the caller shall give the copy of the folder `exports/` the name `unload-copies/`. | FR-1019 | R-297 |
-| IMPS-744 | When the caller makes the copies of IMPS-258, the caller shall give the copy of `cert-info.json` the name `cert-settings.json`. | FR-1019 | R-325 |
+| IMPS-744 | When the caller makes the copies of IMPS-258, the caller shall give the copy of `cert-info.json` the name `cert-record.json`. | FR-1019 | R-325 |
 | IMPS-270 | If a step fails and the caller has removed the lock, then the caller shall fail with `MigrationFailed`: `server.js` sends `ServerFailed` and exits with code 7, and `board.js` and `setup.js` print the code and exit with code 7. | FR-665, FR-953 | R-210, R-212 |
 | IMPS-585 | In the case of FR-1035, the caller shall write `keptFolder` with the name of the folder into `data-version.json`. | FR-1035, FR-1036 | — |
 | IMPS-621 | When the caller has moved the originals in the case of FR-1059, the caller shall write `keptFolder`, `importedBoards` with `{id, folder}` of the Board, and `lastImportId` into `data-version.json`. In the case of FR-1086, the caller writes only `lastImportId`. | FR-1064, FR-1087 | — |
@@ -2773,6 +2816,17 @@ Each sentence names a component of 4.2 as the subject. The table has a fourth co
 | IMPS-357 | The Page shall meet FR-787 with `exportingFrame` of Excalidraw 0.18.1 on a frame object that the Page never puts in the scene (ADR-019). | FR-787 | R-247 |
 | IMPS-358 | The Page shall set `exportEmbedScene: false` and `exportWithDarkMode: false` by name. | FR-994, FR-995 | R-247 |
 | IMPS-359 | The Page shall set `window.EXCALIDRAW_EXPORT_SOURCE` to the URL of FR-789 in a module that loads before Excalidraw. | FR-789 | R-247 |
+| IMPS-749 | The Board API shall serve a file under `/vendor/` only when the path after `/vendor/` stands in the list `files` of `skills/debug-board-server/vendor-manifest.json` ([vendor-manifest.schema.json](schema/vendor-manifest.schema.json)), which `server.js` reads once at the start, and only from `<Data Root>/vendor/<manifest ID>/` of IMPS-754; for any other path under `/vendor/` the Board API shall reply 404 `UnknownRoute`, so no path from a URL reaches the disk (ADR-022). | FR-1246, NFR-011 | R-325, R-332 |
+| IMPS-750 | The Board API shall send a file of IMPS-749 with the content type of its ending (`.mjs` and `.js`: `text/javascript`, `.css`: `text/css`, `.woff2`: `font/woff2`), the Content Security Policy of the Page, and `cache-control: public, max-age=31536000, immutable`, because the path of each copy holds the version of its package; the Page files of IMPS-254 keep `no-store`. | FR-1246, NFR-011 | R-325 |
+| IMPS-751 | The Page shall set `window.EXCALIDRAW_ASSET_PATH` to `/vendor/packages/@excalidraw/excalidraw@0.18.1/dist/prod/` in a module that loads before Excalidraw, so Excalidraw takes its fonts from the Board Server. | FR-1246, NFR-24 | R-325 |
+| IMPS-754 | When `server.js` starts, `server.js` shall read `skills/debug-board-server/vendor-manifest.json` (IMPS-764 when it cannot) and take as the manifest ID the first 16 hex digits of the SHA-256 of its bytes. If the folder `<Data Root>/vendor/<manifest ID>/` exists, the copies are ready; otherwise `server.js` shall start the fetch of IMPS-755 at once when it has opened its ports. At most one fetch runs at a time. | FR-1248, FR-1250 | R-332 |
+| IMPS-755 | The fetch shall remove each folder `<Data Root>/vendor/.fetching-*`, write each file of `files` into `<Data Root>/vendor/.fetching-<manifest ID>/<path>`, and then rename the folder to `<Data Root>/vendor/<manifest ID>/`, so a fetch that stops in between leaves no folder that IMPS-754 counts as ready. After the rename, the fetch shall remove each other folder of `<Data Root>/vendor/` whose name is 16 hex digits or starts with `.fetching-`. | FR-1248, FR-1249, FR-1250 | R-332 |
+| IMPS-756 | The fetch shall take a file with `esmShAddress` from that address of esm.sh and write the module as IMPS-752 writes it (each specifier through `aliases` to the relative path of its copy, and the start `` `https://esm.sh/ `` of a template literal as `` `${self.location.origin}/vendor/packages/ ``); the fetch shall take a file with `tarballPackage` from the tarball of that entry of `tarballs`, after the check of the whole tarball against its `integrity` (sha512), as the file `tarballPath` of the tarball. The fetch shall send at most 8 requests at a time, a generic user agent, and no data of the user, wait at most 60 s for each reply, and send a request at most 3 times (again only after no reply or a 5xx status). | FR-1248 | R-332 |
+| IMPS-757 | The fetch shall compare the SHA-256 of the bytes of each file, as the Board Server serves them (after the writing of IMPS-756), with `sha256` of the file in the list. A file that differs, a tarball that fails its `integrity`, or a request that fails after IMPS-756 shall end the fetch with the cause, and the fetch shall remove its folder `.fetching-<manifest ID>/`. | FR-1248, FR-1249 | R-332 |
+| IMPS-758 | Where the environment variable `GRWB_VENDOR_SOURCE` names a folder, the fetch shall read each file from `<folder>/<path>` (the form of `<Data Root>/vendor/<manifest ID>/`) in place of IMPS-756, and check the file by IMPS-757; the fetch may write a checked file as a hard link to the file of the folder. | FR-1251 | R-332 |
+| IMPS-759 | While the copies are not ready, the Control API shall hold `POST /v1/boards/<id>/open` until the fetch ends, for at most 60 s; an open after a failed fetch starts a new fetch first. If the fetch fails, or does not end within the 60 s, then the reply shall be 503 `PageLibrariesUnavailable` with the cause, and a fetch that has not ended goes on. | FR-1249 | R-332 |
+| IMPS-760 | While the copies are not ready, the Board API shall reply 503 `PageLibrariesUnavailable` with the cause to `GET /b/<id>/` and to `GET /vendor/<path>`, so the Page loads no module and sends no request to another host. | FR-1249, NFR-24 | R-332 |
+| IMPS-764 | If `skills/debug-board-server/vendor-manifest.json` is missing, cannot be read, or holds no list `files`, then `board.js start` shall print `Internal` before it takes the lock of the Data Root or starts `server.js`, and `server.js` shall write `ServerFailed` with the reason `Internal` into `server.log` and end with the exit code 6 before it opens its ports. The problemText of both shall be `vendor-manifest.json of the plugin, the list of the libraries of the page, is missing or cannot be read (<error code or reason>); install the plugin again`, so the cause names the install of the plugin and not the data folder. | FR-001, FR-1248 | R-332 |
 | IMPS-360 | The Page shall take a drop in a capture-phase listener. | FR-791 | R-240 |
 | IMPS-361 | When the Page takes a drop of FR-791, the Page shall add the Elements by the rules of FR-791 and FR-984 to FR-988, with the pure module `scene-import.mjs`. Any other drop goes on to Excalidraw. | FR-791, FR-984, FR-985, FR-986, FR-987, FR-988, FR-971 | R-240 |
 | IMPS-362 | The Page shall hide the menu item Open with `UIOptions.canvasActions.loadScene: false`. | FR-792 | R-240 |
@@ -2892,7 +2946,7 @@ Each sentence names a component of 4.2 as the subject. The table has a fourth co
 | IMPS-436 | In the case of FR-876, `GET /v1/status` shall have the `state` `Stopping` as long as the Board Server answers, also after the last save. No reply has the `state` `Stopped`. | FR-876 | — |
 | IMPS-437 | While the Board Server is in the state `Stopping`, `ensureServer` shall wait for the process to exit, at most 5 s. | FR-694 | — |
 | IMPS-438 | When the wait has ended, `ensureServer` shall start a new Board Server. | FR-694 | — |
-| IMPS-635 | If the Board Server ends between the status request of `open_board` or `create_board` and the next request of the same call (`NoServer` or `ServerStopping`), then the MCP Server shall wait as IMPS-437 says, start a new Board Server, and send the request again, at most 3 tries in all. | FR-694 | — |
+| IMPS-635 | If the Board Server ends between the status request of `open_board` or `create_board` and the next request of the same call (`NoServer` or `ServerStopping`), then the MCP Server shall wait as IMPS-437 says, start a new Board Server, and send the request again, at most 3 tries in all. A reset of the connection of the request (`NetworkFailed`) counts as such an end only when the next status request finds no Board Server or the state `Stopping`; a status request that is reset too goes out again every 100 ms, at most 5 s (IMPS-437), and after the 5 s the call returns `NetworkFailed`. | FR-694 | R-325 |
 | IMPS-439 | The Board Server shall end every watch stream before the Board Server closes the Control port. | FR-006 | — |
 | IMPS-440 | `GET /v1/boards/<id>/url` (local only) shall reply with `url` and `lanUrls`. `GET /v1/boards/<id>/url` serves `board.js` only; the reply of `GET /v1/boards/<id>/url` never enters a tool result (FR-148). | FR-768, FR-859 | — |
 | IMPS-441 | `GET /v1/boards/<id>/url` (local only) shall load nothing. | FR-768 | — |
@@ -2943,7 +2997,7 @@ Each sentence names a component of 4.2 as the subject. The table has a fourth co
 | IMPS-707 | The talk-on-board skill and each thinking skill shall hold the rule of FR-1158 in `SKILL.md`. | FR-1158 | R-302 |
 | IMPS-708 | The talk-on-board skill shall hold the rule of FR-1159 in `SKILL.md`. | FR-1159 | R-302 |
 | IMPS-709 | The talk-on-board skill and each thinking skill shall hold the rule of FR-1160 in `SKILL.md`. | FR-1160 | R-302 |
-| IMPS-710 | Each Japanese text of the Skills, of `frameworks.json`, and of `page/ui-text.json` shall use the Japanese labels of the glossary rows `flowchart`, `font`, and `framework`; a unit test shall find no rephrasing of the field `avoid` of the three rows in the files. | FR-1155 | R-302 |
+| IMPS-710 | Each Japanese text of the Skills, of `frameworks.json`, and of `page/ui-text.json` shall use the Japanese labels of the glossary rows `flowchart`, `font`, and `framework`; a unit test shall find no rephrasing of the field `avoid` of the three rows in the files. The license files of the libraries in `skills/debug-board-server/vendor-licenses/` (APR-8) are no texts of the product and stay out of the search. | FR-1155 | R-302, R-325, R-332 |
 
 #### 5.12.14 Thinking skills and FrameBuilder (0.7.16)
 
@@ -3032,10 +3086,10 @@ Each sentence names a component of 4.2 as the subject. The table has a fourth co
 | IMPS-541 | Each component that writes a JSON data file of 5.4 shall write `formatVersion` into the file, except into `migration.lock` and `server.lock`. | NFR-006 | — |
 | IMPS-542 | If a JSON data file of 5.4 has neither `formatVersion` nor the former key `v` (5.13), then the reader shall read the file as version 1. | NFR-006 | R-277 |
 | IMPS-543 | The Control API shall write `formatVersion` 2 into every reply. | NFR-006 | — |
-| IMPS-544 | If `cert-settings.json` holds a `formatVersion` above 2, then `setup.js` shall print a failure with `errorCode` `UnsupportedDataVersion` (5.8). | FR-771 | — |
-| IMPS-545 | If `cert-settings.json` holds a `formatVersion` above 2, then `setup.js` shall leave `cert-settings.json` unchanged. | FR-771 | — |
-| IMPS-745 | When `setup.js --prepares-lan-mode` holds `lan/setup.lock`, and `lan/` holds `cert-info.json` and no `cert-settings.json`, `setup.js` shall give `cert-info.json` the name `cert-settings.json`. | FR-1019, FR-155 | R-325 |
-| IMPS-746 | While a folder of LAN files holds `cert-info.json` and no `cert-settings.json`, `setup.js` shall read `cert-info.json` in place of `cert-settings.json` (IMPS-544, IMPS-545 included). | FR-1019, FR-155, FR-1031 | R-325 |
+| IMPS-544 | If `cert-record.json` holds a `formatVersion` above 2, then `setup.js` shall print a failure with `errorCode` `UnsupportedDataVersion` (5.8). | FR-771 | — |
+| IMPS-545 | If `cert-record.json` holds a `formatVersion` above 2, then `setup.js` shall leave `cert-record.json` unchanged. | FR-771 | — |
+| IMPS-745 | When `setup.js --prepares-lan-mode` holds `lan/setup.lock`, and `lan/` holds `cert-info.json` and no `cert-record.json`, `setup.js` shall give `cert-info.json` the name `cert-record.json`. | FR-1019, FR-155 | R-325 |
+| IMPS-746 | While a folder of LAN files holds `cert-info.json` and no `cert-record.json`, `setup.js` shall read `cert-info.json` in place of `cert-record.json` (IMPS-544, IMPS-545 included). | FR-1019, FR-155, FR-1031 | R-325 |
 | IMPS-568 | The Board Server shall write `formatVersion` 2 into every Event and into every reply of the Board API. | NFR-006 | R-297 |
 | IMPS-716 | The MCP Server shall send in `tools/list` each input schema of `mcp-tools.schema.json` without the keys `additionalProperties`, `$comment`, a `minLength` of 1, and a top-level `oneOf`, `anyOf`, `allOf`, or `not`, and shall check each call against the whole schema (FR-141). | NFR-018, FR-141 | R-302 |
 | IMPS-713 | The Board Server shall write into every Event the `level` of the Event of 5.6, and into every line of `debug.log` the level `error` for a fault of the Board Server, `warn` for a failed request and for a `pageError` of a Page (IMPS-714), and `info` for every other line (R3 Logging); an Event which 5.6 does not list gets `error`, because the missing row is a fault. | NFR-006, FR-289 | R-302 |
@@ -3049,6 +3103,8 @@ Each sentence names a component of 4.2 as the subject. The table has a fourth co
 | IMPS-602 | `board.js`, `client.js`, and `setup.js` shall each write `formatVersion` 2 into every JSON line which the program makes. | NFR-006 | — |
 | IMPS-563 | When a tool call has a former input of 5.13, the MCP Server shall read the former input as the new input before the MCP Server checks the input with the schema of the tool. `tools/list` shows only the new inputs. | FR-1016, FR-1018 | R-297 |
 | IMPS-564 | When the MCP Server has read a former name of 5.13, the MCP Server shall add to the reply, also to an error reply, the line `renamed: OLD is now NEW` for each former name. For a flag or an environment variable of `mcp.js`, only the reply of `open_board` has the line. The Reply Limits of 5.1 do not count the line. | FR-1017 | R-297 |
+| IMPS-752 | `tools/vendor-page-libraries/cli.js` shall walk the modules of the esm.sh URLs of `tools/vendor-page-libraries/vendor-sources.json` ([vendor-sources.schema.json](schema/vendor-sources.schema.json)) and every module that they import, keep the esm.sh path of each module as its path under `packages/` (a path with a query gets a name with a hash under `_named/`), take a stub of esm.sh (only `export ... from` one module) as the module that the stub names, write each import of an esm.sh path as the relative path of the copy, write the start `` `https://esm.sh/ `` of each template literal of a module as `` `${self.location.origin}/vendor/packages/ `` (the second source of each font of Excalidraw, `ASSETS_FALLBACK_URL`, then names the copy on the Board Server), take the files of `npmFiles` from the npm tarball after the check of `dist.integrity`, write the license files of each package into `skills/debug-board-server/vendor-licenses/` (a note with the MIT text for an MIT package whose tarball holds no license file), and write `skills/debug-board-server/vendor-manifest.json` with the import map, the packages, the tarballs with their `integrity`, the `aliases` of the stubs and the redirects, and the path, the source, the size, and the SHA-256 of each file (as IMPS-757 compares it). With `--copies-folder <folder>`, the tool shall also write the copies into `<folder>/<manifest ID>/` through the fetch of IMPS-755 to IMPS-757, from the bytes that the tool walked (no second request). | NFR-009, FR-1246, FR-1248 | R-325, R-332 |
+| IMPS-753 | If `tools/vendor-page-libraries/cli.js` finds an import of a bare name outside the import map, a reply of esm.sh that is no module, a module that still holds the address `https://esm.sh/` after the rewrite of IMPS-752, a tarball that fails the check of `dist.integrity`, a package with neither a license file nor the MIT License, or a copy that fails the check of IMPS-757, then the tool shall write nothing and end with exit code 1. | NFR-009 | R-325, R-332 |
 | IMPS-565 | When `server.js`, `board.js`, `setup.js`, or `client.js` has read a former flag of 5.13, the program shall write the line `renamed: OLD is now NEW` to standard error. | FR-1016, FR-1017 | R-297 |
 
 #### 5.12.18 Disk
@@ -3134,12 +3190,12 @@ Data files: the migration (FR-653) reads the former keys and writes the new keys
 | ------------- | --- | ---------- | ------------- | --- | ------- | ------ |
 | `board/baseline.json` | 1 | `shape`, `byClaude` | `boards/default/baseline.json` | 2 | `points`, `isByClaude` | FR-1019 |
 | `board/snapshots/<opId>.json` | 1 | `kind`, `changed` | `boards/default/snapshots/<opId>.json` | 2 | `opKind`, `changedElements` | FR-1019 |
-| `board/cert-info.json` | none | `addresses`, `named` | `lan/cert-settings.json` | 2 | `lanAddresses`, `certAddresses` | FR-1019 |
-| `board/cert-info.json` | - | the name of the file | `lan/cert-settings.json` | - | the name of the file (IMPS-744) | FR-1019 |
+| `board/cert-info.json` | none | `addresses`, `named` | `lan/cert-record.json` | 2 | `lanAddresses`, `certAddresses` | FR-1019 |
+| `board/cert-info.json` | - | the name of the file | `lan/cert-record.json` | - | the name of the file (IMPS-744) | FR-1019 |
 | `board/exports/` | - | the name of the folder | `boards/default/unload-copies/` | - | the name of the folder | FR-1019 |
 | every JSON data file of 0.7.x | 1 or none | `v` | the same file | the version of the row above, else 1 | `formatVersion` | FR-1019 |
 
-The builds of 0.8.0 before ruling R-325 wrote `lan/cert-info.json`. `setup.js --prepares-lan-mode` gives such a file the name `cert-settings.json` (IMPS-745), and until then `setup.js` reads the file under the former name (IMPS-746). `data-version.json` keeps `formatVersion` 2, because no release wrote `lan/cert-info.json`: 0.7.x kept the file beside `board.json`, and the migration copies the file of 0.7.x into `lan/cert-settings.json` (IMPS-744).
+The builds of 0.8.0 before ruling R-325 wrote `lan/cert-info.json`. `setup.js --prepares-lan-mode` gives such a file the name `cert-record.json` (IMPS-745), and until then `setup.js` reads the file under the former name (IMPS-746). `data-version.json` keeps `formatVersion` 2, because no release wrote `lan/cert-info.json`: 0.7.x kept the file beside `board.json`, and the migration copies the file of 0.7.x into `lan/cert-record.json` (IMPS-744).
 
 Replies, Events, stream events, error codes, and API paths have only the new names, because the Board Server, the Page, the MCP Server, and the command-line tools ship together. The replies and the Events have `formatVersion` 2, and `controlApiVersion` 2 tells the new Control API from the one of 0.7.x (FR-770).
 

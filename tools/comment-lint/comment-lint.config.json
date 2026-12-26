@@ -1,7 +1,7 @@
 {
   "root": "../..",
   "paths": ["skills", "test", "tools"],
-  "exclude": ["**/node_modules/**", "tools/*/fixtures/**", ".claude/**"],
+  "exclude": ["**/node_modules/**", "tools/*/fixtures/**", ".claude/**", "skills/debug-board-server/page/vendor/**"],
   "promptFiles": ["skills/**/*.md"],
   "extraKinds": [
     { "name": "eslint-directive", "pattern": "^(eslint-disable|eslint-enable|eslint-disable-next-line|eslint-disable-line|eslint |global |exported )" },

@@ -157,6 +157,9 @@
       "$ref": "#/$defs/ServerStopping"
     },
     {
+      "$ref": "#/$defs/PageLibrariesUnavailable"
+    },
+    {
       "$ref": "#/$defs/CertMissing"
     },
     {
@@ -1263,6 +1266,24 @@
       "properties": {
         "errorCode": {
           "const": "ServerStopping"
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "PageLibrariesUnavailable": {
+      "description": "HTTP 503. The Board Server has no checked libraries of the Page yet; the message names the cause (IMPS-759, IMPS-760). traces: FR-1249",
+      "allOf": [
+        {
+          "$ref": "#/$defs/errorBase"
+        }
+      ],
+      "type": "object",
+      "required": [
+        "errorCode"
+      ],
+      "properties": {
+        "errorCode": {
+          "const": "PageLibrariesUnavailable"
         }
       },
       "unevaluatedProperties": false

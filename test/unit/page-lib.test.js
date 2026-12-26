@@ -336,6 +336,20 @@ test("a new drawing comes whole into view with 40 px around it, at 50% or more",
   assert.deepEqual([Math.round(top.left), Math.round(top.top)], [40, 40], "the top left of a large drawing");
 });
 
+// Spec: IMPS-763, SCN-599
+// Why: In the run of 2026-12-26, a WebKit Page got the second drawing before the first frame of the move to the first one; it
+// checked the second drawing against the view of that moment, did not scroll, and the move then ended at the first drawing.
+test("given a move of the view toward a far drawing that has not moved the view yet, when a drawing in the view of that moment comes, then the end of the move decides and the drawing needs a scroll", async () => {
+  const { isInView, viewAfterMoveOf, viewOfDrawing } = await loadPageModule("view-guard.mjs");
+  const far = { x: 6000, y: 4000, width: 200, height: 100 };
+  const near = { x: 0, y: 0, width: 200, height: 100 };
+  const endOfMove = viewAfterMoveOf(VIEW, viewOfDrawing(far, VIEW));
+  assert.equal(isInView(near, VIEW), true, "the view of the moment holds the new drawing");
+  assert.deepEqual([isInView(near, endOfMove), isInView(far, endOfMove)], [false, true], "the end of the move leaves the new drawing out");
+  assert.deepEqual([endOfMove.width, endOfMove.height], [VIEW.width, VIEW.height]);
+  assert.deepEqual(viewAfterMoveOf(VIEW, null), VIEW, "with no running move, the view of the moment decides");
+});
+
 // Spec: FR-022, IMPS-644
 test("the first view shows the whole Board, also with an Item far away", async () => {
   const { isInView, viewOfWhole } = await loadPageModule("view-guard.mjs");
@@ -1031,6 +1045,20 @@ test("SCN-407: The line height of the texts of a Mermaid drawing", async () => {
 // Spec: IMPS-254
 test("should list every module of the Page in the Board API", () => {
   assert.deepEqual([...PAGE_MODULE_NAMES].sort(), fs.readdirSync(path.join(PAGE, "lib")).sort());
+});
+
+// Spec: FR-1246, NFR-009, NFR-011, IMPS-749, IMPS-751
+test("should load every library of the Page from a copy in the list vendor-manifest.json, and nothing from another host", () => {
+  const html = fs.readFileSync(path.join(PAGE, "index.html"), "utf8");
+  const manifest = JSON.parse(fs.readFileSync(path.join(PAGE, "..", "vendor-manifest.json"), "utf8"));
+  const listed = new Set(manifest.files.map((file) => `/vendor/${file.path}`));
+  const { imports } = JSON.parse(/<script type="importmap">([\s\S]*?)<\/script>/.exec(html)[1]);
+  const stylesheets = [...html.matchAll(/<link rel="stylesheet" href="([^"]+)">/g)].map((match) => match[1]);
+  const assetPath = /EXCALIDRAW_ASSET_PATH = "([^"]+)"/.exec(fs.readFileSync(path.join(PAGE, "lib", "excalidraw-asset-path.mjs"), "utf8"))[1];
+  assert.deepEqual(imports, manifest.importMap);
+  assert.deepEqual([...Object.values(imports), ...stylesheets].filter((target) => !listed.has(target)), []);
+  assert.ok([...listed].some((file) => file.startsWith(`${assetPath}fonts/`)), assetPath);
+  assert.doesNotMatch(html, /https?:\/\//);
 });
 
 // Spec: FR-1015, IMPS-704

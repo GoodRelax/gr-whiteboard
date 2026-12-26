@@ -22,7 +22,8 @@
     "test/**/*.mjs"
   ],
   "exclude": [
-    "**/node_modules/**"
+    "**/node_modules/**",
+    "skills/debug-board-server/page/vendor/**"
   ],
   "dataFiles": [
     {

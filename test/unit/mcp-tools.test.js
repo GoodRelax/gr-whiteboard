@@ -1265,6 +1265,15 @@ test("given a saved file and at, when load_excalidraw runs, then the scene goes 
   assert.deepEqual(fake.last().body, { scene: EXCALIDRAW_SCENE, at: { x: 1, y: 1 } });
 });
 
+// Spec: SCN-666, FR-274, FR-272
+test("given an unload copy (.json) with Excalidraw content, when load_excalidraw runs, then the scene goes out as the scene of a .excalidraw file", async (t) => {
+  const { fake, out } = await startFileFake(t);
+  const copy = path.join(out, "sales-20261226-1400.json");
+  fs.writeFileSync(copy, JSON.stringify(EXCALIDRAW_SCENE));
+  assert.match((await fake.call("load_excalidraw", { file: copy })).text, /^ok opId=none opKind=load /);
+  assert.deepEqual(fake.last().body, { scene: EXCALIDRAW_SCENE });
+});
+
 // Spec: FR-275, FR-823
 test("given a figure, excludedIds, and scale 2, when export_png runs, then the body holds them and the reply tells the path and the size", async (t) => {
   const { fake, out, saved } = await startFileFake(t);
@@ -1314,6 +1323,16 @@ test("SCN-245: Save into a folder which is no absolute path", async (t) => {
 test("SCN-246: A file which load_excalidraw refuses", async (t) => {
   const { fake } = await startFileFake(t);
   await assertRefusedWithoutRequest(fake, [["load_excalidraw", { file: "board.excalidraw" }], ["load_excalidraw", { file: writeFakePng() }]]);
+});
+
+// Spec: SCN-246, UC-22.RJ1, FR-274
+test("given a .json file that is no JSON, when load_excalidraw runs, then InvalidSource refuses it before any request", async (t) => {
+  const { fake } = await startFileFake(t);
+  const notes = path.join(FOLDER, "notes.json");
+  fs.writeFileSync(notes, "notes");
+  const before = fake.requests.length;
+  assert.match((await fake.call("load_excalidraw", { file: notes })).text, /^InvalidSource field=file .*"the file is no JSON"/);
+  assert.equal(fake.requests.length, before);
 });
 
 // Spec: SCN-247, UC-24.RJ1, FR-272, IMPS-389

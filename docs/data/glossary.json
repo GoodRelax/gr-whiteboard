@@ -6154,7 +6154,7 @@
         "en": "exportPath"
       },
       "definition": {
-        "en": "The path of the `.excalidraw` copy of the Board at an idle unload: the new copy, or the newest copy when the Board has not changed (FR-161)."
+        "en": "The path of the copy of the Board at an idle unload: the new copy, or the newest copy when the Board has not changed (FR-161)."
       },
       "xForms": [
         "exportPath"
@@ -7812,7 +7812,7 @@
         "en": "load_excalidraw"
       },
       "definition": {
-        "en": "The MCP tool which loads a `.excalidraw` file onto a Board."
+        "en": "The MCP tool which loads an Excalidraw file (`.excalidraw`, or `.json` with the same content) onto a Board."
       },
       "xForms": [
         "load_excalidraw"
@@ -10291,7 +10291,7 @@
         "en": "certAddresses"
       },
       "definition": {
-        "en": "The LAN addresses which the server certificate names (`lan/cert-settings.json`, the output of `setup.js --prepares-lan-mode`)."
+        "en": "The LAN addresses which the server certificate names (`lan/cert-record.json`, the output of `setup.js --prepares-lan-mode`)."
       },
       "renames": [
         {
@@ -10326,7 +10326,7 @@
         "en": "lanAddresses"
       },
       "definition": {
-        "en": "The LAN addresses of the computer: in `lan/cert-settings.json`, the addresses when setup made the certificate. `certAddresses` holds the addresses in the certificate."
+        "en": "The LAN addresses of the computer: in `lan/cert-record.json`, the addresses when setup made the certificate. `certAddresses` holds the addresses in the certificate."
       },
       "renames": [
         {
@@ -11253,7 +11253,7 @@
         "en": "unload-copies/"
       },
       "definition": {
-        "en": "The folder of the copies which the Board Server writes before the Board Server unloads an idle Board (FR-161)."
+        "en": "The folder of the copies which the Board Server writes before the Board Server unloads an idle Board (FR-161), and deletes after 14 days (FR-1252)."
       },
       "renames": [
         {
@@ -12602,6 +12602,479 @@
         "event"
       ],
       "checkedBasis": "R-291"
+    },
+    {
+      "id": "TRM-599",
+      "key": "certRecordJson",
+      "label": {
+        "en": "cert-record.json"
+      },
+      "definition": {
+        "en": "The file in `lan/` of the record of the server certificate of LAN mode which `setup.js --prepares-lan-mode` made: the LAN addresses, the addresses in the certificate, the serial number of the CA, and the times of the certificate (schema `cert-record.schema.json`)."
+      },
+      "renames": [
+        {
+          "from": "certInfoJson",
+          "version": "20261226T003108Z",
+          "reason": {
+            "en": "A name with Info tells nothing; the file holds the record of the certificate (finding 2-7). 0.7.x wrote `cert-info.json`, and the migration and `setup.js` give it the new name (IMPS-744 to IMPS-746)."
+          },
+          "basis": "R-325"
+        },
+        {
+          "from": "certSettingsJson",
+          "version": "20261226T003108Z",
+          "reason": {
+            "en": "The file holds no settings: the user sets no value in it, and `setup.js` writes the record of the certificate (independent name review of group A2). No release wrote `cert-settings.json`."
+          },
+          "basis": "R-325"
+        }
+      ],
+      "xForms": [
+        "cert-record.json"
+      ],
+      "xKinds": [
+        "dataFile"
+      ],
+      "checkedBasis": "R-325"
+    },
+    {
+      "id": "TRM-600",
+      "key": "pageLibrariesUnavailable",
+      "label": {
+        "en": "PageLibrariesUnavailable"
+      },
+      "definition": {
+        "en": "The error code (503) when the Board Server has no checked libraries of the Page yet: the fetch of the first start found no internet, found a file that differs from the list, or runs longer than 60 s at an open (FR-1249)."
+      },
+      "xForms": [
+        "PageLibrariesUnavailable"
+      ],
+      "xKinds": [
+        "error"
+      ],
+      "provisional": "OPI-23 (owner question 109): first candidate `PageLibrariesUnavailable` (NEIM, OKPN: what is not ready, in the form of the other error codes); other candidate `PageLibrariesNotReady`"
+    },
+    {
+      "id": "TRM-601",
+      "key": "grwbVendorSource",
+      "label": {
+        "en": "GRWB_VENDOR_SOURCE"
+      },
+      "definition": {
+        "en": "The environment variable of the Board Server which names a folder with the libraries of the Page in the form of `<Data Root>/vendor/<manifest ID>/`; the Board Server then takes the libraries from the folder in place of the internet and checks each file (FR-1251)."
+      },
+      "xForms": [
+        "GRWB_VENDOR_SOURCE"
+      ],
+      "xKinds": [
+        "env"
+      ],
+      "provisional": "OPI-23 (owner question 109): first candidate `GRWB_VENDOR_COPIES_FOLDER` (the value is a folder of checked copies; \"source\" names `vendor-sources.json` and the source of each file; same words as the tool switch `--copies-folder`); other candidate `GRWB_VENDOR_SOURCE`; the name in place `GRWB_VENDOR_SOURCE` stays until the answer"
+    },
+    {
+      "id": "TRM-602",
+      "key": "vendorFolder",
+      "label": {
+        "en": "vendor/"
+      },
+      "definition": {
+        "en": "The folder of the Data Root with the checked libraries of the Page: one folder `<manifest ID>/` for the list of the plugin, and `.fetching-<manifest ID>/` while a fetch runs (FR-1248). The URL path `/vendor/` of the Board API serves the files of the folder `<manifest ID>/`."
+      },
+      "xForms": [
+        "vendor/",
+        "/vendor/"
+      ],
+      "xKinds": [
+        "dataFile",
+        "boardApiPath"
+      ],
+      "provisional": "OPI-23 (owner question 109): first candidate `vendor/` and `/vendor/` (the usual word for copies of third-party parts); other candidate `page-libraries/`"
+    },
+    {
+      "id": "TRM-603",
+      "key": "vendorManifestJson",
+      "label": {
+        "en": "vendor-manifest.json"
+      },
+      "definition": {
+        "en": "The list of the libraries of the Page in the plugin (`skills/debug-board-server/vendor-manifest.json`): the import map, the packages and the license of each package, and the path, the source, the size, and the SHA-256 of each file (schema `vendor-manifest.schema.json`)."
+      },
+      "xForms": [
+        "vendor-manifest.json"
+      ],
+      "xKinds": [
+        "dataFile"
+      ],
+      "provisional": "OPI-23 (owner question 109): first candidate `vendor-manifest.json`; other candidate `page-libraries.json`"
+    },
+    {
+      "id": "TRM-604",
+      "key": "manifestId",
+      "label": {
+        "en": "manifest ID"
+      },
+      "definition": {
+        "en": "The first 16 hex digits of the SHA-256 of the bytes of `vendor-manifest.json`; the name of the folder of the checked libraries of one list in `<Data Root>/vendor/`."
+      },
+      "provisional": "OPI-23 (owner question 109): first candidate `manifest ID` (the ID of the bytes of `vendor-manifest.json`); other candidate `list ID`"
+    },
+    {
+      "id": "TRM-605",
+      "key": "esmShAddress",
+      "label": {
+        "en": "esmShAddress"
+      },
+      "definition": {
+        "en": "The address of esm.sh from which the fetch takes one file of `vendor-manifest.json`."
+      },
+      "xForms": [
+        "esmShAddress"
+      ],
+      "xKinds": [
+        "dataKey"
+      ],
+      "provisional": "OPI-23 (owner question 109): first candidate `esmShAddress`; other candidate `esmShUrl`"
+    },
+    {
+      "id": "TRM-606",
+      "key": "tarballPackage",
+      "label": {
+        "en": "tarballPackage"
+      },
+      "definition": {
+        "en": "The package (name@version) of the entry of `tarballs` whose npm tarball holds one file of `vendor-manifest.json`."
+      },
+      "xForms": [
+        "tarballPackage"
+      ],
+      "xKinds": [
+        "dataKey"
+      ],
+      "provisional": "OPI-23 (owner question 109): first candidate `tarballPackage` (names `package` of an entry of `tarballs`); other candidate `sourcePackage`"
+    },
+    {
+      "id": "TRM-607",
+      "key": "tarballPath",
+      "label": {
+        "en": "tarballPath"
+      },
+      "definition": {
+        "en": "The path of one file of `vendor-manifest.json` inside the npm tarball of the file (for example `package/dist/prod/index.css`)."
+      },
+      "xForms": [
+        "tarballPath"
+      ],
+      "xKinds": [
+        "dataKey"
+      ],
+      "provisional": "OPI-23 (owner question 109): first candidate `pathInTarball` (the path of the file inside the tarball, not the path of the tarball); other candidate `tarballPath`; the name in place `tarballPath` stays until the answer"
+    },
+    {
+      "id": "TRM-608",
+      "key": "tarballs",
+      "label": {
+        "en": "tarballs"
+      },
+      "definition": {
+        "en": "The npm tarballs of `vendor-manifest.json`, each with the package, the address in the npm registry, and the `integrity` (sha512) of the tarball."
+      },
+      "xForms": [
+        "tarballs"
+      ],
+      "xKinds": [
+        "dataKey"
+      ],
+      "provisional": "OPI-23 (owner question 109): first candidate `tarballs` (R2: a collection is plural); other candidate `npmTarballs`"
+    },
+    {
+      "id": "TRM-609",
+      "key": "addressAliases",
+      "label": {
+        "en": "addressAliases"
+      },
+      "definition": {
+        "en": "The addresses of esm.sh in `vendor-manifest.json` which stand for another address (a stub of esm.sh or a redirect), each with the address for which the address stands; the fetch writes the imports of a module through the aliases."
+      },
+      "xForms": [
+        "addressAliases"
+      ],
+      "xKinds": [
+        "dataKey"
+      ],
+      "provisional": "OPI-23 (owner question 109): first candidate `addressAliases`; other candidate `esmShAliases`"
+    },
+    {
+      "id": "TRM-610",
+      "key": "servedBytes",
+      "label": {
+        "en": "servedBytes"
+      },
+      "definition": {
+        "en": "The sum of `bytes` of the `files` of `vendor-manifest.json`: the size in bytes of the libraries of the Page that the Board Server serves."
+      },
+      "xForms": [
+        "servedBytes"
+      ],
+      "xKinds": [
+        "dataKey"
+      ],
+      "provisional": "OPI-23 (owner question 109): first candidate `servedByteCount` (the value is a count; a name with \"bytes\" reads as the bytes themselves, OKPN); other candidate `servedBytes`; the name in place `servedBytes` stays until the answer"
+    },
+    {
+      "id": "TRM-611",
+      "key": "madeBy",
+      "label": {
+        "en": "madeBy"
+      },
+      "definition": {
+        "en": "The tool that wrote `vendor-manifest.json` (`tools/vendor-page-libraries/cli.js`)."
+      },
+      "xForms": [
+        "madeBy"
+      ],
+      "xKinds": [
+        "dataKey"
+      ],
+      "provisional": "OPI-23 (owner question 109): first candidate `madeBy`; other candidate `writtenBy`"
+    },
+    {
+      "id": "TRM-612",
+      "key": "esmTarget",
+      "label": {
+        "en": "esmTarget"
+      },
+      "definition": {
+        "en": "The build target of esm.sh (for example `es2022`) of the modules of the libraries of the Page, in `vendor-sources.json` and in `vendor-manifest.json`."
+      },
+      "xForms": [
+        "esmTarget"
+      ],
+      "xKinds": [
+        "dataKey"
+      ],
+      "provisional": "OPI-23 (owner question 109): first candidate `esmTarget`; other candidate `esmBuildTarget`"
+    },
+    {
+      "id": "TRM-613",
+      "key": "importMap",
+      "label": {
+        "en": "importMap"
+      },
+      "definition": {
+        "en": "The import map of the Page (the Web standard): each bare module name and the address of the module. `vendor-sources.json` holds the pinned esm.sh URLs, and `vendor-manifest.json` the paths under `/vendor/`."
+      },
+      "xForms": [
+        "importMap"
+      ],
+      "xKinds": [
+        "dataKey"
+      ],
+      "provisional": "OPI-23 (owner question 109): first candidate `importMap` (the word of the Web standard); other candidate `pageImportMap`"
+    },
+    {
+      "id": "TRM-614",
+      "key": "packagesWithLicenseNote",
+      "label": {
+        "en": "packagesWithLicenseNote"
+      },
+      "definition": {
+        "en": "The packages of `vendor-manifest.json` (name@version) whose npm tarball holds no license file, so a note with the MIT text stands in place of the license file."
+      },
+      "xForms": [
+        "packagesWithLicenseNote"
+      ],
+      "xKinds": [
+        "dataKey"
+      ],
+      "provisional": "OPI-23 (owner question 109): first candidate `packagesWithLicenseNote` (same words as the first candidate `hasLicenseNote`); other candidate `packagesWithoutLicenseFile`"
+    },
+    {
+      "id": "TRM-615",
+      "key": "packages",
+      "label": {
+        "en": "packages"
+      },
+      "definition": {
+        "en": "Every npm package of the libraries of the Page in `vendor-manifest.json`, each with the name, the version, the `license`, and the `licenseFiles`."
+      },
+      "xForms": [
+        "packages"
+      ],
+      "xKinds": [
+        "dataKey"
+      ],
+      "provisional": "OPI-23 (owner question 109): first candidate `packages`; other candidate `licensedPackages`"
+    },
+    {
+      "id": "TRM-616",
+      "key": "bytes",
+      "label": {
+        "en": "bytes"
+      },
+      "definition": {
+        "en": "The size in bytes of one file of `files` of `vendor-manifest.json`."
+      },
+      "xForms": [
+        "bytes"
+      ],
+      "xKinds": [
+        "dataKey"
+      ],
+      "provisional": "OPI-23 (owner question 109): first candidate `byteCount` (same form as the first candidate `servedByteCount`); other candidate `bytes`; the name in place `bytes` stays until the answer"
+    },
+    {
+      "id": "TRM-617",
+      "key": "license",
+      "label": {
+        "en": "license"
+      },
+      "definition": {
+        "en": "The `license` field of the package.json of one package of `vendor-manifest.json`, as text, or null when the package.json has none."
+      },
+      "xForms": [
+        "license"
+      ],
+      "xKinds": [
+        "dataKey"
+      ],
+      "provisional": "OPI-23 (owner question 109): first candidate `license` (the field name of npm, copied as npm names the field); other candidate `licenseField`"
+    },
+    {
+      "id": "TRM-618",
+      "key": "licenseFiles",
+      "label": {
+        "en": "licenseFiles"
+      },
+      "definition": {
+        "en": "The paths under `skills/debug-board-server/` (in `vendor-licenses/`) of the license files of one package of `vendor-manifest.json`."
+      },
+      "xForms": [
+        "licenseFiles"
+      ],
+      "xKinds": [
+        "dataKey"
+      ],
+      "provisional": "OPI-23 (owner question 109): first candidate `licenseFiles`; other candidate `licenseFilePaths`"
+    },
+    {
+      "id": "TRM-619",
+      "key": "isLicenseNote",
+      "label": {
+        "en": "isLicenseNote"
+      },
+      "definition": {
+        "en": "The flag of one package of `vendor-manifest.json`, present and true when the license file of the package is the note of the tool with the MIT text."
+      },
+      "xForms": [
+        "isLicenseNote"
+      ],
+      "xKinds": [
+        "dataKey"
+      ],
+      "provisional": "OPI-23 (owner question 109): first candidate `hasLicenseNote` (R2 Boolean names: \"the package has a license note\"; \"the package is license note\" says another thing); other candidate `isLicenseNote`; the name in place `isLicenseNote` stays until the answer"
+    },
+    {
+      "id": "TRM-620",
+      "key": "covers",
+      "label": {
+        "en": "covers"
+      },
+      "definition": {
+        "en": "The text of one package of `vendor-manifest.json` that names what else the license of the package covers (the Node.js shims of esm.sh under `packages/node/`)."
+      },
+      "xForms": [
+        "covers"
+      ],
+      "xKinds": [
+        "dataKey"
+      ],
+      "provisional": "OPI-23 (owner question 109): first candidate `licenseScope` (NEIM: the value is a sentence about the scope of the license, not a verb); other candidate `covers`; the name in place `covers` stays until the answer"
+    },
+    {
+      "id": "TRM-621",
+      "key": "integrity",
+      "label": {
+        "en": "integrity"
+      },
+      "definition": {
+        "en": "The `dist.integrity` (sha512) of the npm registry of one entry of `tarballs`, against which the fetch checks the whole tarball."
+      },
+      "xForms": [
+        "integrity"
+      ],
+      "xKinds": [
+        "dataKey"
+      ],
+      "provisional": "OPI-23 (owner question 109): first candidate `integrity` (the field name of npm); other candidate `tarballIntegrity`"
+    },
+    {
+      "id": "TRM-622",
+      "key": "address",
+      "label": {
+        "en": "address"
+      },
+      "definition": {
+        "en": "The address in the npm registry of the npm tarball of one entry of `tarballs`."
+      },
+      "xForms": [
+        "address"
+      ],
+      "xKinds": [
+        "dataKey"
+      ],
+      "provisional": "OPI-23 (owner question 109): first candidate `address`; other candidate `tarballAddress`"
+    },
+    {
+      "id": "TRM-623",
+      "key": "package",
+      "label": {
+        "en": "package"
+      },
+      "definition": {
+        "en": "The package (name@version) of one entry of `tarballs`."
+      },
+      "xForms": [
+        "package"
+      ],
+      "xKinds": [
+        "dataKey"
+      ],
+      "provisional": "OPI-23 (owner question 109): first candidate `package`; other candidate `packageKey`"
+    },
+    {
+      "id": "TRM-624",
+      "key": "npmFiles",
+      "label": {
+        "en": "npmFiles"
+      },
+      "definition": {
+        "en": "The files that `tools/vendor-page-libraries/cli.js` takes from npm tarballs, in `vendor-sources.json`: each entry with the name and the version of the package, the file paths, and the target folder `to`."
+      },
+      "xForms": [
+        "npmFiles"
+      ],
+      "xKinds": [
+        "dataKey"
+      ],
+      "provisional": "OPI-23 (owner question 109): first candidate `npmFiles`; other candidate `tarballFiles`"
+    },
+    {
+      "id": "TRM-625",
+      "key": "esmShLicense",
+      "label": {
+        "en": "esmShLicense"
+      },
+      "definition": {
+        "en": "The npm package (name and version) in `vendor-sources.json` whose license file covers the Node.js shims of esm.sh under `packages/node/`."
+      },
+      "xForms": [
+        "esmShLicense"
+      ],
+      "xKinds": [
+        "dataKey"
+      ],
+      "provisional": "OPI-23 (owner question 109): first candidate `esmShLicensePackage` (the value is a package, not the text of a license, OKPN); other candidate `esmShLicense`; the name in place `esmShLicense` stays until the answer"
     }
   ]
 }

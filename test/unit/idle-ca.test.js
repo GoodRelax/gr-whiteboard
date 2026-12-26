@@ -415,8 +415,8 @@ test("given a new CA, when its name constraints are read, then they are critical
 // Spec: FR-156
 test("given a server certificate, when the Board Server checks whether it can use it, then only a certificate of the same CA, the same addresses, and enough time passes", (t) => {
   withCa(t, ({ made, ca }) => {
-    assert.equal(isCertUsable(made.info, ["192.168.10.3"], CERT_NOW_MS, ca.serial), true);
-    assert.equal(isCertUsable(made.info, ["192.168.10.3"], CERT_NOW_MS, "other"), false, "a certificate of another CA (or self-signed, 0.6.0)");
+    assert.equal(isCertUsable(made.certRecord, ["192.168.10.3"], CERT_NOW_MS, ca.serial), true);
+    assert.equal(isCertUsable(made.certRecord, ["192.168.10.3"], CERT_NOW_MS, "other"), false, "a certificate of another CA (or self-signed, 0.6.0)");
     assert.equal(isCertUsable({ formatVersion: 2, lanAddresses: ["192.168.10.3"], notAfterMs: CERT_NOW_MS + 30 * 86400000 }, ["192.168.10.3"], CERT_NOW_MS, ca.serial), false);
   });
 });
@@ -440,7 +440,7 @@ test("given a new CA, when its key and end are read, then the key has caKeyBits 
 test("given a CA that ends in less than 397 days, when it signs a server certificate, then the certificate ends with the CA", (t) => {
   withCa(t, ({ forge, ca }) => {
     const late = createServerCert(forge, { caCertPem: ca.caCertPem, caKeyPem: ca.caKeyPem, lanAddresses: ["192.168.10.3"], nowMs: Date.UTC(2035, 5, 1) });
-    assert.equal(late.info.notAfterMs, CA_NOT_AFTER_MS);
+    assert.equal(late.certRecord.notAfterMs, CA_NOT_AFTER_MS);
   });
 });
 

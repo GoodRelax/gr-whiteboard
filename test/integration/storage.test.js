@@ -24,11 +24,11 @@ const HOLD_COMMAND = "$f=[IO.File]::Open($env:GRWB_HELD_FILE,'Open','Read',$env:
 
 // Summary: boardFile shall return the path of a data file of a Board.
 function boardFile(server, boardId, name) {
-  return path.join(server.rootPaths.boardFolder(boardId), name);
+  return path.join(server.pathsOfDataRoot.boardFolder(boardId), name);
 }
 
 function namesOf(server, boardId) {
-  return fs.readdirSync(server.rootPaths.boardFolder(boardId)).sort();
+  return fs.readdirSync(server.pathsOfDataRoot.boardFolder(boardId)).sort();
 }
 
 function savedIds(filePath) {
@@ -379,10 +379,10 @@ async function stoppedServerWithBoard(t) {
 test("SCN-375: The log keeps the lines over a restart", async (t) => {
   const first = await stoppedServerWithBoard(t);
   const lines = [1, 2, 3].map((number) => JSON.stringify({ formatVersion: 2, atMs: number, event: "kept" })).join("\n");
-  fs.writeFileSync(first.rootPaths.debugLog, `${lines}\n`);
+  fs.writeFileSync(first.pathsOfDataRoot.debugLog, `${lines}\n`);
   const second = await startServer(t, { dataRoot: first.dataRoot });
   assert.equal((await second.control("/v1/debug-log", DEBUG_REPORT)).status, 200);
-  const after = fs.readFileSync(second.rootPaths.debugLog, "utf8");
+  const after = fs.readFileSync(second.pathsOfDataRoot.debugLog, "utf8");
   assert.ok(after.startsWith(`${lines}\n`));
   assert.deepEqual(after.trim().split("\n").slice(3).map((line) => JSON.parse(line).tool), ["read_status"]);
 });
@@ -391,12 +391,12 @@ test("SCN-375: The log keeps the lines over a restart", async (t) => {
 test("SC-180: The log stays small", async (t) => {
   const first = await stoppedServerWithBoard(t);
   const full = `{"formatVersion":2,"tool":"${"x".repeat(102372)}"}\n`;
-  fs.writeFileSync(first.rootPaths.debugLog, full);
-  fs.writeFileSync(first.rootPaths.debugLogOld, "{\"formatVersion\":2,\"tool\":\"older\"}\n");
+  fs.writeFileSync(first.pathsOfDataRoot.debugLog, full);
+  fs.writeFileSync(first.pathsOfDataRoot.debugLogOld, "{\"formatVersion\":2,\"tool\":\"older\"}\n");
   const third = await startServer(t, { dataRoot: first.dataRoot });
   await third.control("/v1/debug-log", DEBUG_REPORT);
-  assert.equal(fs.readFileSync(third.rootPaths.debugLogOld, "utf8") === full, true, "the full log is the old one now");
-  assert.equal(fs.readFileSync(third.rootPaths.debugLog, "utf8").trim().split("\n").length, 1);
+  assert.equal(fs.readFileSync(third.pathsOfDataRoot.debugLogOld, "utf8") === full, true, "the full log is the old one now");
+  assert.equal(fs.readFileSync(third.pathsOfDataRoot.debugLog, "utf8").trim().split("\n").length, 1);
 });
 
 // Spec: SCN-408, FR-889
@@ -529,7 +529,7 @@ async function repliesWithNotices(t, texts) {
   const first = await startServer(t);
   await first.createBoard("plan");
   assert.equal(await first.stop(), 0);
-  fs.writeFileSync(first.rootPaths.dataVersion, JSON.stringify({ formatVersion: 2, untoldNotices: texts }));
+  fs.writeFileSync(first.pathsOfDataRoot.dataVersion, JSON.stringify({ formatVersion: 2, untoldNotices: texts }));
   const mcp = await startMcp(t, await startServer(t, { dataRoot: first.dataRoot }));
   const replies = [];
   for (let count = 0; count < 3; count += 1) replies.push((await mcp.tool("open_board", { board: "plan" })).text);
@@ -623,8 +623,8 @@ async function copiedBoard(t) {
   const server = await serverWithStoredBoard(t, fiveTexts());
   const token = server.tokenOf("hiring");
   assert.equal(await server.stop(), 0);
-  fs.cpSync(server.rootPaths.boardFolder("hiring"), server.rootPaths.boardFolder("copy"), { recursive: true });
-  return { dataRoot: server.dataRoot, rootPaths: server.rootPaths, token };
+  fs.cpSync(server.pathsOfDataRoot.boardFolder("hiring"), server.pathsOfDataRoot.boardFolder("copy"), { recursive: true });
+  return { dataRoot: server.dataRoot, pathsOfDataRoot: server.pathsOfDataRoot, token };
 }
 
 // Spec: SCN-514, FR-1069, FR-1070, IMPS-636
@@ -639,9 +639,9 @@ test("SCN-514: A copied Board Folder", async (t) => {
 
 // Spec: SCN-515, FR-1069, IMPS-637
 test("SCN-515: A copied Board Folder whose token.txt takes no write", async (t) => {
-  const { dataRoot, rootPaths, token } = await copiedBoard(t);
+  const { dataRoot, pathsOfDataRoot, token } = await copiedBoard(t);
   // Why: A folder with the name of the temporary file keeps every new token.txt out, on each system.
-  fs.mkdirSync(path.join(rootPaths.boardFolder("copy"), "token.txt.tmp", "inner"), { recursive: true });
+  fs.mkdirSync(path.join(pathsOfDataRoot.boardFolder("copy"), "token.txt.tmp", "inner"), { recursive: true });
   const server = await startServer(t, { dataRoot });
   const mcp = await startMcp(t, server);
   assert.match((await mcp.tool("open_board", { board: "copy" })).text, /^FileUnreadable /);
@@ -704,7 +704,7 @@ test("SCN-534: A folder which is no Board Folder", async (t) => {
 // Spec: SCN-535, FR-1096, IMPS-653, IMPS-654
 test("SCN-535: A new Board with the ID of such a folder", async (t) => {
   const server = await startServer(t);
-  const folder = server.rootPaths.boardFolder("notes");
+  const folder = server.pathsOfDataRoot.boardFolder("notes");
   fs.mkdirSync(folder, { recursive: true });
   fs.writeFileSync(path.join(folder, "todo.txt"), "my list");
   const mcp = await startMcp(t, server);
@@ -733,7 +733,7 @@ test("SCN-536: A stop before the user has heard of a file", async (t) => {
   for (let count = 0; count < 2; count += 1) texts.push(noticesOf((await next.tool("open_board", { board: "plan" })).text));
   assert.deepEqual(texts.map((list) => list.length), [2, 0]);
   for (const text of texts[0]) assert.ok(text.startsWith("board hiring: "), text);
-  assert.equal("untoldNotices" in readJson(second.rootPaths.dataVersion), false);
+  assert.equal("untoldNotices" in readJson(second.pathsOfDataRoot.dataVersion), false);
 });
 
 // Spec: SCN-565, FR-1090, IMPS-672, IMPS-674

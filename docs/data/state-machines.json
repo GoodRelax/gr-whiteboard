@@ -2864,6 +2864,144 @@
         "ServerCertEndTimerExpired": "the server certificate which LAN mode uses has ended (4.4.12, FR-1238)",
         "ServerStopStarted": "raised by the ServerStateMachine (4.4.1)"
       }
+    },
+    {
+      "name": "PageLibraryFetchStateMachine",
+      "states": [
+        "NotFetched",
+        "Fetching",
+        "Ready",
+        "Unavailable"
+      ],
+      "transitions": [
+        {
+          "source": "initial",
+          "target": "Ready",
+          "guard": "`<Data Root>/vendor/<manifest ID>/` exists"
+        },
+        {
+          "source": "initial",
+          "target": "NotFetched",
+          "guard": "no folder `<Data Root>/vendor/<manifest ID>/`"
+        },
+        {
+          "source": "NotFetched",
+          "target": "Fetching",
+          "trigger": "ListenCompleted",
+          "effect": "start the fetch of IMPS-755"
+        },
+        {
+          "source": "NotFetched",
+          "target": "Fetching",
+          "trigger": "OpenRequested",
+          "effect": "start the fetch of IMPS-755, hold the open, start its OpenWaitTimer"
+        },
+        {
+          "source": "Fetching",
+          "target": "Fetching",
+          "trigger": "OpenRequested",
+          "effect": "hold the open, start its OpenWaitTimer"
+        },
+        {
+          "source": "Ready",
+          "target": "Ready",
+          "trigger": "OpenRequested",
+          "effect": "go on with the open"
+        },
+        {
+          "source": "Unavailable",
+          "target": "Fetching",
+          "trigger": "OpenRequested",
+          "effect": "start a new fetch of IMPS-755, hold the open, start its OpenWaitTimer"
+        },
+        {
+          "source": "Fetching",
+          "target": "Ready",
+          "trigger": "FetchSucceeded",
+          "effect": "clear each OpenWaitTimer, go on with each held open"
+        },
+        {
+          "source": "Fetching",
+          "target": "Unavailable",
+          "trigger": "FetchFailed",
+          "effect": "keep the cause, clear each OpenWaitTimer, reply 503 PageLibrariesUnavailable with the cause to each held open"
+        },
+        {
+          "source": "Fetching",
+          "target": "Fetching",
+          "trigger": "OpenWaitTimerExpired",
+          "effect": "reply 503 PageLibrariesUnavailable (the fetch still runs) to the open of the timer"
+        }
+      ],
+      "unhandled": [
+        {
+          "source": "Fetching",
+          "trigger": "ListenCompleted",
+          "handling": "error"
+        },
+        {
+          "source": "Ready",
+          "trigger": "ListenCompleted",
+          "handling": "ignore"
+        },
+        {
+          "source": "Unavailable",
+          "trigger": "ListenCompleted",
+          "handling": "error"
+        },
+        {
+          "source": "NotFetched",
+          "trigger": "FetchSucceeded",
+          "handling": "error"
+        },
+        {
+          "source": "Ready",
+          "trigger": "FetchSucceeded",
+          "handling": "error"
+        },
+        {
+          "source": "Unavailable",
+          "trigger": "FetchSucceeded",
+          "handling": "error"
+        },
+        {
+          "source": "NotFetched",
+          "trigger": "FetchFailed",
+          "handling": "error"
+        },
+        {
+          "source": "Ready",
+          "trigger": "FetchFailed",
+          "handling": "error"
+        },
+        {
+          "source": "Unavailable",
+          "trigger": "FetchFailed",
+          "handling": "error"
+        },
+        {
+          "source": "NotFetched",
+          "trigger": "OpenWaitTimerExpired",
+          "handling": "error"
+        },
+        {
+          "source": "Ready",
+          "trigger": "OpenWaitTimerExpired",
+          "handling": "ignore"
+        },
+        {
+          "source": "Unavailable",
+          "trigger": "OpenWaitTimerExpired",
+          "handling": "ignore"
+        }
+      ],
+      "xTriggerNotes": {
+        "ListenCompleted": "raised by `server.js` once, after the Board API and the Control API listen (IMPS-754): the same point as `ListenCompleted` of the ServerStateMachine, so it has the same name; the machines share no event, so their order does not matter",
+        "OpenRequested": "a request `POST /v1/boards/<id>/open` (5.3)",
+        "FetchSucceeded": "every file of the list is checked, and the folder `<manifest ID>/` is in place (IMPS-755, IMPS-757)",
+        "FetchFailed": "a request failed, a tarball failed its `integrity`, or a file differs from the list (IMPS-757)",
+        "OpenWaitTimerExpired": "raised by the OpenWaitTimer of one held open, 60 s (IMPS-759)"
+      }
     }
   ]
 }

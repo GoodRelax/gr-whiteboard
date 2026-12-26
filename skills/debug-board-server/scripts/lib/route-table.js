@@ -19,6 +19,8 @@ const CONTROL_BOARDS = "/v1/boards";
 const CONTROL_BOARD_PATTERN = /^\/v1\/boards\/([^/]*)(\/.*)?$/s;
 const BOARD_PATTERN = /^\/b\/([^/]*)(\/.*)$/s;
 const PAGE_MODULE_PATTERN = /^\/page\/(.*)$/s;
+// Spec: IMPS-749
+const VENDOR_FILE_PATTERN = /^\/vendor\/(.*)$/s;
 
 // Why: `body` is "none", "optional" (an empty body counts as {}), or "required" (a JSON object).
 // @purity pure
@@ -126,12 +128,15 @@ function matchControl(method, path) {
 }
 
 // Summary: matchBoard shall return the route of a Board API request in the form of matchControl, or null.
-// Spec: IMPS-251, IMPS-254, IMPS-271
-// Why: For a Page module, `rest` is the file name; the Board API serves it only from its own list.
+// Spec: IMPS-251, IMPS-254, IMPS-271, IMPS-749
+// Why: For a Page module, `rest` is the file name, and for a copy of a library, the path after `/vendor/`; the Board API serves
+// each only from its own list.
 // @purity pure
 function matchBoard(method, path) {
   const module = method === "GET" ? PAGE_MODULE_PATTERN.exec(path) : null;
   if (module) return matched(routeRow("module", "GET", path), null, module[1]);
+  const vendorFile = method === "GET" ? VENDOR_FILE_PATTERN.exec(path) : null;
+  if (vendorFile) return matched(routeRow("vendorFile", "GET", path), null, vendorFile[1]);
   return matchIn(PAGE_ROOT_ROUTES, PAGE_BOARD_ROUTES, BOARD_PATTERN, method, path);
 }
 

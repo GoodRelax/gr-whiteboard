@@ -1,6 +1,6 @@
 "use strict";
 
-// Summary: Checks that the texts which users see (the Skills, frameworks.json, page/ui-text.json and the other files of skills/, and README.md) hold none of the Japanese rephrasings to avoid of the glossary rows flowchart, font and framework.
+// Summary: Checks that the texts which users see (the Skills, frameworks.json, page/ui-text.json and the other files of skills/ outside vendor-licenses/, and README.md) hold none of the Japanese rephrasings to avoid of the glossary rows flowchart, font and framework.
 // Why: Code stays ASCII, so the Japanese words of this file are \u escapes; the words to avoid come from docs/data/glossary.json, the source of truth.
 
 const test = require("node:test");
@@ -14,6 +14,9 @@ const FRAMEWORKS = require("../../skills/consult-on-board/data/frameworks.json")
 const CHECKED_TERM_KEYS = Object.freeze(["flowchart", "font", "framework"]);
 const TEXT_FILE_EXTENSIONS = new Set([".json", ".js", ".cjs", ".mjs", ".md", ".html", ".css", ".mmd", ".txt"]);
 const SKIPPED_FOLDERS = new Set(["node_modules", ".git"]);
+// Why: The files of vendor-licenses/ are the license texts of the libraries (APR-8, IMPS-752), not texts of the product. The copies of
+// the libraries (with the locales of Excalidraw, whose Chinese words have the same letters) stay out of the repository (R-332).
+const SKIPPED_FOLDER_PATHS = new Set([path.join(REPO_ROOT, "skills", "debug-board-server", "vendor-licenses")]);
 const JAPANESE_LABELS = Object.freeze({
   flowchart: "\u30d5\u30ed\u30fc\u30c1\u30e3\u30fc\u30c8",
   font: "\u30d5\u30a9\u30f3\u30c8",
@@ -44,8 +47,8 @@ function productTextFiles() {
   while (pending.length > 0) {
     const folder = pending.pop();
     for (const entry of fs.readdirSync(folder, { withFileTypes: true })) {
-      if (SKIPPED_FOLDERS.has(entry.name)) continue;
       const entryPath = path.join(folder, entry.name);
+      if (SKIPPED_FOLDERS.has(entry.name) || SKIPPED_FOLDER_PATHS.has(entryPath)) continue;
       if (entry.isDirectory()) pending.push(entryPath);
       else if (TEXT_FILE_EXTENSIONS.has(path.extname(entry.name))) files.push(entryPath);
     }

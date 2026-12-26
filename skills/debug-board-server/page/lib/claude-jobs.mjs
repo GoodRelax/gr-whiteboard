@@ -217,7 +217,7 @@ export function createJobRunners(ports) {
     try {
       lib = await loadMermaid();
     } catch (error) {
-      throw new Error(`cannot load Mermaid from esm.sh: ${error && error.message}`);
+      throw new Error(`cannot load Mermaid from the Board Server: ${error && error.message}`);
     }
     // Why: Mermaid measures with these fonts, so they must be there first (IMPS-107).
     await loadFonts([{ text: job.source, fontFamily: look.text.fontFamily, fontSize: ANSWER_FONT_SIZE }], ports.noteFailure);

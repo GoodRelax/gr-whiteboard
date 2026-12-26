@@ -2,7 +2,7 @@
 // Why: The tests without a reply wait for the real limit of the Page: a jump of the fake clock over 60 s would also pass the
 // stall time of the stream (STREAM_STALL_MS, 50 s, page/lib/stream-connection.mjs) and open the stream again, which these scenarios do not have.
 
-import { CLEAR_X, expect, settlePageTasks, staysOpen, test } from "./page-actions.mjs";
+import { CLEAR_X, expect, settlePageTasks, skipUnlessClipboardTestable, staysOpen, test } from "./page-actions.mjs";
 import { noisePngOf } from "./pictures.mjs";
 
 // Why: The Page gives up a request without a reply after 60 s.
@@ -77,6 +77,7 @@ test("SC-223: The words after a Send (one new text while the disk is full)", asy
 // Spec: SCN-567, UC-20.RJ1, FR-1078, IMPS-675
 test("SCN-567: A pasted picture above 4 MB", async ({ board }) => {
   const person = await board.open();
+  skipUnlessClipboardTestable(person.page);
   // Why: Random pixels do not pack, so 1500 x 1500 pixels give about 9 MB.
   const data = noisePngOf(1500);
   expect(data.length).toBeGreaterThan(8 * 1024 * 1024);

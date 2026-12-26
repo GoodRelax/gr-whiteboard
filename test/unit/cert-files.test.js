@@ -117,7 +117,7 @@ test("SCN-617: A server certificate ends no later than the CA", { skip: realForg
   const cert = forge.pki.certificateFromPem(made.certPem);
   assert.equal(cert.publicKey.n.bitLength(), SERVER_CERT_KEY_BITS);
   assert.equal(cert.validity.notAfter.getTime(), forge.pki.certificateFromPem(ca.caCertPem).validity.notAfter.getTime());
-  assert.equal(made.certSettings.notAfterMs, CA_NOT_AFTER_MS);
+  assert.equal(made.certRecord.notAfterMs, CA_NOT_AFTER_MS);
 });
 
 // Section: the reads of a start of LAN mode (readLanStart, 4.4.14)

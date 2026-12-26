@@ -8,7 +8,7 @@ import fs from "node:fs";
 import net from "node:net";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { boardOf, expect, boardServerFixtures, newTabs, test } from "./page-actions.mjs";
+import { boardOf, expect, boardServerFixtures, isClipboardTestable, newTabs, test } from "./page-actions.mjs";
 import { textOf, textsOf } from "../../skills/debug-board-server/page/lib/ui-text.mjs";
 
 const UI_TEXT_FILE = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "skills", "debug-board-server", "page", "ui-text.json");
@@ -210,8 +210,11 @@ test("SCN-358: Copy a Board URL", async ({ scope, openOn }) => {
   const copy = dialog.locator(".wbp-join-step").last().locator(".wbp-join-target").first().locator(".wbp-copy");
   await copy.click();
   await expect(copy).toHaveText(textOf(TEXTS, "TXT-49"));
-  const isSame = await person.page.evaluate(async (expected) => (await navigator.clipboard.readText()) === expected, boardUrl);
-  expect(isSame, "the clipboard holds the first Board URL").toBe(true);
+  // Why: Outside Chromium the test cannot read the clipboard (6.1 of the spec); the words of the button still show the copy.
+  if (isClipboardTestable(person.page)) {
+    const isSame = await person.page.evaluate(async (expected) => (await navigator.clipboard.readText()) === expected, boardUrl);
+    expect(isSame, "the clipboard holds the first Board URL").toBe(true);
+  }
   expect(requested.filter((address) => address.includes(boardUrl.split("#t=")[1])).length, "requests that carry the Board URL").toBe(0);
   return undefined;
 });

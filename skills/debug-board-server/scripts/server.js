@@ -8,9 +8,9 @@
 const os = require("os");
 const path = require("path");
 
-const { faultCodeOf } = require("./lib/app-error");
+const { AppError, faultCodeOf } = require("./lib/app-error");
 const { createBoardApi } = require("./lib/board-api");
-const { createBoardCatalog } = require("./lib/board-folder");
+const { createBoardCatalog, dataRootPaths, deleteExpiredUnloadCopiesOfDataRoot } = require("./lib/board-folder");
 const { BOARD_SERVER_PORTS } = require("./lib/board-server-ports");
 const { createHostBoards } = require("./lib/host-boards");
 const { defaultRouteAddress } = require("./lib/ca-http");
@@ -24,9 +24,12 @@ const { migrateWithNoFormerServer } = require("./lib/former-server");
 const { forgetKeptFolder, readKeptFolder, readKeptFolderNotices, rememberNotices } = require("./lib/migration");
 const { logWriter, openServerLog, readLanStart, serverFailedLine } = require("./lib/server-start");
 const { takeServerLock } = require("./lib/server-lock");
+const { VENDOR_MANIFEST_NAME, createPageLibraryFetcher } = require("./lib/page-library-fetcher");
 
 const SKILL_DIR = path.resolve(__dirname, "..");
 const PAGE_DIR = path.join(SKILL_DIR, "page");
+// Spec: IMPS-754, IMPS-764
+const VENDOR_MANIFEST_PATH = path.join(SKILL_DIR, VENDOR_MANIFEST_NAME);
 // Spec: IMPS-13, IMPS-15, IMPS-11, IMPS-270, IMPS-572
 // Why: The code 3 stays unused: a missing certificate ends no start, because LAN mode starts later on request (FR-1227, 5.7).
 const EXIT_CODE = Object.freeze({ ok: 0, InvalidConfig: 2, PortInUse: 4, DataRootInUse: 5, Internal: 6, MigrationFailed: 7 });
@@ -123,10 +126,31 @@ function lanPortsOf({ dataRoot, events, hide, boardApiOf }) {
   });
 }
 
+// Summary: pageLibraryFetcherOf shall return the PageLibraryFetcher of the Data Root, or end the start with ServerFailed Internal
+// that names `vendor-manifest.json` when the list is missing or cannot be read.
+// Spec: IMPS-754, IMPS-758, IMPS-764
+// Why: `GRWB_VENDOR_SOURCE` names a folder of checked copies for a computer with no internet, and for the tests. The failure goes
+// into the log through `fail`, so board.js and the user read the cause and not an exit with no line.
+// @purity non-pure
+function pageLibraryFetcherOf({ dataRoot, debugLog, fail }) {
+  try {
+    return createPageLibraryFetcher({
+      manifestPath: VENDOR_MANIFEST_PATH, vendorRoot: dataRootPaths(dataRoot).vendor,
+      sourceFolder: process.env.GRWB_VENDOR_SOURCE ? path.resolve(process.env.GRWB_VENDOR_SOURCE) : null, clock,
+      // Spec: FR-1054, IMPS-601
+      onStateError: (eventName, stateName) => debugLog.write({ component: "PageLibraryFetchStateMachine", event: eventName, errorCode: `UnexpectedIn${stateName}` }),
+    });
+  } catch (error) {
+    if (!(error instanceof AppError)) throw error;
+    return fail(error.code, error.message);
+  }
+}
+
 // Summary: createServer shall wire the Host and the two APIs, and return them; a signal or an empty Host stops the Server.
 // @purity non-pure
-function createServer({ config, dataRoot, events, hide, debugLog, startNotices }) {
+function createServer({ config, dataRoot, events, hide, debugLog, startNotices, fail }) {
   let isStopStarted = false;
+  const pageLibraryFetcher = pageLibraryFetcherOf({ dataRoot, debugLog, fail });
   const keptFolder = readKeptFolder(dataRoot);
   const host = createHostBoards({
     catalog: createBoardCatalog(dataRoot, clock.now), config, events, clock, debugLog, keptFolder, ports: BOARD_SERVER_PORTS,
@@ -135,8 +159,8 @@ function createServer({ config, dataRoot, events, hide, debugLog, startNotices }
     // Why: The reply of the request that closed the last Board goes out first.
     onEmpty: (reason) => setImmediate(stop, reason),
   });
-  const boardApi = createBoardApi({ host, config, clock, pageDir: PAGE_DIR, redact: hide, debugLog });
-  const controlApi = createControlApi({ host, config, clock, redact: hide, debugLog, onStop: () => stop("request") });
+  const boardApi = createBoardApi({ host, config, clock, pageDir: PAGE_DIR, pageLibraryFetcher, redact: hide, debugLog });
+  const controlApi = createControlApi({ host, config, clock, pageLibraryFetcher, redact: hide, debugLog, onStop: () => stop("request") });
 
   // Summary: stop shall save and close the streams in one step, then close the ports, then exit with 0.
   // Spec: FR-006, FR-007, IMPS-10, IMPS-11
@@ -155,14 +179,14 @@ function createServer({ config, dataRoot, events, hide, debugLog, startNotices }
   process.on("uncaughtException", (error) => debugLog.write({ component: "server", event: "ErrorCaught", errorCode: faultCodeOf(error) }));
   process.on("SIGINT", () => stop("request"));
   process.on("SIGTERM", () => stop("request"));
-  return { host, boardApi, controlApi };
+  return { host, boardApi, controlApi, pageLibraryFetcher };
 }
 
-// Summary: startApis shall open both ports, start the Host, and send ServerStarted and the notices of the start.
+// Summary: startApis shall open both ports, start the Host and the fetch of the libraries of the Page, and send ServerStarted and the notices of the start.
 // Spec: FR-005, FR-044
 // Why: LAN mode is off at the start; it starts later on request (4.4.14, ADR-57).
 // @purity non-pure
-async function startApis({ config, events, fail, startNotices }, { host, boardApi, controlApi }) {
+async function startApis({ config, events, fail, startNotices }, { host, boardApi, controlApi, pageLibraryFetcher }) {
   try {
     await boardApi.listen();
     await controlApi.listen();
@@ -171,12 +195,14 @@ async function startApis({ config, events, fail, startNotices }, { host, boardAp
   }
   // Why: No `await` stands between the open Control port and this line, so no request finds the Host before its start.
   host.start();
+  // Spec: IMPS-754
+  pageLibraryFetcher.start();
   events.emit({ event: "ServerStarted", version: BOARD_SERVER_PORTS.version, port: config.port, controlPort: config.controlPort });
   // Spec: FR-1036, FR-1068, FR-1091, FR-1107, FR-1108, FR-1112
   for (const problemText of startNotices) events.emit({ event: "BoardFileSetAside", problemText });
 }
 
-// Summary: main shall lock and migrate the Data Root, then open the log, then start the Server.
+// Summary: main shall lock and migrate the Data Root, then open the log, delete the old unload copies, then start the Server.
 // Spec: IMPS-256, IMPS-270, FR-889, IMPS-569, IMPS-571, IMPS-572, IMPS-574, IMPS-619
 // @purity non-pure
 async function main() {
@@ -190,7 +216,10 @@ async function main() {
   const { config } = start.parsed;
   const debugLog = createDebugLog(dataRoot, clock.now, { isOff: log.heldDebugLogText !== null });
   const startNotices = startNoticesOf(dataRoot, migration.migrationResult, log.heldDebugLogText);
-  const server = createServer({ config, dataRoot, events, hide, debugLog, startNotices });
+  // Spec: FR-1252, IMPS-762
+  // Why: After the migration, so the copies that it moved follow the same rule, and before any Board loads.
+  deleteExpiredUnloadCopiesOfDataRoot(dataRoot, clock.now());
+  const server = createServer({ config, dataRoot, events, hide, debugLog, startNotices, fail });
   await startApis({ config, events, fail, startNotices }, server);
 }
 

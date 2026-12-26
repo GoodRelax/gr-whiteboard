@@ -13,7 +13,8 @@ const { liveRedirects, redirectsAfterRename } = require("./board-id-redirect");
 const { FOLDER_MOVE_GAP_MS, FOLDER_MOVE_TRIES } = require("./board-lifecycle");
 const { isLineHeight } = require("./request-rules");
 const {
-  createToken, isUnreadableFile, isUnsupportedVersion, keepBrokenFile, loadOrCreateToken, pauseMs, readVersionedJson, writeFileAtomic,
+  createToken, deleteExpiredUnloadCopies, isUnreadableFile, isUnsupportedVersion, keepBrokenFile, loadOrCreateToken, pauseMs,
+  readVersionedJson, writeFileAtomic,
 } = require("./board-folder-file-store");
 const { removeTree } = require("./file-tree");
 
@@ -21,8 +22,8 @@ const META_FILE_VERSION = 1;
 const REDIRECTS_FILE_VERSION = 1;
 const DATA_VERSION = 2;
 // Spec: IMPS-744
-const CERT_SETTINGS_NAME = "cert-settings.json";
-const FORMER_CERT_SETTINGS_NAME = "cert-info.json";
+const CERT_RECORD_NAME = "cert-record.json";
+const FORMER_CERT_RECORD_NAME = "cert-info.json";
 // Why: A time in milliseconds has 13 digits until the year 2286, so a name with a year or a small number is of somebody else.
 const DELETING_NAME = /^(.+)-[0-9]{13}$/;
 
@@ -44,10 +45,10 @@ function boardFolderPaths(folder) {
   });
 }
 
-// Summary: lanFolderPaths shall return the CA and certificate paths of the LAN folder (as 0.7.15), with `cert-settings.json`.
+// Summary: lanFolderPaths shall return the CA and certificate paths of the LAN folder (as 0.7.15), with `cert-record.json`.
 // Spec: FR-155, IMPS-539, IMPS-744, IMPS-746
-// Why: `formerCertSettings` is the former name `cert-info.json` (0.7.x and the builds of 0.8.0 before the rename); a reader takes it
-// only while `cert-settings.json` is missing.
+// Why: `formerCertRecord` is the former name `cert-info.json` (0.7.x and the builds of 0.8.0 before the rename); a reader takes it
+// only while `cert-record.json` is missing.
 // @purity pure
 function lanFolderPaths(folder) {
   return Object.freeze({
@@ -56,8 +57,8 @@ function lanFolderPaths(folder) {
     caKey: path.join(folder, "ca-key.pem"),
     cert: path.join(folder, "cert.pem"),
     key: path.join(folder, "key.pem"),
-    certSettings: path.join(folder, CERT_SETTINGS_NAME),
-    formerCertSettings: path.join(folder, FORMER_CERT_SETTINGS_NAME),
+    certRecord: path.join(folder, CERT_RECORD_NAME),
+    formerCertRecord: path.join(folder, FORMER_CERT_RECORD_NAME),
   });
 }
 
@@ -90,6 +91,8 @@ function dataRootPaths(dataRoot) {
     archive,
     oldBoard: path.join(root, "board"),
     boardMigrated: path.join(root, "board.migrated"),
+    // Spec: IMPS-754, IMPS-755
+    vendor: path.join(root, "vendor"),
     // @purity pure
     boardFolder(id) {
       return path.join(boards, id);
@@ -194,13 +197,40 @@ function listFolderNames(parent) {
   return entries.filter((entry) => entry.isDirectory() && !entry.name.startsWith(".")).map((entry) => entry.name).sort();
 }
 
+// Summary: deleteExpiredUnloadCopiesOfDataRoot shall delete the copies older than 14 days at `nowMs` in `unload-copies/` of every
+// Board Folder and every archived Board Folder of the Data Root, and return the count of the copies that it could not delete.
+// Spec: FR-1252, IMPS-762
+// Why: A Board that never loads again still loses its old copies, at the next start of the Board Server. A folder that cannot be
+// read is left for the next start; the start goes on.
+// @purity non-pure
+function deleteExpiredUnloadCopiesOfDataRoot(dataRoot, nowMs) {
+  const paths = dataRootPaths(dataRoot);
+  let undeletedCount = 0;
+  for (const parent of [paths.boards, paths.archive]) {
+    let names = [];
+    try {
+      names = listFolderNames(parent);
+    } catch {
+      continue;
+    }
+    for (const name of names) {
+      try {
+        undeletedCount += deleteExpiredUnloadCopies(boardFolderPaths(path.join(parent, name)).unloadCopies, nowMs).length;
+      } catch {
+        undeletedCount += 1;
+      }
+    }
+  }
+  return undeletedCount;
+}
+
 // Summary: createBoardCatalog shall keep the `meta.json` and the Token of every stored Board in memory from the start.
 // Spec: IMPS-332, IMPS-333, ADR-021
 // Why: `clock` is a function that returns epoch ms; tests pass a fixed one.
 // Why: Each change writes the file first and then the memory, in one synchronous step, so both always agree.
 // @purity non-pure
 function createBoardCatalog(dataRoot, clock, options = {}) {
-  const rootPaths = dataRootPaths(dataRoot);
+  const pathsOfDataRoot = dataRootPaths(dataRoot);
   // Why: One try per call; the BoardLifecycleStateMachine counts the tries and waits with the FolderMoveRetryTimer (ADR-013).
   const oneTry = { ...(options.moveOptions || {}), tries: 1 };
   const entries = new Map();
@@ -220,8 +250,8 @@ function createBoardCatalog(dataRoot, clock, options = {}) {
       if (areRedirectsUnread) throw new AppError("FileUnreadable", 500, "board-id-redirects.json cannot be read; nothing changed");
       next = [...found.filter((redirect) => !wanted.some((each) => each.oldBoardId === redirect.oldBoardId)), ...wanted];
     }
-    fs.mkdirSync(rootPaths.root, { recursive: true });
-    writeFileAtomic(rootPaths.boardIdRedirects, JSON.stringify({ formatVersion: REDIRECTS_FILE_VERSION, redirects: next }));
+    fs.mkdirSync(pathsOfDataRoot.root, { recursive: true });
+    writeFileAtomic(pathsOfDataRoot.boardIdRedirects, JSON.stringify({ formatVersion: REDIRECTS_FILE_VERSION, redirects: next }));
     redirects = next;
   }
 
@@ -295,9 +325,9 @@ function createBoardCatalog(dataRoot, clock, options = {}) {
   function readRedirects() {
     let read;
     try {
-      read = readVersionedJson(rootPaths.boardIdRedirects, REDIRECTS_FILE_VERSION);
+      read = readVersionedJson(pathsOfDataRoot.boardIdRedirects, REDIRECTS_FILE_VERSION);
       if (read.broken) {
-        const keptAs = keepBrokenFile(rootPaths.boardIdRedirects, clock());
+        const keptAs = keepBrokenFile(pathsOfDataRoot.boardIdRedirects, clock());
         warnings.push(`board-id-redirects.json could not be read (${read.broken}); kept as ${keptAs}`);
       }
       areRedirectsUnread = false;
@@ -324,14 +354,14 @@ function createBoardCatalog(dataRoot, clock, options = {}) {
   function purgeDeleting() {
     let names;
     try {
-      names = listFolderNames(rootPaths.deleting);
+      names = listFolderNames(pathsOfDataRoot.deleting);
     } catch (error) {
       warnings.push(error.message);
       return;
     }
     for (const name of names) {
       const [, id] = DELETING_NAME.exec(name) || [];
-      const folder = path.join(rootPaths.deleting, name);
+      const folder = path.join(pathsOfDataRoot.deleting, name);
       if (!(isBoardId(id) && (isBoardFolder(folder) || isEmptyFolder(folder)))) continue;
       const removal = removeBoardFolder(folder);
       if (!removal.isRemoved) warnings.push(`the rest of the deleted board ${id} could not be removed (${removal.errorCode}); the next start tries again`);
@@ -384,9 +414,9 @@ function createBoardCatalog(dataRoot, clock, options = {}) {
       warnings.push(`board-id-redirects.json could not be written (${error.code || "error"})`);
     }
     const found = new Map();
-    for (const id of boardIdsIn(rootPaths.boards)) found.set(id, readEntry(id, rootPaths.boardFolder(id), false));
-    for (const id of boardIdsIn(rootPaths.archive)) {
-      if (!found.has(id)) found.set(id, readEntry(id, rootPaths.archiveFolder(id), true));
+    for (const id of boardIdsIn(pathsOfDataRoot.boards)) found.set(id, readEntry(id, pathsOfDataRoot.boardFolder(id), false));
+    for (const id of boardIdsIn(pathsOfDataRoot.archive)) {
+      if (!found.has(id)) found.set(id, readEntry(id, pathsOfDataRoot.archiveFolder(id), true));
     }
     // Why: The originals come first, so the copy gets the new Token and the links of the original live on.
     const originalsFirst = [...found.values()].sort((a, b) => Number(handMadeIds.has(a.id)) - Number(handMadeIds.has(b.id)));
@@ -441,7 +471,7 @@ function createBoardCatalog(dataRoot, clock, options = {}) {
   loadAll();
 
   const catalog = Object.freeze({
-    rootPaths,
+    pathsOfDataRoot,
     // Summary: list shall return every stored and archived Board, sorted by ID, each with `isArchived`.
     // @purity semi-pure-mutable
     list() {
@@ -486,8 +516,8 @@ function createBoardCatalog(dataRoot, clock, options = {}) {
       const id = meta.id;
       throwIfClash(id, null);
       const nowMs = clock();
-      const folder = rootPaths.boardFolder(id);
-      fs.mkdirSync(rootPaths.boards, { recursive: true });
+      const folder = pathsOfDataRoot.boardFolder(id);
+      fs.mkdirSync(pathsOfDataRoot.boards, { recursive: true });
       if (!isEmptyFolder(folder)) {
         if (fs.existsSync(folder)) throw new AppError("BoardExists", 409, `a folder ${id} that holds no board is in the folder boards`, { id, title: id });
         fs.mkdirSync(folder);
@@ -543,7 +573,7 @@ function createBoardCatalog(dataRoot, clock, options = {}) {
     // @purity non-pure
     moveRenamedFolder(oldBoardId, newBoardId) {
       const entry = entryOrThrow(oldBoardId);
-      const folder = rootPaths.boardFolder(newBoardId);
+      const folder = pathsOfDataRoot.boardFolder(newBoardId);
       moveBoardFolder(entry.folder, folder, oneTry);
       entries.delete(oldBoardId);
       entries.set(newBoardId, Object.freeze({ ...entry, id: newBoardId, folder }));
@@ -589,7 +619,7 @@ function createBoardCatalog(dataRoot, clock, options = {}) {
     archive(id) {
       const entry = entryOrThrow(id);
       if (entry.isArchived) return entry;
-      const folder = rootPaths.archiveFolder(id);
+      const folder = pathsOfDataRoot.archiveFolder(id);
       moveBoardFolder(entry.folder, folder, oneTry);
       const next = Object.freeze({ ...entry, isArchived: true, folder });
       entries.set(id, next);
@@ -602,7 +632,7 @@ function createBoardCatalog(dataRoot, clock, options = {}) {
     restore(id) {
       const entry = entryOrThrow(id);
       if (!entry.isArchived) throw new AppError("BoardExists", 409, `board ${id} is not archived`, { id, title: entry.title });
-      const folder = rootPaths.boardFolder(id);
+      const folder = pathsOfDataRoot.boardFolder(id);
       moveBoardFolder(entry.folder, folder, oneTry);
       const next = Object.freeze({ ...entry, isArchived: false, folder });
       entries.set(id, next);
@@ -614,7 +644,7 @@ function createBoardCatalog(dataRoot, clock, options = {}) {
     // @purity non-pure
     moveIntoDeleting(id) {
       const entry = entryOrThrow(id);
-      const deletingFolder = rootPaths.deletingFolder(id, clock());
+      const deletingFolder = pathsOfDataRoot.deletingFolder(id, clock());
       moveBoardFolder(entry.folder, deletingFolder, oneTry);
       entries.set(id, Object.freeze({ ...entry, folder: deletingFolder }));
     },
@@ -671,12 +701,13 @@ function createBoardCatalog(dataRoot, clock, options = {}) {
 }
 
 module.exports = {
-  CERT_SETTINGS_NAME,
+  CERT_RECORD_NAME,
   DATA_VERSION,
-  FORMER_CERT_SETTINGS_NAME,
+  FORMER_CERT_RECORD_NAME,
   boardFolderPaths,
   createBoardCatalog,
   dataRootPaths,
+  deleteExpiredUnloadCopiesOfDataRoot,
   lanFolderPaths,
   moveBoardFolder,
   pauseMs,

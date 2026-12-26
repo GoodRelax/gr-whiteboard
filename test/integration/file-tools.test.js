@@ -33,8 +33,8 @@ async function boardWith(t, elements, flags = []) {
 
 // Summary: readDebugLines shall return the lines of debug.log of the Data Root as objects, or none while the file is missing.
 function readDebugLines(server) {
-  if (!fs.existsSync(server.rootPaths.debugLog)) return [];
-  return fs.readFileSync(server.rootPaths.debugLog, "utf8").split("\n").filter(Boolean).map((line) => JSON.parse(line));
+  if (!fs.existsSync(server.pathsOfDataRoot.debugLog)) return [];
+  return fs.readFileSync(server.pathsOfDataRoot.debugLog, "utf8").split("\n").filter(Boolean).map((line) => JSON.parse(line));
 }
 
 function writeFile(folder, name, data) {
@@ -89,6 +89,15 @@ test("SCN-373: One undo takes back a load", async (t) => {
   await loadThreeElements(mcp, folder);
   assert.equal((await mcp.tool("undo_operation")).isError, false);
   assert.deepEqual((await items()).map((item) => item.id).sort(), ["note1", "note2", "note3", "note4", "note5"]);
+});
+
+// Spec: SCN-666, UC-22.OK, FR-274
+test("SCN-666: Load an unload copy", async (t) => {
+  const { mcp, folder, items } = await boardWith(t, fiveTexts());
+  const file = writeFile(folder, "hiring-20261226-1400.json", JSON.stringify(sceneOf([element("a"), element("b"), element("c")])));
+  const loaded = await mcp.tool("load_excalidraw", { file });
+  assert.match(loaded.text, /^ok opId=1 opKind=load figure=fig-1 elementCount=3 /);
+  assert.equal((await items()).length, 8);
 });
 
 // Spec: SC-203, FR-185, FR-274, FR-817
@@ -153,6 +162,7 @@ test("SCN-246: A file which load_excalidraw refuses", async (t) => {
     ["load_excalidraw", writeFile(folder, "notes.txt", "notes"), /^InvalidSource /],
     ["load_excalidraw", writeLargeFile(folder, "big.excalidraw", 33 * MB), /^InvalidSource /],
     ["load_excalidraw", writeFile(folder, "other.excalidraw", JSON.stringify({ ...sceneOf([]), type: "drawing" })), /^InvalidSource /],
+    ["load_excalidraw", writeFile(folder, "notes.json", JSON.stringify({ notes: ["a", "b"] })), /^InvalidSource /],
   ]);
 });
 
@@ -270,7 +280,7 @@ test("SC-177: The path stays on the PC side", async (t) => {
 // Spec: UC-24.OK, IMPS-402, IMPS-548
 test("given an imported SVG, when the Board Folder is read, then no file of it holds the SVG markup or the SVG in base64", async (t) => {
   const { server } = await importSvgFromSecretPlace(t);
-  const boardFiles = fs.readdirSync(server.rootPaths.boardFolder("hiring"), { recursive: true, withFileTypes: true }).filter((entry) => entry.isFile());
+  const boardFiles = fs.readdirSync(server.pathsOfDataRoot.boardFolder("hiring"), { recursive: true, withFileTypes: true }).filter((entry) => entry.isFile());
   for (const entry of boardFiles) {
     const text = fs.readFileSync(path.join(entry.parentPath || entry.path, entry.name), "utf8");
     assert.equal(text.includes("<rect") || text.includes(Buffer.from(SVG_TEXT).toString("base64")), false, entry.name);

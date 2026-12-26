@@ -370,6 +370,16 @@
                 }
               }
             }
+          },
+          "503": {
+            "description": "An error reply with the code `PageLibrariesUnavailable` while the libraries of the Page are not ready (IMPS-760). traces: FR-1249",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "error-reply.schema.json#/$defs/PageLibrariesUnavailable"
+                }
+              }
+            }
           }
         }
       }

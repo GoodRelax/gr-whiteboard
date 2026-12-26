@@ -653,11 +653,14 @@
             }
           },
           "503": {
-            "description": "An error reply with the code `ServerStopping`. traces: FR-212, FR-140",
+            "description": "An error reply with the code `ServerStopping`, or `PageLibrariesUnavailable` when the libraries of the Page are not ready within 60 s (IMPS-759). traces: FR-212, FR-140, FR-1249",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "error-reply.schema.json#/$defs/ServerStopping"
+                  "oneOf": [
+                    { "$ref": "error-reply.schema.json#/$defs/ServerStopping" },
+                    { "$ref": "error-reply.schema.json#/$defs/PageLibrariesUnavailable" }
+                  ]
                 }
               }
             }

@@ -44,7 +44,9 @@ async function settledView(person) {
 // @purity non-pure
 async function expectScrollToDrawing(board, at, size) {
   const person = await board.open({ hasFakeClock: true });
-  expect(await person.view()).toEqual({ left: 0, top: 0, right: 1000, bottom: 700, zoom: 1 });
+  // Why: Firefox lays the window out in 1/60 px, so the first view may end 1/6 px off the window; whole pixels count here.
+  const firstView = Object.fromEntries(Object.entries(await person.view()).map(([name, value]) => [name, Math.round(value)]));
+  expect(firstView).toEqual({ left: 0, top: 0, right: 1000, bottom: 700, zoom: 1 });
   await board.draw([{ id: "new", ...FIGURE, ...size }], at);
   const drawn = await boxOnBoard(person, (element) => element.id === "new");
   expect(drawn).toEqual({ ...at, ...size });
@@ -271,7 +273,9 @@ test("SCN-599: The Agent shows a figure to the Person", async ({ board }) => {
   const figureBox = { x: 6000, y: 4000, width: 200, height: 100 };
   for (const person of [first, second]) {
     await boxOnBoard(person, (element) => element.id === "near-box");
-    expect(isInside(figureBox, await settledView(person)), "the figure before scroll_view").toBe(false);
+    // Why: The view in the text tells a late scroll to the figure (zoom 1) from a late fit of the whole Board (zoom below 0.2).
+    const viewBefore = await settledView(person);
+    expect(isInside(figureBox, viewBefore), `the figure before scroll_view, view ${JSON.stringify(viewBefore)}`).toBe(false);
   }
   const reply = await board.tool("scroll_view", { figure });
   expect(reply).toBe("ok scroll openPageCount=2");

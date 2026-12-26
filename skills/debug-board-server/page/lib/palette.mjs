@@ -20,10 +20,13 @@ const GLYPH = Object.freeze({
   send: '<path d="M21 3 L10 14"/><path d="M21 3 L14.5 21 L10 14 L3 9.5 Z"/>',
   auto: '<circle cx="12" cy="13.5" r="7.5"/><path d="M12 10 V13.5 L14.5 15.5"/><path d="M9.5 2.5 H14.5"/><path d="M18.5 5.5 L20 4"/>',
   reading: '<path d="M2 12 C4.5 7 8 5 12 5 C16 5 19.5 7 22 12 C19.5 17 16 19 12 19 C8 19 4.5 17 2 12 Z"/><circle cx="12" cy="12" r="3"/>',
-  working: '<path d="M21 12 A9 9 0 1 1 15.5 3.7"/>',
+  // Spec: FR-173
+  // Why: The arrowhead at the end of the arc tells the work also when the arc stands still (prefers-reduced-motion), so the still arc
+  // differs from `unresponsive` (R-330). The arc ends at the upper right, where both lines of the arrowhead stay inside the viewBox.
+  working: '<path d="M19.8 16.5 A9 9 0 1 1 19.8 7.5"/><path d="M21 3.2 L19.8 7.5 L15.4 6.3"/>',
   // Spec: FR-1212
   // Provisional: OPI-10
-  // Why: The turning arc of `working` standing still, with an exclamation mark in the middle.
+  // Why: An arc like the arc of `working`, without the arrowhead, standing still, with an exclamation mark in the middle.
   unresponsive: '<path d="M21 12 A9 9 0 1 1 15.5 3.7"/><path d="M12 7.5 V12.5"/><path d="M12 16 V16.1"/>',
   waiting: '<path d="M4 9 V17 L6 19 H14 L16 17 V9 Z"/><path d="M16 11 H19 L20 12.5 L19 15 H16"/><path d="M8 3 V6"/><path d="M12 3 V6"/>',
   stopped: '<path d="M12 3 V11.5"/><path d="M7 6.2 A8 8 0 1 0 17 6.2"/>',

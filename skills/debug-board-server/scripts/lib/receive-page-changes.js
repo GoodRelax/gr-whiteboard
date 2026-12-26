@@ -29,7 +29,7 @@ function isAnswerFit(before, after) {
     && after.x === before.x && after.y === before.y && TEXT_SIZE_FIELDS.every((field) => after[field] === before[field]);
 }
 
-// Summary: createReceivePageChanges shall return the intake of the Pages of one Loaded Board.
+// Summary: createReceivePageChanges shall return the ReceivePageChanges of one Loaded Board.
 // Why: `syncPages` is the SyncPages of the Board, `limits` its LimitBoardSize, `sendPersonChanges` its SendPersonChanges; `imageRoomChars()` is the room that all Loaded Boards
 // together have left for images.
 // @purity non-pure

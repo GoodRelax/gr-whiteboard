@@ -82,8 +82,11 @@ test("SC-171: Export of an area in both formats", async ({ board }) => {
   const pngData = fs.readFileSync(path.join(folder, names.find((name) => name.endsWith(".png"))));
   expect([...pngData.subarray(0, 8)]).toEqual([137, 80, 78, 71, 13, 10, 26, 10]);
   const png = readPng(pngData);
-  expect(countColor(png, RED)).toBeGreaterThan(100);
-  expect(countColor(png, GREEN)).toBe(0);
+  // Why: The message tells the Region, the drawn box, and the size of the PNG, so a failure in one browser shows where the area went
+  // (WebKit found no red pixel in the run of 2026-12-26; the cause is open).
+  const shown = `the Region ${JSON.stringify(region)} of the box drawn from (400, 320) to (150, 150), a PNG of ${png.width} x ${png.height}`;
+  expect(countColor(png, RED), shown).toBeGreaterThan(100);
+  expect(countColor(png, GREEN), shown).toBe(0);
   const svg = fs.readFileSync(path.join(folder, names.find((name) => name.endsWith(".svg"))), "utf8");
   expect(svg).toMatch(/<path [^>]*d="/);
   expect(svg).toContain(HEX.red);

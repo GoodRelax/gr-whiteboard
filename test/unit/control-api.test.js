@@ -163,7 +163,7 @@ function fakeHost() {
 }
 
 // Summary: withApi shall run `use` with a Control API on a free port and a manual clock, and close the API after.
-async function withApi(use) {
+async function withApi(use, { vendorState = { unready: null } } = {}) {
   const host = fakeHost();
   const logged = [];
   const stops = [];
@@ -171,6 +171,8 @@ async function withApi(use) {
   const api = createControlApi({
     host, config: { controlPort: 0, maxTextChars: 20 }, redact: (text) => text.split("SECRET").join("[redacted]"),
     clock, debugLog: { write: (fields) => logged.push(fields) }, onStop: () => stops.push("stop"),
+    // Spec: IMPS-759
+    pageLibraryFetcher: { whenReady: async () => { if (vendorState.unready) throw vendorState.unready; } },
   });
   const port = await api.listen();
   try {
@@ -796,4 +798,15 @@ test("given a running reply and a client that keeps its connection, when the Con
     assert.equal(await closeWithSweeps(closing, clock), true, "before the limit that cuts connections");
     agent.destroy();
   });
+});
+
+// Spec: SCN-662, IMPS-759, FR-1249
+test("given libraries of the Page that are not ready, when the Agent opens a Board, then the open gets 503 PageLibrariesUnavailable and loads nothing", async () => {
+  const unready = new AppError("PageLibrariesUnavailable", 503, "the libraries of the page are not ready: no internet");
+  await withApi(async ({ port, calls }) => {
+    const reply = await call(port, "POST", "/v1/boards/a/open", { session: "k1" });
+    assert.deepEqual([reply.status, reply.json.errorCode], [503, "PageLibrariesUnavailable"]);
+    assert.match(reply.json.problemText, /no internet/);
+    assert.equal(calls.some((entry) => entry[0] === "open"), false);
+  }, { vendorState: { unready } });
 });

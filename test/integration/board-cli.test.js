@@ -289,10 +289,10 @@ for (const mode of ["--checks-lan-mode", "--prepares-lan-mode"]) {
 }
 
 // Spec: IMPS-544, IMPS-545
-test("given a cert-settings.json of a newer version, when setup.js --checks-lan-mode runs, then it refuses with UnsupportedDataVersion and leaves the file as it is", async (t) => {
+test("given a cert-record.json of a newer version, when setup.js --checks-lan-mode runs, then it refuses with UnsupportedDataVersion and leaves the file as it is", async (t) => {
   const root = fixtures.tempFolder(t, "cli-cert");
   fs.mkdirSync(path.join(root, "lan"));
-  const file = path.join(root, "lan", "cert-settings.json");
+  const file = path.join(root, "lan", "cert-record.json");
   fs.writeFileSync(file, "{\"formatVersion\":3}");
   const reply = await runCli(t, fixtures.SETUP, ["--checks-lan-mode", "--data-root", root]);
   assert.deepEqual([reply.code, reply.json.errorCode, reply.json.step], [1, "UnsupportedDataVersion", "setup"]);
@@ -308,7 +308,7 @@ test("given only the former name lan/cert-info.json of a newer version, when set
   fs.writeFileSync(file, "{\"formatVersion\":3}");
   const reply = await runCli(t, fixtures.SETUP, ["--checks-lan-mode", "--data-root", root]);
   assert.deepEqual([reply.code, reply.json.errorCode, reply.json.step], [1, "UnsupportedDataVersion", "setup"]);
-  assert.deepEqual([fs.readFileSync(file, "utf8"), fs.existsSync(path.join(root, "lan", "cert-settings.json"))], ["{\"formatVersion\":3}", false]);
+  assert.deepEqual([fs.readFileSync(file, "utf8"), fs.existsSync(path.join(root, "lan", "cert-record.json"))], ["{\"formatVersion\":3}", false]);
 });
 
 // Section: the start of a Board Server
@@ -339,6 +339,9 @@ test("SCN-413: LAN mode without a certificate", async (t) => {
   assert.deepEqual([reply.code, reply.json.errorCode, reply.json.isAlreadyRunning], [1, "CertMissing", false], reply.stdout);
   const status = await fixtures.request(controlPort, "GET", "/v1/status");
   assert.deepEqual([status.status, status.json.isLanMode, "lanPort" in status.json], [200, false, false]);
+  // Why: The Page waits for the libraries of the Page (503 PageLibrariesUnavailable before, IMPS-760); the open of a Board
+  // waits for them (IMPS-759), so the GET below meets ready copies without a sleep.
+  await fixtures.serverOn(t, { dataRoot: root, port, controlPort }).createBoard("default");
   assert.equal((await fixtures.request(port, "GET", "/b/default/")).status, 200, "the local address serves on");
   const failed = fixtures.readEvents(path.join(root, "server.log")).filter((event) => event.event === "LanModeFailed");
   assert.deepEqual(failed.map((event) => event.reason), ["CertMissing"]);
@@ -367,6 +370,37 @@ test("SCN-508: A Board Server which ends with no line in the log", async (t) => 
   // Why: Internal with the exit code shows the reply of the exit; a reply after the 15 s limit would be StartTimeout.
   assert.deepEqual([ended.code, ended.json.errorCode], [1, "Internal"]);
   assert.match(ended.json.problemText, /exit code 6/);
+});
+
+// Why: The problemText of IMPS-764 for a list that the system cannot find.
+const MANIFEST_MISSING_TEXT = "vendor-manifest.json of the plugin, the list of the libraries of the page, is missing or cannot be read (ENOENT); install the plugin again";
+
+// Summary: manifestMissingPreload shall return the environment in which every read of vendor-manifest.json fails with ENOENT, in
+// board.js and in server.js, as in a broken install of the plugin.
+function manifestMissingPreload(folder) {
+  return preloadOptions(folder, `
+    const fs = require("fs");
+    const realReadFileSync = fs.readFileSync;
+    fs.readFileSync = function readFileSyncWithNoManifest(file, ...rest) {
+      if (/vendor-manifest\\.json$/.test(String(file))) throw Object.assign(new Error("ENOENT: no such file"), { code: "ENOENT" });
+      return realReadFileSync.call(fs, file, ...rest);
+    };`);
+}
+
+// Spec: SCN-667, IMPS-764, FR-001
+test("SCN-667: A missing list of the libraries names the install of the plugin as the cause", async (t) => {
+  const root = fixtures.tempFolder(t, "cli-no-manifest");
+  const env = manifestMissingPreload(root);
+  const dataRoot = path.join(root, "data");
+  const started = await runCli(t, fixtures.BOARD_CLI, await startArgsOn(dataRoot, await freePortOf()), env);
+  assert.deepEqual([started.code, started.json.errorCode, started.json.problemText], [1, "Internal", MANIFEST_MISSING_TEXT], started.stdout);
+  assert.equal(fs.existsSync(dataRoot), false, "the data folder does not change");
+  const serverRoot = path.join(root, "server-data");
+  const ports = ["--port", String(await freePortOf()), "--control-port", String(await freePortOf())];
+  const ended = await fixtures.runProgram(t, fixtures.SERVER, ["--data-root", serverRoot, ...ports], { env, limitMs: 15000 });
+  const logged = fixtures.readEvents(path.join(serverRoot, "server.log")).filter((event) => event.event === "ServerFailed");
+  assert.deepEqual(logged.map((event) => [event.reason, event.problemText]), [["Internal", MANIFEST_MISSING_TEXT]]);
+  assert.equal(ended.code, 6);
 });
 
 // Spec: SCN-540, FR-1021, IMPS-617

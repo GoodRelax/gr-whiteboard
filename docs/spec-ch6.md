@@ -11,7 +11,7 @@ First file: [spec-ch1-2.md](spec-ch1-2.md)
 | Unit test        | MessageTracker, AnswerPlacement, BoardStore, SyncPages, HandOutJobs, config, LAN helpers, API checks | Every cell of the 4.4.2 and 4.4.3 tables. Edge values: empty Board, blank text, `settleMs` 0, equal versions. SyncPages and HandOutJobs with fake Pages and a fake clock. | `node:test` | All pass |
 | Integration test | `server.js` as a child process; `client.js wait` and `watch` | A fake Page (SSE and POST) and the Control API: sync, Messages, typing, Answers, Board Token, Origin, saving, a crash, unreadable files, migration, unload, archive, and deletion. | `node:test` | All pass |
 | Manual test      | The Page in real browsers | Two Pages: sync, Answers, Screenshot, Leader Page change, restart; LAN mode from a second computer. | Browser | Scenarios in 6.2 pass |
-| Playwright test | The real Page in Chromium: each scenario of the last column, with the requirements in the tags of the scenario | test/e2e, run by hand: npm --prefix test/e2e test. The folder test/e2e comes with the Playwright step of 0.8.0. | Playwright | SC-091, SC-091a, SC-125, SC-133, SC-136 to SC-138, SC-142, SC-144, SC-161, SC-164, SC-165, SC-170, SC-171, SC-175, SC-176, SC-178, SC-184, SC-190, SC-191, SC-209 to SC-211, SC-221 to SC-225, SC-228, SCN-239, SCN-243, SCN-248, SCN-266, SCN-268 to SCN-271, SCN-274, SCN-278 to SCN-292, SCN-296, SCN-305, SCN-306, SCN-311, SCN-314, SCN-315, SCN-317 to SCN-322, SCN-333, SCN-336, SCN-341, SCN-356, SCN-358 to SCN-364, SCN-372, SCN-385 to SCN-387, SCN-392, SCN-395, SCN-398 to SCN-400, SCN-404, SCN-407, SCN-410, SCN-411, SCN-414, SCN-416, SCN-417, SCN-423, SCN-436 to SCN-441, SCN-521 to SCN-525, SCN-539, SCN-570, SCN-575, SCN-584, SCN-585, SCN-599, SCN-601 to SCN-605, SCN-609, SCN-640, and SCN-645 pass |
+| Playwright test | The real Page in Chromium, and with `GRWB_E2E_BROWSERS=firefox,webkit` in Firefox and WebKit on the computer of the BOSS (R-324): each scenario of the last column, with the requirements in the tags of the scenario | test/e2e, run by hand: npm --prefix test/e2e test. The folder test/e2e comes with the Playwright step of 0.8.0. In Firefox and WebKit the tests leave out the steps of the clipboard and of paste, and in Firefox also the steps of drop (a test whose subject they are is skipped; UAT-03 checks a paste on the iPad): Playwright gives the permissions of the clipboard only to Chromium, and in the run of 2026-12-26 Firefox and WebKit took neither the clipboard of the test nor the Ctrl+V of Playwright, and Firefox took no drop event that the test made (R-325). In WebKit, SCN-296 counts the streams that the Page opens and checks the 409 by a direct request, because the WebKit of Playwright reports no reply to an EventSource; the two tests of SCN-522 (50,000 Items, and a Board above the Size Limit) are skipped, because the WebKit of Playwright on Windows did not end the drag on 50,000 Items within the 150 s of the test, and did not connect a Page to a Board of more than 64 MB within 45 s (Chromium and Firefox took 4 s to 6 s), and its speed does not tell the speed of Safari on the iPad (R-325). | Playwright | SC-091, SC-091a, SC-125, SC-133, SC-136 to SC-138, SC-142, SC-144, SC-161, SC-164, SC-165, SC-170, SC-171, SC-175, SC-176, SC-178, SC-184, SC-190, SC-191, SC-209 to SC-211, SC-221 to SC-225, SC-228, SCN-239, SCN-243, SCN-248, SCN-266, SCN-268 to SCN-271, SCN-274, SCN-278 to SCN-292, SCN-296, SCN-305, SCN-306, SCN-311, SCN-314, SCN-315, SCN-317 to SCN-322, SCN-333, SCN-336, SCN-341, SCN-356, SCN-358 to SCN-364, SCN-372, SCN-385 to SCN-387, SCN-392, SCN-395, SCN-398 to SCN-400, SCN-404, SCN-407, SCN-410, SCN-411, SCN-414, SCN-416, SCN-417, SCN-423, SCN-436 to SCN-441, SCN-521 to SCN-525, SCN-539, SCN-570, SCN-575, SCN-584, SCN-585, SCN-599, SCN-601 to SCN-605, SCN-609, SCN-640, SCN-645, and SCN-658 pass |
 | Inspection       | Each row of the verification method table with the method Inspection | A person reads the `SKILL.md` files, one full session log, `index.html`, and `package.json`. | Reading | No finding of High or higher |
 | Scenario check   | Every scenario of 6.2 against the tests | A test SUB maps each scenario to a test or a manual step. | Reading | Every scenario has a test or a UAT step |
 | User acceptance test | 6.3 | The owner and the BOSS, Sunday 2026-11-01 11:00-12:00 JST, PC (Edge) and iPad (Safari), LAN mode. | Browser, Claude Code | Every UAT scenario passes, or the owner accepts a listed gap |
@@ -304,6 +304,8 @@ The table lists each requirement and each implementation specification (5.12) wh
 | NFR-23 | Demonstration | The BOSS demonstrates; the owner watches in the user acceptance test |
 | NFR-009 | Inspection | Review SUB (an AI in a separate session) |
 | NFR-35 | Inspection | Review SUB (an AI in a separate session) |
+| IMPS-752 | Inspection | Review SUB (an AI in a separate session); the unit tests of `tools/vendor-page-libraries` |
+| IMPS-753 | Inspection | Review SUB (an AI in a separate session); the unit tests of `tools/vendor-page-libraries` |
 | NFR-010 | Demonstration | The BOSS demonstrates; the owner watches in the user acceptance test |
 | IMPS-534 | Inspection | Review SUB (an AI in a separate session) |
 | NFR-013 | Demonstration | The BOSS demonstrates; the owner watches in the user acceptance test |
@@ -583,9 +585,56 @@ Feature: Talk with Claude Code on a local whiteboard
     Scenario: SCN-329 The Content Security Policy of the Page
       When a browser opens /b/default/
       Then the reply has the header content-security-policy
-      And script-src of the header names only 'self', https://esm.sh, and the hash of the import map of the Page
-      And connect-src of the header names only 'self' and https://esm.sh
+      And script-src of the header names only 'self' and the hash of the import map of the Page
+      And connect-src of the header names only 'self'
       And the header holds no 'unsafe-eval'
+
+    @UC-1.OK @FR-1246 @IMPS-749 @IMPS-750 @IMPS-751 @NFR-011 @NFR-24
+    Scenario: SCN-658 The Page opens with the libraries of the Board Server alone
+      Given the computer reaches no host but 127.0.0.1
+      When a browser opens /b/default/
+      Then the Page shows the Board with the palette
+      And every request of the Page goes to the Board Server
+      And GET /vendor/<a path of the list vendor-manifest.json> replies 200 with cache-control "public, max-age=31536000, immutable"
+      And GET /vendor/manifest.json and GET /vendor/<a path outside the list> reply 404 UnknownRoute
+
+    @UC-10.OK @FR-1248 @FR-1250 @IMPS-754 @IMPS-755 @IMPS-756 @IMPS-757
+    Scenario: SCN-659 The first start fetches the libraries of the Page into the Data Root
+      Given a Data Root with the folder vendor/<an older manifest ID>/ and no folder vendor/<manifest ID>/
+      And a fake esm.sh and a fake npm registry serve the files of a list
+      When the fetch of the libraries runs
+      Then vendor/<manifest ID>/ holds each file of the list with the SHA-256 of the list
+      And each module names the copies on the Board Server and no address of esm.sh
+      And no folder vendor/.fetching-<manifest ID>/ and no folder vendor/<an older manifest ID>/ is left
+
+    @FR-1249 @IMPS-755 @IMPS-757
+    Scenario: SCN-660 A fetch that fails keeps nothing and names the cause
+      Given a fake esm.sh serves one file of the list with other bytes
+      When the fetch of the libraries runs
+      Then the fetch ends with PageLibrariesUnavailable, and the message names the path of the file
+      And no folder vendor/<manifest ID>/ and no folder vendor/.fetching-<manifest ID>/ is left
+
+    @FR-1251 @IMPS-758
+    Scenario: SCN-661 The libraries come from the folder of GRWB_VENDOR_SOURCE
+      Given GRWB_VENDOR_SOURCE names a folder with the files of the list
+      When the fetch of the libraries runs
+      Then the fetch sends no request
+      And vendor/<manifest ID>/ holds each file of the list
+      And a file of the folder with other bytes ends the fetch with PageLibrariesUnavailable
+
+    @FR-1249 @IMPS-759 @IMPS-760 @NFR-24
+    Scenario: SCN-662 The APIs tell PageLibrariesUnavailable while the libraries are not ready
+      Given the fetch of the libraries of the Page has failed
+      When the Agent opens the Board "default"
+      Then the open starts a new fetch and replies 503 PageLibrariesUnavailable with the cause after its end
+      And GET /b/default/ and GET /vendor/<a path of the list> reply 503 PageLibrariesUnavailable
+
+    @FR-001 @FR-1248 @IMPS-764
+    Scenario: SCN-667 A missing list of the libraries names the install of the plugin as the cause
+      Given the file vendor-manifest.json of the plugin cannot be read
+      When board.js start runs, and when server.js starts
+      Then board.js prints Internal with the problemText that names vendor-manifest.json and tells to install the plugin again, and the data folder does not change
+      And server.js writes ServerFailed Internal with the same problemText into server.log and ends with the exit code 6
 
     @UC-10.RJ1 @NFR-005
     Scenario: SC-042 Board Token not in the log
@@ -1274,7 +1323,7 @@ Feature: Talk with Claude Code on a local whiteboard
       Given the Board runs in LAN mode
       When the user clicks "Join" on the Page
       Then the Page shows each LAN Board URL as text and as a QR code
-      And every request of the Page goes to esm.sh or to the Board Server, and none carries the link
+      And every request of the Page goes to the Board Server, and none carries the link
 
     @UC-11.OK @IMPS-311
     Scenario: SC-126 The plugin files
@@ -1294,7 +1343,7 @@ Feature: Talk with Claude Code on a local whiteboard
     Scenario: SC-128 The idle time ends
       Given the Board Server runs with --idle-unload-ms 3600000 and one Loaded Board with a Page and a Watcher
       When nobody touches the Page and the Agent changes nothing for 60 minutes
-      Then the Board Server writes unload-copies/whiteboard-<date>-<time>.excalidraw in the Board Folder with every Element except the deleted Elements
+      Then the Board Server writes unload-copies/<Board ID>-<date>-<hour><minute>.json in the Board Folder with every Element except the deleted Elements
       And the Board Server saves board.json and unloads the Board
       And the Watcher gets BoardUnloaded with reason "idle", idleMinutes 60, and exportPath
       And the Board Server stops, with ServerStopped reason "lastBoard"
@@ -1439,7 +1488,7 @@ Feature: Talk with Claude Code on a local whiteboard
 
   Rule: The palette (0.7.2)
 
-    @UC-19.OK @FR-171 @FR-581 @FR-582
+    @UC-19.OK @FR-171 @FR-581 @FR-582 @FR-1247
     Scenario Outline: SC-136 The palette covers no Excalidraw control
       Given a browser window of <size> px
       When the Page opens in LAN mode
@@ -1449,9 +1498,11 @@ Feature: Talk with Claude Code on a local whiteboard
       Examples:
         | size     | place |
         | 375x812  | under the right column (top 196 px) |
+        | 844x390  | under the right column (top 196 px), in one row |
         | 729x800  | under the right column (top 196 px) |
         | 820x1180 | under the Library button (top 68 px) |
         | 1024x800 | under the Library button (top 68 px) |
+        | 1180x820 | under the Library button (top 68 px) |
         | 1097x800 | under the Library button (top 68 px) |
         | 1280x800 | under the Library button (top 68 px) |
         | 1920x800 | under the Library button (top 68 px) |
@@ -1471,7 +1522,7 @@ Feature: Talk with Claude Code on a local whiteboard
     Scenario Outline: SC-137 The glyph of the Signal working
       Given the Page with the palette and one Watcher, and the system setting prefers-reduced-motion is <setting>
       When the Agent shows "working"
-      Then the Status mark is a blue arc which <motion>
+      Then the Status mark is a blue arc with an arrowhead at its end which <motion>
       And the Status mark has the tooltip and the accessible name "Claude: working on it"
 
       Examples:
@@ -1812,6 +1863,14 @@ Feature: Talk with Claude Code on a local whiteboard
       Given a Board with 5 Items, and the Agent has loaded a file of 3 Elements onto the Board
       When the Agent calls undo_operation once
       Then the Board holds the 5 old Items only
+
+    @UC-22.OK @FR-274
+    Scenario: SCN-666 Load an unload copy
+      Given a Board with 5 Items
+      And the file "C:/boards/hiring-20261226-1400.json" holds an Excalidraw file of 3 Elements, as an unload copy holds it
+      When the Agent calls load_excalidraw with that file
+      Then the reply is "ok" with elementCount=3
+      And the Board holds the 5 old Items and the 3 new Items
 
     @UC-23.RJ1 @FR-272 @manual
     Scenario: SC-173 Board text cannot start a file tool
@@ -2576,7 +2635,7 @@ Feature: Talk with Claude Code on a local whiteboard
       When the Board Server starts
       Then boards/default/baseline.json holds "formatVersion": 2, and each summary has points and isByClaude, and neither shape nor byClaude
       And boards/default/snapshots/3.json holds "formatVersion": 2, opKind, and changedElements, and neither kind nor changed
-      And lan/cert-settings.json holds "formatVersion": 2, lanAddresses, and certAddresses, and neither addresses nor named
+      And lan/cert-record.json holds "formatVersion": 2, lanAddresses, and certAddresses, and neither addresses nor named
       And lan/ holds no cert-info.json
       And boards/default/unload-copies/ holds the file of exports/
       And undo_operation takes back the drawing of the Snapshot
@@ -2884,6 +2943,7 @@ Feature: Talk with Claude Code on a local whiteboard
         | "C:/boards/notes.txt"                                | an error, isError true    |
         | "C:/boards/big.excalidraw" of 33 MB                  | an error, isError true    |
         | "C:/boards/other.excalidraw" with the type "drawing" | InvalidSource             |
+        | "C:/boards/notes.json" with no type "excalidraw"     | InvalidSource             |
 
     @UC-24.RJ1 @FR-272 @IMPS-389
     Scenario Outline: SCN-247 A picture file which breaks the file rule
@@ -4014,6 +4074,26 @@ Feature: Talk with Claude Code on a local whiteboard
       Then unload-copies/ of "a" still holds one file
       And BoardUnloaded has the path of the file as exportPath
 
+    @GL-4 @FR-161 @FR-1252 @IMPS-761 @IMPS-762
+    Scenario: SCN-663 An idle unload deletes the copies older than 14 days
+      Given the Board "default" has changed, and unload-copies/ of "default" holds a copy of 16 days, a copy whiteboard-20261101-120000.excalidraw of 55 days, and a copy of 6 days
+      When the idle time of "default" ends at 10:43 on 2026-12-26 (local time)
+      Then unload-copies/ of "default" holds the copy of 6 days and the new copy default-20261226-1043.json
+      And the new copy is an Excalidraw file with every Element except the deleted Elements
+
+    @GL-4 @FR-161 @IMPS-761
+    Scenario: SCN-664 Two copies in one minute
+      Given unload-copies/ of the Board "hiring" holds hiring-20261226-1043.json, and the Board has changed after the copy
+      When the idle time of "hiring" ends at 10:43 on 2026-12-26 (local time) again
+      Then the Board Server writes the new copy hiring-20261226-1043-2.json
+
+    @GL-4 @FR-1252 @IMPS-762
+    Scenario: SCN-665 A start deletes the old copies of every Board and of every archived Board
+      Given unload-copies/ of the Board "a" holds a copy of 25 days and a copy of 1 day, and unload-copies/ of the archived Board "b" holds a copy of 55 days and a copy of 6 days
+      When the Board Server starts
+      Then unload-copies/ of "a" holds only the copy of 1 day
+      And unload-copies/ of "b" holds only the copy of 6 days
+
     @GL-10 @FR-1041 @IMPS-593
     Scenario: SCN-471 The rights of the secret files
       Given a computer with macOS or Linux, and a Data Root of an earlier version whose token.txt, ca-key.pem, and key.pem other users can read
@@ -4949,7 +5029,7 @@ Feature: Talk with Claude Code on a local whiteboard
         | stateDiagram                           | 6      |
         | flowchart with drawStyle "clean"       | 8      |
 
-    @UC-11.OK @UC-13.OK @FR-1143 @IMPS-700
+    @UC-11.OK @UC-13.OK @FR-1143 @IMPS-700 @IMPS-763
     Scenario: SCN-599 The Agent shows a figure to the Person
       Given two Pages of the Board are open, and the figure fig-7 lies outside both views
       When the Agent calls scroll_view with figure "fig-7"
@@ -5387,7 +5467,7 @@ Feature: User acceptance test of 0.4.1 and 0.5.0 (Sunday 2026-11-01 11:00 JST)
       And the Agent can still undo the last Operation of the Agent
 ```
 
-Gaps that the UAT does not cover: Firefox and macOS (NFR-008), and Mermaid types that become a picture other than pie (FR-095).
+Gaps that the UAT does not cover: macOS (NFR-008; not checked, and the README says so, R-324), Ubuntu until the owner runs the Hyper-V machine (R-324), Firefox and WebKit outside the Playwright tests (R-324), and Mermaid types that become a picture other than pie (FR-095).
 
 ---
 

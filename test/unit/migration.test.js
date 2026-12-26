@@ -7,7 +7,7 @@ const os = require("os");
 const path = require("path");
 const {
   DEFAULT_BOARD_TITLE, MIGRATION_WAIT_LIMIT_MS, forgetKeptFolder, checkMigrationDue, isProcessAlive, readKeptFolder, migrateIfNeeded,
-  moveFormerCertSettings,
+  moveFormerCertRecord,
 } = require("../../skills/debug-board-server/scripts/lib/migration");
 const { createBoardCatalog, lanFolderPaths } = require("../../skills/debug-board-server/scripts/lib/board-folder");
 
@@ -166,7 +166,7 @@ test("SCN-445: The migration writes the new keys", () => {
   assert.deepEqual(readJson(path.join(folder, "snapshots", "3.json")), { formatVersion: 2, opId: 3, opKind: "draw", atMs: 7, elements: [], changedElements: [{ id: "a", version: 1 }] });
   assert.equal(fs.readFileSync(path.join(folder, "snapshots", "4.json"), "utf8"), "{broken", "a broken file stays for its reader");
   assert.deepEqual(readJson(path.join(folder, "snapshots", "last-op-id.json")), { formatVersion: 1, opId: 4 });
-  assert.deepEqual(readJson(path.join(root, "lan", "cert-settings.json")), {
+  assert.deepEqual(readJson(path.join(root, "lan", "cert-record.json")), {
     formatVersion: 2, lanAddresses: ["10.0.0.2"], certAddresses: ["10.0.0.2"], caSerial: "01", createdMs: 1, notAfterMs: 2,
   });
   assert.equal(fs.existsSync(path.join(root, "lan", "cert-info.json")), false, "the copy has the new name only");
@@ -176,29 +176,29 @@ test("SCN-445: The migration writes the new keys", () => {
 });
 
 // Spec: IMPS-745
-test("given lan/cert-info.json and no cert-settings.json, when moveFormerCertSettings runs, then the file has the name cert-settings.json and the same content", () => {
+test("given lan/cert-info.json and no cert-record.json, when moveFormerCertRecord runs, then the file has the name cert-record.json and the same content", () => {
   const lan = lanFolderPaths(path.join(makeRoot(), "lan"));
   fs.mkdirSync(lan.folder);
-  fs.writeFileSync(lan.formerCertSettings, "{\"formatVersion\":2,\"caSerial\":\"01\"}");
-  moveFormerCertSettings(lan);
-  assert.deepEqual([fs.readFileSync(lan.certSettings, "utf8"), fs.existsSync(lan.formerCertSettings)], ["{\"formatVersion\":2,\"caSerial\":\"01\"}", false]);
+  fs.writeFileSync(lan.formerCertRecord, "{\"formatVersion\":2,\"caSerial\":\"01\"}");
+  moveFormerCertRecord(lan);
+  assert.deepEqual([fs.readFileSync(lan.certRecord, "utf8"), fs.existsSync(lan.formerCertRecord)], ["{\"formatVersion\":2,\"caSerial\":\"01\"}", false]);
 });
 
 // Spec: IMPS-745
-test("given both lan/cert-info.json and cert-settings.json, when moveFormerCertSettings runs, then both files stay as they are", () => {
+test("given both lan/cert-info.json and cert-record.json, when moveFormerCertRecord runs, then both files stay as they are", () => {
   const lan = lanFolderPaths(path.join(makeRoot(), "lan"));
   fs.mkdirSync(lan.folder);
-  fs.writeFileSync(lan.formerCertSettings, "former");
-  fs.writeFileSync(lan.certSettings, "now");
-  moveFormerCertSettings(lan);
-  assert.deepEqual([fs.readFileSync(lan.formerCertSettings, "utf8"), fs.readFileSync(lan.certSettings, "utf8")], ["former", "now"]);
+  fs.writeFileSync(lan.formerCertRecord, "former");
+  fs.writeFileSync(lan.certRecord, "now");
+  moveFormerCertRecord(lan);
+  assert.deepEqual([fs.readFileSync(lan.formerCertRecord, "utf8"), fs.readFileSync(lan.certRecord, "utf8")], ["former", "now"]);
 });
 
 // Spec: IMPS-745
-test("given a lan folder with no cert-info.json, when moveFormerCertSettings runs, then it makes no file", () => {
+test("given a lan folder with no cert-info.json, when moveFormerCertRecord runs, then it makes no file", () => {
   const lan = lanFolderPaths(path.join(makeRoot(), "lan"));
   fs.mkdirSync(lan.folder);
-  moveFormerCertSettings(lan);
+  moveFormerCertRecord(lan);
   assert.deepEqual(fs.readdirSync(lan.folder), []);
 });
 

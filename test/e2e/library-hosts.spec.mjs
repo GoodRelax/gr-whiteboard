@@ -1,20 +1,28 @@
-// Summary: Playwright test of the real hosts of a Page: a browser without the library cache loads the libraries from esm.sh itself.
-// Why: Every other test takes the libraries from the local cache (page-actions.mjs), so this test alone needs the network; `@network`
-// in its title lets a run without a network leave it out with `--grep-invert @network`.
+// Summary: Playwright test of the hosts of a Page: with every other host refused, a Page loads all its libraries from its Board Server.
+// Why: The browser context refuses each request to a host other than the Board Server, as a LAN with no internet does, so a library
+// that still came from esm.sh would leave the Page without the palette.
 
 import { expect, newTabs, openTab, test } from "./page-actions.mjs";
 
-const LIBRARY_HOST = "esm.sh";
+const VENDOR_PREFIX = "/vendor/packages/";
 
-// Spec: NFR-011, NFR-24, FR-939
-test("given a browser without the library cache, when a Page of a Board loads, then the Page asks only its Board Server and esm.sh @network", async ({ board, browser }) => {
-  const context = await newTabs(browser, { isCacheUsed: false });
+// Spec: SCN-658, FR-1246, NFR-011, NFR-24, FR-939, IMPS-749, IMPS-751
+test("SCN-658: The Page opens with the libraries of the Board Server alone", async ({ board, browser }) => {
+  const context = await newTabs(browser);
+  const ownHost = `127.0.0.1:${board.server.port}`;
+  const refused = [];
+  await context.route((url) => url.host !== ownHost, (route) => {
+    refused.push(new URL(route.request().url()).host);
+    return route.abort("internetdisconnected");
+  });
   try {
     const person = await openTab(context, board.server, board.id);
     await expect(person.palette).toBeVisible();
-    const hosts = person.hosts();
-    expect(hosts).toContain(LIBRARY_HOST);
-    expect(hosts.filter((host) => host !== LIBRARY_HOST && host !== `127.0.0.1:${board.server.port}`)).toEqual([]);
+    const fontPaths = await person.page.evaluate(() => performance.getEntriesByType("resource").map((entry) => new URL(entry.name).pathname)
+      .filter((pathname) => pathname.endsWith(".woff2")));
+    expect(refused).toEqual([]);
+    expect(person.hosts().filter((host) => host !== ownHost)).toEqual([]);
+    expect(fontPaths.every((pathname) => pathname.startsWith(VENDOR_PREFIX))).toBe(true);
   } finally {
     await context.close();
   }

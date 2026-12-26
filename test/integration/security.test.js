@@ -197,12 +197,16 @@ test("SCN-328: The Page of a local Board Server stays on the local computer", as
 // Spec: SCN-329, FR-863, NFR-011, NFR-014, NFR-24
 test("SCN-329: The Content Security Policy of the Page", async (t) => {
   const server = await startServer(t);
+  // Why: The Page waits for the libraries of the Page (503 PageLibrariesUnavailable before, IMPS-760); the open of a Board
+  // waits for them (IMPS-759), so the GET below meets the Page and its policy without a sleep.
+  await server.createBoard("default");
   const page = await request(server.port, "GET", "/b/default/");
   const policy = new Map(page.headers["content-security-policy"].split("; ").map((part) => [part.split(" ")[0], part.split(" ").slice(1)]));
-  const [own, site, hash, ...others] = policy.get("script-src");
-  assert.deepEqual([own, site, others], ["'self'", "https://esm.sh", []]);
+  const [own, hash, ...others] = policy.get("script-src");
+  assert.deepEqual([own, others], ["'self'", []]);
   assert.match(hash, /^'sha256-[A-Za-z0-9+/]{43}='$/);
-  assert.deepEqual(policy.get("connect-src"), ["'self'", "https://esm.sh"]);
+  assert.deepEqual(policy.get("connect-src"), ["'self'"]);
+  assert.doesNotMatch(page.headers["content-security-policy"], /esm\.sh/);
   assert.doesNotMatch(page.headers["content-security-policy"], /unsafe-eval/);
 });
 
@@ -347,7 +351,7 @@ test("SC-181: A page cannot write text into the log", async (t) => {
   await server.createBoard("default");
   const page = await server.page("default");
   await page.post("/api/activity", { debugEvents: [{ event: "send", count: 3, note: "secret words" }, { event: "secret words" }] });
-  const text = fs.readFileSync(server.rootPaths.debugLog, "utf8");
+  const text = fs.readFileSync(server.pathsOfDataRoot.debugLog, "utf8");
   assert.deepEqual(text.trim().split("\n").map((line) => JSON.parse(line)).map(({ event, component, count }) => [event, component, count]), [["send", "page", 3]]);
   assert.equal(text.includes("secret words"), false);
   assert.equal(server.events().some((event) => event.event === "send"), false);

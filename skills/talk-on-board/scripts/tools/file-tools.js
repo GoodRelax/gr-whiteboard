@@ -16,6 +16,8 @@ const { exportSvgSafety, swapSvgImages } = require("../lib/svg-swap");
 
 // Spec: FR-272
 const LOAD_MAX_BYTES = 32 * 1024 * 1024;
+// Spec: FR-274, R-333
+const LOAD_TYPES = Object.freeze([".excalidraw", ".json"]);
 const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 const PNG_HEADER_BYTES = 24;
 const KEPT_SHOWN = 10;
@@ -48,16 +50,18 @@ async function saveExcalidraw(args, context) {
   return { text: `ok save path=${quoted(writeNewFile(folder, fileNameAt(context.clock.now(), ".excalidraw"), data))}` };
 }
 
-// Spec: FR-272, FR-274, FR-821
-// Why: The Server checks the type and the version of the file; only the JSON form is checked here.
+// Spec: FR-272, FR-274, FR-821, FR-822
+// Why: The Server checks the type and the version of the file; only the JSON form is checked here. A `.json` file passes the
+// file rule too, because an unload copy of FR-161 holds the Excalidraw content under that extension (R-333); the check of
+// the Server refuses a `.json` file of another content (FR-822).
 // @purity non-pure
 async function loadExcalidraw(args, context) {
-  const read = readUserFile(args.file, { types: [".excalidraw"], maxBytes: LOAD_MAX_BYTES, encoding: "utf8" });
+  const read = readUserFile(args.file, { types: LOAD_TYPES, maxBytes: LOAD_MAX_BYTES, encoding: "utf8" });
   let scene;
   try {
     scene = JSON.parse(read.data);
   } catch (error) {
-    throw fileError("InvalidSource", "file", args.file, "the file is no JSON", "use a .excalidraw file that Excalidraw saved");
+    throw fileError("InvalidSource", "file", args.file, "the file is no JSON", "use a .excalidraw or .json file that Excalidraw saved");
   }
   const body = { scene };
   if (args.at) body.at = args.at;
@@ -163,7 +167,7 @@ const TOOLS = Object.freeze([
   },
   {
     name: "load_excalidraw",
-    description: "Add the items of a .excalidraw file to the board. One undo takes them back.",
+    description: "Add the items of an Excalidraw file (.excalidraw, or .json such as an unload copy) to the board. One undo takes them back.",
     inputSchema: inputOf({ file: FIELDS.text, at: FIELDS.at, board: FIELDS.board }, ["file"]),
     run: loadExcalidraw,
   },

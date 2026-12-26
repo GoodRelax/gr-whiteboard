@@ -6,3 +6,6 @@ package-lock.json
 *.png
 !docs/examples/**/*.png
 temp/
+# R-332: the libraries of the Page stay out of the repository; the Board Server fetches them into <Data Root>/vendor/,
+# and the tests take them from .run/vendor-cache/. The former copies of 0.8.0 builds lay here.
+skills/debug-board-server/page/vendor/

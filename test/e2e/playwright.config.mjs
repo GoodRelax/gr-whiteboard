@@ -1,4 +1,5 @@
-// Summary: The settings of the Playwright tests: one Chromium without a window, few workers, and no trace or video.
+// Summary: The settings of the Playwright tests: Chromium (and on request Firefox and WebKit) without a window, few workers, and no
+// trace or video.
 // Why: The address of a Page holds a Board Token, and a trace or a video would keep it. The results go to the temporary folder of the computer.
 
 import os from "node:os";
@@ -13,6 +14,13 @@ const PERF_RECORD_FILE = path.join(path.dirname(fileURLToPath(import.meta.url)),
 // `GRWB_E2E_PERF=1` runs only the performance checks, with their own record.
 const RUNS_PERF = process.env.GRWB_E2E_PERF === "1";
 const PERF_TAG = /@perf/;
+// Spec: R-324 (Firefox and WebKit run on the computer of the BOSS)
+// Why: `GRWB_E2E_BROWSERS` names the browsers of a run, for example `firefox,webkit` after `npx playwright install firefox webkit`;
+// without it a run uses Chromium alone, as before, so no run needs the other browsers installed.
+const KNOWN_BROWSERS = Object.freeze(["chromium", "firefox", "webkit"]);
+const BROWSERS = (process.env.GRWB_E2E_BROWSERS || "chromium").split(",").map((name) => name.trim()).filter((name) => name !== "");
+const UNKNOWN_BROWSERS = BROWSERS.filter((name) => !KNOWN_BROWSERS.includes(name));
+if (UNKNOWN_BROWSERS.length > 0) throw new Error(`GRWB_E2E_BROWSERS names unknown browsers: ${UNKNOWN_BROWSERS.join(", ")}`);
 
 export default defineConfig({
   testDir: ".",
@@ -28,5 +36,6 @@ export default defineConfig({
   expect: { timeout: 10000 },
   ...(RUNS_PERF ? { grep: PERF_TAG } : { grepInvert: PERF_TAG }),
   reporter: [["list"], ["junit", { outputFile: RUNS_PERF ? PERF_RECORD_FILE : RECORD_FILE }]],
-  use: { browserName: "chromium", headless: true, actionTimeout: 10000, trace: "off", video: "off", screenshot: "off" },
+  use: { headless: true, actionTimeout: 10000, trace: "off", video: "off", screenshot: "off" },
+  projects: BROWSERS.map((name) => ({ name, use: { browserName: name } })),
 });

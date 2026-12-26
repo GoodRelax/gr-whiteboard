@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "lan/cert-settings.json",
-  "description": "What the server certificate of LAN mode holds, in `<Data Root>/lan/cert-settings.json`. The files `ca.crt`, `ca-key.pem`, `cert.pem`, and `key.pem` beside `cert-settings.json` are PEM files (RFC 7468); the certificates follow RFC 5280. A file with no `formatVersion` reads as version 1, with the keys `addresses` and `named` of 0.7.x (5.13); `setup.js` refuses a newer `formatVersion` with `UnsupportedDataVersion` and leaves the file unchanged. 0.7.x and the builds of 0.8.0 before ruling R-325 named the file `cert-info.json`; `setup.js` reads a `cert-info.json` while no `cert-settings.json` is there (IMPS-746). traces: NFR-006, FR-771, FR-155, FR-558, FR-861, FR-1019",
+  "title": "lan/cert-record.json",
+  "description": "What the server certificate of LAN mode holds, in `<Data Root>/lan/cert-record.json`. The files `ca.crt`, `ca-key.pem`, `cert.pem`, and `key.pem` beside `cert-record.json` are PEM files (RFC 7468); the certificates follow RFC 5280. A file with no `formatVersion` reads as version 1, with the keys `addresses` and `named` of 0.7.x (5.13); `setup.js` refuses a newer `formatVersion` with `UnsupportedDataVersion` and leaves the file unchanged. 0.7.x and the builds of 0.8.0 before ruling R-325 named the file `cert-info.json`; `setup.js` reads a `cert-info.json` while no `cert-record.json` is there (IMPS-746). traces: NFR-006, FR-771, FR-155, FR-558, FR-861, FR-1019",
   "type": "object",
   "required": [
     "formatVersion",

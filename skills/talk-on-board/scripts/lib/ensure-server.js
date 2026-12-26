@@ -174,18 +174,24 @@ function createServerGate({ control, startServer, setupLan, clock }) {
   }
 
   // Summary: hasServerEnded shall be true when the refusal of a request shows that the Server ended or stops.
-  // Spec: IMPS-635, IMPS-174
+  // Spec: IMPS-635, IMPS-174, IMPS-437
   // Why: A Server that ends while it reads a request resets the connection (NetworkFailed). A reset alone is no proof of an end,
-  // so the status decides: nothing listens, or the Server stops.
+  // so the status decides: nothing listens, or the Server stops. The same end may reset the status request too (SC-197 failed so
+  // once in a full run), so a reset status request is asked again until EXIT_WAIT_MS has passed; any other error decides no end.
   // @purity non-pure
   async function hasServerEnded(error) {
     if (ENDED_CODES.includes(error.code)) return true;
     if (error.code !== "NetworkFailed") return false;
-    try {
-      const after = await readStatus();
-      return after === null || isStopping(after);
-    } catch (statusError) {
-      return false;
+    const deadlineMs = clock.monoNowMs() + EXIT_WAIT_MS;
+    for (;;) {
+      try {
+        const after = await readStatus();
+        return after === null || isStopping(after);
+      } catch (statusError) {
+        const isReset = statusError instanceof ToolError && statusError.code === "NetworkFailed";
+        if (!isReset || clock.monoNowMs() >= deadlineMs) return false;
+      }
+      await clock.delay(EXIT_POLL_MS);
     }
   }
 

@@ -177,7 +177,24 @@ function pageFolder() {
   fs.writeFileSync(path.join(folder, "lib", "secret.mjs"), "secret");
   fs.writeFileSync(path.join(folder, "lib", "font-subset-worker.mjs"), "subset();");
   fs.writeFileSync(path.join(folder, "ui-text.json"), "{\"tip.send\":\"Send\"}");
+  const library = path.join(folder, "vendor", "0123456789abcdef", "packages", "lib@1.0.0");
+  fs.mkdirSync(library, { recursive: true });
+  fs.writeFileSync(path.join(library, "lib.mjs"), "export const lib = 1;");
+  fs.writeFileSync(path.join(library, "font.woff2"), "wOF2");
+  fs.writeFileSync(path.join(library, "secret.mjs"), "secret");
   return folder;
+}
+
+// Summary: fakePageLibraryFetcherOf shall return a fake PageLibraryFetcher (page-library-fetcher.js) over the files of pageFolder: two listedPaths files, and
+// `unready` (an AppError or null) as the state of the fetch.
+// Spec: IMPS-749, IMPS-760
+function fakePageLibraryFetcherOf(folder, state = { unready: null }) {
+  const listedPaths = new Set(["packages/lib@1.0.0/lib.mjs", "packages/lib@1.0.0/font.woff2"]);
+  return {
+    unreadyError: () => state.unready,
+    checkedFilePathOf: (vendorPath) => (listedPaths.has(vendorPath) ? path.join(folder, "vendor", "0123456789abcdef", ...vendorPath.split("/")) : null),
+    whenReady: async () => { if (state.unready) throw state.unready; },
+  };
 }
 
 // Summary: withApi shall run `use` with a Board API on a free port and a manual clock, and close the API after.
@@ -187,8 +204,8 @@ async function withApi(use, options = {}) {
   const pageDir = pageFolder();
   const clock = manualClock();
   const api = createBoardApi({
-    host, config: { port: 0 }, clock, pageDir, redact: (text) => text.split(TOKEN_A).join("[redacted]"),
-    debugLog: { write: (fields) => logged.push(fields) }, ...options,
+    host, config: { port: 0 }, clock, pageDir, pageLibraryFetcher: fakePageLibraryFetcherOf(pageDir, options.vendorState), redact: (text) => text.split(TOKEN_A).join("[redacted]"),
+    debugLog: { write: (fields) => logged.push(fields) }, ...options.apiOptions,
   });
   const port = await api.listen();
   try {
@@ -363,7 +380,8 @@ test("given any valid Board ID, when a browser asks for the Page with no Token, 
     for (const id of ["a", "old-a", "b", "c", "none"]) pages.push(await call(port, "GET", `/b/${id}/`));
     assert.equal(new Set(pages.map((page) => `${page.status} ${page.text}`)).size, 1);
     assert.equal(pages[0].status, 200);
-    assert.match(pages[0].headers["content-security-policy"], /script-src 'self' https:\/\/esm\.sh 'sha256-/);
+    assert.match(pages[0].headers["content-security-policy"], /script-src 'self' 'sha256-[^']+'; /);
+    assert.doesNotMatch(pages[0].headers["content-security-policy"], /esm\.sh|https:/);
     assert.equal(pages[0].headers["referrer-policy"], "no-referrer");
   });
 });
@@ -379,7 +397,7 @@ test("given the root path, when a browser asks for it, then it is led to the def
 });
 
 // Spec: IMPS-254
-test("given the list of Page files, when a request names a file, then only a listed file comes and no path of the request reaches the disk", async () => {
+test("given the list of Page files, when a request names a file, then only a listedPaths file comes and no path of the request reaches the disk", async () => {
   await withApi(async ({ port }) => {
     assert.deepEqual([(await call(port, "GET", "/app.js")).text, (await call(port, "GET", "/favicon.ico")).status], ["app();", 204]);
     const module = await call(port, "GET", "/page/view-guard.mjs");
@@ -433,7 +451,7 @@ async function lanApiOf(t, configExtra = {}) {
   const pageDir = pageFolder();
   const clock = manualClock();
   const api = createBoardApi({
-    host: fakeHost(), config: { port: 0, lanPort: 0, caPort: 0, ...configExtra }, clock, pageDir, redact: (text) => text, debugLog: { write: () => {} },
+    host: fakeHost(), config: { port: 0, lanPort: 0, caPort: 0, ...configExtra }, clock, pageDir, pageLibraryFetcher: fakePageLibraryFetcherOf(pageDir), redact: (text) => text, debugLog: { write: () => {} },
   });
   const port = await api.listen();
   t.after(async () => {
@@ -490,7 +508,7 @@ test("given LAN mode on, when the Board API closes, then the port of LAN mode an
   const pageDir = pageFolder();
   t.after(() => fs.rmSync(pageDir, { recursive: true, force: true }));
   const clock = manualClock();
-  const api = createBoardApi({ host: fakeHost(), config: { port: 0, lanPort: 0, caPort: 0 }, clock, pageDir, redact: (text) => text, debugLog: { write: () => {} } });
+  const api = createBoardApi({ host: fakeHost(), config: { port: 0, lanPort: 0, caPort: 0 }, clock, pageDir, pageLibraryFetcher: fakePageLibraryFetcherOf(pageDir), redact: (text) => text, debugLog: { write: () => {} } });
   const port = await api.listen();
   const opened = await api.listenLan({ tls: testTls(), caDer: Buffer.from([0x30, 0x00]) });
   assert.deepEqual(await Promise.all([port, opened.lanPort, opened.caPort].map(isListening)), [true, true, true]);
@@ -529,6 +547,46 @@ test("given the UI text of the Page, when the Page asks for it with no Token, th
     assert.deepEqual([tips.status, tips.headers["content-type"], tips.json], [200, "application/json; charset=utf-8", { "tip.send": "Send" }]);
     assert.equal(tips.headers["content-security-policy"], page.headers["content-security-policy"]);
   });
+});
+
+// Spec: IMPS-749, IMPS-750, FR-1246
+test("given a copy of a library in the manifest, when a browser asks for it, then it comes with the type of its ending, a long cache, and the policy of the Page", async () => {
+  await withApi(async ({ port }) => {
+    const page = await call(port, "GET", "/b/default/");
+    const library = await call(port, "GET", "/vendor/packages/lib@1.0.0/lib.mjs");
+    const font = await call(port, "GET", "/vendor/packages/lib@1.0.0/font.woff2");
+    assert.deepEqual([library.status, library.text, library.headers["content-type"]], [200, "export const lib = 1;", "text/javascript; charset=utf-8"]);
+    assert.deepEqual([font.status, font.headers["content-type"]], [200, "font/woff2"]);
+    assert.equal(library.headers["cache-control"], "public, max-age=31536000, immutable");
+    assert.equal(library.headers["content-security-policy"], page.headers["content-security-policy"]);
+    assert.equal(page.headers["cache-control"], "no-store");
+  });
+});
+
+// Spec: IMPS-749
+test("given a path under /vendor/ outside the manifest, when a browser asks for it, then it gets 404 UnknownRoute and no file", async () => {
+  await withApi(async ({ port }) => {
+    for (const target of ["/vendor/manifest.json", "/vendor/packages/lib@1.0.0/secret.mjs", "/vendor/packages/lib@1.0.0/../../manifest.json",
+      "/vendor/packages/lib@1.0.0/%6cib.mjs", "/vendor/", "/vendor/packages/lib@1.0.0/lib.mjs/"]) {
+      const reply = await call(port, "GET", target);
+      assert.deepEqual([reply.status, reply.json && reply.json.errorCode], [404, "UnknownRoute"], target);
+    }
+    assert.equal((await call(port, "POST", "/vendor/packages/lib@1.0.0/lib.mjs", { body: {} })).status, 404);
+  });
+});
+
+// Spec: SCN-662, IMPS-760, FR-1249
+test("given copies of the libraries that are not ready, when a browser asks for the Page or a listedPaths copy, then it gets 503 PageLibrariesUnavailable with the cause", async () => {
+  const unready = new AppError("PageLibrariesUnavailable", 503, "the libraries of the page are not ready: no internet");
+  await withApi(async ({ port }) => {
+    for (const target of ["/b/default/", "/vendor/packages/lib@1.0.0/lib.mjs"]) {
+      const reply = await call(port, "GET", target);
+      assert.deepEqual([reply.status, reply.json && reply.json.errorCode], [503, "PageLibrariesUnavailable"], target);
+      assert.match(reply.text, /no internet/, target);
+    }
+    assert.equal((await call(port, "GET", "/vendor/packages/lib@1.0.0/secret.mjs")).status, 404);
+    assert.equal((await call(port, "GET", "/app.js")).status, 200);
+  }, { vendorState: { unready } });
 });
 
 // Spec: FR-1015, IMPS-704

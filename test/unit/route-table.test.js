@@ -92,7 +92,7 @@ test("given paths and methods outside the Control API table, when matchControl r
 
 // Spec: IMPS-62
 test("given paths and methods outside the Board API table, when matchBoard reads them, then there is no route", () => {
-  for (const [method, path] of [["GET", "/b/a"], ["GET", "/b/a/app.js"], ["GET", "/b/a/api/job"], ["POST", "/api/elements"], ["HEAD", "/"], ["POST", "/page/x.mjs"]]) {
+  for (const [method, path] of [["GET", "/b/a"], ["GET", "/b/a/app.js"], ["GET", "/b/a/api/job"], ["POST", "/api/elements"], ["HEAD", "/"], ["POST", "/page/x.mjs"], ["POST", "/vendor/x.mjs"], ["GET", "/vendorx/a.mjs"]]) {
     assert.equal(matchBoard(method, path), null, `${method} ${path}`);
   }
 });
@@ -104,6 +104,7 @@ test("given a path with .., encoded signs, or an empty ID, when the route is mat
   assert.equal(matchBoard("GET", "/b/..\\x/").boardId, "..\\x");
   assert.equal(matchBoard("GET", "/b//").boardId, "");
   assert.equal(matchBoard("GET", "/page/../app.js").rest, "../app.js");
+  assert.deepEqual([matchBoard("GET", "/vendor/../app.js").name, matchBoard("GET", "/vendor/../app.js").rest], ["vendorFile", "../app.js"]);
   assert.deepEqual([splitTarget("/b/../v1?x=1").path, splitTarget("//host/x").path, splitTarget(undefined).path], ["/b/../v1", "//host/x", ""]);
 });
 

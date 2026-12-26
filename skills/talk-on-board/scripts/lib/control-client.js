@@ -35,6 +35,10 @@ const NEXT = Object.freeze({
   PortInUse: "tell the user; open_board without isLanMode opens the board on this computer",
   ServerOutdated: "ask the user; after a permission in the chat, call close_board, then open_board",
   ServerStopping: "call the tool again",
+  // Spec: FR-1249, FR-1253, IMPS-759
+  // Why: A library that differs from the list after a good fetch means that the list of the plugin is old or broken, so the
+  // user updates the plugin (R-336).
+  PageLibrariesUnavailable: "tell the user the reason; the first start fetches the page libraries (about 48 MB) once, so it needs the internet; when the reason says that a library differs from vendor-manifest.json, ask the user to update the plugin; then call open_board again",
   RenameFailed: "nothing changed; try once more, or tell the user",
   FolderMoveFailed: "the data is whole; try once more, or tell the user",
   MigrationFailed: "the old data is unchanged; tell the user",

@@ -20,9 +20,12 @@ const { maskedLink } = require("./lib/lan");
 const { migrateWithNoFormerServer } = require("./lib/former-server");
 const { DEFAULT_BOARD_ID, DEFAULT_BOARD_TITLE, heldLogText, keepForeignLog } = require("./lib/migration");
 const { takeServerLock } = require("./lib/server-lock");
+const { VENDOR_MANIFEST_NAME, readVendorManifest } = require("./lib/page-library-fetcher");
 
 const SKILL_DIR = path.resolve(__dirname, "..");
 const SERVER = path.join(__dirname, "server.js");
+// Spec: IMPS-754, IMPS-764
+const VENDOR_MANIFEST_PATH = path.join(SKILL_DIR, VENDOR_MANIFEST_NAME);
 const START_TIMEOUT_MS = 15000;
 const STOP_TIMEOUT_MS = 10000;
 const POLL_MS = 200;
@@ -216,11 +219,18 @@ async function prepareDataRoot(dataRoot, controlPort, logPath) {
   }
 }
 
-// Spec: IMPS-1, IMPS-256, IMPS-2, FR-001, IMPS-617
+// Spec: IMPS-1, IMPS-256, IMPS-2, FR-001, IMPS-617, IMPS-764
+// Why: A missing or broken list of the libraries of the Page is a broken install of the plugin; it shows here with its cause,
+// before the data folder changes, and not as an exit of the Server with no line in its log.
 // @purity non-pure
 async function spawnServer(argv, controlPort) {
   const parsed = parseConfig(argv, "", SKILL_DIR);
   if (!parsed.isValid) return failure(parsed.reason, parsed.message);
+  try {
+    readVendorManifest(VENDOR_MANIFEST_PATH);
+  } catch (error) {
+    return failure(error.code, error.message);
+  }
   const { dataRoot, logPath } = parsed.config;
   const unready = await prepareDataRoot(dataRoot, controlPort, logPath);
   if (unready !== null) return { ...unready, logPath };

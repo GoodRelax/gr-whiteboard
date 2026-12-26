@@ -86,7 +86,7 @@ test("SC-191: A vanished Element comes back", async ({ board }) => {
   const person = await board.open();
   const vanishedLines = () => {
     // @purity semi-pure-mutable
-    const { debugLog } = board.server.rootPaths;
+    const { debugLog } = board.server.pathsOfDataRoot;
     const text = fs.existsSync(debugLog) ? fs.readFileSync(debugLog, "utf8") : "";
     return text.split("\n").filter((line) => line.includes(board.id) && line.includes("vanished"));
   };

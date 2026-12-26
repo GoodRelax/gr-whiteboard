@@ -1,12 +1,8 @@
 // Summary: Helpers of the Playwright tests: one Board Server and one MCP Server for each worker, a new Board for each test,
-// a Person who works on the real Page with the mouse and the keyboard, and the libraries of esm.sh from a local cache.
+// and a Person who works on the real Page with the mouse and the keyboard.
 // Why: Nothing here prints the address of a Page, because the address holds the Board Token.
 
-import crypto from "node:crypto";
-import fs from "node:fs";
-import path from "node:path";
 import { createRequire } from "node:module";
-import { fileURLToPath } from "node:url";
 import { test as base, expect } from "@playwright/test";
 
 const require = createRequire(import.meta.url);
@@ -14,8 +10,8 @@ export const boardServerFixtures = require("../integration/board-server-fixtures
 
 export { expect };
 
-const E2E_DIR = path.dirname(fileURLToPath(import.meta.url));
-// Why: The first Page loads its libraries from the library cache, or from esm.sh when the cache does not have them yet.
+// Why: The first Page of a browser context loads the libraries from the Board Server (about 7 MB without Mermaid), which takes them
+// from the cache of the tests (GRWB_VENDOR_SOURCE, test/vendor-cache.js).
 const LOAD_LIMIT_MS = 45000;
 // Why: The browser needs more time for a Job than the fake Page of the integration tests; the first Mermaid Job loads Mermaid.
 const SERVER_FLAGS = Object.freeze(["--job-timeout-ms", "40000", "--tick-ms", "200"]);
@@ -24,15 +20,17 @@ export const VIEW = Object.freeze({ width: 1000, height: 700 });
 // Why: The left properties panel is open from the start (FR-252) and covers the window left of about 220 px while a tool or a
 // selection shows it, so a Person clicks a new Board (no scroll, zoom 1) right of it, at this Board x.
 export const CLEAR_X = 300;
-const LIBRARY_HOST = "esm.sh";
 // Why: The Page keeps the theme under this key of the storage of the browser (app.js THEME_KEY); the context of `tabs` lives for the whole worker.
 const THEME_KEY = "grwb-theme";
-const LIBRARY_ADDRESSES = "https://esm.sh/**";
-// Why: `.gitignore` of the repository lists `.run/`, so the cached libraries stay out of git.
-const LIBRARY_CACHE_DIR = path.join(E2E_DIR, "..", "..", ".run", "e2e-library-cache");
-// Why: `route.fetch` gives the body without its transfer coding, so these headers of the network reply no longer fit the body.
-const DROPPED_LIBRARY_HEADERS = Object.freeze(new Set(["content-encoding", "content-length", "transfer-encoding", "connection", "keep-alive", "set-cookie", "date", "age", "alt-svc"]));
 const BROWSER_PERMISSIONS = Object.freeze(["clipboard-read", "clipboard-write"]);
+// Spec: 6.1 (the row Playwright test)
+// Why: Playwright gives the permissions of the clipboard only to Chromium. In the run of 2026-12-26, Firefox and WebKit took neither
+// the clipboard of the test nor the Ctrl+V of Playwright, so a step of the clipboard or of paste runs in Chromium alone; Firefox took
+// no drop event that the test made, so a step of drop runs in Chromium and WebKit.
+const CLIPBOARD_BROWSERS = Object.freeze(["chromium"]);
+const DROP_BROWSERS = Object.freeze(["chromium", "webkit"]);
+const CLIPBOARD_SKIP_REASON = "the clipboard and paste steps of the tests run in Chromium alone (6.1 of the spec)";
+const DROP_SKIP_REASON = "the drop steps of the tests run in Chromium and WebKit (6.1 of the spec)";
 const DRAG_STEPS = 6;
 // Why: A notice that stays open is checked past the longest time of any other notice (TOAST_MS.long, 12 s, page/lib/toast-presenter.mjs).
 const STICKY_CHECK_MS = 13000;
@@ -54,71 +52,46 @@ export function testScope() {
   };
 }
 
-// Section: The libraries of esm.sh
+// Section: Browser contexts
 
-// Summary: libraryCacheFilesOf shall return the paths of the reply and of the body that the cache keeps for one address.
-// @purity pure
-function libraryCacheFilesOf(address) {
-  const key = crypto.createHash("sha256").update(address).digest("hex");
-  return { replyFile: path.join(LIBRARY_CACHE_DIR, `${key}.json`), bodyFile: path.join(LIBRARY_CACHE_DIR, `${key}.body`) };
-}
-
-// Summary: writeWhole shall write a file under a temporary name and then rename it, so no reader sees half of it.
-// Why: Two workers may fill the same entry at once; the later rename wins, and both bodies are the same.
-// @purity non-pure
-function writeWhole(file, data) {
-  const partFile = `${file}.${process.pid}.${crypto.randomUUID()}.part`;
-  fs.writeFileSync(partFile, data);
-  try {
-    fs.renameSync(partFile, file);
-  } catch (error) {
-    fs.rmSync(partFile, { force: true });
-    if (!fs.existsSync(file)) throw error;
-  }
-}
-
-// Summary: serveLibrary shall answer a request of a Page to esm.sh from the library cache, and fill the cache from the network on a miss.
-// Why: A slow or absent network then fails only the test that checks the real hosts (library-hosts.spec.mjs).
-// Why: A redirect stays a redirect, so the browser asks for the new address again and resolves relative imports from it.
-// @purity non-pure
-async function serveLibrary(route) {
-  const request = route.request();
-  if (request.method() !== "GET") return route.continue();
-  const { replyFile, bodyFile } = libraryCacheFilesOf(request.url());
-  if (fs.existsSync(replyFile)) {
-    const { status, headers } = JSON.parse(fs.readFileSync(replyFile, "utf8"));
-    return route.fulfill({ status, headers, body: fs.readFileSync(bodyFile) });
-  }
-  let reply;
-  try {
-    reply = await route.fetch({ maxRedirects: 0 });
-  } catch {
-    return route.abort("internetdisconnected");
-  }
-  const status = reply.status();
-  const headers = Object.fromEntries(Object.entries(reply.headers()).filter(([name]) => !DROPPED_LIBRARY_HEADERS.has(name.toLowerCase())));
-  const body = await reply.body();
-  if (status < 400) {
-    fs.mkdirSync(LIBRARY_CACHE_DIR, { recursive: true });
-    writeWhole(bodyFile, body);
-    writeWhole(replyFile, JSON.stringify({ address: request.url(), status, headers }));
-  }
-  return route.fulfill({ status, headers, body });
-}
-
-// Summary: newTabs shall open a browser context whose Pages take the libraries of esm.sh from the library cache.
+// Summary: newTabs shall open a browser context for the Pages of the tests.
 // Why: `hasFakeClock` installs the fake clock of Playwright before any Page loads; the clock then runs with the real time
 // until a test moves it, and it holds for every Page of the context.
 // Why: `isTestCertTrusted` lets the context take the self-signed certificate of a test of LAN mode, as a device that trusts the CA does.
 // @purity non-pure
-export async function newTabs(browser, { hasFakeClock = false, isCacheUsed = true, isTestCertTrusted = false } = {}) {
-  const context = await browser.newContext({ viewport: VIEW, permissions: [...BROWSER_PERMISSIONS], ignoreHTTPSErrors: isTestCertTrusted });
-  if (isCacheUsed) await context.route(LIBRARY_ADDRESSES, serveLibrary);
+export async function newTabs(browser, { hasFakeClock = false, isTestCertTrusted = false } = {}) {
+  // Why: Only Chromium knows the permissions of the clipboard; Firefox and WebKit refuse the context with them.
+  const permissions = browser.browserType().name() === "chromium" ? [...BROWSER_PERMISSIONS] : [];
+  const context = await browser.newContext({ viewport: VIEW, permissions, ignoreHTTPSErrors: isTestCertTrusted });
   if (hasFakeClock) await context.clock.install();
   return context;
 }
 
 // Section: The Page of a Person
+
+// Summary: browserNameOf shall return the name of the browser of a Page: chromium, firefox, or webkit.
+// @purity non-pure
+function browserNameOf(page) {
+  return page.context().browser().browserType().name();
+}
+
+// Summary: isClipboardTestable shall tell whether the browser of a Page runs the steps of the clipboard and of paste.
+// @purity non-pure
+export function isClipboardTestable(page) {
+  return CLIPBOARD_BROWSERS.includes(browserNameOf(page));
+}
+
+// Summary: skipUnlessClipboardTestable shall skip the running test when its browser does not run the steps of the clipboard and of paste.
+// @purity non-pure
+export function skipUnlessClipboardTestable(page) {
+  test.skip(!isClipboardTestable(page), CLIPBOARD_SKIP_REASON);
+}
+
+// Summary: skipUnlessDropTestable shall skip the running test when its browser does not run the steps of drop.
+// @purity non-pure
+function skipUnlessDropTestable(page) {
+  test.skip(!DROP_BROWSERS.includes(browserNameOf(page)), DROP_SKIP_REASON);
+}
 
 // Summary: callPage shall run `work(app, value)` in the browser, where `app` is the running Excalidraw component of the Page.
 // Why: The Page keeps the API of Excalidraw for itself, so the test finds the component from its element on the screen.
@@ -286,15 +259,17 @@ function personOn(page, server, hosts) {
       await expect(person.editor).toBeVisible();
     },
     send: () => person.sendButton.click(),
-    // Summary: paste shall put a text on the clipboard and press Ctrl+V.
+    // Summary: paste shall put a text on the clipboard and press Ctrl+V, or skip the test outside Chromium.
     // @purity non-pure
     async paste(text) {
+      skipUnlessClipboardTestable(page);
       await page.evaluate((value) => navigator.clipboard.writeText(value), text);
       await page.keyboard.press("Control+V");
     },
-    // Summary: drop shall drop one file at a Board Point.
+    // Summary: drop shall drop one file at a Board Point, or skip the test in Firefox.
     // @purity non-pure
     async drop({ name, type, data }, at = { x: 500, y: 350 }) {
+      skipUnlessDropTestable(page);
       const point = await toWindow(at);
       await page.evaluate(({ base64, fileName, mimeType, x, y }) => {
         // @purity non-pure
@@ -378,7 +353,7 @@ export const test = base.extend({
   },
 
   // Summary: openOn shall open a Page of any Board Server in the browser; the Page closes after the test.
-  // Why: Each Page may ask only its Board Server and esm.sh, so every test checks the hosts of its requests.
+  // Why: Each Page may ask only its Board Server (NFR-24), so every test checks the hosts of its requests.
   // Why: `hasFakeClock: true` opens the Page in a context of this test with the fake clock (newTabs).
   openOn: async ({ tabs, browser }, use) => {
     // @purity non-pure
@@ -390,14 +365,14 @@ export const test = base.extend({
       people.push(person);
       return person;
     });
-    const others = people.flatMap((person) => person.hosts().filter((host) => host !== LIBRARY_HOST && host !== `127.0.0.1:${person.server.port}`));
+    const others = people.flatMap((person) => person.hosts().filter((host) => host !== `127.0.0.1:${person.server.port}`));
     // Why: A test that turns on the dark theme would leave it in the storage of the shared context, and the next test would open in the dark theme.
     for (const { page } of people) {
       if (!page.isClosed()) await page.evaluate((key) => window.localStorage.removeItem(key), THEME_KEY);
       await page.close();
     }
     if (clockTabs !== null) await clockTabs.close();
-    expect(others, "hosts beside the Board Server and esm.sh").toEqual([]);
+    expect(others, "hosts beside the Board Server").toEqual([]);
   },
 
   board: async ({ host, openOn, scope }, use, testInfo) => {

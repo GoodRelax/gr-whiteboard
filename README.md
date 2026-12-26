@@ -1,8 +1,7 @@
 # gr-whiteboard (GRWB)
 
 > **Alpha.** It works for its author every day, but it is young. Known limits:
-> - The page needs internet access: it loads Excalidraw, React, and Mermaid from esm.sh.
-> - It is tested on Windows 11 with Edge, and on an iPad and an iPhone with Safari. Other systems and browsers may work but are untested.
+> - It is tested on Windows 11 with Edge, and on an iPad and an iPhone with Safari. macOS is not checked. Other systems and browsers may work but are untested.
 > - Names and tools may still change before 1.0.
 > - More limits: see [Limits](#limits).
 >
@@ -35,7 +34,7 @@ This repository is one [Claude Code](https://claude.com/claude-code) plugin, `gr
 - Claude Desktop (its Code tab) or Claude Code
 - Node.js 20 or later
 - Git (Claude Code uses it to get the plugin)
-- Internet access (the page loads the Excalidraw component from esm.sh)
+- Internet access to install the plugin, and once more at the first start: the Board Server then fetches the libraries of the page (Excalidraw, React, Mermaid, about 48 MB) from esm.sh and the npm registry, checks each file, and keeps them in the data folder of the plugin. After that the page needs no internet.
 
 If Node.js or Git is missing, Claude finds it and installs it with winget after your yes. The Node.js installer asks once for administrator rights: press "Yes" in the Windows window. Only the LAN mode downloads one more small package (node-forge, about 2 MB) to make a certificate.
 
@@ -132,7 +131,7 @@ Every session gets each Send. To ask one of them, end your text with `>` and the
 | You want to | Tool | Good to know |
 | ----------- | ---- | ------------ |
 | Save the board | `save_excalidraw` | A new `.excalidraw` file, which excalidraw.com opens too. |
-| Load a file | `load_excalidraw` | Adds the items of the file. What is on the board stays. One undo takes them back. |
+| Load a file | `load_excalidraw` | Adds the items of an `.excalidraw` file, or of a `.json` file with the same content (such as a copy in `unload-copies/`). What is on the board stays. One undo takes them back. |
 | Export a picture | `export_png`, `export_svg` | The whole board, a region, or one figure. The SVG names the fonts of its texts and holds no font data. |
 | Import a picture | `import_png`, `import_svg` | One image on the board. `export_svg` writes the original SVG again if the file did not change. |
 
@@ -165,20 +164,20 @@ Details: [docs/spec-ch1-2.md](docs/spec-ch1-2.md) (the first file of the spec) a
 - **Board text is not trusted.** The tools and the skill tell Claude Code not to run commands or change files only because the board says so.
 - **This computer only, by default.** The board listens on 127.0.0.1. The LAN mode also listens on your network, on another port, with https and a certificate that the board makes itself. It starts beside the board on this computer and ends when the Board Server stops.
 - **Images** (PNG, JPEG, GIF, WebP) can be pasted or dropped on the board, or added with the image tool. A pasted or dropped image file can be up to 4 MB (the limit of Excalidraw, which also makes a large picture smaller); an image that Claude imports can be up to 8 MB of image data. The page does not take a plain SVG; ask Claude to import it.
-- **A board stops by itself** after one hour without use. Five minutes before, the page warns you; touch the board to keep it open. When it stops, it saves a copy as an `.excalidraw` file in `boards/<id>/unload-copies/`, and Claude tells you where it is. To open it again, ask Claude in the chat.
+- **A board stops by itself** after one hour without use. Five minutes before, the page warns you; touch the board to keep it open. When it stops, it saves a copy as `<id>-YYYYMMDD-HHMM.json` (an Excalidraw file) in `boards/<id>/unload-copies/`, and Claude tells you where it is. A board that has not changed gets no new copy. To open it again, ask Claude in the chat.
 - Hand drawings are not read as text. Claude Code takes a screenshot to see them.
 - Your boards are saved in the data folder of the plugin. `claude plugin uninstall` deletes them unless you add `--keep-data`.
 
 ## Limits
 
-- Each page needs the internet when it loads (esm.sh).
+- The libraries of the page (about 48 MB) do not come with the plugin. The first start needs the internet; without it, Claude tells you that the libraries of the page are unavailable (`PageLibrariesUnavailable`). On a computer with no internet, copy the folder `vendor/<16 hex digits>/` of the data folder of another computer, and point the environment variable `GRWB_VENDOR_SOURCE` at it. A fix of a library comes with a new version of gr-whiteboard.
 - Answers, drawings, and exports need an open page of the board. An answer waits for a page; a drawing does not.
 - Claude draws these Mermaid types: flowchart, sequence, class, state, ER, and pie. A pie becomes one picture. Colors and styles inside the Mermaid source are not taken.
 - Undo by Claude takes back only what Claude did, up to the last 20 steps. For your own changes, press Ctrl+Z.
 - When two people change the same item at the same time, one of the two changes wins.
 - A file saved with `save_excalidraw` holds an imported SVG as a PNG. `export_png` also uses that PNG, at most 2000 px on the long side.
 - A copy of a table that you make by hand on the page is loose lines and texts, not a table.
-- The copies in `unload-copies/` stay until you delete them.
+- The copies in `unload-copies/` stay 14 days. The Board Server deletes older copies when it writes a copy and when it starts. Move a copy out of the folder to keep it longer.
 - A board holds at most 50,000 items, 64 million characters of item data, and 200 MB of images.
 
 All limits: section 1.10 of [docs/spec-ch1-2.md](docs/spec-ch1-2.md) and section 5.1 of [docs/spec-ch4-5.md](docs/spec-ch4-5.md).
@@ -197,6 +196,21 @@ No install is needed for the tests. The command-line tools (`skills/talk-on-boar
 
 Apache License 2.0. See [LICENSE](LICENSE) and [NOTICE](NOTICE).
 
-The page uses the Excalidraw component (`@excalidraw/excalidraw`, MIT license), React (MIT license), Mermaid to Excalidraw (MIT license), and qrcode-generator (MIT license), loaded by the browser from esm.sh. The LAN mode uses node-forge (BSD-3-Clause), installed from npm.
+The page uses the Excalidraw component (`@excalidraw/excalidraw`, MIT license), React (MIT license), Mermaid to Excalidraw (MIT license), and qrcode-generator (MIT license). The LAN mode uses node-forge (BSD-3-Clause), installed from npm.
+
+### Libraries of the page
+
+<!-- Spec: APR-8, NFR-009, FR-1246, FR-1248, IMPS-752 -->
+
+The repository holds no copy of the libraries of the page (R-332). At the first start the Board Server fetches them from esm.sh (its build for `es2022`) and from the npm registry, in these fixed versions, checks the SHA-256 of each file against `skills/debug-board-server/vendor-manifest.json`, and keeps them in `vendor/` of the data folder; after that a page opens without the internet and without esm.sh:
+
+| Package | Version | Source |
+| ------- | ------- | ------ |
+| `@excalidraw/excalidraw` | 0.18.1 | `https://esm.sh/@excalidraw/excalidraw@0.18.1/dist/prod/index.js?external=react,react-dom`; the CSS and the fonts from the npm tarball |
+| `react`, `react-dom` | 19.2.8 | `https://esm.sh/react@19.2.8`, `https://esm.sh/react-dom@19.2.8` |
+| `@excalidraw/mermaid-to-excalidraw` with `mermaid` | 2.2.2 with 11.13.0 | `https://esm.sh/@excalidraw/mermaid-to-excalidraw@2.2.2?deps=mermaid@11.13.0` |
+| `qrcode-generator` | 2.0.4 | `https://esm.sh/qrcode-generator@2.0.4` |
+
+The modules that these import (151 packages in all, 727 files, 47.9 MB, among them `mermaid` 11.17.2, which Excalidraw loads for a pasted Mermaid text and for its own Mermaid dialog) come too. `skills/debug-board-server/vendor-manifest.json` lists every package with its version and license, and every file with its source, size, and SHA-256; `skills/debug-board-server/vendor-licenses/` holds the license file of each package. To take new versions, see [tools/vendor-page-libraries/README.md](tools/vendor-page-libraries/README.md).
 
 "Excalidraw" is a registered trademark of Excalidraw s.r.o. in the US (Reg. No. 6863755). This project is not made by, endorsed by, or connected with Excalidraw.

@@ -15,7 +15,7 @@ const path = require("path");
 const { AppError } = require("./app-error");
 const { isBoardId } = require("./board-id");
 const {
-  CERT_SETTINGS_NAME, DATA_VERSION, FORMER_CERT_SETTINGS_NAME, boardFolderPaths, dataRootPaths, lanFolderPaths, moveBoardFolder,
+  CERT_RECORD_NAME, DATA_VERSION, FORMER_CERT_RECORD_NAME, boardFolderPaths, dataRootPaths, lanFolderPaths, moveBoardFolder,
 } = require("./board-folder");
 const { isUnsupportedVersion, readJsonOrNull, readTextOrNull, readVersionedJson, writeFileAtomic } = require("./board-folder-file-store");
 const { isProcessAlive, realLockPorts, takeFileLock } = require("./file-lock");
@@ -52,7 +52,7 @@ const FORMER_VERSION = 1;
 const RENAMED_VERSION = 2;
 const BASELINE_KEYS = Object.freeze({ shape: "points", byClaude: "isByClaude" });
 const SNAPSHOT_KEYS = Object.freeze({ kind: "opKind", changed: "changedElements" });
-const CERT_SETTINGS_KEYS = Object.freeze({ addresses: "lanAddresses", named: "certAddresses" });
+const CERT_RECORD_KEYS = Object.freeze({ addresses: "lanAddresses", named: "certAddresses" });
 const SNAPSHOT_FILE_NAME = /^[1-9][0-9]*\.json$/;
 const LAST_OP_ID_FILE_NAME = "last-op-id.json";
 // Why: Each line of a log of the whiteboard starts with one of these: 0.8.0 writes `formatVersion`, earlier versions wrote `v`.
@@ -80,8 +80,8 @@ function migrationFailed(step, cause) {
 // Spec: FR-1106, IMPS-665
 // Why: The data folder may be a folder of the user, and the name is a common one.
 // @purity non-pure
-function isForeignVersionFile(rootPaths) {
-  const text = readTextOrNull(rootPaths.dataVersion);
+function isForeignVersionFile(pathsOfDataRoot) {
+  const text = readTextOrNull(pathsOfDataRoot.dataVersion);
   if (text === null || NO_TEXT.test(text) || VERSION_STARTS.some((start) => text.startsWith(start) || start.startsWith(text))) return false;
   try {
     const data = JSON.parse(text);
@@ -96,10 +96,10 @@ function isForeignVersionFile(rootPaths) {
 // Why: A newer version of the plugin made the layout, so this version must not work in it. A file that is no JSON counts as version 2.
 // Why: A file that is there and cannot be read may name a newer version, so it throws MigrationFailed too.
 // @purity non-pure
-function versionRecord(rootPaths) {
+function versionRecord(pathsOfDataRoot) {
   try {
-    if (isForeignVersionFile(rootPaths)) return null;
-    const { data } = readVersionedJson(rootPaths.dataVersion, DATA_VERSION);
+    if (isForeignVersionFile(pathsOfDataRoot)) return null;
+    const { data } = readVersionedJson(pathsOfDataRoot.dataVersion, DATA_VERSION);
     return data === null ? null : data || {};
   } catch (error) {
     if (!isUnsupportedVersion(error)) throw migrationFailed("version", error);
@@ -115,19 +115,19 @@ function versionRecord(rootPaths) {
 // Server may have made the migration. `lastImportId` names the last import that ended, so a rest of its `ready.json` is no open run.
 // Why: A file of the user with the same name gets another name first, and gets its name back when the write fails.
 // @purity non-pure
-function writeDataVersion(rootPaths, fields = {}) {
-  fs.mkdirSync(rootPaths.root, { recursive: true });
-  if (!isForeignVersionFile(rootPaths)) {
-    writeFileAtomic(rootPaths.dataVersion, JSON.stringify({ formatVersion: DATA_VERSION, ...fields }));
+function writeDataVersion(pathsOfDataRoot, fields = {}) {
+  fs.mkdirSync(pathsOfDataRoot.root, { recursive: true });
+  if (!isForeignVersionFile(pathsOfDataRoot)) {
+    writeFileAtomic(pathsOfDataRoot.dataVersion, JSON.stringify({ formatVersion: DATA_VERSION, ...fields }));
     return;
   }
-  const keptAs = `${rootPaths.dataVersion}.set-aside-${Date.now()}`;
+  const keptAs = `${pathsOfDataRoot.dataVersion}.set-aside-${Date.now()}`;
   const text = `a data-version.json that the whiteboard did not write lay in the data folder; it is kept as ${path.basename(keptAs)}`;
-  fs.renameSync(rootPaths.dataVersion, keptAs);
+  fs.renameSync(pathsOfDataRoot.dataVersion, keptAs);
   try {
-    writeFileAtomic(rootPaths.dataVersion, JSON.stringify({ formatVersion: DATA_VERSION, ...fields, untoldNotices: [...(fields.untoldNotices || []), text] }));
+    writeFileAtomic(pathsOfDataRoot.dataVersion, JSON.stringify({ formatVersion: DATA_VERSION, ...fields, untoldNotices: [...(fields.untoldNotices || []), text] }));
   } catch (error) {
-    fs.renameSync(keptAs, rootPaths.dataVersion);
+    fs.renameSync(keptAs, pathsOfDataRoot.dataVersion);
     throw error;
   }
 }
@@ -190,13 +190,13 @@ function untoldFieldsOf(record) {
 // Why: A notice is worth no failed stop, so a write that fails only loses it.
 // @purity non-pure
 function rememberNotices(dataRoot, texts) {
-  const rootPaths = dataRootPaths(dataRoot);
+  const pathsOfDataRoot = dataRootPaths(dataRoot);
   try {
-    const record = versionRecord(rootPaths);
+    const record = versionRecord(pathsOfDataRoot);
     if (record === null) return;
     const untoldNotices = [...new Set([...untoldNoticesIn(record), ...texts])].slice(0, MAX_KEPT_NOTICES);
     if (untoldNotices.length === untoldNoticesIn(record).length) return;
-    writeDataVersion(rootPaths, { ...untoldFieldsOf(record), untoldNotices });
+    writeDataVersion(pathsOfDataRoot, { ...untoldFieldsOf(record), untoldNotices });
   } catch (error) {
     // Why: The files themselves are kept aside, so no work is lost with the sentence.
   }
@@ -268,15 +268,15 @@ function forgetKeptFolder(dataRoot, leftTexts = []) {
 // Why: The first migration ends with `data-version.json`, and a later import with its `importId` in that file.
 // Why: `boardId` is null for a start of 0.7.x with no work: then only the originals move.
 // @purity non-pure
-function openPlanOf(rootPaths, version) {
-  if (!fs.existsSync(rootPaths.migratingMark) || !fs.existsSync(rootPaths.migratingReady)) return null;
-  const read = readJsonOrNull(rootPaths.migratingReady) || {};
+function openPlanOf(pathsOfDataRoot, version) {
+  if (!fs.existsSync(pathsOfDataRoot.migratingMark) || !fs.existsSync(pathsOfDataRoot.migratingReady)) return null;
+  const read = readJsonOrNull(pathsOfDataRoot.migratingReady) || {};
   const plan = {
     isLater: read.isLater === true,
     importId: typeof read.importId === "string" ? read.importId : null,
     source: read.source === "root" ? "root" : "board",
     boardId: read.boardId === null || isBoardId(read.boardId) ? read.boardId : DEFAULT_BOARD_ID,
-    keptFolder: isKeptFolder(read.keptFolder) ? read.keptFolder : path.basename(rootPaths.boardMigrated),
+    keptFolder: isKeptFolder(read.keptFolder) ? read.keptFolder : path.basename(pathsOfDataRoot.boardMigrated),
     olderFolder: isKeptFolder(read.olderFolder) ? read.olderFolder : null,
     entries: Array.isArray(read.entries) ? read.entries.filter((name) => typeof name === "string" && path.basename(name) === name) : [],
     leftOutLinkNames: Array.isArray(read.leftOutLinkNames) ? read.leftOutLinkNames.filter((name) => typeof name === "string") : [],
@@ -292,10 +292,10 @@ function openPlanOf(rootPaths, version) {
 // Spec: IMPS-256, IMPS-347
 // @purity non-pure
 function checkMigrationDue(dataRoot) {
-  const rootPaths = dataRootPaths(dataRoot);
-  if (versionRecord(rootPaths) !== null) return false;
+  const pathsOfDataRoot = dataRootPaths(dataRoot);
+  if (versionRecord(pathsOfDataRoot) !== null) return false;
   try {
-    return findFormerFolder(rootPaths) !== null || openPlanOf(rootPaths, null) !== null;
+    return findFormerFolder(pathsOfDataRoot) !== null || openPlanOf(pathsOfDataRoot, null) !== null;
   } catch (error) {
     throw migrationFailed("check", error);
   }
@@ -306,24 +306,24 @@ function checkMigrationDue(dataRoot) {
 // Why: In the Data Root the files move one by one, `token.txt` first. 0.7.x makes a new one at each start, so it tells of its return.
 // Why: Once the folder of the plan has its kept name, a new `board/` counts only with the signs of 0.7.x.
 // @purity non-pure
-function isWorkInPlace(rootPaths, plan) {
+function isWorkInPlace(pathsOfDataRoot, plan) {
   if (plan.source === "board") {
-    return fs.existsSync(rootPaths.oldBoard) && (!fs.existsSync(path.join(rootPaths.root, plan.keptFolder)) || readFormerDataState(rootPaths.oldBoard) === "sure");
+    return fs.existsSync(pathsOfDataRoot.oldBoard) && (!fs.existsSync(path.join(pathsOfDataRoot.root, plan.keptFolder)) || readFormerDataState(pathsOfDataRoot.oldBoard) === "sure");
   }
-  return ["token.txt", ...plan.entries.slice(0, 1)].some((name) => fs.existsSync(path.join(rootPaths.root, name)));
+  return ["token.txt", ...plan.entries.slice(0, 1)].some((name) => fs.existsSync(path.join(pathsOfDataRoot.root, name)));
 }
 
 // Summary: renameSteps shall return the renames of a plan as [from, to], in the order in which they happen.
 // Spec: IMPS-260, IMPS-261
 // @purity pure
-function renameSteps(rootPaths, plan) {
-  const kept = path.join(rootPaths.root, plan.keptFolder);
+function renameSteps(pathsOfDataRoot, plan) {
+  const kept = path.join(pathsOfDataRoot.root, plan.keptFolder);
   const originals = plan.source === "root"
-    ? plan.entries.map((name) => [path.join(rootPaths.root, name), path.join(kept, name)])
-    : [[rootPaths.oldBoard, kept]];
+    ? plan.entries.map((name) => [path.join(pathsOfDataRoot.root, name), path.join(kept, name)])
+    : [[pathsOfDataRoot.oldBoard, kept]];
   return [
-    ...(plan.boardId === null ? [] : [[path.join(rootPaths.migratingBoards, plan.boardId), rootPaths.boardFolder(plan.boardId)]]),
-    ...(plan.isLater ? [] : [[rootPaths.migratingLan, rootPaths.lan.folder]]),
+    ...(plan.boardId === null ? [] : [[path.join(pathsOfDataRoot.migratingBoards, plan.boardId), pathsOfDataRoot.boardFolder(plan.boardId)]]),
+    ...(plan.isLater ? [] : [[pathsOfDataRoot.migratingLan, pathsOfDataRoot.lan.folder]]),
     ...originals,
   ];
 }
@@ -334,8 +334,8 @@ function renameSteps(rootPaths, plan) {
 // holds still has its redirects, so the copy step stops (R3: only a missing file means "none").
 // Spec: FR-1060
 // @purity semi-pure-mutable
-function redirectedIdsOf(rootPaths) {
-  const text = readTextOrNull(rootPaths.boardIdRedirects);
+function redirectedIdsOf(pathsOfDataRoot) {
+  const text = readTextOrNull(pathsOfDataRoot.boardIdRedirects);
   if (text === null) return new Set();
   let data;
   try {
@@ -351,24 +351,24 @@ function redirectedIdsOf(rootPaths) {
 // Summary: freeBoardId shall return the first ID from `wanted` on that no Board, archived Board, or Board ID Redirect has.
 // Spec: FR-1060
 // @purity semi-pure-mutable
-function freeBoardId(rootPaths, wanted) {
-  const redirected = redirectedIdsOf(rootPaths);
+function freeBoardId(pathsOfDataRoot, wanted) {
+  const redirected = redirectedIdsOf(pathsOfDataRoot);
   for (let number = 1; ; number += 1) {
     const id = number === 1 ? wanted : `${wanted}-${number}`;
-    if (!redirected.has(id) && !fs.existsSync(rootPaths.boardFolder(id)) && !fs.existsSync(rootPaths.archiveFolder(id))) return id;
+    if (!redirected.has(id) && !fs.existsSync(pathsOfDataRoot.boardFolder(id)) && !fs.existsSync(pathsOfDataRoot.archiveFolder(id))) return id;
   }
 }
 
 // Summary: keptFoldersOf shall return the first free name for the originals, and the newest folder of before that holds a Board, or null.
 // Spec: FR-1034, FR-1035, FR-1058, FR-1062
 // @purity semi-pure-mutable
-function keptFoldersOf(rootPaths) {
-  const first = path.basename(rootPaths.boardMigrated);
+function keptFoldersOf(pathsOfDataRoot) {
+  const first = path.basename(pathsOfDataRoot.boardMigrated);
   let olderFolder = null;
   for (let number = 1; ; number += 1) {
     const name = number === 1 ? first : `${first}-${number}`;
-    if (!fs.existsSync(path.join(rootPaths.root, name))) return { keptFolder: name, olderFolder };
-    if (fs.existsSync(path.join(rootPaths.root, name, "board.json"))) olderFolder = name;
+    if (!fs.existsSync(path.join(pathsOfDataRoot.root, name))) return { keptFolder: name, olderFolder };
+    if (fs.existsSync(path.join(pathsOfDataRoot.root, name, "board.json"))) olderFolder = name;
   }
 }
 
@@ -376,29 +376,29 @@ function keptFoldersOf(rootPaths) {
 // Spec: FR-653, FR-1060, FR-1086, IMPS-611
 // Why: A start of 0.7.x that only opened its Board leaves a Token and a log; a Board for each of them would fill the list.
 // @purity non-pure
-function newBoardIdOf(rootPaths, former, isLater) {
-  if (isLater) return checkFormerWork(former) ? freeBoardId(rootPaths, LATER_BOARD_ID) : null;
-  const isDefaultFree = !fs.existsSync(rootPaths.boardFolder(DEFAULT_BOARD_ID)) && !fs.existsSync(rootPaths.archiveFolder(DEFAULT_BOARD_ID));
-  return isDefaultFree ? DEFAULT_BOARD_ID : freeBoardId(rootPaths, LATER_BOARD_ID);
+function newBoardIdOf(pathsOfDataRoot, former, isLater) {
+  if (isLater) return checkFormerWork(former) ? freeBoardId(pathsOfDataRoot, LATER_BOARD_ID) : null;
+  const isDefaultFree = !fs.existsSync(pathsOfDataRoot.boardFolder(DEFAULT_BOARD_ID)) && !fs.existsSync(pathsOfDataRoot.archiveFolder(DEFAULT_BOARD_ID));
+  return isDefaultFree ? DEFAULT_BOARD_ID : freeBoardId(pathsOfDataRoot, LATER_BOARD_ID);
 }
 
 // Spec: IMPS-667
 // @purity non-pure
-function newPlan(rootPaths, former, isLater) {
-  const source = former === rootPaths.root ? "root" : "board";
-  const { keptFolder, olderFolder } = keptFoldersOf(rootPaths);
+function newPlan(pathsOfDataRoot, former, isLater) {
+  const source = former === pathsOfDataRoot.root ? "root" : "board";
+  const { keptFolder, olderFolder } = keptFoldersOf(pathsOfDataRoot);
   return {
     isLater,
     importId: crypto.randomBytes(8).toString("hex"),
     source,
-    boardId: newBoardIdOf(rootPaths, former, isLater),
+    boardId: newBoardIdOf(pathsOfDataRoot, former, isLater),
     keptFolder,
     olderFolder: isLater ? null : olderFolder,
-    entries: source === "root" ? readFormerEntries(rootPaths.root) : [],
+    entries: source === "root" ? readFormerEntries(pathsOfDataRoot.root) : [],
     leftOutLinkNames: [],
-    isBoardsFolderMade: !fs.existsSync(rootPaths.boards),
-    hasForeignFiles: hasForeignFiles(rootPaths, former),
-    isCaKept: !isLater && fs.existsSync(rootPaths.lan.folder) && fs.existsSync(path.join(former, "ca.crt")),
+    isBoardsFolderMade: !fs.existsSync(pathsOfDataRoot.boards),
+    hasForeignFiles: hasForeignFiles(pathsOfDataRoot, former),
+    isCaKept: !isLater && fs.existsSync(pathsOfDataRoot.lan.folder) && fs.existsSync(path.join(former, "ca.crt")),
   };
 }
 
@@ -444,30 +444,30 @@ function migratedSnapshot(data) {
   return withFormatVersion(withNewKeys(data, SNAPSHOT_KEYS), RENAMED_VERSION);
 }
 
-// Summary: migratedCertSettings shall return the content of a `cert-info.json` of 0.7.x in the form of `cert-settings.json` now.
+// Summary: migratedCertRecord shall return the content of a `cert-info.json` of 0.7.x in the form of `cert-record.json` now.
 // Spec: IMPS-566
 // @purity pure
-function migratedCertSettings(data) {
-  return withFormatVersion(withNewKeys(data, CERT_SETTINGS_KEYS), RENAMED_VERSION);
+function migratedCertRecord(data) {
+  return withFormatVersion(withNewKeys(data, CERT_RECORD_KEYS), RENAMED_VERSION);
 }
 
-// Summary: lanFileNameNow shall return the name that the copy of a LAN file of 0.7.x gets: `cert-settings.json` for `cert-info.json`,
+// Summary: currentLanFileNameOf shall return the name that the copy of a LAN file of 0.7.x gets: `cert-record.json` for `cert-info.json`,
 // and the same name for the other files.
 // Spec: IMPS-744
 // @purity pure
-function lanFileNameNow(formerName) {
-  return formerName === FORMER_CERT_SETTINGS_NAME ? CERT_SETTINGS_NAME : formerName;
+function currentLanFileNameOf(formerName) {
+  return formerName === FORMER_CERT_RECORD_NAME ? CERT_RECORD_NAME : formerName;
 }
 
-// Summary: moveFormerCertSettings shall give `lan/cert-info.json` the name `cert-settings.json` while no `cert-settings.json` is there.
+// Summary: moveFormerCertRecord shall give `lan/cert-info.json` the name `cert-record.json` while no `cert-record.json` is there.
 // Spec: IMPS-745
 // Why: The builds of 0.8.0 before the rename wrote the former name into `lan/` of a Data Root of version 2. The caller holds
-// `lan/setup.lock`, the lock of the only writer of the file, so no other run writes `cert-settings.json` meanwhile. A rename that
+// `lan/setup.lock`, the lock of the only writer of the file, so no other run writes `cert-record.json` meanwhile. A rename that
 // fails throws, and the file stays under its former name, which the readers still read (IMPS-746).
 // @purity non-pure
-function moveFormerCertSettings(lanPaths) {
-  if (!fs.existsSync(lanPaths.formerCertSettings) || fs.existsSync(lanPaths.certSettings)) return;
-  fs.renameSync(lanPaths.formerCertSettings, lanPaths.certSettings);
+function moveFormerCertRecord(lanPaths) {
+  if (!fs.existsSync(lanPaths.formerCertRecord) || fs.existsSync(lanPaths.certRecord)) return;
+  fs.renameSync(lanPaths.formerCertRecord, lanPaths.certRecord);
 }
 
 // Summary: rewriteCopy shall write the copy of one data file of 0.7.x with the new keys.
@@ -490,10 +490,10 @@ function rewriteCopy(filePath, migrated) {
 // Summary: renameKeysInCopies shall give the copies in the working folder the keys and the version of now.
 // Spec: IMPS-566, FR-1019
 // @purity non-pure
-function renameKeysInCopies(rootPaths, boardFolder) {
+function renameKeysInCopies(pathsOfDataRoot, boardFolder) {
   const paths = boardFolderPaths(boardFolder);
   rewriteCopy(paths.baseline, migratedBaseline);
-  rewriteCopy(lanFolderPaths(rootPaths.migratingLan).certSettings, migratedCertSettings);
+  rewriteCopy(lanFolderPaths(pathsOfDataRoot.migratingLan).certRecord, migratedCertRecord);
   for (const filePath of [paths.board, paths.sends, paths.svgLinks]) rewriteCopy(filePath, migratedVersionKey);
   if (fs.existsSync(paths.files)) {
     for (const name of fs.readdirSync(paths.files).filter((each) => each.endsWith(".json"))) rewriteCopy(path.join(paths.files, name), migratedVersionKey);
@@ -509,9 +509,9 @@ function renameKeysInCopies(rootPaths, boardFolder) {
 // Spec: FR-045, IMPS-623
 // Why: One link must never open two Boards.
 // @purity non-pure
-function isTokenInUse(rootPaths, tokenPath) {
+function isTokenInUse(pathsOfDataRoot, tokenPath) {
   const token = (readTextOrNull(tokenPath) || "").trim();
-  return [rootPaths.boards, rootPaths.archive].filter((parent) => fs.existsSync(parent)).some((parent) => fs.readdirSync(parent, { withFileTypes: true })
+  return [pathsOfDataRoot.boards, pathsOfDataRoot.archive].filter((parent) => fs.existsSync(parent)).some((parent) => fs.readdirSync(parent, { withFileTypes: true })
     .some((entry) => entry.isDirectory() && (readTextOrNull(path.join(parent, entry.name, "token.txt")) || "").trim() === token));
 }
 
@@ -530,25 +530,25 @@ function titleOf(former, plan) {
 // Spec: IMPS-258, IMPS-646, IMPS-647, FR-1085
 // Why: Only a folder with the mark is ever emptied. An empty one is the rest of a cut before the mark, or after it was removed.
 // @purity non-pure
-function makeWorkFolder(rootPaths) {
-  fs.mkdirSync(rootPaths.migrating, { recursive: true });
-  if (fs.existsSync(rootPaths.migratingMark)) return;
-  if (fs.readdirSync(rootPaths.migrating).length > 0) {
-    const name = path.basename(rootPaths.migrating);
+function makeWorkFolder(pathsOfDataRoot) {
+  fs.mkdirSync(pathsOfDataRoot.migrating, { recursive: true });
+  if (fs.existsSync(pathsOfDataRoot.migratingMark)) return;
+  if (fs.readdirSync(pathsOfDataRoot.migrating).length > 0) {
+    const name = path.basename(pathsOfDataRoot.migrating);
     throw new AppError("MigrationFailed", 500, `the folder ${name} in the data folder is not of the whiteboard; nothing changed. Move it away, then start again`, { step: "copy" });
   }
-  fs.writeFileSync(rootPaths.migratingMark, MARK_TEXT, { flag: "wx", flush: true });
+  fs.writeFileSync(pathsOfDataRoot.migratingMark, MARK_TEXT, { flag: "wx", flush: true });
 }
 
 // Summary: buildCopies shall copy the data of 0.7.x into the working folder, write the plan into `ready.json`, and return the plan.
 // Spec: IMPS-258, IMPS-259
 // Why: The returned plan has the links that lead to nothing, so the user hears of them.
 // @purity non-pure
-function buildCopies(rootPaths, former, plan, ports) {
-  makeWorkFolder(rootPaths);
-  const leftOutLinkNames = plan.boardId === null ? [] : copyFormerData(rootPaths, former, plan, ports);
+function buildCopies(pathsOfDataRoot, former, plan, ports) {
+  makeWorkFolder(pathsOfDataRoot);
+  const leftOutLinkNames = plan.boardId === null ? [] : copyFormerData(pathsOfDataRoot, former, plan, ports);
   const ready = { ...plan, leftOutLinkNames };
-  writeFileAtomic(rootPaths.migratingReady, JSON.stringify({ formatVersion: 1, readyMs: ports.nowMs(), ...ready }));
+  writeFileAtomic(pathsOfDataRoot.migratingReady, JSON.stringify({ formatVersion: 1, readyMs: ports.nowMs(), ...ready }));
   return ready;
 }
 
@@ -557,14 +557,14 @@ function buildCopies(rootPaths, former, plan, ports) {
 // Spec: IMPS-258, IMPS-566, IMPS-567, FR-953, FR-1088, IMPS-624, IMPS-744
 // Why: The CA of later work stays with the originals, because the devices of the user trust the one of `lan/`.
 // @purity non-pure
-function copyFormerData(rootPaths, former, plan, ports) {
+function copyFormerData(pathsOfDataRoot, former, plan, ports) {
   const leftOutLinkNames = [];
-  const boardFolder = path.join(rootPaths.migratingBoards, plan.boardId);
+  const boardFolder = path.join(pathsOfDataRoot.migratingBoards, plan.boardId);
   const paths = boardFolderPaths(boardFolder);
   fs.mkdirSync(boardFolder, { recursive: true });
-  if (!plan.isLater) fs.mkdirSync(rootPaths.migratingLan, { recursive: true });
+  if (!plan.isLater) fs.mkdirSync(pathsOfDataRoot.migratingLan, { recursive: true });
   const copies = [
-    ...(plan.isLater ? [] : LAN_FILE_NAMES.map((name) => [name, path.join(rootPaths.migratingLan, lanFileNameNow(name))])),
+    ...(plan.isLater ? [] : LAN_FILE_NAMES.map((name) => [name, path.join(pathsOfDataRoot.migratingLan, currentLanFileNameOf(name))])),
     ...BOARD_ENTRY_NAMES.map((name) => [name, path.join(boardFolder, name)]),
     [FORMER_COPIES_FOLDER, paths.unloadCopies],
   ];
@@ -572,8 +572,8 @@ function copyFormerData(rootPaths, former, plan, ports) {
     const from = path.join(former, name);
     if (checkEntryExists(from)) ports.copySync(from, to, (link) => leftOutLinkNames.push(path.relative(former, link)), [fs.realpathSync(former)]);
   }
-  if (isTokenInUse(rootPaths, paths.token)) removeFile(paths.token);
-  renameKeysInCopies(rootPaths, boardFolder);
+  if (isTokenInUse(pathsOfDataRoot, paths.token)) removeFile(paths.token);
+  renameKeysInCopies(pathsOfDataRoot, boardFolder);
   const nowMs = ports.nowMs();
   writeFileAtomic(paths.meta, JSON.stringify({ formatVersion: 1, id: plan.boardId, title: titleOf(former, plan), createdMs: nowMs, lastUsedMs: nowMs }));
   writeFileAtomic(paths.sends, JSON.stringify({ formatVersion: 1, sendCount: 0, sends: [] }));
@@ -588,14 +588,14 @@ function copyFormerData(rootPaths, former, plan, ports) {
 // still there is a folder of somebody else, and nothing here moves or removes it.
 // Why: It stops at a failure, because the new folders must stay in place while the originals have their new name.
 // @purity non-pure
-function takeBackMoves(rootPaths, plan, ports) {
-  const standing = renameSteps(rootPaths, plan).filter(([from, to]) => !fs.existsSync(from) && fs.existsSync(to));
+function takeBackMoves(pathsOfDataRoot, plan, ports) {
+  const standing = renameSteps(pathsOfDataRoot, plan).filter(([from, to]) => !fs.existsSync(from) && fs.existsSync(to));
   for (const [from, to] of standing.reverse()) {
     moveBoardFolder(to, from, { renameSync: ports.renameSync, pauseMs: ports.pauseMs });
   }
   // Why: The kept name was free when the plan was made, so the folder is of this run. `boards/` may have been there before.
-  removeEmptyFolder(path.join(rootPaths.root, plan.keptFolder));
-  if (plan.isBoardsFolderMade) removeEmptyFolder(rootPaths.boards);
+  removeEmptyFolder(path.join(pathsOfDataRoot.root, plan.keptFolder));
+  if (plan.isBoardsFolderMade) removeEmptyFolder(pathsOfDataRoot.boards);
 }
 
 // Why: A virus scanner may hold a file for a moment.
@@ -617,21 +617,21 @@ function removePatiently(target, ports) {
 // Why: A cut in the middle must not leave a `ready.json` beside copies that are gone, nor copies in a folder with no mark.
 // Why: A folder with no mark, and a file that no run makes, are of somebody else and stay.
 // @purity non-pure
-function removeCopies(rootPaths, ports) {
-  if (!fs.existsSync(rootPaths.migratingMark)) return;
-  for (const made of [rootPaths.migratingReady, `${rootPaths.migratingReady}.tmp`, rootPaths.migratingBoards, rootPaths.migratingLan]) removePatiently(made, ports);
-  if (fs.readdirSync(rootPaths.migrating).length > 1) return;
-  removePatiently(rootPaths.migratingMark, ports);
-  fs.rmdirSync(rootPaths.migrating);
+function removeCopies(pathsOfDataRoot, ports) {
+  if (!fs.existsSync(pathsOfDataRoot.migratingMark)) return;
+  for (const made of [pathsOfDataRoot.migratingReady, `${pathsOfDataRoot.migratingReady}.tmp`, pathsOfDataRoot.migratingBoards, pathsOfDataRoot.migratingLan]) removePatiently(made, ports);
+  if (fs.readdirSync(pathsOfDataRoot.migrating).length > 1) return;
+  removePatiently(pathsOfDataRoot.migratingMark, ports);
+  fs.rmdirSync(pathsOfDataRoot.migrating);
 }
 
 // Summary: dropCopiesOfSuccess shall remove the copies after the migration, and it never throws.
 // Spec: IMPS-263
 // Why: The migration is done, so what another program holds may stay: `data-version.json` tells the next run that this plan ended.
 // @purity non-pure
-function dropCopiesOfSuccess(rootPaths, ports) {
+function dropCopiesOfSuccess(pathsOfDataRoot, ports) {
   try {
-    removeCopies(rootPaths, ports);
+    removeCopies(pathsOfDataRoot, ports);
   } catch (error) {
     // Why: The rest of the folder costs only room on the disk.
   }
@@ -641,11 +641,11 @@ function dropCopiesOfSuccess(rootPaths, ports) {
 // Spec: IMPS-267, IMPS-268, IMPS-269, IMPS-626
 // Why: When a rename cannot be taken back, `ready.json` stays, so the next run knows which folders are copies.
 // @purity non-pure
-function dropCopiesOfFailure(rootPaths, ports) {
+function dropCopiesOfFailure(pathsOfDataRoot, ports) {
   try {
-    const plan = openPlanOf(rootPaths, versionRecord(rootPaths));
-    if (plan !== null) takeBackMoves(rootPaths, plan, ports);
-    removeCopies(rootPaths, ports);
+    const plan = openPlanOf(pathsOfDataRoot, versionRecord(pathsOfDataRoot));
+    if (plan !== null) takeBackMoves(pathsOfDataRoot, plan, ports);
+    removeCopies(pathsOfDataRoot, ports);
   } catch (error) {
     // Why: Nothing more can be done here; MigrationFailed tells the caller, and the next run starts from this state.
   }
@@ -678,8 +678,8 @@ function keptFilesTexts(plan) {
 // Spec: IMPS-260, IMPS-261, IMPS-262, IMPS-266, FR-656, FR-1058, FR-1062, FR-1087, IMPS-585, IMPS-621
 // Why: Each rename skips a target that exists or a source that is gone, so a second run after a crash finishes the rest.
 // @purity non-pure
-function moveIntoPlace(rootPaths, plan, version, ports) {
-  for (const [from, to] of renameSteps(rootPaths, plan)) {
+function moveIntoPlace(pathsOfDataRoot, plan, version, ports) {
+  for (const [from, to] of renameSteps(pathsOfDataRoot, plan)) {
     if (!fs.existsSync(from) || fs.existsSync(to)) continue;
     moveBoardFolder(from, to, { renameSync: ports.renameSync, pauseMs: ports.pauseMs });
   }
@@ -692,7 +692,7 @@ function moveIntoPlace(rootPaths, plan, version, ports) {
   }
   const texts = [...leftOutTexts(plan), ...keptFilesTexts(plan)];
   if (texts.length > 0) fields.untoldNotices = [...(fields.untoldNotices || []), ...texts];
-  ports.writeDataVersion(rootPaths, fields);
+  ports.writeDataVersion(pathsOfDataRoot, fields);
 }
 
 // Section: the runs
@@ -700,11 +700,11 @@ function moveIntoPlace(rootPaths, plan, version, ports) {
 // Summary: takeMigrationLock shall return the lock, or null when another process finished the first migration meanwhile.
 // Spec: IMPS-257, IMPS-264, FR-1098, IMPS-615, IMPS-650
 // @purity non-pure
-function takeMigrationLock(rootPaths, isLater, ports) {
+function takeMigrationLock(pathsOfDataRoot, isLater, ports) {
   try {
-    fs.mkdirSync(rootPaths.root, { recursive: true });
-    return takeFileLock(rootPaths.migrationLock, ports, {
-      waitMs: ports.waitLimitMs, pollMs: ports.pollMs, isDone: () => !isLater && versionRecord(rootPaths) !== null,
+    fs.mkdirSync(pathsOfDataRoot.root, { recursive: true });
+    return takeFileLock(pathsOfDataRoot.migrationLock, ports, {
+      waitMs: ports.waitLimitMs, pollMs: ports.pollMs, isDone: () => !isLater && versionRecord(pathsOfDataRoot) !== null,
     });
   } catch (error) {
     if (error.code === "MigrationFailed") throw error;
@@ -723,29 +723,29 @@ function takeMigrationLock(rootPaths, isLater, ports) {
 // Spec: IMPS-256, IMPS-257, IMPS-583, FR-663, IMPS-584
 // Why: The state is "Migrated", "SetAside" (later data with no work got its kept name), or "DoneByOther".
 // @purity non-pure
-function runMigration(rootPaths, isLater, ports) {
-  const lock = takeMigrationLock(rootPaths, isLater, ports);
+function runMigration(pathsOfDataRoot, isLater, ports) {
+  const lock = takeMigrationLock(pathsOfDataRoot, isLater, ports);
   if (lock === null) return "DoneByOther";
   let step = "check";
   try {
-    const version = versionRecord(rootPaths);
+    const version = versionRecord(pathsOfDataRoot);
     if (!isLater && version !== null) return "DoneByOther";
-    let plan = openPlanOf(rootPaths, version);
-    if (plan === null || isWorkInPlace(rootPaths, plan)) {
-      const former = plan === null ? findFormerFolder(rootPaths) : { root: rootPaths.root, board: rootPaths.oldBoard }[plan.source];
+    let plan = openPlanOf(pathsOfDataRoot, version);
+    if (plan === null || isWorkInPlace(pathsOfDataRoot, plan)) {
+      const former = plan === null ? findFormerFolder(pathsOfDataRoot) : { root: pathsOfDataRoot.root, board: pathsOfDataRoot.oldBoard }[plan.source];
       if (former === null) return "DoneByOther";
       step = "copy";
-      if (plan !== null) takeBackMoves(rootPaths, plan, ports);
-      removeCopies(rootPaths, ports);
-      plan = buildCopies(rootPaths, former, newPlan(rootPaths, former, isLater), ports);
+      if (plan !== null) takeBackMoves(pathsOfDataRoot, plan, ports);
+      removeCopies(pathsOfDataRoot, ports);
+      plan = buildCopies(pathsOfDataRoot, former, newPlan(pathsOfDataRoot, former, isLater), ports);
     }
     step = "rename";
-    moveIntoPlace(rootPaths, plan, version, ports);
-    dropCopiesOfSuccess(rootPaths, ports);
+    moveIntoPlace(pathsOfDataRoot, plan, version, ports);
+    dropCopiesOfSuccess(pathsOfDataRoot, ports);
     return plan.boardId === null ? "SetAside" : "Migrated";
   } catch (error) {
     // Why: A failed check found a folder that this version must not change (FR-969).
-    if (step !== "check") dropCopiesOfFailure(rootPaths, ports);
+    if (step !== "check") dropCopiesOfFailure(pathsOfDataRoot, ports);
     if (error.code === "MigrationFailed") throw error;
     throw migrationFailed(step, error);
   } finally {
@@ -756,9 +756,9 @@ function runMigration(rootPaths, isLater, ports) {
 // Summary: unclearOrNull shall return what `findUnsureOldVersionData` finds, or null while a file cannot be read.
 // Why: The Boards are whole at this point, so a file that another program holds must not stop the start; the next start looks again.
 // @purity non-pure
-function unclearOrNull(rootPaths) {
+function unclearOrNull(pathsOfDataRoot) {
   try {
-    return findUnsureOldVersionData(rootPaths);
+    return findUnsureOldVersionData(pathsOfDataRoot);
   } catch (error) {
     return null;
   }
@@ -769,10 +769,10 @@ function unclearOrNull(rootPaths) {
 // Why: A file that cannot be read now gives false, and `migrateIfNeeded` tells the fault.
 // @purity non-pure
 function checkOldVersionDataBeside(dataRoot) {
-  const rootPaths = dataRootPaths(dataRoot);
-  if (versionRecord(rootPaths) === null) return false;
+  const pathsOfDataRoot = dataRootPaths(dataRoot);
+  if (versionRecord(pathsOfDataRoot) === null) return false;
   try {
-    return findFormerFolder(rootPaths) !== null;
+    return findFormerFolder(pathsOfDataRoot) !== null;
   } catch (error) {
     return false;
   }
@@ -782,24 +782,24 @@ function checkOldVersionDataBeside(dataRoot) {
 // Spec: FR-1059, FR-1065, FR-1066, FR-1067, FR-1068, IMPS-626
 // Why: The Boards of 0.8.0 are whole, so a failure here does not stop the start: the work stays where it is, and the caller tells why.
 // @purity non-pure
-function importLaterWork(rootPaths, ports) {
+function importLaterWork(pathsOfDataRoot, ports) {
   let isImported = false;
   for (;;) {
     let former = null;
     try {
-      former = findFormerFolder(rootPaths);
-      if (former === null && openPlanOf(rootPaths, versionRecord(rootPaths)) === null) break;
-      const state = runMigration(rootPaths, true, ports);
+      former = findFormerFolder(pathsOfDataRoot);
+      if (former === null && openPlanOf(pathsOfDataRoot, versionRecord(pathsOfDataRoot)) === null) break;
+      const state = runMigration(pathsOfDataRoot, true, ports);
       if (state === "DoneByOther") break;
       isImported = isImported || state === "Migrated";
     } catch (error) {
-      if (openPlanOf(rootPaths, versionRecord(rootPaths)) !== null) throw error.code === "MigrationFailed" ? error : migrationFailed("check", error);
-      const place = former === rootPaths.root ? "the data folder" : "the folder board of the data folder";
+      if (openPlanOf(pathsOfDataRoot, versionRecord(pathsOfDataRoot)) !== null) throw error.code === "MigrationFailed" ? error : migrationFailed("check", error);
+      const place = former === pathsOfDataRoot.root ? "the data folder" : "the folder board of the data folder";
       const problemText = `work that 0.7.x did after the update stays in ${place}, because it could not be brought in (${error.message}); the next start tries again`;
       return { migrationOutcome: "LaterWorkLeft", problemText };
     }
   }
-  const unclear = unclearOrNull(rootPaths);
+  const unclear = unclearOrNull(pathsOfDataRoot);
   if (unclear !== null) {
     return { migrationOutcome: "LaterWorkLeft", problemText: `${unclear.place} may be work of 0.7.x, but that is not clear, so it stays as it is and no board shows it` };
   }
@@ -809,8 +809,8 @@ function importLaterWork(rootPaths, ports) {
 // Summary: refuseUnclearData shall throw MigrationFailed when FormerDataSigns refuses the data of unclear origin (isMigrationRefused).
 // Spec: FR-1056, FR-1057, FR-1084
 // @purity non-pure
-function refuseUnclearData(rootPaths) {
-  const unclear = findUnsureOldVersionData(rootPaths);
+function refuseUnclearData(pathsOfDataRoot) {
+  const unclear = findUnsureOldVersionData(pathsOfDataRoot);
   if (!isMigrationRefused(unclear)) return;
   throw new AppError("MigrationFailed", 500, `${unclear.place} may be of 0.7.x, but that is not clear; nothing changed. Set GRWB_DATA_ROOT to another folder, or move it away`, { step: "check" });
 }
@@ -818,9 +818,9 @@ function refuseUnclearData(rootPaths) {
 // Summary: withLaterWork shall return the result of the first migration, with what the user has to hear about other data in the Data Root.
 // Spec: FR-1068, IMPS-625
 // @purity non-pure
-function withLaterWork(result, rootPaths, ports) {
+function withLaterWork(result, pathsOfDataRoot, ports) {
   if (ports.skipsLaterWork) return result;
-  const { problemText } = importLaterWork(rootPaths, ports);
+  const { problemText } = importLaterWork(pathsOfDataRoot, ports);
   return problemText ? { ...result, problemText } : result;
 }
 
@@ -841,28 +841,28 @@ function migrateIfNeeded(dataRoot, options = {}) {
     writeDataVersion,
     ...options,
   };
-  const rootPaths = dataRootPaths(dataRoot);
-  if (versionRecord(rootPaths) === null) {
+  const pathsOfDataRoot = dataRootPaths(dataRoot);
+  if (versionRecord(pathsOfDataRoot) === null) {
     let former;
     try {
-      former = findFormerFolder(rootPaths);
-      if (former === null && openPlanOf(rootPaths, null) === null) refuseUnclearData(rootPaths);
+      former = findFormerFolder(pathsOfDataRoot);
+      if (former === null && openPlanOf(pathsOfDataRoot, null) === null) refuseUnclearData(pathsOfDataRoot);
     } catch (error) {
       throw error.code === "MigrationFailed" ? error : migrationFailed("check", error);
     }
-    if (former === null && openPlanOf(rootPaths, null) === null) {
+    if (former === null && openPlanOf(pathsOfDataRoot, null) === null) {
       try {
-        writeDataVersion(rootPaths);
+        writeDataVersion(pathsOfDataRoot);
       } catch (error) {
         throw migrationFailed("version", error);
       }
-      return withLaterWork({ migrationOutcome: "Fresh" }, rootPaths, ports);
+      return withLaterWork({ migrationOutcome: "Fresh" }, pathsOfDataRoot, ports);
     }
-    const state = runMigration(rootPaths, false, ports);
+    const state = runMigration(pathsOfDataRoot, false, ports);
     if (state !== "Migrated") return { migrationOutcome: state };
-    return withLaterWork({ migrationOutcome: state }, rootPaths, ports);
+    return withLaterWork({ migrationOutcome: state }, pathsOfDataRoot, ports);
   }
-  return options.skipsLaterWork ? { migrationOutcome: "Done" } : importLaterWork(rootPaths, ports);
+  return options.skipsLaterWork ? { migrationOutcome: "Done" } : importLaterWork(pathsOfDataRoot, ports);
 }
 
 module.exports = {
@@ -879,7 +879,7 @@ module.exports = {
   readKeptFolder,
   readKeptFolderNotices,
   migrateIfNeeded,
-  migratedCertSettings,
-  moveFormerCertSettings,
+  migratedCertRecord,
+  moveFormerCertRecord,
   rememberNotices,
 };

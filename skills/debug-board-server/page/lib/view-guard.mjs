@@ -28,6 +28,17 @@ export function isInView(box, view) {
   return box.x >= left && box.y >= top && box.x + box.width <= left + view.width / view.zoom && box.y + box.height <= top + view.height / view.zoom;
 }
 
+// Summary: viewAfterMoveOf shall return the view in which the Page ends: the target of the running move of the view, or the view
+// when no move runs.
+// Spec: IMPS-763
+// Why: A move of the view takes some frames. A new Item that comes during a move is checked against the end of the move; checked
+// against the view of the moment, an Item near the start of the move counts as seen, and the move then leaves it (SCN-599).
+// @purity pure
+export function viewAfterMoveOf(view, moveTarget) {
+  if (moveTarget === null) return view;
+  return { ...view, scrollX: moveTarget.scrollX, scrollY: moveTarget.scrollY, zoom: moveTarget.zoom };
+}
+
 // @purity pure
 function centered(start, length, viewLength) {
   return (viewLength - length) / 2 - start;

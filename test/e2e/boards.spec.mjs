@@ -1,7 +1,7 @@
 // Summary: Playwright tests of the life of a Board on the screen: two Boards in two tabs, a rename, a stop, a restart, and a Board that is gone.
 // Why: The tests that stop a Board Server start their own one, so the shared Board Server of the worker keeps serving.
 
-import { CLEAR_X, boardOf, box, expect, boardServerFixtures, settlePageTasks, test } from "./page-actions.mjs";
+import { CLEAR_X, boardOf, box, expect, boardServerFixtures, settlePageTasks, skipUnlessClipboardTestable, test } from "./page-actions.mjs";
 
 const RETRY_LIMIT_MS = 20000;
 const GRACE_MS = 10000;
@@ -30,6 +30,7 @@ async function restartedServer(scope, server) {
 // Why: A picture of one color lets a test check its place on the canvas after a restart.
 // @purity non-pure
 async function pastedGreenPicture(board, person) {
+  skipUnlessClipboardTestable(person.page);
   await person.page.evaluate(async () => {
     // @purity non-pure
     const canvas = Object.assign(document.createElement("canvas"), { width: 100, height: 50 });
@@ -243,17 +244,32 @@ test("SC-165: The Agent restarts the Board", async ({ scope, openOn, tabs }) => 
 });
 
 // Spec: SCN-296, UC-1.OK, FR-212, FR-691, FR-693, IMPS-291, FR-226
-test("SCN-296: A Page of an Unloaded Board", async ({ host: { server, mcp }, board }) => {
+test("SCN-296: A Page of an Unloaded Board", async ({ host: { server, mcp }, board, browserName }) => {
   await board.call("/close", {});
   const statuses = [];
   const person = await board.open({
     waitsForBoard: false,
-    prepare: (page) => page.on("response", (response) => response.url().includes("/api/stream") && statuses.push(response.status())),
+    prepare: async (page) => {
+      page.on("response", (response) => response.url().includes("/api/stream") && statuses.push(response.status()));
+      // Why: The Page counts its own streams, in every browser: the WebKit of Playwright gives no `response` event for an
+      // EventSource (the run of 2026-12-26: the Page showed the stopped mark, and the test saw 0 replies).
+      await page.addInitScript(() => {
+        const NativeEventSource = window.EventSource;
+        window.grwbE2eStreamOpens = 0;
+        window.EventSource = class extends NativeEventSource {
+          constructor(url, options) {
+            super(url, options);
+            if (String(url).includes("/api/stream")) window.grwbE2eStreamOpens += 1;
+          }
+        };
+      });
+    },
   });
   await expect(person.mark).toHaveClass(/wbp-stopped/, { timeout: 45000 });
-  // Why: The browser tries once by itself, and the timer of the Page (5 s) gives the next stream.
-  await expect.poll(() => statuses.length, { timeout: RETRY_LIMIT_MS }).toBeGreaterThanOrEqual(2);
-  expect(new Set(statuses)).toEqual(new Set([409]));
+  // Why: The timer of the Page (5 s) gives the next stream after the first one.
+  await expect.poll(() => person.page.evaluate(() => window.grwbE2eStreamOpens), { timeout: RETRY_LIMIT_MS }).toBeGreaterThanOrEqual(2);
+  // Why: Only Chromium and Firefox report the replies to an EventSource; the direct request below checks the 409 in every browser.
+  if (browserName !== "webkit") expect(new Set(statuses)).toEqual(new Set([409]));
   const refused = server.pageWithoutWait(board.id);
   expect((await refused.refused()).json.errorCode).toBe("BoardNotLoaded");
   expect((await mcp.tool("list_boards")).text).toMatch(new RegExp(`^${board.id}\\tNotes\\tfalse\\t`, "m"));

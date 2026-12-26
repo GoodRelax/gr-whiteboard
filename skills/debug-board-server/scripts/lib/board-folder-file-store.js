@@ -11,6 +11,7 @@ const path = require("path");
 const { AppError } = require("./app-error");
 const { isElement } = require("./element-shape");
 const { removeFile } = require("./file-tree");
+const { isUnloadCopyExpired, isUnloadCopyName } = require("./unload-copy-rules");
 
 const BOARD_FILE_VERSION = 1;
 const BASELINE_FILE_VERSION = 2;
@@ -404,17 +405,50 @@ function writePictureFileIn(folder, fileName, base64) {
   return filePath;
 }
 
-// Summary: readExportFolder shall make `folder` and return the `.excalidraw` files in it with their times, and the time of
-// `boardPath`, or null when `boardPath` does not exist.
-// Spec: FR-161, IMPS-592
-// Why: It reads everything once, before the caller decides, so the decision sees one state of the disk.
+// Summary: mtimeMsOrNull shall return the modified time of `filePath` in ms, or null when the file does not exist (any more).
 // @purity non-pure
-function readExportFolder(folder, boardPath) {
+function mtimeMsOrNull(filePath) {
+  try {
+    return fs.statSync(filePath).mtimeMs;
+  } catch (error) {
+    if (error.code === "ENOENT") return null;
+    throw error;
+  }
+}
+
+// Summary: readUnloadCopyFolder shall make `folder` and return every name in it, the copies in it with their modified times, and
+// the modified time of `boardPath`, or null when `boardPath` does not exist.
+// Spec: FR-161, IMPS-592, IMPS-761
+// Why: It reads everything once, before the caller decides, so the decision sees one state of the disk. `names` holds the other
+// files too, so a new copy never takes the name of a file of the user.
+// @purity non-pure
+function readUnloadCopyFolder(folder, boardPath) {
   fs.mkdirSync(folder, { recursive: true });
-  const exports = namesIn(folder).filter((name) => name.endsWith(".excalidraw"))
-    .map((name) => ({ name, mtimeMs: fs.statSync(path.join(folder, name)).mtimeMs }));
-  const boardMtimeMs = fs.existsSync(boardPath) ? fs.statSync(boardPath).mtimeMs : null;
-  return { exports, boardMtimeMs };
+  const names = namesIn(folder);
+  const copies = names.filter(isUnloadCopyName)
+    .map((name) => ({ name, mtimeMs: mtimeMsOrNull(path.join(folder, name)) }))
+    .filter((copy) => copy.mtimeMs !== null);
+  return { names, copies, boardMtimeMs: mtimeMsOrNull(boardPath) };
+}
+
+// Summary: deleteExpiredUnloadCopies shall delete the copies in `folder` that are older than 14 days at `nowMs`, and return the
+// names of the copies that it could not delete.
+// Spec: FR-1252, IMPS-762
+// Why: A copy that the system cannot delete now (a scanner or an editor holds it) stays until the next write or start; one such
+// copy never stops the other deletions, the write of the new copy, or the start.
+// @purity non-pure
+function deleteExpiredUnloadCopies(folder, nowMs) {
+  const undeletedNames = [];
+  for (const name of namesIn(folder).filter(isUnloadCopyName)) {
+    const filePath = path.join(folder, name);
+    try {
+      const mtimeMs = mtimeMsOrNull(filePath);
+      if (mtimeMs !== null && isUnloadCopyExpired({ mtimeMs, nowMs })) removeFile(filePath);
+    } catch {
+      undeletedNames.push(name);
+    }
+  }
+  return undeletedNames;
 }
 
 module.exports = {
@@ -424,6 +458,7 @@ module.exports = {
   createSnapshotStore,
   createToken,
   dataVersionOf,
+  deleteExpiredUnloadCopies,
   filePathIn,
   isUnreadableFile,
   isUnsupportedVersion,
@@ -435,9 +470,9 @@ module.exports = {
   namesIn,
   pauseMs,
   protectSecretFile,
-  readExportFolder,
   readJsonOrNull,
   readTextOrNull,
+  readUnloadCopyFolder,
   readVersionedJson,
   saveBaseline,
   saveBoard,
