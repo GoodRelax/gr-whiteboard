@@ -2,9 +2,9 @@
   "$schema": "https://goodrelax.github.io/gr-scheduler/spec/_source/grs-document.schema.json",
   "schemaVersionUtc": "2026-11-29T06:07:34Z",
   "documentStamp": {
-    "scheduleDataUpdatedAt": "2026-12-26T08:50:00Z",
+    "scheduleDataUpdatedAt": "2026-12-26T09:33:00Z",
     "documentUpdatedAt": "2026-10-30T19:40:00Z",
-    "fileSavedAt": "2026-12-26T08:50:00Z",
+    "fileSavedAt": "2026-12-26T09:33:00Z",
     "lastEditedBy": {
       "type": "agent",
       "name": "pmo-claude"
@@ -79,7 +79,7 @@
       "title": "ホワイトボードの計画",
       "subject": "ホワイトボード（excalidraw-room-chat → whiteboard-chat-for-claude）の、済み・今・次・その後",
       "creationDate": "2026-10-31T04:40:00",
-      "revision": 193,
+      "revision": 195,
       "startDate": "2026-10-29T22:44:00",
       "calendarUid": 1,
       "defaultStartTime": "00:00:00",
@@ -88,7 +88,7 @@
       "minutesPerWeek": 10080,
       "daysPerMonth": 30,
       "weekStartDay": 1,
-      "statusDate": "2026-12-26T17:50:00"
+      "statusDate": "2026-12-26T18:33:00"
     },
     "calendars": [
       {
@@ -7514,12 +7514,12 @@
       },
       {
         "uid": 298,
-        "name": "🌑 組 E 1: 名の直しと組 D の返し物（〜19:15）",
-        "start": "2026-12-26T18:05:00",
-        "finish": "2026-12-26T19:15:00",
+        "name": "🌕 組 E 1: 名の直しと組 D の返し物",
+        "start": "2026-12-26T17:50:00",
+        "finish": "2026-12-26T18:02:00",
         "milestone": false,
-        "percentComplete": 0,
-        "notes": "【12-26 PMO】12 代目の見込み 18:0x〜19:15。",
+        "percentComplete": 100,
+        "notes": "【12-26 PMO】17:50〜18:02 に済んだ（12 代目）。\n【12-26 PMO】17:50 に始めた（12 代目の訂正）。終わりは 19:15 の見込みのまま。\n【12-26 PMO】12 代目の見込み 18:0x〜19:15。",
         "siblingIndex": 181,
         "grs": {
           "style": {
@@ -7547,17 +7547,56 @@
             "linkLag": 0,
             "lagFormat": 7
           }
+        ],
+        "actualStart": "2026-12-26T17:50:00",
+        "actualFinish": "2026-12-26T18:02:00"
+      },
+      {
+        "uid": 296,
+        "name": "🌑 UAT の前の全部の通し 3 回目（組 B〜E 1 の分、約 17 分。BOSSBOSS の枠）",
+        "start": "2026-12-26T19:03:00",
+        "finish": "2026-12-26T19:20:00",
+        "milestone": false,
+        "percentComplete": 0,
+        "notes": "【12-26 PMO】12 代目の決め: 問 109 を待たずに、GRSMD の窓（〜19:03）の後に回す。組 E 2 は名指しの単体の試験だけで確かめる。\n【12-26 PMO】GRS の GT-2 の全部止め（18:05〜18:55 ごろ）と GRSMD の 30 分（〜19:25）の後（12 代目）。\n【12-26 PMO】組 D の後。長さは 12 代目の見込み。",
+        "grs": {
+          "style": {
+            "taskShape": "rectangle",
+            "fill": {
+              "color": {
+                "type": "theme"
+              },
+              "opacityPercent": 100
+            },
+            "stroke": {
+              "color": {
+                "type": "theme"
+              },
+              "opacityPercent": 100,
+              "widthPx": 1
+            }
+          },
+          "taskGroupId": "7c0e0000-0000-4000-8000-000000000033"
+        },
+        "siblingIndex": 182,
+        "predecessorLinks": [
+          {
+            "predecessorUid": 298,
+            "type": 1,
+            "linkLag": 0,
+            "lagFormat": 7
+          }
         ]
       },
       {
         "uid": 299,
-        "name": "🌑 組 E 2: 問 109 で決まった名の直し（20 分）",
+        "name": "🌑 組 E 2: 問 109 で決まった名の直し（20 分、名指しの単体の試験で確かめる）",
         "start": "2026-12-26T19:30:00",
         "finish": "2026-12-26T19:50:00",
         "milestone": false,
         "percentComplete": 0,
         "notes": "【12-26 PMO】★ 問 109 の答えの後。長さは 12 代目の見込み。",
-        "siblingIndex": 182,
+        "siblingIndex": 183,
         "grs": {
           "style": {
             "taskShape": "rectangle",
@@ -7593,47 +7632,10 @@
         ]
       },
       {
-        "uid": 296,
-        "name": "🌑 UAT の前の全部の通し 3 回目（約 20 分。BOSSBOSS の枠）",
-        "start": "2026-12-26T19:50:00",
-        "finish": "2026-12-26T20:10:00",
-        "milestone": false,
-        "percentComplete": 0,
-        "notes": "【12-26 PMO】GRS の GT-2 の全部止め（18:05〜18:55 ごろ）と GRSMD の 30 分（〜19:25）の後（12 代目）。\n【12-26 PMO】組 D の後。長さは 12 代目の見込み。",
-        "grs": {
-          "style": {
-            "taskShape": "rectangle",
-            "fill": {
-              "color": {
-                "type": "theme"
-              },
-              "opacityPercent": 100
-            },
-            "stroke": {
-              "color": {
-                "type": "theme"
-              },
-              "opacityPercent": 100,
-              "widthPx": 1
-            }
-          },
-          "taskGroupId": "7c0e0000-0000-4000-8000-000000000033"
-        },
-        "siblingIndex": 183,
-        "predecessorLinks": [
-          {
-            "predecessorUid": 299,
-            "type": 1,
-            "linkLag": 0,
-            "lagFormat": 7
-          }
-        ]
-      },
-      {
         "uid": 277,
         "name": "🌑 UAT の写しの作り直しと起動の試し（30 分、推定）",
-        "start": "2026-12-26T20:10:00",
-        "finish": "2026-12-26T20:40:00",
+        "start": "2026-12-26T19:50:00",
+        "finish": "2026-12-26T20:20:00",
         "milestone": false,
         "percentComplete": 0,
         "notes": "【12-26 PMO】長さは PMO の推定（12-25 の実績は合わせて約 5 分）。",
@@ -7660,6 +7662,12 @@
         "predecessorLinks": [
           {
             "predecessorUid": 296,
+            "type": 1,
+            "linkLag": 0,
+            "lagFormat": 7
+          },
+          {
+            "predecessorUid": 299,
             "type": 1,
             "linkLag": 0,
             "lagFormat": 7
@@ -11667,6 +11675,13 @@
         "milestone": false
       },
       {
+        "uid": 297,
+        "name": "🌒 ★ オーナーが問 109 に答える（外に出る名 17 件）（期限 12-26 19:30）",
+        "start": "2026-12-26T17:50:00",
+        "finish": "2026-12-26T19:30:00",
+        "milestone": false
+      },
+      {
         "uid": 262,
         "name": "🌑 ★ オーナーが再 UAT のナビのセッションを立てる",
         "start": "2026-12-27T13:30:00",
@@ -11780,23 +11795,37 @@
       },
       {
         "uid": 295,
-        "name": "🌒 組 D: 通し 2 回目の落ちの直し（1 時間）",
+        "name": "🌕 組 D: 通し 2 回目の落ちの直し（1 時間）",
         "start": "2026-12-26T17:39:00",
-        "finish": "2026-12-26T18:39:00",
+        "finish": "2026-12-26T17:50:00",
+        "milestone": false
+      },
+      {
+        "uid": 298,
+        "name": "🌒 組 E 1: 名の直しと組 D の返し物（〜19:15）",
+        "start": "2026-12-26T17:50:00",
+        "finish": "2026-12-26T19:15:00",
+        "milestone": false
+      },
+      {
+        "uid": 299,
+        "name": "🌑 組 E 2: 問 109 で決まった名の直し（20 分）",
+        "start": "2026-12-26T19:30:00",
+        "finish": "2026-12-26T19:50:00",
         "milestone": false
       },
       {
         "uid": 296,
         "name": "🌑 UAT の前の全部の通し 3 回目（約 20 分。BOSSBOSS の枠）",
-        "start": "2026-12-26T19:25:00",
-        "finish": "2026-12-26T19:45:00",
+        "start": "2026-12-26T19:50:00",
+        "finish": "2026-12-26T20:10:00",
         "milestone": false
       },
       {
         "uid": 277,
         "name": "🌑 UAT の写しの作り直しと起動の試し（30 分、推定）",
-        "start": "2026-12-26T19:45:00",
-        "finish": "2026-12-26T20:15:00",
+        "start": "2026-12-26T20:10:00",
+        "finish": "2026-12-26T20:40:00",
         "milestone": false
       },
       {
@@ -13866,6 +13895,22 @@
         "name": "pmo-claude"
       },
       "changeDescription": "Saved the plan of revision 192 as the baseline before this change. Group D (295) finished writing 2026-12-26 17:50. Added owner task 297 (CGQA question 109, 17 outside names, due 19:30), group E 1 (298, names and returns of group D) and group E 2 (299, the names the owner rules on) before the third full run (296, 19:50). The UAT copy can be ready at 2026-12-26T20:40:00; the UAT stays on 2026-12-27 14:00."
+    },
+    {
+      "changedAt": "2026-12-26T08:51:00Z",
+      "changedBy": {
+        "editorType": "agent",
+        "name": "pmo-claude"
+      },
+      "changeDescription": "Progress update: group E 1 (298) started 2026-12-26 17:50."
+    },
+    {
+      "changedAt": "2026-12-26T09:33:00Z",
+      "changedBy": {
+        "editorType": "agent",
+        "name": "pmo-claude"
+      },
+      "changeDescription": "Saved the plan of revision 194 as the baseline before this change. Group E 1 (298) finished 2026-12-26 18:02. The third full run (296) no longer waits for question 109: 19:03-19:20. Group E 2 (299) follows question 109 and is checked by named unit tests; the UAT copy (277) follows both, 19:50-20:20. The UAT stays on 2026-12-27 14:00."
     }
   ]
 }
