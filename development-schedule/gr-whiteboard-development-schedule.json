@@ -2,9 +2,9 @@
   "$schema": "https://goodrelax.github.io/gr-scheduler/spec/_source/grs-document.schema.json",
   "schemaVersionUtc": "2026-11-29T06:07:34Z",
   "documentStamp": {
-    "scheduleDataUpdatedAt": "2026-12-26T01:47:00Z",
+    "scheduleDataUpdatedAt": "2026-12-26T01:53:00Z",
     "documentUpdatedAt": "2026-10-30T19:40:00Z",
-    "fileSavedAt": "2026-12-26T01:47:00Z",
+    "fileSavedAt": "2026-12-26T01:53:00Z",
     "lastEditedBy": {
       "type": "agent",
       "name": "pmo-claude"
@@ -72,14 +72,14 @@
     "sourceFormat": "grs",
     "importedTopTaskOutlineLevel": 1,
     "mspdiImportCount": 0,
-    "highestIssuedUid": 288,
+    "highestIssuedUid": 289,
     "project": {
       "uid": "WHITEBOARD-PLAN",
       "name": "Whiteboard plan",
       "title": "ホワイトボードの計画",
       "subject": "ホワイトボード（excalidraw-room-chat → whiteboard-chat-for-claude）の、済み・今・次・その後",
       "creationDate": "2026-10-31T04:40:00",
-      "revision": 181,
+      "revision": 182,
       "startDate": "2026-10-29T22:44:00",
       "calendarUid": 1,
       "defaultStartTime": "00:00:00",
@@ -88,7 +88,7 @@
       "minutesPerWeek": 10080,
       "daysPerMonth": 30,
       "weekStartDay": 1,
-      "statusDate": "2026-12-26T10:47:00"
+      "statusDate": "2026-12-26T10:53:00"
     },
     "calendars": [
       {
@@ -6646,12 +6646,12 @@
       },
       {
         "uid": 281,
-        "name": "🌒 ★ オーナーが問 104-2 に答える（部品を入れるか、詳しい説明の後）（期限 12-26 12:30）",
+        "name": "🌕 ★ オーナーが問 104-2 に答える（部品を入れるか、詳しい説明の後）（期限 12-26 12:30）",
         "start": "2026-12-26T10:22:00",
-        "finish": "2026-12-26T12:30:00",
+        "finish": "2026-12-26T10:52:00",
         "milestone": false,
-        "percentComplete": 0,
-        "notes": "【12-26 PMO】問 104 は問い返し（オーナー「49MBは多すぎ、詳しく説明しろ。」）。CGQA 129 回目で問 104-2 を出した。期限を 12:30 にした。\n【12-26 PMO】CGQA 問 104。60 のコミットと、通しの回し直しと写しの前に要る（12 代目の決め）。",
+        "percentComplete": 100,
+        "notes": "【12-26 PMO】10:52 に済んだ（R-332（問 104-2 の a））。\n【12-26 PMO】問 104 は問い返し（オーナー「49MBは多すぎ、詳しく説明しろ。」）。CGQA 129 回目で問 104-2 を出した。期限を 12:30 にした。\n【12-26 PMO】CGQA 問 104。60 のコミットと、通しの回し直しと写しの前に要る（12 代目の決め）。",
         "grs": {
           "style": {
             "taskShape": "rectangle",
@@ -6673,16 +6673,17 @@
         },
         "siblingIndex": 158,
         "actualStart": "2026-12-26T10:22:00",
-        "deadline": "2026-12-26T12:30:00"
+        "deadline": "2026-12-26T12:30:00",
+        "actualFinish": "2026-12-26T10:52:00"
       },
       {
         "uid": 286,
-        "name": "🌒 ★ オーナーが問 103-2 に答える（写しの名の * の中身）（期限 12-26 12:30）",
+        "name": "🌕 ★ オーナーが問 103-2 に答える（写しの名の * の中身）（期限 12-26 12:30）",
         "start": "2026-12-26T10:43:00",
-        "finish": "2026-12-26T12:30:00",
+        "finish": "2026-12-26T10:52:00",
         "milestone": false,
-        "percentComplete": 0,
-        "notes": "【12-26 PMO】R-331（問 103）の続き。CGQA 129 回目。",
+        "percentComplete": 100,
+        "notes": "【12-26 PMO】10:52 に済んだ（R-333（問 103-2 の a））。\n【12-26 PMO】R-331（問 103）の続き。CGQA 129 回目。",
         "grs": {
           "style": {
             "taskShape": "rectangle",
@@ -6704,7 +6705,8 @@
         },
         "siblingIndex": 159,
         "actualStart": "2026-12-26T10:43:00",
-        "deadline": "2026-12-26T12:30:00"
+        "deadline": "2026-12-26T12:30:00",
+        "actualFinish": "2026-12-26T10:52:00"
       },
       {
         "uid": 262,
@@ -7088,12 +7090,12 @@
       },
       {
         "uid": 288,
-        "name": "🌑 部品を減らす調べ（Mermaid を貼る分を外せるか、30 分）",
+        "name": "🌑 組 B3 の中: 部品を減らす調べ（Mermaid を貼る分を外せるか、30 分）",
         "start": "2026-12-26T12:05:00",
         "finish": "2026-12-26T12:35:00",
         "milestone": false,
         "percentComplete": 0,
-        "notes": "【12-26 PMO】問 104-2 の説明と、部品の大きさに関わる。結果でコードを変えるなら通し 2 回目の前に行うので、285 の前に繋いだ。長さは 12 代目の見込み。",
+        "notes": "【12-26 PMO】R-332: 組 B3 の中で行う（12 代目の決め）。\n【12-26 PMO】問 104-2 の説明と、部品の大きさに関わる。結果でコードを変えるなら通し 2 回目の前に行うので、285 の前に繋いだ。長さは 12 代目の見込み。",
         "grs": {
           "style": {
             "taskShape": "rectangle",
@@ -7124,14 +7126,51 @@
         ]
       },
       {
-        "uid": 284,
-        "name": "🌑 作業中の印の直し（矢じり、R-330、30 分）",
-        "start": "2026-12-26T12:15:00",
-        "finish": "2026-12-26T12:45:00",
+        "uid": 289,
+        "name": "🌑 組 B3: 部品の届け方の作り直し（R-332、2 時間、調べ 288 を含む）",
+        "start": "2026-12-26T12:05:00",
+        "finish": "2026-12-26T14:05:00",
         "milestone": false,
         "percentComplete": 0,
-        "notes": "【12-26 PMO】12 代目の決め: 同じページのファイルなので書き手を 1 つにし、組 B2（283）の後に行う。\n【12-26 PMO】R-330 で行うと決まった。\n【12-26 PMO】長さは 12 代目の見込み。",
+        "notes": "【12-26 PMO】R-332: 部品はリポジトリに入れず、初めて動かす時に Board Server が版を固定して取り、ハッシュで確かめ、データの置き場へ置く。長さは 12 代目の見込み。",
+        "grs": {
+          "style": {
+            "taskShape": "rectangle",
+            "fill": {
+              "color": {
+                "type": "theme"
+              },
+              "opacityPercent": 100
+            },
+            "stroke": {
+              "color": {
+                "type": "theme"
+              },
+              "opacityPercent": 100,
+              "widthPx": 1
+            }
+          },
+          "taskGroupId": "7c0e0000-0000-4000-8000-000000000033"
+        },
         "siblingIndex": 171,
+        "predecessorLinks": [
+          {
+            "predecessorUid": 283,
+            "type": 1,
+            "linkLag": 0,
+            "lagFormat": 7
+          }
+        ]
+      },
+      {
+        "uid": 284,
+        "name": "🌑 組 C: 作業中の印の直し（矢じり、R-330）と写しの保持の直し（R-331、R-333）（1.5 時間）",
+        "start": "2026-12-26T14:05:00",
+        "finish": "2026-12-26T15:35:00",
+        "milestone": false,
+        "percentComplete": 0,
+        "notes": "【12-26 PMO】12 代目の決め: 同じページとサーバーのファイルなので、元のタスク 284 と 287 を 1 つの組にまとめた（287 は消した）。写しの名は <ボードの id>-yyyymmdd-hhmm.json（R-333）。長さは 12 代目の見込み。\n【12-26 PMO】12 代目の決め: 同じページのファイルなので書き手を 1 つにし、組 B2（283）の後に行う。\n【12-26 PMO】R-330 で行うと決まった。\n【12-26 PMO】長さは 12 代目の見込み。",
+        "siblingIndex": 172,
         "grs": {
           "style": {
             "taskShape": "rectangle",
@@ -7153,13 +7192,13 @@
         },
         "predecessorLinks": [
           {
-            "predecessorUid": 282,
+            "predecessorUid": 289,
             "type": 1,
             "linkLag": 0,
             "lagFormat": 7
           },
           {
-            "predecessorUid": 283,
+            "predecessorUid": 288,
             "type": 1,
             "linkLag": 0,
             "lagFormat": 7
@@ -7175,7 +7214,7 @@
         "percentComplete": 0,
         "actualStart": "2026-11-01T18:43:00",
         "notes": "【12-26 PMO】R-322。オーナーの分は合わせて 2 時間（BOSS の見積もり）。オーナーの年末年始の空きは分からないので、時刻は仮置き。\n【12-14 PMO】BOSS の決め（12-14）: 遅れに見えないよう、予定の日付を 0.8.0 の後ろの仮置きへ 61 日動かした（11-01 の前例どおり）。実績の日付は動かしていない。日付はオーナーが決める。\n【12-14 PMO】BOSS の決め（12-14）で組「保留: 日付はオーナーが決める」へ移した。日付は前の仮置きのまま。クリティカルパスと遅れの数から外す。記事の出す日はオーナーが決める（10-31 からの決まり）。\n【オーナーの手待ち】記事の下書き 2 本ができた。オーナーが読み直す。直しがあれば、記事のセッションが直す。日時は仮置き。【見積もり】予定の日時は見積もりで、確定ではない。",
-        "siblingIndex": 172,
+        "siblingIndex": 173,
         "grs": {
           "style": {
             "taskShape": "rectangle",
@@ -7211,53 +7250,10 @@
         ]
       },
       {
-        "uid": 287,
-        "name": "🌑 R-331 写しの保持の直し（14 日残して 15 日目に消す、変化が無ければ書かない）（1 時間）",
-        "start": "2026-12-26T12:30:00",
-        "finish": "2026-12-26T13:30:00",
-        "milestone": false,
-        "percentComplete": 0,
-        "notes": "【12-26 PMO】R-331。名の * の中身は問 103-2 の答えで決まる。長さは 12 代目の見込み。",
-        "grs": {
-          "style": {
-            "taskShape": "rectangle",
-            "fill": {
-              "color": {
-                "type": "theme"
-              },
-              "opacityPercent": 100
-            },
-            "stroke": {
-              "color": {
-                "type": "theme"
-              },
-              "opacityPercent": 100,
-              "widthPx": 1
-            }
-          },
-          "taskGroupId": "7c0e0000-0000-4000-8000-000000000033"
-        },
-        "siblingIndex": 173,
-        "predecessorLinks": [
-          {
-            "predecessorUid": 283,
-            "type": 1,
-            "linkLag": 0,
-            "lagFormat": 7
-          },
-          {
-            "predecessorUid": 286,
-            "type": 1,
-            "linkLag": 0,
-            "lagFormat": 7
-          }
-        ]
-      },
-      {
         "uid": 285,
         "name": "🌑 UAT の前の全部の通し 2 回目（回し直し、1 時間、推定。BOSSBOSS の枠）",
-        "start": "2026-12-26T13:30:00",
-        "finish": "2026-12-26T14:30:00",
+        "start": "2026-12-26T15:35:00",
+        "finish": "2026-12-26T16:35:00",
         "milestone": false,
         "percentComplete": 0,
         "notes": "【12-26 PMO】落ちの直しと、問 104・105 の答えの後。長さは 12 代目の見込み。",
@@ -7283,31 +7279,7 @@
         "siblingIndex": 174,
         "predecessorLinks": [
           {
-            "predecessorUid": 283,
-            "type": 1,
-            "linkLag": 0,
-            "lagFormat": 7
-          },
-          {
-            "predecessorUid": 281,
-            "type": 1,
-            "linkLag": 0,
-            "lagFormat": 7
-          },
-          {
             "predecessorUid": 284,
-            "type": 1,
-            "linkLag": 0,
-            "lagFormat": 7
-          },
-          {
-            "predecessorUid": 287,
-            "type": 1,
-            "linkLag": 0,
-            "lagFormat": 7
-          },
-          {
-            "predecessorUid": 288,
             "type": 1,
             "linkLag": 0,
             "lagFormat": 7
@@ -7317,8 +7289,8 @@
       {
         "uid": 277,
         "name": "🌑 UAT の写しの作り直しと起動の試し（30 分、推定）",
-        "start": "2026-12-26T14:30:00",
-        "finish": "2026-12-26T15:00:00",
+        "start": "2026-12-26T16:35:00",
+        "finish": "2026-12-26T17:05:00",
         "milestone": false,
         "percentComplete": 0,
         "notes": "【12-26 PMO】長さは PMO の推定（12-25 の実績は合わせて約 5 分）。",
@@ -11357,24 +11329,24 @@
         "milestone": false
       },
       {
-        "uid": 284,
-        "name": "🌑 作業中の印の直し（矢じり、R-330、30 分）",
-        "start": "2026-12-26T10:43:00",
-        "finish": "2026-12-26T11:13:00",
-        "milestone": false
-      },
-      {
         "uid": 283,
-        "name": "🌑 組 B の通しの落ちの直し（1.5 時間、推定）",
-        "start": "2026-12-26T10:32:00",
-        "finish": "2026-12-26T12:02:00",
+        "name": "🌒 組 B2: 通しの落ちの直し（1.5 時間、推定）",
+        "start": "2026-12-26T10:35:00",
+        "finish": "2026-12-26T12:05:00",
         "milestone": false
       },
       {
         "uid": 288,
         "name": "🌑 部品を減らす調べ（Mermaid を貼る分を外せるか、30 分）",
-        "start": "2026-12-26T12:02:00",
-        "finish": "2026-12-26T12:32:00",
+        "start": "2026-12-26T12:05:00",
+        "finish": "2026-12-26T12:35:00",
+        "milestone": false
+      },
+      {
+        "uid": 284,
+        "name": "🌑 作業中の印の直し（矢じり、R-330、30 分）",
+        "start": "2026-12-26T12:15:00",
+        "finish": "2026-12-26T12:45:00",
         "milestone": false
       },
       {
@@ -13369,6 +13341,14 @@
         "name": "pmo-claude"
       },
       "changeDescription": "Saved the plan of revision 180 as the baseline before this change. Task 283 (fixes of the first run, group B2) started 2026-12-26 10:35. Task 284 (working mark) now follows task 283, since both touch the same page files: 12:15-12:45. The second full run (285) and the UAT copy (277, 2026-12-26T15:00:00) keep their times."
+    },
+    {
+      "changedAt": "2026-12-26T01:53:00Z",
+      "changedBy": {
+        "editorType": "agent",
+        "name": "pmo-claude"
+      },
+      "changeDescription": "Saved the plan of revision 181 as the baseline before this change. Owner tasks 281 and 286 finished 2026-12-26 10:52 (R-332, R-333). Added task 289 (group B3, rework of how the packages are delivered, with the study 288 inside it). Merged tasks 284 and 287 into group C (task 284), after group B3. The second full run (285) follows group C; the UAT copy can be ready at 2026-12-26T17:05:00. The UAT stays on 2026-12-27 14:00."
     }
   ]
 }
