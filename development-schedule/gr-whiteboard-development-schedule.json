@@ -2,9 +2,9 @@
   "$schema": "https://goodrelax.github.io/gr-scheduler/spec/_source/grs-document.schema.json",
   "schemaVersionUtc": "2026-11-29T06:07:34Z",
   "documentStamp": {
-    "scheduleDataUpdatedAt": "2026-12-28T13:00:00Z",
+    "scheduleDataUpdatedAt": "2026-12-28T13:34:00Z",
     "documentUpdatedAt": "2026-10-30T19:40:00Z",
-    "fileSavedAt": "2026-12-28T13:00:00Z",
+    "fileSavedAt": "2026-12-28T13:34:00Z",
     "lastEditedBy": {
       "type": "agent",
       "name": "pmo-claude"
@@ -79,7 +79,7 @@
       "title": "ホワイトボードの計画",
       "subject": "ホワイトボード（excalidraw-room-chat → whiteboard-chat-for-claude）の、済み・今・次・その後",
       "creationDate": "2026-10-31T04:40:00",
-      "revision": 223,
+      "revision": 224,
       "startDate": "2026-10-29T22:44:00",
       "calendarUid": 1,
       "defaultStartTime": "00:00:00",
@@ -88,7 +88,7 @@
       "minutesPerWeek": 10080,
       "daysPerMonth": 30,
       "weekStartDay": 1,
-      "statusDate": "2026-12-28T22:00:00"
+      "statusDate": "2026-12-28T22:34:00"
     },
     "calendars": [
       {
@@ -8207,7 +8207,7 @@
         "finish": "2026-12-29T11:00:00",
         "milestone": false,
         "percentComplete": 0,
-        "notes": "【12-28 PMO】R-353（19:34、問 117 = a）: 直し G1〜G3 は Codex で今から始める（Claude の上限は 12-30 19:00 まで約 10 ドル）。試験は 12-29、12-30 には置かない。 目安は 12-29 10:00。\n【12-28 PMO】GRS の希望（BOSS 経由）: GRWB は 12-30 終日、GRS の凍結の後の 4 回目の全体試験の間、1-3（GRS のβ公開）に試験と UAT を置かない。 試験は 12-31 から（目安 10:00）。\n【12-28 PMO】BOSS と BOSSBOSS 11 代目の合わせ（16:1x）: 直しと試験は 12-30 19:00 から（2 人まで、枠は仮に週の 3 % 約 50 ドル、確かな数は 12-29 19:00）。それまで GRWB の作業者は 0。\n【12-28 PMO】R-348: 見つかった不具合を直してから次の UAT（直しの確かめと変化点だけ。ほかは GRWB が Playwright・Chrome 拡張で試す）。直しの案は BOSS の plan.md（uat-080b-fix）。12-30 19:00 の使用量の戻りの後に始める案。日時は BOSSBOSS・GRS と協議中（目安）。",
+        "notes": "【12-28 PMO】R-353（19:34、問 117 = a）: 直し G1〜G3 は Codex で今から始める（Claude の上限は 12-30 19:00 まで約 10 ドル）。試験は 12-29、12-30 には置かない。 目安は 12-29 10:00。\n【12-28 PMO】GRS の希望（BOSS 経由）: GRWB は 12-30 終日、GRS の凍結の後の 4 回目の全体試験の間、1-3（GRS のβ公開）に試験と UAT を置かない。 試験は 12-31 から（目安 10:00）。\n【12-28 PMO】BOSS と BOSSBOSS 11 代目の合わせ（16:1x）: 直しと試験は 12-30 19:00 から（2 人まで、枠は仮に週の 3 % 約 50 ドル、確かな数は 12-29 19:00）。それまで GRWB の作業者は 0。\n【12-28 PMO】R-348: 見つかった不具合を直してから次の UAT（直しの確かめと変化点だけ。ほかは GRWB が Playwright・Chrome 拡張で試す）。直しの案は BOSS の plan.md（uat-080b-fix）。12-30 19:00 の使用量の戻りの後に始める案。日時は BOSSBOSS・GRS と協議中（目安）。\n[tok 予 $6 / 実 -]",
         "grs": {
           "style": {
             "taskShape": "rectangle",
@@ -14708,6 +14708,14 @@
         "name": "pmo-claude"
       },
       "changeDescription": "Fix group G1 (task 310) finished at 21:59 (2240 unit tests pass). All fix groups G1-G3 are done; their tests (task 313) stay on 2026-12-29 10:00."
+    },
+    {
+      "changedAt": "2026-12-28T13:34:00Z",
+      "changedBy": {
+        "editorType": "agent",
+        "name": "pmo-claude"
+      },
+      "changeDescription": "Token plan and actual tags start on large tasks (5 USD or more), at the end of the task notes. Task 313 (tests) gets a plan of 6 USD."
     }
   ]
 }
