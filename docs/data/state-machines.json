@@ -2020,6 +2020,7 @@
           "source": "Reading",
           "target": "Reading",
           "trigger": "ReadReplySent",
+          "guard": "current post",
           "effect": "start the ReadHoldTimer"
         },
         {
@@ -2029,27 +2030,42 @@
           "effect": "post the activity `working`"
         },
         {
+          "source": "Waiting",
+          "target": "Working",
+          "trigger": "WorkToolCalled",
+          "effect": "post the activity `working`"
+        },
+        {
           "source": "Reading",
           "target": "Working",
-          "trigger": "OtherToolCalled",
-          "effect": "post the activity `working`, clear the ReadHoldTimer"
+          "trigger": "WorkToolCalled",
+          "effect": "clear the ReadHoldTimer, post the activity `working`"
         },
         {
           "source": "Working",
           "target": "Working",
-          "trigger": "OtherToolCalled",
-          "effect": "post the activity `working` again (the sign of life, FR-1207)"
+          "trigger": "WorkToolCalled",
+          "effect": "post the activity `working`"
+        },
+        {
+          "source": "Waiting",
+          "target": "Waiting",
+          "trigger": "AnswerAccepted",
+          "guard": "current post and work calls settled",
+          "effect": "post the activity `waiting`"
         },
         {
           "source": "Reading",
           "target": "Waiting",
-          "trigger": "AnswerWritten",
+          "trigger": "AnswerAccepted",
+          "guard": "current post and work calls settled",
           "effect": "clear the ReadHoldTimer, post the activity `waiting`"
         },
         {
           "source": "Working",
           "target": "Waiting",
-          "trigger": "AnswerWritten",
+          "trigger": "AnswerAccepted",
+          "guard": "current post and work calls settled",
           "effect": "post the activity `waiting`"
         },
         {
@@ -2138,13 +2154,60 @@
           "handling": "ignore"
         },
         {
-          "source": "Waiting",
-          "trigger": "OtherToolCalled",
+          "source": "Reading",
+          "trigger": "ReadReplySent",
+          "guard": "superseded post",
           "handling": "ignore"
         },
         {
           "source": "Waiting",
-          "trigger": "AnswerWritten",
+          "trigger": "AnswerAccepted",
+          "guard": "current post and work call running",
+          "handling": "ignore"
+        },
+        {
+          "source": "Reading",
+          "trigger": "AnswerAccepted",
+          "guard": "current post and work call running",
+          "handling": "ignore"
+        },
+        {
+          "source": "Working",
+          "trigger": "AnswerAccepted",
+          "guard": "current post and work call running",
+          "handling": "ignore"
+        },
+        {
+          "source": "Waiting",
+          "trigger": "AnswerAccepted",
+          "guard": "superseded post",
+          "handling": "ignore"
+        },
+        {
+          "source": "Reading",
+          "trigger": "AnswerAccepted",
+          "guard": "superseded post",
+          "handling": "ignore"
+        },
+        {
+          "source": "Working",
+          "trigger": "AnswerAccepted",
+          "guard": "superseded post",
+          "handling": "ignore"
+        },
+        {
+          "source": "Waiting",
+          "trigger": "StatusToolCalled",
+          "handling": "ignore"
+        },
+        {
+          "source": "Reading",
+          "trigger": "StatusToolCalled",
+          "handling": "ignore"
+        },
+        {
+          "source": "Working",
+          "trigger": "StatusToolCalled",
           "handling": "ignore"
         }
       ],
@@ -2166,318 +2229,60 @@
           "source": "initial",
           "target": "Unwatched"
         },
-        {
-          "source": "Unwatched",
-          "target": "Unresponsive",
-          "trigger": "BoardWatched",
-          "guard": "a session is `unresponsive`",
-          "effect": "send `signalChanged`"
-        },
-        {
-          "source": "Unwatched",
-          "target": "Working",
-          "trigger": "BoardWatched",
-          "guard": "a session is `working`, no session is `unresponsive`",
-          "effect": "send `signalChanged`"
-        },
-        {
-          "source": "Unwatched",
-          "target": "Reading",
-          "trigger": "BoardWatched",
-          "guard": "a session is `reading`, no session is `unresponsive` or `working`",
-          "effect": "send `signalChanged`"
-        },
-        {
-          "source": "Unwatched",
-          "target": "Waiting",
-          "trigger": "BoardWatched",
-          "guard": "no session is `unresponsive`, `reading`, or `working`",
-          "effect": "send `signalChanged`"
-        },
-        {
-          "source": "Unwatched",
-          "target": "Unwatched",
-          "trigger": "ActivityPosted",
-          "effect": "keep the activity of the session"
-        },
-        {
-          "source": "Unwatched",
-          "target": "Unwatched",
-          "trigger": "AliveReplyMissed",
-          "effect": "count the session as `unresponsive`"
-        },
-        {
-          "source": "Waiting",
-          "target": "Unresponsive",
-          "trigger": "ActivityPosted",
-          "guard": "a session is `unresponsive`",
-          "effect": "keep the activity of the session in place of the state of the session, send `signalChanged`"
-        },
-        {
-          "source": "Waiting",
-          "target": "Working",
-          "trigger": "ActivityPosted",
-          "guard": "a session is `working`, no session is `unresponsive`",
-          "effect": "keep the activity of the session in place of the state of the session, send `signalChanged`"
-        },
-        {
-          "source": "Waiting",
-          "target": "Reading",
-          "trigger": "ActivityPosted",
-          "guard": "a session is `reading`, no session is `unresponsive` or `working`",
-          "effect": "keep the activity of the session in place of the state of the session, send `signalChanged`"
-        },
-        {
-          "source": "Waiting",
-          "target": "Waiting",
-          "trigger": "ActivityPosted",
-          "guard": "no session is `unresponsive`, `reading`, or `working`",
-          "effect": "keep the activity of the session in place of the state of the session"
-        },
-        {
-          "source": "Waiting",
-          "target": "Unresponsive",
-          "trigger": "WatcherDropped",
-          "guard": "a session is `unresponsive`",
-          "effect": "drop the state of the session, send `signalChanged`"
-        },
-        {
-          "source": "Waiting",
-          "target": "Working",
-          "trigger": "WatcherDropped",
-          "guard": "a session is `working`, no session is `unresponsive`",
-          "effect": "drop the state of the session, send `signalChanged`"
-        },
-        {
-          "source": "Waiting",
-          "target": "Reading",
-          "trigger": "WatcherDropped",
-          "guard": "a session is `reading`, no session is `unresponsive` or `working`",
-          "effect": "drop the state of the session, send `signalChanged`"
-        },
-        {
-          "source": "Waiting",
-          "target": "Waiting",
-          "trigger": "WatcherDropped",
-          "guard": "no session is `unresponsive`, `reading`, or `working`",
-          "effect": "drop the state of the session"
-        },
-        {
-          "source": "Waiting",
-          "target": "Unresponsive",
-          "trigger": "AliveReplyMissed",
-          "effect": "count the session as `unresponsive`, send `signalChanged`"
-        },
-        {
-          "source": "Waiting",
-          "target": "Unwatched",
-          "trigger": "BoardUnwatched",
-          "effect": "drop the state of every session, send `signalChanged`"
-        },
-        {
-          "source": "Reading",
-          "target": "Unresponsive",
-          "trigger": "ActivityPosted",
-          "guard": "a session is `unresponsive`",
-          "effect": "keep the activity of the session in place of the state of the session, send `signalChanged`"
-        },
-        {
-          "source": "Reading",
-          "target": "Working",
-          "trigger": "ActivityPosted",
-          "guard": "a session is `working`, no session is `unresponsive`",
-          "effect": "keep the activity of the session in place of the state of the session, send `signalChanged`"
-        },
-        {
-          "source": "Reading",
-          "target": "Reading",
-          "trigger": "ActivityPosted",
-          "guard": "a session is `reading`, no session is `unresponsive` or `working`",
-          "effect": "keep the activity of the session in place of the state of the session"
-        },
-        {
-          "source": "Reading",
-          "target": "Waiting",
-          "trigger": "ActivityPosted",
-          "guard": "no session is `unresponsive`, `reading`, or `working`",
-          "effect": "keep the activity of the session in place of the state of the session, send `signalChanged`"
-        },
-        {
-          "source": "Reading",
-          "target": "Unresponsive",
-          "trigger": "WatcherDropped",
-          "guard": "a session is `unresponsive`",
-          "effect": "drop the state of the session, send `signalChanged`"
-        },
-        {
-          "source": "Reading",
-          "target": "Working",
-          "trigger": "WatcherDropped",
-          "guard": "a session is `working`, no session is `unresponsive`",
-          "effect": "drop the state of the session, send `signalChanged`"
-        },
-        {
-          "source": "Reading",
-          "target": "Reading",
-          "trigger": "WatcherDropped",
-          "guard": "a session is `reading`, no session is `unresponsive` or `working`",
-          "effect": "drop the state of the session"
-        },
-        {
-          "source": "Reading",
-          "target": "Waiting",
-          "trigger": "WatcherDropped",
-          "guard": "no session is `unresponsive`, `reading`, or `working`",
-          "effect": "drop the state of the session, send `signalChanged`"
-        },
-        {
-          "source": "Reading",
-          "target": "Unresponsive",
-          "trigger": "AliveReplyMissed",
-          "effect": "count the session as `unresponsive`, send `signalChanged`"
-        },
-        {
-          "source": "Reading",
-          "target": "Unwatched",
-          "trigger": "BoardUnwatched",
-          "effect": "drop the state of every session, send `signalChanged`"
-        },
-        {
-          "source": "Working",
-          "target": "Unresponsive",
-          "trigger": "ActivityPosted",
-          "guard": "a session is `unresponsive`",
-          "effect": "keep the activity of the session in place of the state of the session, send `signalChanged`"
-        },
-        {
-          "source": "Working",
-          "target": "Working",
-          "trigger": "ActivityPosted",
-          "guard": "a session is `working`, no session is `unresponsive`",
-          "effect": "keep the activity of the session in place of the state of the session"
-        },
-        {
-          "source": "Working",
-          "target": "Reading",
-          "trigger": "ActivityPosted",
-          "guard": "a session is `reading`, no session is `unresponsive` or `working`",
-          "effect": "keep the activity of the session in place of the state of the session, send `signalChanged`"
-        },
-        {
-          "source": "Working",
-          "target": "Waiting",
-          "trigger": "ActivityPosted",
-          "guard": "no session is `unresponsive`, `reading`, or `working`",
-          "effect": "keep the activity of the session in place of the state of the session, send `signalChanged`"
-        },
-        {
-          "source": "Working",
-          "target": "Unresponsive",
-          "trigger": "WatcherDropped",
-          "guard": "a session is `unresponsive`",
-          "effect": "drop the state of the session, send `signalChanged`"
-        },
-        {
-          "source": "Working",
-          "target": "Working",
-          "trigger": "WatcherDropped",
-          "guard": "a session is `working`, no session is `unresponsive`",
-          "effect": "drop the state of the session"
-        },
-        {
-          "source": "Working",
-          "target": "Reading",
-          "trigger": "WatcherDropped",
-          "guard": "a session is `reading`, no session is `unresponsive` or `working`",
-          "effect": "drop the state of the session, send `signalChanged`"
-        },
-        {
-          "source": "Working",
-          "target": "Waiting",
-          "trigger": "WatcherDropped",
-          "guard": "no session is `unresponsive`, `reading`, or `working`",
-          "effect": "drop the state of the session, send `signalChanged`"
-        },
-        {
-          "source": "Working",
-          "target": "Unresponsive",
-          "trigger": "AliveReplyMissed",
-          "effect": "count the session as `unresponsive`, send `signalChanged`"
-        },
-        {
-          "source": "Working",
-          "target": "Unwatched",
-          "trigger": "BoardUnwatched",
-          "effect": "drop the state of every session, send `signalChanged`"
-        },
-        {
-          "source": "Unresponsive",
-          "target": "Unresponsive",
-          "trigger": "ActivityPosted",
-          "guard": "a session is `unresponsive`",
-          "effect": "keep the activity of the session in place of the state of the session"
-        },
-        {
-          "source": "Unresponsive",
-          "target": "Working",
-          "trigger": "ActivityPosted",
-          "guard": "a session is `working`, no session is `unresponsive`",
-          "effect": "keep the activity of the session in place of the state of the session, send `signalChanged`"
-        },
-        {
-          "source": "Unresponsive",
-          "target": "Reading",
-          "trigger": "ActivityPosted",
-          "guard": "a session is `reading`, no session is `unresponsive` or `working`",
-          "effect": "keep the activity of the session in place of the state of the session, send `signalChanged`"
-        },
-        {
-          "source": "Unresponsive",
-          "target": "Waiting",
-          "trigger": "ActivityPosted",
-          "guard": "no session is `unresponsive`, `reading`, or `working`",
-          "effect": "keep the activity of the session in place of the state of the session, send `signalChanged`"
-        },
-        {
-          "source": "Unresponsive",
-          "target": "Unresponsive",
-          "trigger": "WatcherDropped",
-          "guard": "a session is `unresponsive`",
-          "effect": "drop the state of the session"
-        },
-        {
-          "source": "Unresponsive",
-          "target": "Working",
-          "trigger": "WatcherDropped",
-          "guard": "a session is `working`, no session is `unresponsive`",
-          "effect": "drop the state of the session, send `signalChanged`"
-        },
-        {
-          "source": "Unresponsive",
-          "target": "Reading",
-          "trigger": "WatcherDropped",
-          "guard": "a session is `reading`, no session is `unresponsive` or `working`",
-          "effect": "drop the state of the session, send `signalChanged`"
-        },
-        {
-          "source": "Unresponsive",
-          "target": "Waiting",
-          "trigger": "WatcherDropped",
-          "guard": "no session is `unresponsive`, `reading`, or `working`",
-          "effect": "drop the state of the session, send `signalChanged`"
-        },
-        {
-          "source": "Unresponsive",
-          "target": "Unresponsive",
-          "trigger": "AliveReplyMissed",
-          "effect": "count the session as `unresponsive`"
-        },
-        {
-          "source": "Unresponsive",
-          "target": "Unwatched",
-          "trigger": "BoardUnwatched",
-          "effect": "drop the state of every session, send `signalChanged`"
-        }
+        { "source": "Unwatched", "target": "Unresponsive", "trigger": "BoardWatched", "guard": "highest priority is unresponsive", "effect": "publish signal" },
+        { "source": "Unwatched", "target": "Working", "trigger": "BoardWatched", "guard": "highest priority is working", "effect": "publish signal" },
+        { "source": "Unwatched", "target": "Reading", "trigger": "BoardWatched", "guard": "highest priority is reading", "effect": "publish signal" },
+        { "source": "Unwatched", "target": "Waiting", "trigger": "BoardWatched", "guard": "highest priority is waiting", "effect": "publish signal" },
+        { "source": "Unwatched", "target": "Unwatched", "trigger": "ActivityPosted", "effect": "keep post" },
+        { "source": "Unwatched", "target": "Unwatched", "trigger": "AliveReplyMissed", "guard": "current post", "effect": "apply missed reply" },
+        { "source": "Waiting", "target": "Unresponsive", "trigger": "ActivityPosted", "guard": "highest priority is unresponsive", "effect": "keep post, publish signal" },
+        { "source": "Waiting", "target": "Working", "trigger": "ActivityPosted", "guard": "highest priority is working", "effect": "keep post, publish signal" },
+        { "source": "Waiting", "target": "Reading", "trigger": "ActivityPosted", "guard": "highest priority is reading", "effect": "keep post, publish signal" },
+        { "source": "Waiting", "target": "Waiting", "trigger": "ActivityPosted", "guard": "highest priority is waiting", "effect": "keep post" },
+        { "source": "Waiting", "target": "Unresponsive", "trigger": "WatcherDropped", "guard": "highest priority is unresponsive", "effect": "drop session, publish signal" },
+        { "source": "Waiting", "target": "Working", "trigger": "WatcherDropped", "guard": "highest priority is working", "effect": "drop session, publish signal" },
+        { "source": "Waiting", "target": "Reading", "trigger": "WatcherDropped", "guard": "highest priority is reading", "effect": "drop session, publish signal" },
+        { "source": "Waiting", "target": "Waiting", "trigger": "WatcherDropped", "guard": "highest priority is waiting", "effect": "drop session" },
+        { "source": "Waiting", "target": "Unwatched", "trigger": "BoardUnwatched", "effect": "drop all sessions, publish signal" },
+        { "source": "Reading", "target": "Unresponsive", "trigger": "ActivityPosted", "guard": "highest priority is unresponsive", "effect": "keep post, publish signal" },
+        { "source": "Reading", "target": "Working", "trigger": "ActivityPosted", "guard": "highest priority is working", "effect": "keep post, publish signal" },
+        { "source": "Reading", "target": "Reading", "trigger": "ActivityPosted", "guard": "highest priority is reading", "effect": "keep post" },
+        { "source": "Reading", "target": "Waiting", "trigger": "ActivityPosted", "guard": "highest priority is waiting", "effect": "keep post, publish signal" },
+        { "source": "Reading", "target": "Unresponsive", "trigger": "WatcherDropped", "guard": "highest priority is unresponsive", "effect": "drop session, publish signal" },
+        { "source": "Reading", "target": "Working", "trigger": "WatcherDropped", "guard": "highest priority is working", "effect": "drop session, publish signal" },
+        { "source": "Reading", "target": "Reading", "trigger": "WatcherDropped", "guard": "highest priority is reading", "effect": "drop session" },
+        { "source": "Reading", "target": "Waiting", "trigger": "WatcherDropped", "guard": "highest priority is waiting", "effect": "drop session, publish signal" },
+        { "source": "Reading", "target": "Unresponsive", "trigger": "AliveReplyMissed", "guard": "current post and highest priority is unresponsive", "effect": "apply missed reply, publish signal" },
+        { "source": "Reading", "target": "Working", "trigger": "AliveReplyMissed", "guard": "current post and highest priority is working", "effect": "apply missed reply, publish signal" },
+        { "source": "Reading", "target": "Reading", "trigger": "AliveReplyMissed", "guard": "current post and highest priority is reading", "effect": "apply missed reply" },
+        { "source": "Reading", "target": "Waiting", "trigger": "AliveReplyMissed", "guard": "current post and highest priority is waiting", "effect": "apply missed reply, publish signal" },
+        { "source": "Reading", "target": "Unwatched", "trigger": "BoardUnwatched", "effect": "drop all sessions, publish signal" },
+        { "source": "Working", "target": "Unresponsive", "trigger": "ActivityPosted", "guard": "highest priority is unresponsive", "effect": "keep post, publish signal" },
+        { "source": "Working", "target": "Working", "trigger": "ActivityPosted", "guard": "highest priority is working", "effect": "keep post" },
+        { "source": "Working", "target": "Reading", "trigger": "ActivityPosted", "guard": "highest priority is reading", "effect": "keep post, publish signal" },
+        { "source": "Working", "target": "Waiting", "trigger": "ActivityPosted", "guard": "highest priority is waiting", "effect": "keep post, publish signal" },
+        { "source": "Working", "target": "Unresponsive", "trigger": "WatcherDropped", "guard": "highest priority is unresponsive", "effect": "drop session, publish signal" },
+        { "source": "Working", "target": "Working", "trigger": "WatcherDropped", "guard": "highest priority is working", "effect": "drop session" },
+        { "source": "Working", "target": "Reading", "trigger": "WatcherDropped", "guard": "highest priority is reading", "effect": "drop session, publish signal" },
+        { "source": "Working", "target": "Waiting", "trigger": "WatcherDropped", "guard": "highest priority is waiting", "effect": "drop session, publish signal" },
+        { "source": "Working", "target": "Unresponsive", "trigger": "AliveReplyMissed", "guard": "current post and highest priority is unresponsive", "effect": "apply missed reply, publish signal" },
+        { "source": "Working", "target": "Working", "trigger": "AliveReplyMissed", "guard": "current post and highest priority is working", "effect": "apply missed reply" },
+        { "source": "Working", "target": "Reading", "trigger": "AliveReplyMissed", "guard": "current post and highest priority is reading", "effect": "apply missed reply, publish signal" },
+        { "source": "Working", "target": "Waiting", "trigger": "AliveReplyMissed", "guard": "current post and highest priority is waiting", "effect": "apply missed reply, publish signal" },
+        { "source": "Working", "target": "Unwatched", "trigger": "BoardUnwatched", "effect": "drop all sessions, publish signal" },
+        { "source": "Unresponsive", "target": "Unresponsive", "trigger": "ActivityPosted", "guard": "highest priority is unresponsive", "effect": "keep post" },
+        { "source": "Unresponsive", "target": "Working", "trigger": "ActivityPosted", "guard": "highest priority is working", "effect": "keep post, publish signal" },
+        { "source": "Unresponsive", "target": "Reading", "trigger": "ActivityPosted", "guard": "highest priority is reading", "effect": "keep post, publish signal" },
+        { "source": "Unresponsive", "target": "Waiting", "trigger": "ActivityPosted", "guard": "highest priority is waiting", "effect": "keep post, publish signal" },
+        { "source": "Unresponsive", "target": "Unresponsive", "trigger": "WatcherDropped", "guard": "highest priority is unresponsive", "effect": "drop session" },
+        { "source": "Unresponsive", "target": "Working", "trigger": "WatcherDropped", "guard": "highest priority is working", "effect": "drop session, publish signal" },
+        { "source": "Unresponsive", "target": "Reading", "trigger": "WatcherDropped", "guard": "highest priority is reading", "effect": "drop session, publish signal" },
+        { "source": "Unresponsive", "target": "Waiting", "trigger": "WatcherDropped", "guard": "highest priority is waiting", "effect": "drop session, publish signal" },
+        { "source": "Unresponsive", "target": "Unresponsive", "trigger": "AliveReplyMissed", "guard": "current post and highest priority is unresponsive", "effect": "apply missed reply" },
+        { "source": "Unresponsive", "target": "Working", "trigger": "AliveReplyMissed", "guard": "current post and highest priority is working", "effect": "apply missed reply, publish signal" },
+        { "source": "Unresponsive", "target": "Reading", "trigger": "AliveReplyMissed", "guard": "current post and highest priority is reading", "effect": "apply missed reply, publish signal" },
+        { "source": "Unresponsive", "target": "Waiting", "trigger": "AliveReplyMissed", "guard": "current post and highest priority is waiting", "effect": "apply missed reply, publish signal" },
+        { "source": "Unresponsive", "target": "Unwatched", "trigger": "BoardUnwatched", "effect": "drop all sessions, publish signal" }
       ],
       "unhandled": [
         {
@@ -2509,7 +2314,12 @@
           "source": "Unresponsive",
           "trigger": "BoardWatched",
           "handling": "error"
-        }
+        },
+        { "source": "Unwatched", "trigger": "AliveReplyMissed", "guard": "superseded post", "handling": "ignore" },
+        { "source": "Waiting", "trigger": "AliveReplyMissed", "handling": "ignore" },
+        { "source": "Reading", "trigger": "AliveReplyMissed", "guard": "superseded post", "handling": "ignore" },
+        { "source": "Working", "trigger": "AliveReplyMissed", "guard": "superseded post", "handling": "ignore" },
+        { "source": "Unresponsive", "trigger": "AliveReplyMissed", "guard": "superseded post", "handling": "ignore" }
       ],
       "xTriggerNotes": {
         "BoardWatched": "raised by the WatcherPresenceStateMachine",
@@ -2552,6 +2362,7 @@
           "source": "Running",
           "target": "Idle",
           "trigger": "DurationElapsed",
+          "guard": "current start",
           "effect": "raise the event of the timer (4.4.12) to the owner machine"
         }
       ],
@@ -2565,7 +2376,8 @@
           "source": "Idle",
           "trigger": "DurationElapsed",
           "handling": "ignore"
-        }
+        },
+        { "source": "Running", "trigger": "DurationElapsed", "guard": "superseded start", "handling": "ignore" }
       ],
       "xTriggerNotes": {
         "DurationElapsed": "the clock of the runtime (`setTimeout`) ends"
@@ -2575,7 +2387,7 @@
       "name": "AliveCheckStateMachine",
       "states": [
         "Idle",
-        "Counting",
+        "Scheduled",
         "Asking",
         "Unresponsive",
         "Ended"
@@ -2590,30 +2402,30 @@
         },
         {
           "source": "Idle",
-          "target": "Counting",
+          "target": "Scheduled",
           "trigger": "BusyActivityPosted",
           "effect": "start the AliveCheckTimer"
         },
         {
-          "source": "Counting",
-          "target": "Counting",
+          "source": "Scheduled",
+          "target": "Scheduled",
           "trigger": "BusyActivityPosted",
           "effect": "start the AliveCheckTimer again"
         },
         {
           "source": "Asking",
-          "target": "Counting",
+          "target": "Scheduled",
           "trigger": "BusyActivityPosted",
           "effect": "clear the AliveReplyTimer, start the AliveCheckTimer"
         },
         {
           "source": "Unresponsive",
-          "target": "Counting",
+          "target": "Scheduled",
           "trigger": "BusyActivityPosted",
           "effect": "start the AliveCheckTimer"
         },
         {
-          "source": "Counting",
+          "source": "Scheduled",
           "target": "Idle",
           "trigger": "WaitingActivityPosted",
           "effect": "clear the AliveCheckTimer"
@@ -2630,16 +2442,24 @@
           "trigger": "WaitingActivityPosted"
         },
         {
-          "source": "Counting",
+          "source": "Scheduled",
           "target": "Asking",
           "trigger": "AliveCheckTimerExpired",
-          "effect": "write `AliveCheckRequested` on each open watch stream of the session, start the AliveReplyTimer"
+          "effect": "start the AliveReplyTimer, write `AliveCheckRequested` on each open watch stream of the session"
         },
         {
           "source": "Asking",
           "target": "Unresponsive",
           "trigger": "AliveReplyTimerExpired",
-          "effect": "raise AliveReplyMissed to the BoardSignalStateMachine"
+          "guard": "open streams include the checked session or are empty",
+          "effect": "raise AliveReplyMissed with retain"
+        },
+        {
+          "source": "Asking",
+          "target": "Ended",
+          "trigger": "AliveReplyTimerExpired",
+          "guard": "open streams belong to other sessions only",
+          "effect": "raise AliveReplyMissed with remove"
         },
         {
           "source": "Asking",
@@ -2659,7 +2479,7 @@
           "trigger": "SessionDropped"
         },
         {
-          "source": "Counting",
+          "source": "Scheduled",
           "target": "Ended",
           "trigger": "SessionDropped",
           "effect": "clear the AliveCheckTimer"
@@ -2703,7 +2523,7 @@
           "handling": "ignore"
         },
         {
-          "source": "Counting",
+          "source": "Scheduled",
           "trigger": "AliveReplyTimerExpired",
           "handling": "ignore"
         },
@@ -2718,7 +2538,7 @@
           "handling": "ignore"
         },
         {
-          "source": "Counting",
+          "source": "Scheduled",
           "trigger": "SessionWatchOpened",
           "handling": "ignore"
         }

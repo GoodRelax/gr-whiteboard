@@ -30,11 +30,11 @@ Each Monitor line is one event.
 - `BoardUnloaded` with `reason: "lru"`: too many boards were open (at most 8), and another one took the place of this one. It is saved; call `open_board` when you need it again. After your own `close_board`, `archive_board`, or `delete_board`, this line needs no answer. <!-- Spec: FR-235 -->
 - `WatchLost`: the Board Server went away. Call `read_status`, and tell the user if the board is not running.
 - `ServerStopped`, `BoardFileSetAside`, `FileRefused`, and each event with a name that ends in `Failed`: tell the user in plain words.
-- `AliveCheckRequested`: the board asks whether you still work for it. Call `show_activity` with `board` and `working` while the work for the board goes on, or `waiting` when it has ended. Say nothing about it in the chat. <!-- Spec: FR-1211 -->
+- `AliveCheckRequested`: silently call `show_activity` in the same session for the `board` of the Event. Answer `working` while work for that board continues. Answer `waiting` while you wait for the Person's reply or when the work has ended, including after a reply in the Claude Code chat. Report the work at answer time. Say nothing about the check in chat. <!-- Spec: FR-1211 -->
 
 A reply that ends with `unreadSendCount=N`: N Sends are still unread in this session. Call `read_messages` without `sentAtMs`; it shows only those.
 
-The read tools show `reading` and then `working` on the board by themselves, and `write_answer` sets `waiting`; do not call `show_activity` for them.
+Read tools show `reading` automatically. Three seconds after the current read reply, the board shows `working` if another read or activity has not superseded it. Drawing, editing, deleting, arranging, undoing, importing, loading, exporting, Board management and `scroll_view` show `working` automatically. An accepted `write_answer` sets `waiting` when it still belongs to the current post and all work calls have settled. `read_status` leaves the mark alone. These automatic changes need no extra `show_activity` call.
 
 How to answer: use the person's language. Keep the lines at about 40 characters. When the person writes on the board, answer on the board, also when the answer is long. Use the chat only for a permission, for a command that the user runs, or when the person asks for the chat. Write `!=` for "not equal", never the sign itself. <!-- Spec: FR-1154, FR-124 -->
 

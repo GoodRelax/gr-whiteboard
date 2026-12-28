@@ -249,7 +249,7 @@ function createControlApi({ host, config, clock, pageLibraryFetcher, redact, deb
   // Spec: IMPS-549, IMPS-299, FR-223
   // Why: The first line tells the name that the Server gave. It goes out before any line of the session.
   // @purity non-pure
-  function openWatch(res, session, query) {
+  async function openWatch(res, session, query) {
     const wanted = watcherNameOf(query.get("watcherName"));
     if (wanted === null) throw new AppError("InvalidWatcherName", 400, `watcherName must be ${WATCHER_NAME_RULE}`);
     let isOpen = true;
@@ -271,7 +271,8 @@ function createControlApi({ host, config, clock, pageLibraryFetcher, redact, deb
       openStreams.delete(endStream);
       res.end();
     };
-    const watcher = session.openWatch(wanted, sessionKeyOf(query.get("session")), writeLine, endStream);
+    const opening = session.openWatch(wanted, sessionKeyOf(query.get("session")), writeLine, endStream);
+    const watcher = opening instanceof Promise ? await opening : opening;
     res.writeHead(200, { "content-type": "application/x-ndjson; charset=utf-8", "cache-control": "no-store" });
     const started = { formatVersion: OUTPUT_FORMAT_VERSION, event: "WatchStarted", board: session.id, watcherName: watcher.name, atMs: clock.now() };
     res.write(`${JSON.stringify(started)}\n`);
@@ -336,7 +337,7 @@ function createControlApi({ host, config, clock, pageLibraryFetcher, redact, deb
     const before = boardFields(askedId, {});
     try {
       if (route.name === "watch") {
-        openWatch(res, host.sessionFor(found.id), query);
+        await openWatch(res, host.sessionFor(found.id), query);
         return;
       }
       const reply = await runBoardRoute({ route, found, body, query });

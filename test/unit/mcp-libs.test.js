@@ -8,6 +8,7 @@ const assert = require("node:assert/strict");
 const fs = require("fs");
 const path = require("path");
 const { PassThrough } = require("stream");
+const { setImmediate: drainMicrotasks } = require("node:timers/promises");
 
 const LIB = path.join(__dirname, "..", "..", "skills", "talk-on-board", "scripts", "lib");
 const {
@@ -19,8 +20,209 @@ const { validate } = require(path.join(LIB, "json-schema"));
 const { chooseVersion, serveStdio } = require(path.join(LIB, "mcp-stdio"));
 const { NEXT, errorDetail, networkError, nextOf } = require(path.join(LIB, "control-client"));
 const { ToolError } = require(path.join(LIB, "tool-error"));
-const { TOOLS, settings } = require(path.join(LIB, "..", "mcp.js"));
+const { TOOLS, settings, createToolCaller } = require(path.join(LIB, "..", "mcp.js"));
+const { createSessionState } = require(path.join(LIB, "session-state"));
+const { createBoardRenames } = require(path.join(LIB, "board-renames"));
 const { editBody } = require(path.join(LIB, "..", "tools", "draw-tools"));
+
+const ACTIVITY_TEST_OPTIONS = { timeout: 2000 };
+
+function deferredPromise() {
+  let resolve;
+  let reject;
+  const promise = new Promise((resolvePromise, rejectPromise) => {
+    resolve = resolvePromise;
+    reject = rejectPromise;
+  });
+  return { promise, resolve, reject };
+}
+
+test("given a former Board ID, renaming through it updates every ID of the Board", () => {
+  const renames = createBoardRenames();
+  renames.noteRename({ oldBoardId: "alpha", newBoardId: "bravo" });
+  renames.noteRename({ oldBoardId: "alpha", newBoardId: "charlie" });
+  assert.deepEqual(["alpha", "bravo", "charlie"].map(renames.currentIdOf), ["charlie", "charlie", "charlie"]);
+});
+
+test("given two former Board IDs, renaming back to the first makes it current", () => {
+  const renames = createBoardRenames();
+  renames.noteRename({ oldBoardId: "alpha", newBoardId: "bravo" });
+  renames.noteRename({ oldBoardId: "bravo", newBoardId: "charlie" });
+  renames.noteRename({ oldBoardId: "alpha", newBoardId: "alpha" });
+  assert.deepEqual(["alpha", "bravo", "charlie"].map(renames.currentIdOf), ["alpha", "alpha", "alpha"]);
+});
+
+test("given redirects to two Boards, deleting one clears its former IDs", () => {
+  const renames = createBoardRenames();
+  renames.noteRename({ oldBoardId: "alpha", newBoardId: "bravo" });
+  renames.noteRename({ oldBoardId: "bravo", newBoardId: "charlie" });
+  renames.noteRename({ oldBoardId: "delta", newBoardId: "echo" });
+  renames.forgetBoard("charlie");
+  assert.deepEqual(["alpha", "bravo", "charlie", "delta"].map(renames.currentIdOf), ["alpha", "bravo", "charlie", "echo"]);
+});
+
+function lifecycleActivityCaller(routes, onActivity = () => undefined) {
+  const session = createSessionState("a1b2c3d4");
+  session.bind("sales");
+  const posts = [];
+  const timers = [];
+  let nowMs = 0;
+  const clock = {
+    monoNowMs: () => nowMs,
+    setTimeout(run, ms) {
+      const timer = { run, atMs: nowMs + ms, isCleared: false };
+      timers.push(timer);
+      return timer;
+    },
+    clearTimeout(timer) { timer.isCleared = true; },
+  };
+  const advance = (ms) => {
+    nowMs += ms;
+    for (const timer of timers) {
+      if (timer.isCleared || timer.atMs > nowMs) continue;
+      timer.isCleared = true;
+      timer.run();
+    }
+  };
+  const server = { controlApiVersion: 2, version: "9.9.9" };
+  const gate = {
+    ensure: async () => server,
+    readStatus: async () => server,
+    withServer: async (_, run) => run(server),
+  };
+  const control = {
+    async call(method, route, body) {
+      const boardId = /^\/v1\/boards\/([^/]+)/.exec(route)?.[1];
+      if (route.endsWith("/activity")) {
+        posts.push([boardId, body.activity]);
+        const reply = onActivity(boardId, body.activity);
+        if (reply) return reply;
+        return { status: 200, json: { board: boardId, signal: body.activity } };
+      }
+      const reply = routes[`${method} ${route}`];
+      return reply ? reply() : { status: 200, json: { board: boardId } };
+    },
+  };
+  const callTool = createToolCaller({
+    session, clock, gate, control, log: () => {}, openBrowser: () => {},
+    config: { version: server.version, clientPath: "/plugin/client.js", controlPort: 47831, opensBrowser: false },
+  });
+  const call = (name, args = {}) => callTool(name, args);
+  return { call, session, posts, timers, advance };
+}
+
+// Spec: FR-727, FR-729, FR-1273, FR-1274, FR-1276
+for (const route of ["rename_board", "read_status"]) {
+  test(`given a pending read, Answer and post, when ${route} confirms a rename, then queued posts follow the retained Board`, ACTIVITY_TEST_OPTIONS, async (t) => {
+    const confirmation = deferredPromise();
+    const activity = deferredPromise();
+    const read = deferredPromise();
+    const answer = deferredPromise();
+    const isExplicitRename = route === "rename_board";
+    const confirmationReply = isExplicitRename
+      ? { status: 200, json: { id: "next", title: "Next" } }
+      : { status: 200, json: { board: "next", oldBoardId: "sales", title: "Next", sendCount: 4 } };
+    const activityReply = { status: 200, json: { board: "next", oldBoardId: "sales" } };
+    const readReply = { status: 200, json: { ...activityReply.json, items: [] } };
+    const answerReply = { status: 200, json: { ...activityReply.json, ids: ["a"], x: 1, y: 2 } };
+    t.after(() => {
+      confirmation.resolve(confirmationReply);
+      read.resolve(readReply);
+      answer.resolve(answerReply);
+      activity.resolve(activityReply);
+    });
+    const fake = lifecycleActivityCaller({
+      "POST /v1/boards/sales/rename": () => confirmation.promise,
+      "GET /v1/boards/sales/status": () => confirmation.promise,
+      "GET /v1/boards/sales/board": () => read.promise,
+      "POST /v1/boards/sales/answer": () => answer.promise,
+    }, (boardId, value) => boardId === "sales" && value === "reading" ? activity.promise : undefined);
+    fake.session.noteReply("sales", 2);
+    // Why: Start the rename's work post before the read and hold the reply that moves the Board.
+    const pendingConfirmation = fake.call(route, isExplicitRename ? { board: "sales", newBoardId: "next" } : {});
+    const pendingRead = fake.call("read_board");
+    const pendingAnswer = fake.call("write_answer", { text: "a" });
+    await drainMicrotasks();
+    const postsBeforeConfirmation = isExplicitRename ? [["sales", "working"], ["sales", "reading"]] : [["sales", "reading"]];
+    assert.deepEqual(fake.posts, postsBeforeConfirmation);
+
+    confirmation.resolve(confirmationReply);
+    assert.equal((await pendingConfirmation).isError, undefined);
+    assert.equal(fake.session.currentBoardId(), "next");
+    assert.equal(fake.session.unreadCount("next", 4), 2);
+    assert.deepEqual(fake.posts, postsBeforeConfirmation);
+
+    read.resolve(readReply);
+    assert.match((await pendingRead).content[0].text, /^itemCount=0 /);
+    fake.advance(3000);
+    answer.resolve(answerReply);
+    assert.match((await pendingAnswer).content[0].text, /^ok answer /);
+    await drainMicrotasks();
+    assert.deepEqual(fake.posts, postsBeforeConfirmation);
+    activity.resolve(activityReply);
+    assert.match((await fake.call("show_activity", { activity: "waiting" })).content[0].text, /^ok activity=waiting /);
+    assert.deepEqual(fake.posts, [...postsBeforeConfirmation, ["next", "working"], ["next", "waiting"], ["next", "waiting"]]);
+  });
+}
+
+test("given a rename destination with pending posts, when the rename succeeds, then the source survives and the destination queue settles", ACTIVITY_TEST_OPTIONS, async (t) => {
+  const destination = deferredPromise();
+  const destinationReply = { status: 200, json: { board: "next" } };
+  t.after(() => destination.resolve(destinationReply));
+  const fake = lifecycleActivityCaller({
+    "POST /v1/boards/sales/rename": () => ({ status: 200, json: { id: "next", title: "Next", board: "next", oldBoardId: "sales" } }),
+  }, (boardId, value) => boardId === "next" && value === "reading" ? destination.promise : undefined);
+  await fake.call("read_board", { board: "next" });
+  const canceled = fake.timers.at(-1).run;
+  await fake.call("list_boards");
+  const displaced = fake.call("show_activity", { board: "next", activity: "waiting" });
+  await fake.call("rename_board", { board: "sales", newBoardId: "next" });
+  assert.match((await displaced).content[0].text, /^BoardNotLoaded\n/);
+  canceled();
+  fake.advance(3000);
+  const surviving = fake.call("show_activity", { activity: "working" });
+  await drainMicrotasks();
+  assert.deepEqual(fake.posts, [["next", "reading"], ["sales", "working"], ["sales", "working"]]);
+  destination.resolve(destinationReply);
+  assert.match((await surviving).content[0].text, /^ok activity=working /);
+  assert.deepEqual(fake.posts, [["next", "reading"], ["sales", "working"], ["sales", "working"], ["next", "working"]]);
+});
+
+for (const outcome of ["fails", "succeeds"]) {
+  test(`given a read during unload, when close_board ${outcome}, then the read hold follows the surviving instance`, ACTIVITY_TEST_OPTIONS, async (t) => {
+    const close = deferredPromise();
+    const closeReply = { status: 200, json: { board: "sales", isLoadedBeforeClose: true } };
+    t.after(() => close.resolve(closeReply));
+    const fake = lifecycleActivityCaller({
+      "POST /v1/boards/sales/close": () => close.promise,
+      "POST /v1/boards/sales/open": () => ({ status: 200, json: { id: "sales", board: "sales", title: "Sales" } }),
+    });
+    const closing = fake.call("close_board");
+    assert.match((await fake.call("read_board")).content[0].text, /^itemCount=0 /);
+    const readHold = fake.timers.at(-1);
+    if (outcome === "fails") {
+      close.reject(new ToolError("SaveFailed"));
+      assert.match((await closing).content[0].text, /^SaveFailed\n/);
+      assert.equal(readHold.isCleared, false);
+      fake.advance(3000);
+      await drainMicrotasks();
+      assert.deepEqual(fake.posts, [["sales", "working"], ["sales", "reading"], ["sales", "working"]]);
+    } else {
+      close.resolve(closeReply);
+      assert.equal((await closing).isError, undefined);
+      assert.equal(readHold.isCleared, true);
+      await fake.call("open_board", { board: "sales" });
+      await fake.call("read_board");
+      readHold.run();
+      fake.advance(2999);
+      await drainMicrotasks();
+      assert.deepEqual(fake.posts, [["sales", "working"], ["sales", "reading"], ["sales", "working"], ["sales", "reading"]]);
+      fake.advance(1);
+      await drainMicrotasks();
+      assert.deepEqual(fake.posts.at(-1), ["sales", "working"]);
+    }
+  });
+}
 
 const ROOT = path.join(__dirname, "..", "..");
 const NOT_EQUAL = String.fromCharCode(0x2260);

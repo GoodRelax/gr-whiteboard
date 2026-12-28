@@ -215,7 +215,8 @@ The table lists every module of the component with its layer; the layer is the o
 |:---|:---|:---|:---|
 | `scripts/server.js` | server.js | Framework | starts the Board Server: it reads the settings, migrates the Data Root, and wires the Host to the two HTTP APIs. |
 | `scripts/lib/board-server-ports.js` | BoardServerPorts | Framework | assembles the ports that the Use Cases of the Board Server get: the files of the Board Folders, the `.excalidraw` file format, the line of an Event, the check of an imported file id, the random sources, and the version. |
-| `scripts/lib/host-boards.js` | HostBoards | Use Case | holds the set of Boards: it loads, unloads, moves, and limits them, and tells when none is loaded. |
+| `scripts/lib/host-boards.js` | HostBoards | Use Case | holds the set of Boards: it loads, unloads, moves, and limits them, and tells when none is loaded. It creates the shared event dispatcher and passes it to each Loaded Board. |
+| `scripts/lib/event-dispatcher.js` | Event dispatcher | Use Case | appends Board Server events to one growing array and drains them in order (4.4 rule 3). |
 | `scripts/lib/server-state-machine.js` | ServerStateMachine | Entity | runs the ServerStateMachine (4.4.1) of the Board Server: the table, one cell per event and state, and one generic dispatcher over the table. |
 | `scripts/lib/board-lifecycle.js` | BoardLifecycle | Entity | runs the BoardLifecycleStateMachine (4.4.5) of one stored Board: one generic dispatcher over the table, with a queue of events, the deferred requests of the in-between states, and run-to-completion. |
 | `scripts/lib/lan-mode.js` | LanMode | Entity | runs the LanModeStateMachine (4.4.14) of the Board Server: one generic dispatcher over the table, with a queue of events, the deferred requests of `Starting`, and run-to-completion. |
@@ -328,6 +329,7 @@ The table lists every module of the component with its layer; the layer is the o
 | `scripts/lib/sent-messages.js` | SentMessages | Entity | reads the Messages of a kept Send and chooses the Sends that a read of the Agent shows. |
 | `scripts/lib/session-state.js` | SessionState | Entity | keeps what one Claude Code session knows: the Current Board, the seen Sends, and the Tokens to hide. |
 | `scripts/lib/signal-timer.js` | SignalTimer | Entity | holds the AgentActivityStateMachine of 4.4.10 as a table, and runs one machine per Board. |
+| `scripts/lib/board-renames.js` | BoardRenames | Entity | leads each former Board ID that a rename or a redirect taught to the current Board ID, and forgets a deleted Board. |
 | `scripts/lib/svg-swap.js` | SvgSwap | Entity | checks the SVG that a Leader made and puts original SVG files in the place of their PNG pictures. |
 | `scripts/lib/table.js` | TableBuilder | Entity | make the Skeletons of a `draw_table` table with the one table builder of frame-builder.js. |
 | `scripts/lib/tool-error.js` | ToolError | Entity | is the error of a tool call: an error code, the rest of the first line, and the `next:` hint. |
@@ -361,7 +363,7 @@ Files: `page/app.js`, `page/index.html`, the UI text `page/ui-text.json` (IMPS-3
 | `join-dialog.mjs` | Framework | The Join dialog and the Copy button (FR-576, FR-164 to FR-167). |
 | `mermaid-look.mjs` | Adapter | `mermaidOptionsOf(fontFamilyCss)`, `mermaidFontFamilyOf({font, drawStyle})`, `mermaidLookOf(job)`, `boardSkeleton(skeleton, look)`, `mermaidElementsOf(elements, job, measure)` (FR-1141, FR-1142, FR-1259). |
 | `mermaid-flowchart.mjs` | Entity | `flowchartElementsOf(elements)` routes flowchart edges and places their labels (FR-1260 to FR-1262). |
-| `palette-presenter.mjs` | Adapter | `paletteViewOf(facts)`, `statusMarkOf({isConnected, signal})` returns `stopped`, `unwatched`, `reading`, `working`, or `waiting`; `statusTipOf`, `sendTipOf`, `autoSendTipOf`, `connectionTipOf` take the texts of 5.14. The dates of LAN mode come from `cert-lifetime.mjs`. |
+| `palette-presenter.mjs` | Adapter | `paletteViewOf(facts)` and `statusMarkOf({isConnected, signal})` apply FR-226, including `unresponsive`. `statusTipOf`, `sendTipOf`, `autoSendTipOf`, `connectionTipOf` take the texts of 5.14. The dates of LAN mode come from `cert-lifetime.mjs`. |
 | `palette.mjs` | Framework | `createPalette(ports)`: the palette of FR-171 to FR-176. |
 | `region-render.mjs` | Entity | `exportOptionsOf(job, appState)`: the frame object for one Region; `elementsOfJob(job, elements)`, `pictureSizeOf(job, width, height)`. |
 | `scene-import.mjs` | Entity | (R-240, R-248) `pasteKindOf(text)` tells a figure (FR-303), an Excalidraw JSON, a plain text, and a refused text apart. `sceneOfSvg(svgText)`, `sceneOfFile(file)`, `isPossibleSceneFile(file)`, `cleanScene(scene, refusedTypes)`: FR-986, FR-1011, FR-1012, FR-1080, FR-1081. |
@@ -417,10 +419,10 @@ The files of each component are in 4.2.
 | BoardIdleStateMachine | The time without a touch of one Loaded Board. | FR-159, FR-160, FR-569 |
 | PageConnectionStateMachine | The connection of one Page. | UC-10, UC-19, FR-232, FR-748 |
 | WatchClientStateMachine | The connection of one `client.js watch`. | UC-11, FR-219, FR-723 |
-| AgentActivityStateMachine | The activity of one session of the Agent on one Board, in the MCP Server. | UC-19, FR-180, FR-1113, FR-1114, FR-1207 |
-| BoardSignalStateMachine | The Signal of one Loaded Board, from the activities of the sessions, the alive checks, and the Watchers. | UC-19, FR-039, FR-418, FR-917, FR-1210 |
-| TimerStateMachine | One timer which raises one event to the owner machine. | FR-159, FR-230, FR-237, FR-415, FR-723, FR-748, FR-1113, FR-1208, FR-1210, FR-1238 |
-| AliveCheckStateMachine | The alive check of one session on one Loaded Board, in the Board Server. | UC-19, FR-1207, FR-1208, FR-1209, FR-1210, FR-1213 |
+| AgentActivityStateMachine | The activity of one session of the Agent on one Board, in the MCP Server. | UC-19, FR-039, FR-180, FR-1113, FR-1114, FR-1269 to FR-1276 |
+| BoardSignalStateMachine | The Signal of one Loaded Board, from the activities of the sessions, the alive checks, and the Watchers. | UC-19, FR-418, FR-917, FR-1210, FR-1277, FR-1278 |
+| TimerStateMachine | One timer which raises one event to the owner machine. | FR-159, FR-230, FR-237, FR-415, FR-723, FR-748, FR-1113, FR-1208, FR-1210, FR-1238, FR-1272 |
+| AliveCheckStateMachine | The alive check of one session on one Loaded Board, in the Board Server. | UC-19, FR-1207, FR-1208, FR-1209, FR-1210, FR-1213, FR-1277 |
 | LanModeStateMachine | LAN mode of the Board Server, beside the local address. | UC-9, FR-1222, FR-1226, FR-1227, FR-1229, FR-1238 |
 | PageLibraryFetchStateMachine | The fetch of the libraries of the Page into the Data Root, in the Board Server. | UC-10, FR-1248, FR-1249, FR-1250, FR-1251 |
 
@@ -454,6 +456,13 @@ Operation (0.5.0): `opId` (integer, from 1, kept across restarts), `opKind` (`dr
 The source of the state transition tables and of the state diagrams is `docs/data/state-machines.json` (R-286, APR-7). The tables and the diagrams of 4.4.1 to 4.4.15 come from the JSON by one generator, so each diagram and the table beside the diagram hold the same states, events, and transitions. A cell holds the next state, the guard in `[ ]`, and the effect after `/`. Legend: `-` keeps the state, `ignore` drops the event, `error` marks an event which the state never expects (in the Board Server, the state stays, and the debug log gets one line, FR-1054), and `final` marks a final state, which takes no event. A diagram shows each transition by the trigger and the guard; the table holds the effects. A diagram shows the deferred events of a state in a note (UML deferred event): a deferred event waits in the queue of the event dispatcher until the state ends, and the event dispatcher then takes the deferred event first.
 
 Each component has one event dispatcher (UML run-to-completion): the Board Server, each MCP Server, each Page, and each `client.js watch`. An effect which raises an event puts the event into the queue of the same event dispatcher. Each timer is a separate TimerStateMachine (4.4.12), so no effect of another machine waits for time.
+
+For 4.4.10 to 4.4.13 and the cooperating Watcher presence, the following rules apply.
+
+1. Take external events in arrival order. Give each event one receiver and take at most one transition for it. Drain raised events in order before taking the next external event. An event arriving during a transition or its output enters the queue. A clock callback is an external event of its timer. The event raised by that timer is internal. A component communicates with another component through asynchronous requests and Events only.
+2. Select the row and commit the change synchronously. The session entries, Signal, check instances, ownership of timers and stream registrations form one change for observers. Complete the raised events before publishing the change or replying to the request. Stage output in transition order. Protect each output separately. A failing output leaves the committed change intact. A Page receives only the final `signalChanged` for a change of Signal.
+3. Each dispatcher uses one plain growing array. The Board Server shares one dispatcher from `event-dispatcher.js` across its Loaded Boards. `enqueue(runEvent)` appends the function. `drain()` runs queued functions in order until the array is empty and returns immediately if a drain is already running. If a function throws, the dispatcher calls `reportError` and continues the drain. Transitions run synchronously without acquiring resource locks or performing database transactions.
+4. The JSON name is the type name. The state types are `AgentActivityState`, `BoardSignalState`, `TimerState`, and `AliveCheckState`. The corresponding current values are `currentAgentActivityState`, `currentBoardSignalState`, `currentTimerState`, and `currentAliveCheckState`. A restart creates the initial states shown in the diagrams. None of these machines restores history. A self-transition runs its effects even when the visible mark stays the same.
 
 #### 4.4.1 ServerStateMachine (`currentServerState`)
 
@@ -829,12 +838,14 @@ stateDiagram-v2
     Waiting --> Reading : ReadToolCalled
     Reading --> Reading : ReadToolCalled
     Working --> Reading : ReadToolCalled
-    Reading --> Reading : ReadReplySent
+    Reading --> Reading : ReadReplySent [current post]
     Reading --> Working : ReadHoldExpired
-    Reading --> Working : OtherToolCalled
-    Working --> Working : OtherToolCalled
-    Reading --> Waiting : AnswerWritten
-    Working --> Waiting : AnswerWritten
+    Waiting --> Working : WorkToolCalled
+    Reading --> Working : WorkToolCalled
+    Working --> Working : WorkToolCalled
+    Waiting --> Waiting : AnswerAccepted [current post and work calls settled]
+    Reading --> Waiting : AnswerAccepted [current post and work calls settled]
+    Working --> Waiting : AnswerAccepted [current post and work calls settled]
     Waiting --> Working : ShowActivityCalled [the asked activity is working]
     Waiting --> Reading : ShowActivityCalled [the asked activity is reading]
     Waiting --> Waiting : ShowActivityCalled [the asked activity is waiting]
@@ -851,14 +862,37 @@ stateDiagram-v2
 | Event \ State | Waiting | Reading | Working |
 | --- | --- | --- | --- |
 | ReadToolCalled | Reading / post the activity `reading` | - / post the activity `reading`, clear the ReadHoldTimer | Reading / post the activity `reading` |
-| ReadReplySent | ignore | - / start the ReadHoldTimer | ignore |
+| ReadReplySent | ignore | - [current post] / start the ReadHoldTimer; ignore [superseded post] | ignore |
 | ReadHoldExpired (raised by the ReadHoldTimer, `readingSignalHoldMs`) | ignore | Working / post the activity `working` | ignore |
-| OtherToolCalled | ignore | Working / post the activity `working`, clear the ReadHoldTimer | - / post the activity `working` again (the sign of life, FR-1207) |
-| AnswerWritten | ignore | Waiting / clear the ReadHoldTimer, post the activity `waiting` | Waiting / post the activity `waiting` |
+| WorkToolCalled | Working / post the activity `working` | Working / clear the ReadHoldTimer, post the activity `working` | - / post the activity `working` |
+| AnswerAccepted | - [current post and work calls settled] / post the activity `waiting`; ignore [current post and work call running]; ignore [superseded post] | Waiting [current post and work calls settled] / clear the ReadHoldTimer, post the activity `waiting`; ignore [current post and work call running]; ignore [superseded post] | Waiting [current post and work calls settled] / post the activity `waiting`; ignore [current post and work call running]; ignore [superseded post] |
 | ShowActivityCalled | Working [the asked activity is `working`] / the tool posts `working`; Reading [the asked activity is `reading`] / the tool posts `reading`; - [the asked activity is `waiting`] / the tool posts `waiting` | Working [the asked activity is `working`] / clear the ReadHoldTimer, the tool posts `working`; - [the asked activity is `reading`] / clear the ReadHoldTimer, the tool posts `reading`; Waiting [the asked activity is `waiting`] / clear the ReadHoldTimer, the tool posts `waiting` | - [the asked activity is `working`] / the tool posts `working`; Reading [the asked activity is `reading`] / the tool posts `reading`; Waiting [the asked activity is `waiting`] / the tool posts `waiting` |
+| StatusToolCalled | ignore | ignore | ignore |
 <!-- generated:AgentActivityStateMachine:end -->
 
-The machine starts in `Waiting`. A read tool is `read_messages`, `read_board`, or `take_screenshot` (FR-180); `OtherToolCalled` is a call of any other tool of the Board except `write_answer` (`AnswerWritten`) and `show_activity` (`ShowActivityCalled`). The machine holds the activity of one session only; the BoardSignalStateMachine (4.4.11) of the Board Server owns the Signal. A post goes out with no wait for the reply of the post (NFR-39). Each tool call of the Board in `Working` posts `working` again (FR-1207): the post is the sign of life of the session for the alive check of the Board Server (4.4.13), so the MCP Server holds no timer for the end of the work (R-308, ADR-56). `show_activity` posts the activity which the Agent asked, and the machine goes on from the asked activity (IMPS-723), so an answer `working` to an alive check keeps the sign of life of the later tool calls. `signal-timer.js` holds the table, so unit tests walk the table with a fake clock.
+The MCP Server starts one instance in `Waiting` for each Board of its session. The Board Server owns the Signal (4.4.11). The source of a request, including a Send or the Claude Code chat, makes no difference to the following classification. Classify a known call after argument and configuration validation.
+
+| Tools | Event and point of delivery |
+| --- | --- |
+| `read_messages`, `read_board`, `take_screenshot`, `find_cell_at` | `ReadToolCalled` before running the tool (FR-180). Give the call the post identity of its `reading` post. Deliver `ReadReplySent` with that identity once on the reply, including an error reply. |
+| `draw_mermaid`, `draw_skeletons`, `draw_table`, `draw_framework`, `edit_items`, `delete_items`, `arrange_figures`, `undo_operation`, `import_png`, `import_svg`, `load_excalidraw` | `WorkToolCalled` before running the tool (FR-1114). |
+| `save_excalidraw`, `export_png`, `export_svg`, `scroll_view` | `WorkToolCalled` before running the tool (FR-1269). |
+| `open_board`, `create_board`, `list_boards`, `rename_board`, `archive_board`, `unarchive_board`, `delete_board`, `close_board` | `WorkToolCalled` for the resolved Board (FR-1270). Use the timing below. |
+| `read_status` | `StatusToolCalled` (FR-1271). The call observes the Board even when the Agent uses it to re-arm the Monitor. |
+| `write_answer` | Capture the post identity at call start. Deliver `AnswerAccepted` only on a successful Board Server reply, including the queued reply of FR-397. A rejection, a timeout or a failed call supplies no completion event (FR-039, FR-1275). |
+| `show_activity` | `ShowActivityCalled` with the validated activity. The tool issues the single post named by the effect and returns its own reply (IMPS-723). |
+
+Resolve the Board once for the call. Use `board` when given, `id` for `create_board`, otherwise the Current Board, including for `list_boards`. A call with no resolved Board supplies no event. For `open_board` and `create_board`, deliver `WorkToolCalled` as soon as the successful open supplies the Loaded Board ID, before waiting for a Page. For the remaining Board management tools deliver it before the tool runs. An Unloaded Board has no Signal. A failed activity request cannot load a Board, undo a lifecycle change or prevent the tool from running.
+
+Use one ordered sender for each Board and session (FR-1276). Assign a fresh local post identity when enqueuing each post, including an equal value. An automatic post returns control immediately. Start the next request after the preceding request settles or reaches its existing timeout. A failed automatic request uses the existing diagnostic path and releases the sender. The caller of `show_activity` gets the outcome of its own request. A sender failure never rolls back the local state, starts a retry of a tool or cancels a later post.
+
+The MCP Server decides the guards from the facts of the call. A `ReadReplySent` belongs to the current post exactly when its identity is that of the latest `reading` post and that post is still current. Every other read reply belongs to a superseded post. A second read cancels the first timer at call start. Its reply starts a full new interval. A work call, an accepted Answer which posts `waiting`, or `show_activity` supersedes the read and clears its timer. `read_status` leaves the timer alone. The only promotion is `ReadHoldExpired` from the separate ReadHoldTimer of 4.4.12. The activity machine never reads the clock.
+
+For an Answer, capture the identity of the latest post, or the fact that the instance has yet to post. A call begun before the first post remains current until the first post. A new tool post supersedes every earlier Answer capture. The automatic promotion of a read carries forward the captures for that read to the identity of its `working` post. Thus a slow `write_answer` which overlaps only the promotion can still end the work. A capture equal to the resulting current post is current. Every other capture is superseded.
+
+Keep a set of running work calls in the MCP tool caller for each Board and session. Add the call before delivering `WorkToolCalled` and remove it exactly once on settlement, including failure. Supply the set size with `AnswerAccepted`. Zero means work calls settled and a positive size means work call running. An accepted Answer during a drawing leaves the mark alone (FR-1274). Finishing the drawing supplies no delayed `waiting` post. The next eligible Answer or the answer to the next alive check ends the work. A failed work call follows the same alive check rule. An explicit `show_activity` always reports the asked activity.
+
+A successful rename moves the existing instance, sender, pending calls and timers together to the new Board ID. Follow the same move on learning `oldBoardId` from a reply. Resolve pending sends through the instance's current ID. When both IDs already have local entries, keep the instance of the renamed Board, discard the superseded destination instance and its unsent automatic posts, and settle its pending explicit requests with the existing Board error. A request already sent receives its own result. A confirmed unload or deletion disposes of the instance and its timer. A later load starts in `Waiting`. An MCP Server restart also starts fresh. A Page reload changes none of these facts.
 
 #### 4.4.11 BoardSignalStateMachine (`currentBoardSignalState`), one per Loaded Board in the Board Server (R-302)
 
@@ -866,51 +900,59 @@ The machine starts in `Waiting`. A read tool is `read_messages`, `read_board`, o
 ```mermaid
 stateDiagram-v2
     [*] --> Unwatched
-    Unwatched --> Unresponsive : BoardWatched [a session is unresponsive]
-    Unwatched --> Working : BoardWatched [a session is working, no session is unresponsive]
-    Unwatched --> Reading : BoardWatched [a session is reading, no session is unresponsive or working]
-    Unwatched --> Waiting : BoardWatched [no session is unresponsive, reading, or working]
+    Unwatched --> Unresponsive : BoardWatched [highest priority is unresponsive]
+    Unwatched --> Working : BoardWatched [highest priority is working]
+    Unwatched --> Reading : BoardWatched [highest priority is reading]
+    Unwatched --> Waiting : BoardWatched [highest priority is waiting]
     Unwatched --> Unwatched : ActivityPosted
-    Unwatched --> Unwatched : AliveReplyMissed
-    Waiting --> Unresponsive : ActivityPosted [a session is unresponsive]
-    Waiting --> Working : ActivityPosted [a session is working, no session is unresponsive]
-    Waiting --> Reading : ActivityPosted [a session is reading, no session is unresponsive or working]
-    Waiting --> Waiting : ActivityPosted [no session is unresponsive, reading, or working]
-    Waiting --> Unresponsive : WatcherDropped [a session is unresponsive]
-    Waiting --> Working : WatcherDropped [a session is working, no session is unresponsive]
-    Waiting --> Reading : WatcherDropped [a session is reading, no session is unresponsive or working]
-    Waiting --> Waiting : WatcherDropped [no session is unresponsive, reading, or working]
-    Waiting --> Unresponsive : AliveReplyMissed
+    Unwatched --> Unwatched : AliveReplyMissed [current post]
+    Waiting --> Unresponsive : ActivityPosted [highest priority is unresponsive]
+    Waiting --> Working : ActivityPosted [highest priority is working]
+    Waiting --> Reading : ActivityPosted [highest priority is reading]
+    Waiting --> Waiting : ActivityPosted [highest priority is waiting]
+    Waiting --> Unresponsive : WatcherDropped [highest priority is unresponsive]
+    Waiting --> Working : WatcherDropped [highest priority is working]
+    Waiting --> Reading : WatcherDropped [highest priority is reading]
+    Waiting --> Waiting : WatcherDropped [highest priority is waiting]
     Waiting --> Unwatched : BoardUnwatched
-    Reading --> Unresponsive : ActivityPosted [a session is unresponsive]
-    Reading --> Working : ActivityPosted [a session is working, no session is unresponsive]
-    Reading --> Reading : ActivityPosted [a session is reading, no session is unresponsive or working]
-    Reading --> Waiting : ActivityPosted [no session is unresponsive, reading, or working]
-    Reading --> Unresponsive : WatcherDropped [a session is unresponsive]
-    Reading --> Working : WatcherDropped [a session is working, no session is unresponsive]
-    Reading --> Reading : WatcherDropped [a session is reading, no session is unresponsive or working]
-    Reading --> Waiting : WatcherDropped [no session is unresponsive, reading, or working]
-    Reading --> Unresponsive : AliveReplyMissed
+    Reading --> Unresponsive : ActivityPosted [highest priority is unresponsive]
+    Reading --> Working : ActivityPosted [highest priority is working]
+    Reading --> Reading : ActivityPosted [highest priority is reading]
+    Reading --> Waiting : ActivityPosted [highest priority is waiting]
+    Reading --> Unresponsive : WatcherDropped [highest priority is unresponsive]
+    Reading --> Working : WatcherDropped [highest priority is working]
+    Reading --> Reading : WatcherDropped [highest priority is reading]
+    Reading --> Waiting : WatcherDropped [highest priority is waiting]
+    Reading --> Unresponsive : AliveReplyMissed [current post and highest priority is unresponsive]
+    Reading --> Working : AliveReplyMissed [current post and highest priority is working]
+    Reading --> Reading : AliveReplyMissed [current post and highest priority is reading]
+    Reading --> Waiting : AliveReplyMissed [current post and highest priority is waiting]
     Reading --> Unwatched : BoardUnwatched
-    Working --> Unresponsive : ActivityPosted [a session is unresponsive]
-    Working --> Working : ActivityPosted [a session is working, no session is unresponsive]
-    Working --> Reading : ActivityPosted [a session is reading, no session is unresponsive or working]
-    Working --> Waiting : ActivityPosted [no session is unresponsive, reading, or working]
-    Working --> Unresponsive : WatcherDropped [a session is unresponsive]
-    Working --> Working : WatcherDropped [a session is working, no session is unresponsive]
-    Working --> Reading : WatcherDropped [a session is reading, no session is unresponsive or working]
-    Working --> Waiting : WatcherDropped [no session is unresponsive, reading, or working]
-    Working --> Unresponsive : AliveReplyMissed
+    Working --> Unresponsive : ActivityPosted [highest priority is unresponsive]
+    Working --> Working : ActivityPosted [highest priority is working]
+    Working --> Reading : ActivityPosted [highest priority is reading]
+    Working --> Waiting : ActivityPosted [highest priority is waiting]
+    Working --> Unresponsive : WatcherDropped [highest priority is unresponsive]
+    Working --> Working : WatcherDropped [highest priority is working]
+    Working --> Reading : WatcherDropped [highest priority is reading]
+    Working --> Waiting : WatcherDropped [highest priority is waiting]
+    Working --> Unresponsive : AliveReplyMissed [current post and highest priority is unresponsive]
+    Working --> Working : AliveReplyMissed [current post and highest priority is working]
+    Working --> Reading : AliveReplyMissed [current post and highest priority is reading]
+    Working --> Waiting : AliveReplyMissed [current post and highest priority is waiting]
     Working --> Unwatched : BoardUnwatched
-    Unresponsive --> Unresponsive : ActivityPosted [a session is unresponsive]
-    Unresponsive --> Working : ActivityPosted [a session is working, no session is unresponsive]
-    Unresponsive --> Reading : ActivityPosted [a session is reading, no session is unresponsive or working]
-    Unresponsive --> Waiting : ActivityPosted [no session is unresponsive, reading, or working]
-    Unresponsive --> Unresponsive : WatcherDropped [a session is unresponsive]
-    Unresponsive --> Working : WatcherDropped [a session is working, no session is unresponsive]
-    Unresponsive --> Reading : WatcherDropped [a session is reading, no session is unresponsive or working]
-    Unresponsive --> Waiting : WatcherDropped [no session is unresponsive, reading, or working]
-    Unresponsive --> Unresponsive : AliveReplyMissed
+    Unresponsive --> Unresponsive : ActivityPosted [highest priority is unresponsive]
+    Unresponsive --> Working : ActivityPosted [highest priority is working]
+    Unresponsive --> Reading : ActivityPosted [highest priority is reading]
+    Unresponsive --> Waiting : ActivityPosted [highest priority is waiting]
+    Unresponsive --> Unresponsive : WatcherDropped [highest priority is unresponsive]
+    Unresponsive --> Working : WatcherDropped [highest priority is working]
+    Unresponsive --> Reading : WatcherDropped [highest priority is reading]
+    Unresponsive --> Waiting : WatcherDropped [highest priority is waiting]
+    Unresponsive --> Unresponsive : AliveReplyMissed [current post and highest priority is unresponsive]
+    Unresponsive --> Working : AliveReplyMissed [current post and highest priority is working]
+    Unresponsive --> Reading : AliveReplyMissed [current post and highest priority is reading]
+    Unresponsive --> Waiting : AliveReplyMissed [current post and highest priority is waiting]
     Unresponsive --> Unwatched : BoardUnwatched
 ```
 <!-- generated:BoardSignalStateMachineDiagram:end -->
@@ -918,14 +960,28 @@ stateDiagram-v2
 <!-- generated:BoardSignalStateMachine:begin -->
 | Event \ State | Unwatched | Waiting | Reading | Working | Unresponsive |
 | --- | --- | --- | --- | --- | --- |
-| BoardWatched (raised by the WatcherPresenceStateMachine) | Unresponsive [a session is `unresponsive`] / send `signalChanged`; Working [a session is `working`, no session is `unresponsive`] / send `signalChanged`; Reading [a session is `reading`, no session is `unresponsive` or `working`] / send `signalChanged`; Waiting [no session is `unresponsive`, `reading`, or `working`] / send `signalChanged` | error | error | error | error |
-| ActivityPosted (`POST /v1/boards/<id>/activity`, with the session and the activity) | - / keep the activity of the session | Unresponsive [a session is `unresponsive`] / keep the activity of the session in place of the state of the session, send `signalChanged`; Working [a session is `working`, no session is `unresponsive`] / keep the activity of the session in place of the state of the session, send `signalChanged`; Reading [a session is `reading`, no session is `unresponsive` or `working`] / keep the activity of the session in place of the state of the session, send `signalChanged`; - [no session is `unresponsive`, `reading`, or `working`] / keep the activity of the session in place of the state of the session | Unresponsive [a session is `unresponsive`] / keep the activity of the session in place of the state of the session, send `signalChanged`; Working [a session is `working`, no session is `unresponsive`] / keep the activity of the session in place of the state of the session, send `signalChanged`; - [a session is `reading`, no session is `unresponsive` or `working`] / keep the activity of the session in place of the state of the session; Waiting [no session is `unresponsive`, `reading`, or `working`] / keep the activity of the session in place of the state of the session, send `signalChanged` | Unresponsive [a session is `unresponsive`] / keep the activity of the session in place of the state of the session, send `signalChanged`; - [a session is `working`, no session is `unresponsive`] / keep the activity of the session in place of the state of the session; Reading [a session is `reading`, no session is `unresponsive` or `working`] / keep the activity of the session in place of the state of the session, send `signalChanged`; Waiting [no session is `unresponsive`, `reading`, or `working`] / keep the activity of the session in place of the state of the session, send `signalChanged` | - [a session is `unresponsive`] / keep the activity of the session in place of the state of the session; Working [a session is `working`, no session is `unresponsive`] / keep the activity of the session in place of the state of the session, send `signalChanged`; Reading [a session is `reading`, no session is `unresponsive` or `working`] / keep the activity of the session in place of the state of the session, send `signalChanged`; Waiting [no session is `unresponsive`, `reading`, or `working`] / keep the activity of the session in place of the state of the session, send `signalChanged` |
-| AliveReplyMissed (raised by the AliveCheckStateMachine of the session, 4.4.13) | - / count the session as `unresponsive` | Unresponsive / count the session as `unresponsive`, send `signalChanged` | Unresponsive / count the session as `unresponsive`, send `signalChanged` | Unresponsive / count the session as `unresponsive`, send `signalChanged` | - / count the session as `unresponsive` |
-| WatcherDropped (raised by the WatcherPresenceStateMachine, with the session of the Watcher name) | error | Unresponsive [a session is `unresponsive`] / drop the state of the session, send `signalChanged`; Working [a session is `working`, no session is `unresponsive`] / drop the state of the session, send `signalChanged`; Reading [a session is `reading`, no session is `unresponsive` or `working`] / drop the state of the session, send `signalChanged`; - [no session is `unresponsive`, `reading`, or `working`] / drop the state of the session | Unresponsive [a session is `unresponsive`] / drop the state of the session, send `signalChanged`; Working [a session is `working`, no session is `unresponsive`] / drop the state of the session, send `signalChanged`; - [a session is `reading`, no session is `unresponsive` or `working`] / drop the state of the session; Waiting [no session is `unresponsive`, `reading`, or `working`] / drop the state of the session, send `signalChanged` | Unresponsive [a session is `unresponsive`] / drop the state of the session, send `signalChanged`; - [a session is `working`, no session is `unresponsive`] / drop the state of the session; Reading [a session is `reading`, no session is `unresponsive` or `working`] / drop the state of the session, send `signalChanged`; Waiting [no session is `unresponsive`, `reading`, or `working`] / drop the state of the session, send `signalChanged` | - [a session is `unresponsive`] / drop the state of the session; Working [a session is `working`, no session is `unresponsive`] / drop the state of the session, send `signalChanged`; Reading [a session is `reading`, no session is `unresponsive` or `working`] / drop the state of the session, send `signalChanged`; Waiting [no session is `unresponsive`, `reading`, or `working`] / drop the state of the session, send `signalChanged` |
-| BoardUnwatched (raised by the WatcherPresenceStateMachine) | error | Unwatched / drop the state of every session, send `signalChanged` | Unwatched / drop the state of every session, send `signalChanged` | Unwatched / drop the state of every session, send `signalChanged` | Unwatched / drop the state of every session, send `signalChanged` |
+| BoardWatched (raised by the WatcherPresenceStateMachine) | Unresponsive [highest priority is unresponsive] / publish signal; Working [highest priority is working] / publish signal; Reading [highest priority is reading] / publish signal; Waiting [highest priority is waiting] / publish signal | error | error | error | error |
+| ActivityPosted (`POST /v1/boards/<id>/activity`, with the session and the activity) | - / keep post | Unresponsive [highest priority is unresponsive] / keep post, publish signal; Working [highest priority is working] / keep post, publish signal; Reading [highest priority is reading] / keep post, publish signal; - [highest priority is waiting] / keep post | Unresponsive [highest priority is unresponsive] / keep post, publish signal; Working [highest priority is working] / keep post, publish signal; - [highest priority is reading] / keep post; Waiting [highest priority is waiting] / keep post, publish signal | Unresponsive [highest priority is unresponsive] / keep post, publish signal; - [highest priority is working] / keep post; Reading [highest priority is reading] / keep post, publish signal; Waiting [highest priority is waiting] / keep post, publish signal | - [highest priority is unresponsive] / keep post; Working [highest priority is working] / keep post, publish signal; Reading [highest priority is reading] / keep post, publish signal; Waiting [highest priority is waiting] / keep post, publish signal |
+| AliveReplyMissed (raised by the AliveCheckStateMachine of the session, 4.4.13) | - [current post] / apply missed reply; ignore [superseded post] | ignore | Unresponsive [current post and highest priority is unresponsive] / apply missed reply, publish signal; Working [current post and highest priority is working] / apply missed reply, publish signal; - [current post and highest priority is reading] / apply missed reply; Waiting [current post and highest priority is waiting] / apply missed reply, publish signal; ignore [superseded post] | Unresponsive [current post and highest priority is unresponsive] / apply missed reply, publish signal; - [current post and highest priority is working] / apply missed reply; Reading [current post and highest priority is reading] / apply missed reply, publish signal; Waiting [current post and highest priority is waiting] / apply missed reply, publish signal; ignore [superseded post] | - [current post and highest priority is unresponsive] / apply missed reply; Working [current post and highest priority is working] / apply missed reply, publish signal; Reading [current post and highest priority is reading] / apply missed reply, publish signal; Waiting [current post and highest priority is waiting] / apply missed reply, publish signal; ignore [superseded post] |
+| WatcherDropped (raised by the WatcherPresenceStateMachine, with the session of the Watcher name) | error | Unresponsive [highest priority is unresponsive] / drop session, publish signal; Working [highest priority is working] / drop session, publish signal; Reading [highest priority is reading] / drop session, publish signal; - [highest priority is waiting] / drop session | Unresponsive [highest priority is unresponsive] / drop session, publish signal; Working [highest priority is working] / drop session, publish signal; - [highest priority is reading] / drop session; Waiting [highest priority is waiting] / drop session, publish signal | Unresponsive [highest priority is unresponsive] / drop session, publish signal; - [highest priority is working] / drop session; Reading [highest priority is reading] / drop session, publish signal; Waiting [highest priority is waiting] / drop session, publish signal | - [highest priority is unresponsive] / drop session; Working [highest priority is working] / drop session, publish signal; Reading [highest priority is reading] / drop session, publish signal; Waiting [highest priority is waiting] / drop session, publish signal |
+| BoardUnwatched (raised by the WatcherPresenceStateMachine) | error | Unwatched / drop all sessions, publish signal | Unwatched / drop all sessions, publish signal | Unwatched / drop all sessions, publish signal | Unwatched / drop all sessions, publish signal |
 <!-- generated:BoardSignalStateMachine:end -->
 
-The BoardSignalStateMachine is the one writer of the Signal of a Board (R4 Multiple State Machines): the state is the Signal (`unwatched`, `waiting`, `reading`, `working`, `unresponsive`), and the machine keeps the state of each session: the last activity of the session, or `unresponsive` after `AliveReplyMissed` (4.4.13) until the next post of the session (FR-1213). A session never posts `unresponsive` (FR-417). Each session posts the activity of the session (`POST /v1/boards/<id>/activity`, FR-418); no session writes the Signal. The guards read the states of the sessions after the event: an `unresponsive` session wins over a `working` session, a `working` session wins over a `reading` session, and a `reading` session wins over a `waiting` session (FR-917; R-309, R-308). The machine moves only on the events of the table: the Answer of a session reaches the machine as the activity `waiting` which the AgentActivityStateMachine of the session posts. `WatcherDropped` carries the session key of the Watcher name whose grace ended: a Watcher with no session key (IMPS-719) drops no activity, and a session which still holds another Watcher on the Board loses the activity all the same until the next post of the session (R-302, round 3).
+The BoardSignalStateMachine owns the only Signal of a Loaded Board. It starts in `Unwatched` with an empty map keyed by session. Each entry holds the last accepted activity of that session and its local post identity, or `unresponsive` after a retained miss. An absent entry contributes nothing. A session posts only `reading`, `working` or `waiting` (FR-417).
+
+Evaluate the guards on a candidate map which includes the effect on entries of the event being considered. Select exactly one highest priority in the order `unresponsive`, `working`, `reading`, `waiting` (FR-917). The empty map has highest priority `waiting`. The `Unwatched` state keeps its own Signal until `BoardWatched`. The current state of another machine never enters this calculation.
+
+| Effect | Change committed by the transition |
+| --- | --- |
+| keep post | Replace the entry of the posting session with the accepted activity and a fresh post identity. Raise `BusyActivityPosted` with that identity for `reading` or `working`, or `WaitingActivityPosted` for `waiting`, to 4.4.13. Do this also on a self-transition. |
+| apply missed reply | `AliveReplyMissed` carries the session, the post identity and the decision of 4.4.13. With `retain`, replace that session's entry with `unresponsive` and consume the identity. With `remove`, delete that session's entry. Its check has already entered `Ended`. |
+| drop session | Delete the entry with the key of the Watcher whose grace ended and raise `SessionDropped` for that key. A keyless Watcher (IMPS-719) drops nothing. An absent entry stays absent. Preserve the keyed removal even if another Watcher of the session remains (R-302, round 3). |
+| drop all sessions | Remove every entry and raise `SessionDropped` for each affected session. |
+| publish signal | Stage one `signalChanged` with the committed Signal for every Page (FR-1278). |
+
+For `AliveReplyMissed`, the `current post` guard means that the post identity on the event equals the identity kept for that session (TRM-631). Check the identity before computing the candidate map. A later post has a fresh identity even when its activity is equal. A retained miss consumes the checked identity, and a waiting post clears the check for the earlier identity. `Waiting` ignores `AliveReplyMissed` as shown in the table. An Answer reaches this machine through the activity post of 4.4.10.
+
+A successful unload or stop disposes of the instance and its checks. A failed unload preserves them. A rename preserves the instance and changes the ID used for later output. A new load begins with an empty map. A Page reload reads the committed Signal in `streamOpened` and changes neither the map nor any timer. FR-226 takes precedence while the Page is disconnected or the Board is `unwatched`.
 
 #### 4.4.12 TimerStateMachine (one for each timer)
 
@@ -936,7 +992,7 @@ stateDiagram-v2
     Idle --> Running : TimerStarted
     Running --> Running : TimerStarted
     Running --> Idle : TimerCleared
-    Running --> Idle : DurationElapsed
+    Running --> Idle : DurationElapsed [current start]
 ```
 <!-- generated:TimerStateMachineDiagram:end -->
 
@@ -945,10 +1001,16 @@ stateDiagram-v2
 | --- | --- | --- |
 | TimerStarted | Running / set the clock to the duration of the timer | - / set the clock to the duration of the timer again |
 | TimerCleared | ignore | Idle / clear the clock |
-| DurationElapsed (the clock of the runtime (`setTimeout`) ends) | ignore | Idle / raise the event of the timer (4.4.12) to the owner machine |
+| DurationElapsed (the clock of the runtime (`setTimeout`) ends) | ignore | Idle [current start] / raise the event of the timer (4.4.12) to the owner machine; ignore [superseded start] |
 <!-- generated:TimerStateMachine:end -->
 
-"Start the X" in an effect of another machine raises `TimerStarted` to the timer X, and "clear the X" raises `TimerCleared`. The timers:
+"Start the X" in an effect of another machine raises `TimerStarted` to the timer X, and "clear the X" raises `TimerCleared`. Each row below instantiates this table independently. Only the timer measures the duration. The owner reacts to its expiry event. There is no clock comparison, delay or polling inside an owner state.
+
+Each instance starts in `Idle` and uses its injected clock. Each start assigns a fresh local identity and a monotonic deadline, cancels the previous timeout and enters `Running`. The callback captures that instance and start. `current start` means the identity of the outstanding start on that instance. `superseded start` covers every other identity. Clear, expiry, replacement and disposal invalidate the former start, including callbacks already queued. Consume a current start before raising its single expiry event. The owner handles that event in the same drain.
+
+The clock adapter splits a duration above the runtime limit into parts of at most 2147483647 ms. Each part belongs to the same start and checks its identity before scheduling another part on the injected clock. Only the end of the full duration delivers `DurationElapsed`.
+
+The timers:
 
 | Timer | Owner machine | Duration (5.1) | Event to the owner machine | traces |
 |:---|:---|:---|:---|:---|
@@ -963,9 +1025,9 @@ stateDiagram-v2
 | RetryTimer (one per Page) | PageConnectionStateMachine | `pageRetryMs` | `RetryTimerExpired` | FR-748 |
 | WatchRetryTimer (one per `client.js watch`) | WatchClientStateMachine | `watchRetryWindowMs` | `WatchRetryTimerExpired` | FR-723 |
 | RetryDelayTimer (one per `client.js watch`) | WatchClientStateMachine | `watchRetryDelayMs` | `RetryDelayExpired` | FR-723 |
-| ReadHoldTimer (one per Board in each MCP Server) | AgentActivityStateMachine | `readingSignalHoldMs` | `ReadHoldExpired` | FR-1113 |
-| AliveCheckTimer (one per session on each Loaded Board) | AliveCheckStateMachine | `aliveCheckAfterMs` | `AliveCheckTimerExpired` | FR-1208 |
-| AliveReplyTimer (one per session on each Loaded Board) | AliveCheckStateMachine | `aliveReplyTimeoutMs` | `AliveReplyTimerExpired` | FR-1210 |
+| ReadHoldTimer (one per Board in each MCP Server) | AgentActivityStateMachine | `readingSignalHoldMs` (3000 ms from the current read reply) | `ReadHoldExpired` | FR-1113, FR-1272, FR-1273 |
+| AliveCheckTimer (one per session on each Loaded Board) | AliveCheckStateMachine | `aliveCheckAfterMs` (180000 ms from an accepted `reading` or `working` post) | `AliveCheckTimerExpired` | FR-1207, FR-1208 |
+| AliveReplyTimer (one per session on each Loaded Board) | AliveCheckStateMachine | `aliveReplyTimeoutMs` (60000 ms from the check) | `AliveReplyTimerExpired` | FR-1210, FR-1277 |
 | ServerCertEndTimer (one in the Board Server, while LAN mode is on) | LanModeStateMachine | the time from the entry into `On` to the end (`notAfter`) of the server certificate which LAN mode uses, never later than `caNotAfter` (FR-558, IMPS-742) | `ServerCertEndTimerExpired` | FR-1238 |
 | OpenWaitTimer (one per open which waits in `Fetching`) | PageLibraryFetchStateMachine | 60 s (IMPS-759) | `OpenWaitTimerExpired` | FR-1249 |
 
@@ -977,19 +1039,20 @@ The cells of each table count the tests of the machine (R4 State Transition Tabl
 ```mermaid
 stateDiagram-v2
     [*] --> Idle
-    Idle --> Counting : BusyActivityPosted
-    Counting --> Counting : BusyActivityPosted
-    Asking --> Counting : BusyActivityPosted
-    Unresponsive --> Counting : BusyActivityPosted
-    Counting --> Idle : WaitingActivityPosted
+    Idle --> Scheduled : BusyActivityPosted
+    Scheduled --> Scheduled : BusyActivityPosted
+    Asking --> Scheduled : BusyActivityPosted
+    Unresponsive --> Scheduled : BusyActivityPosted
+    Scheduled --> Idle : WaitingActivityPosted
     Asking --> Idle : WaitingActivityPosted
     Unresponsive --> Idle : WaitingActivityPosted
-    Counting --> Asking : AliveCheckTimerExpired
-    Asking --> Unresponsive : AliveReplyTimerExpired
+    Scheduled --> Asking : AliveCheckTimerExpired
+    Asking --> Unresponsive : AliveReplyTimerExpired [open streams include the checked session or are empty]
+    Asking --> Ended : AliveReplyTimerExpired [open streams belong to other sessions only]
     Asking --> Asking : SessionWatchOpened
     Unresponsive --> Unresponsive : SessionWatchOpened
     Idle --> Ended : SessionDropped
-    Counting --> Ended : SessionDropped
+    Scheduled --> Ended : SessionDropped
     Asking --> Ended : SessionDropped
     Unresponsive --> Ended : SessionDropped
     Ended --> [*]
@@ -997,17 +1060,48 @@ stateDiagram-v2
 <!-- generated:AliveCheckStateMachineDiagram:end -->
 
 <!-- generated:AliveCheckStateMachine:begin -->
-| Event \ State | Idle | Counting | Asking | Unresponsive | Ended |
+| Event \ State | Idle | Scheduled | Asking | Unresponsive | Ended |
 | --- | --- | --- | --- | --- | --- |
-| BusyActivityPosted (a post of `reading` or `working` by the session) | Counting / start the AliveCheckTimer | - / start the AliveCheckTimer again | Counting / clear the AliveReplyTimer, start the AliveCheckTimer | Counting / start the AliveCheckTimer | final |
+| BusyActivityPosted (a post of `reading` or `working` by the session) | Scheduled / start the AliveCheckTimer | - / start the AliveCheckTimer again | Scheduled / clear the AliveReplyTimer, start the AliveCheckTimer | Scheduled / start the AliveCheckTimer | final |
 | WaitingActivityPosted (a post of `waiting` by the session) | ignore | Idle / clear the AliveCheckTimer | Idle / clear the AliveReplyTimer | Idle | final |
-| AliveCheckTimerExpired (raised by the AliveCheckTimer, `aliveCheckAfterMs`) | ignore | Asking / write `AliveCheckRequested` on each open watch stream of the session, start the AliveReplyTimer | ignore | ignore | final |
-| AliveReplyTimerExpired (raised by the AliveReplyTimer, `aliveReplyTimeoutMs`) | ignore | ignore | Unresponsive / raise AliveReplyMissed to the BoardSignalStateMachine | ignore | final |
+| AliveCheckTimerExpired (raised by the AliveCheckTimer, `aliveCheckAfterMs`) | ignore | Asking / start the AliveReplyTimer, write `AliveCheckRequested` on each open watch stream of the session | ignore | ignore | final |
+| AliveReplyTimerExpired (raised by the AliveReplyTimer, `aliveReplyTimeoutMs`) | ignore | ignore | Unresponsive [open streams include the checked session or are empty] / raise AliveReplyMissed with retain; Ended [open streams belong to other sessions only] / raise AliveReplyMissed with remove | ignore | final |
 | SessionWatchOpened (a watch stream with the session key of the session opens on the Board) | ignore | ignore | - / write `AliveCheckRequested` on the new stream after `WatchStarted` and the lines of FR-1125 | - / write `AliveCheckRequested` on the new stream after `WatchStarted` and the lines of FR-1125 | final |
 | SessionDropped (the `WatcherDropped` of the session, or the `BoardUnwatched` of the Board) | Ended | Ended / clear the AliveCheckTimer | Ended / clear the AliveReplyTimer | Ended | final |
 <!-- generated:AliveCheckStateMachine:end -->
 
-The machine starts at the first activity post of a session on a Board (IMPS-722). `BusyActivityPosted` is a post of `reading` or `working` by the session (also by `show_activity`), and `WaitingActivityPosted` a post of `waiting`. The Board Server reaches the Agent only through the watch stream: the MCP Server cannot speak to the Agent before the next tool call, and the Agent reads each line of `client.js watch` through the Monitor of Claude Code (FR-715). So the alive check is the Event `AliveCheckRequested`, written only on the watch streams of the session (IMPS-724), and the Agent answers with `show_activity` (FR-1211): `working` keeps the spinner, and `waiting` brings back the coffee cup. The line reaches an Agent which works through the Monitor after the current step, and an Agent whose turn has ended as a new turn. A session with no open watch stream gets the line when a stream of the session opens within `aliveReplyTimeoutMs` (FR-1209, `SessionWatchOpened`); with no stream, the session becomes `unresponsive` at the end of `aliveReplyTimeoutMs` (FR-1210), because such a session hears no Send either. `AliveReplyMissed` goes to the BoardSignalStateMachine (4.4.11). `SessionDropped` is the `WatcherDropped` of the session or the `BoardUnwatched` of the Board; an unload ends the machine with the timers of the machine.
+Create the machine in `Idle` on the first accepted activity post of the session on the Loaded Board (IMPS-722). Deliver the raised activity event immediately. `BusyActivityPosted` carries the post identity assigned by 4.4.11. Retain it on every entry into `Scheduled`, including a self-transition. `WaitingActivityPosted` releases it. Only a post creates an instance. An absent or disposed instance consumes no events. `Ended` releases both timers, the identity and the instance. A subsequent post creates a fresh instance in `Idle`.
+
+| State | Outstanding timer and meaning |
+| --- | --- |
+| Idle | Both timers are idle. The session has posted `waiting`. |
+| Scheduled | Only the AliveCheckTimer runs. Its start belongs to the latest accepted `reading` or `working` post. |
+| Asking | Only the AliveReplyTimer runs. The Board Server has requested an answer for the retained post. |
+| Unresponsive | Both timers are idle. The reply deadline passed and the session remains on the Board under FR-1210. |
+| Ended | Final. The session has left the set of checks on this Loaded Board. |
+
+On `AliveCheckTimerExpired`, start the AliveReplyTimer before delivering output, including when the session has zero open streams. Record `AliveCheckRequested` in `server.log` and write the Event only to the open watch streams of the checked session (IMPS-724). `client.js watch` prints the line for the Monitor of Claude Code (FR-715). A failed log write or stream write leaves the deadline intact and permits delivery to the other streams.
+
+`SessionWatchOpened` in `Asking` or `Unresponsive` sends the Event only to the new matching stream after `WatchStarted` and the lines of FR-1125. The new stream leaves the existing deadline and state intact. A replacement stream counts as open only after registration. A Page connection is independent of a watch stream.
+
+For `AliveReplyTimerExpired`, the dispatcher's input adapter attaches an immutable snapshot of the distinct session keys of open watch streams on this Loaded Board at delivery of the deadline. It derives this fact from the registered streams in the same synchronous step, before another external event can run. A closed stream, a Watcher name in grace and a keyless stream supply no session key. A session with two open streams occurs once. The guard reads only this event fact.
+
+| Guard | Decision and raised event |
+| --- | --- |
+| open streams include the checked session or are empty | The set contains the checked key, or its size is zero. Enter `Unresponsive`. Raise `AliveReplyMissed` with `retain`, the session and the retained post identity (FR-1210). |
+| open streams belong to other sessions only | The set has positive size and every key differs from the checked key. Enter `Ended`. Raise `AliveReplyMissed` with `remove`, the session and the retained post identity before releasing the instance (FR-1277). |
+
+The BoardSignalStateMachine applies the decision and selects the highest priority in one change. The removal branch shows the other sessions' result without an intervening error mark. If a session with no open watch stream shows `unresponsive` and another session later opens a watch stream, the error mark stays until the affected session posts again or all Watchers leave and the last name's grace ends (FR-742). An `Unwatched` Board keeps a retained miss under its `unwatched` Signal until a Watcher arrives.
+
+Any accepted post of the checked session answers the outstanding check. `reading` and `working` enter `Scheduled` with a full new check interval. `waiting` returns to `Idle`. A post of another session leaves the check intact. `SessionDropped` from 4.4.11 ends the named check. Successful unload or stop ends all its checks. A failed unload preserves their deadlines.
+
+After `open_board` or `create_board` posts `working`, the mark on a watched Board stays working until an accepted `write_answer` that meets FR-039, a `show_activity` post, or the answer to the next Alive Check (about 3 minutes), when nothing else changes the Signal in the meantime.
+
+The Agent answers at the time it reads the Event, silently, for the named Board in the same session (FR-1211). It answers `waiting` while waiting for the Person's reply, after finishing in chat or after finishing on the Board. It answers `working` only while work continues. If a turn ends just after an answer of `working`, the next check gives the Agent another opportunity to answer `waiting`. A chat reply alone produces no post.
+
+A permission prompt, `AskUserQuestion`, a long tool call or a long generation can keep the Agent from reading a Monitor line before the deadline. A false `unresponsive` mark can then hide another session's activity under FR-917. The next accepted post of the affected session recovers the mark (FR-1213). A stream opening alone never reports recovery. A missed reply triggers no retry of a drawing, deletion or Answer and changes no Board content.
+
+Under a running clock and dispatcher, a last accepted `reading` or `working` post at time T causes a check at T + 180000 ms and, in the absence of a further accepted post, a decision at T + 240000 ms. A new post, removal or unload ends that particular interval. The read promotion is itself a fresh `working` post. Thus silent work cannot leave a permanent turning arc.
 
 #### 4.4.14 LanModeStateMachine (`currentLanModeState`), one in the Board Server (R-315)
 
@@ -1560,12 +1654,13 @@ Cost: one more reading round for the owner before step 2. R-005 (no build) needs
 - Alternatives: a value `hasOuterFrame` in `frameworks.json` (the outer frame is a way of drawing, not a part of the framework; refused); the shape values `tableWithOuterFrame` and `tableWithoutOuterFrame` (one value carries the form and the frame; refused by OMPV).
 - Deciders: GRWB spec writer under R-302; the names passed the blind test of R-291.
 
-#### ADR-53: The MCP Server sets the Signal after a read (R-302)
+#### ADR-53: The MCP Server posts the activity of each tool call (R-302, G-1)
 
-- Context: the owner ruled in R-302 that a read tool shows the eye, and that the spinner follows 1 s after the reply when no other read tool comes, with no more tool calls of the Agent and no added time.
-- Decision: the MCP Server, which sees every tool call and every reply, runs the AgentActivityStateMachine (4.4.10) for each Board and posts the activity of the session through `POST /v1/boards/<id>/activity`. The BoardSignalStateMachine of the Board Server (4.4.11) is the one owner of the Signal (ADR-54).
-- Alternatives: the Board Server counts the time (the Board Server sees no reply of a read tool to the Agent; refused); a tool call of the Agent after the reading (one more call per turn; refused by the condition of R-302).
-- Deciders: the owner (R-302, the behavior); GRWB spec writer (the place of the timer).
+- R-302 established the eye at read start and automatic promotion after a quiet interval following the reply. G-1 owner decision 2 changes that interval from 1 s to 3 s. The MCP Server observes the reply. Its separate ReadHoldTimer raises `ReadHoldExpired` (4.4.12). The Agent makes no extra call for the promotion.
+- G-1 owner decisions 1 and 4 establish the tool classes in 4.4.10, including calls originating in chat. A work call posts `working` even from `Waiting`. `read_status` leaves the mark and the timers alone.
+- The MCP Server posts activities in order through `POST /v1/boards/<id>/activity`. The BoardSignalStateMachine of the Board Server owns the Signal (ADR-54). The MCP Server suppresses a superseded Answer completion and an Answer accepted during a work call. The next alive check covers completion without a qualifying Answer (ADR-56).
+- The successful queued reply of FR-397 counts as acceptance. The Job can finish later. Its existing failure reporting remains in force. A failed request supplies no `AnswerAccepted`.
+- The owner decided the visible behavior and the interval. The design places the timer with the observer of the reply and uses local identities to preserve call order without a protocol change.
 
 #### ADR-55: The key of the CA of LAN mode and the end of LAN mode (R-302, R-314)
 
@@ -1579,10 +1674,10 @@ Cost: one more reading round for the owner before step 2. R-005 (no build) needs
 #### ADR-56: The Board Server asks the Agent whether the work goes on (R-308)
 
 - Context: a turn of the Agent which ends without an Answer left the spinner on. R-302 put a timer into the MCP Server which set `waiting` after a time with no call (OPI-14); the owner refused the timeout and asked for the usual alive check: after 3 min with no call, ask the Agent; with no answer in 1 min, an error mode; `working` keeps the spinner, and `done` brings back the coffee cup (R-308).
-- Decision: the Board Server owns the check, one AliveCheckStateMachine per session (4.4.13). Each tool call of a working session posts `working` again (FR-1207), so the time counts from the last call. After `aliveCheckAfterMs` the Board Server writes `AliveCheckRequested` on the watch streams of the session (FR-1208); the Agent answers with `show_activity` `working` or `waiting` (FR-1211). With no post in `aliveReplyTimeoutMs`, the session counts as `unresponsive`, and the Signal `unresponsive` wins over the work of other sessions (FR-917, FR-1210). The values come from R-308.
-- Alternatives: the timer in the MCP Server (refused: the MCP Server cannot speak to the Agent; only the watch line reaches the Agent); a new tool for the answer (refused: `show_activity` already posts `working` and `waiting`); the error after the check only when a watch runs (refused: a session with no watch hears no Send, so the Person waits for nobody); `working` before `unresponsive` in FR-917 (refused: a fault of one session would hide behind the work of another session, R3 Error Handling).
-- Consequences: the Skill answers the check without a word to the user (FR-1211); the look of the error mark and the words of `TXT-106` wait for the samples of the second UAT (OPI-10, R-304).
-- Deciders: the owner (the direction and the times, R-308); GRWB spec writer (the path through the watch, the machine, and the rule with no watch).
+- The Board Server owns one AliveCheckStateMachine per session on each Loaded Board (4.4.13). An accepted post of `reading` or `working` restarts the AliveCheckTimer (FR-1207). Its expiry starts the AliveReplyTimer and requests `AliveCheckRequested` on the matching watch streams (FR-1208). The Monitor delivers the Event to the Agent, which answers silently through `show_activity` (FR-1211).
+- The owner set the intervals in R-308. G-1 owner decision 3 applies the two guards of 4.4.13 at the reply deadline. When open streams belong to other sessions only, remove the checked session (FR-1277). When open streams include the checked session or are empty, retain the missed reply as `unresponsive` (FR-1210). Retained misses have first priority under FR-917.
+- The watch stream reaches the Agent after a turn ends. An MCP Server timer alone cannot ask the Agent whether the work continues. The existing `show_activity` tool carries both answers. A permission prompt or a long generation can delay the Agent's response and produce a false error mark. A later activity post recovers it.
+- The look of the error mark and the words of `TXT-106` remain subject to OPI-10 and R-304.
 
 #### ADR-54: One owner of the Signal (R-302)
 
@@ -1670,14 +1765,14 @@ Times of the Signal (fixed values of the MCP Server, no flag; 4.4.10):
 
 | Name | Value | Unit | What the time counts | traces |
 | ---- | ----- | ---- | -------------------- | ------ |
-| `readingSignalHoldMs` | 1000 | ms | The time from the reply of a read tool to the activity `working`, when no other read tool comes (R-302) | FR-1113 |
+| `readingSignalHoldMs` | 3000 | ms | The duration of the independent ReadHoldTimer from the current read reply to `ReadHoldExpired` (R-302, G-1 owner decision 2) | FR-1113, FR-1272, FR-1273 |
 
 Times of the alive check (fixed values of the Board Server, no flag; 4.4.13):
 
 | Name | Value | Unit | What the time counts | traces |
 | ---- | ----- | ---- | -------------------- | ------ |
 | `aliveCheckAfterMs` | 180000 | ms | The time from the last activity post of a session which is `reading` or `working` to the alive check `AliveCheckRequested` (R-308) | FR-1208 |
-| `aliveReplyTimeoutMs` | 60000 | ms | The time after the alive check within which the session posts an activity; after the time the session counts as `unresponsive` (R-308) | FR-1210 |
+| `aliveReplyTimeoutMs` | 60000 | ms | The interval from the check to the decision to retain or remove a session which missed the reply (R-308, G-1 owner decision 3) | FR-1210, FR-1277 |
 
 Fixed values (no flag; R1a How requirements are written: a requirement sentence, a use case, and a state transition table point to the key, and only the table holds the value):
 
@@ -2192,7 +2287,7 @@ From 0.6.0 the Agent uses the MCP tools of the present section; the user never t
 - The MCP Server calls the Control API on `127.0.0.1` (port: `--control-port`, `GRWB_CONTROL_PORT`, or 47831; the Board port for `open_board`: `--board-port`, `GRWB_BOARD_PORT`, or 47830; each from 1024 to 65535, and a wrong value gives `InvalidConfig` at each tool call, FR-1204, IMPS-721) (FR-130).
 - Data Root: `<CLAUDE_PLUGIN_DATA>`; outside a plugin, `GRWB_DATA_ROOT` or `debug-board-server/.data` (FR-131). node-forge for LAN mode goes to `<CLAUDE_PLUGIN_DATA>` (`setup.js --forge-dir`).
 - Other environment variables: `GRWB_OPEN_BROWSER=0` (no browser; for tests). There is no copy of a 0.5.x Board (R-044).
-- Libraries (`skills/talk-on-board/scripts/lib/`): `brief.js` (Entity: the chosen fields, JSON for the CLI and text lines for MCP, FR-152), `table.js` (Entity), `mermaid-pick.js` (Entity), `json-schema.js` (Entity), `frame-builder.js` (Entity: the frame builder of the frameworks and the one table builder, shared with `frame.js`, ADR-52), `signal-timer.js` (Entity: the table of 4.4.10), `control-client.js` (Adapter), `mcp-stdio.js` (Adapter). 0.8.0 adds `session-state.js`, `file-rule.js`, `svg-swap.js`, and `tools/*.js` (4.2.5).
+- Libraries (`skills/talk-on-board/scripts/lib/`): `brief.js` (Entity: the chosen fields, JSON for the CLI and text lines for MCP, FR-152), `table.js` (Entity), `mermaid-pick.js` (Entity), `json-schema.js` (Entity), `frame-builder.js` (Entity: the frame builder of the frameworks and the one table builder, shared with `frame.js`, ADR-52), `signal-timer.js` (Entity: the table of 4.4.10), `board-renames.js` (Entity: the current ID of each former Board ID), `control-client.js` (Adapter), `mcp-stdio.js` (Adapter). 0.8.0 adds `session-state.js`, `file-rule.js`, `svg-swap.js`, and `tools/*.js` (4.2.5).
 
 #### 5.11.2 Tools
 
@@ -2210,7 +2305,7 @@ The schema of the inputs is [mcp-tools.schema.json](schema/mcp-tools.schema.json
 | `close_board` | `{board?}` | `ok close board=ID isLoadedBeforeClose=B isServerStopping=B` | FR-178 |
 | `read_status` | `{board?}` | `boardState=running\|unloaded board=ID title=T version= isLanMode= openPageCount= watcherCount=N watcherNames= queueLength= unsentChangeCount= itemCount= undoCount= signal= [pluginVersion= isSessionRestartNeeded=true]` | FR-726, FR-775 |
 | `read_messages` | `{sentAtMs?, partNumber?, fullTextId?, board?}` | 5.11.4; `includedSendCount=N [expiredSendCount=M]` (FR-240); `msg ID to=a,b "text"` when a Mention exists | FR-757, FR-762, FR-388, FR-390 |
-| `read_board` | `{fields?, near?, region?, isByClaude?, type?, includesAnswers?, maxItemCount? 1-200, textMaxChars? 1-500, includesWholeTexts?, figure?, partNumber?, board?}` | 5.11.4; `shownCount` is the number of rows sent; a part past the last part is `InvalidPartNumber`; `includesWholeTexts: true` sends whole texts and refuses `textMaxChars` with `InvalidInput` (FR-389); `figure` (FR-313) | FR-256, FR-258, FR-313, FR-389 |
+| `read_board` | `{fields?, near?, region?, isByClaude?, type?, includesAnswers?, maxItemCount? 1-200, textMaxChars? 1-500, includesWholeTexts?, figure?, partNumber?, board?}` | 5.11.4; `shownCount` is the number of rows sent; a part past the last part is `InvalidPartNumber`; `includesWholeTexts: true` sends whole texts and refuses `textMaxChars` with `InvalidArguments` (FR-389); `figure` (FR-313) | FR-256, FR-258, FR-313, FR-389 |
 | `find_cell_at` | `{x, y, board?}` | `ok cell=PREFIX-rRcC table=PREFIX row=R column=C hasTextItem=B box=X,Y,W,H`; `ok cell=PREFIX-r1 row=1 isMergedCell=true ...` in a merged first row (FR-1140); or `ok isInTable=false` | FR-185, FR-603, FR-605, FR-1140 |
 | `write_answer` | `{text 1-2000, at?, answeredId? (1-64 characters), board?}` | `ok answer ids=ID[,ID] at=X,Y [isShiftedToFreeSpace=true requestedPoint=X,Y] [convertedSignCount=N]` or `queued answer openPageCount=0` | FR-120, FR-133, FR-1117, FR-1118 |
 | `show_activity` | `{activity, board?}`; `activity` is `reading`, `working`, or `waiting` | `ok activity=ACTIVITY signal=SIGNAL` | FR-418, FR-1211 |
@@ -2270,6 +2365,8 @@ Every error is a tool result with `isError: true` and two lines: `CODE key=value
 
 - Install (after a Permission of the user): `claude plugin marketplace add GoodRelax/gr-whiteboard`, then `claude plugin install gr-whiteboard@goodrelax --scope user`, then `/reload-plugins`. Update: `claude plugin marketplace update goodrelax`, `claude plugin update gr-whiteboard@goodrelax`. Remove: `claude plugin uninstall gr-whiteboard@goodrelax --keep-data` (without `--keep-data`, the removal deletes the Board).
 - The Board watch: the skill starts the `watch:` line of the `open_board` reply with the Monitor tool.
+- On `AliveCheckRequested`, silently call `show_activity` in the same session for the Board of the Event. Answer `working` while work for that Board continues. Answer `waiting` while you wait for the Person's reply or when work has ended, including after a reply in the Claude Code chat. Report the work at answer time (FR-1211).
+- Read tools show `reading` automatically. After the current read reply, 3 seconds with no further read or superseding activity bring `working`. The work tools of 4.4.10 show `working` automatically. An eligible accepted Answer posts `waiting`. Use `show_activity` to answer the check. These automatic changes need no extra tool call.
 - In LAN mode, `streamOpened` (5.2) has `lanLinks` (one entry per LAN address with the Board URL, IMPS-206), a start and an end of LAN mode send `lanModeChanged` to the open Pages (IMPS-731), and the Page on the computer shows "Join from another device" with a QR code of each URL (FR-154; `qrcode-generator` 2.0.4 from the Board Server, MIT).
 
 ### 5.12 Natural Language Implementation Specification
@@ -2370,20 +2467,21 @@ Each sentence names a component of 4.2 as the subject. The table has a fourth co
 | IMPS-56 | When a Page becomes the Leader Page, the Page shall measure every Answer again with the loaded font. | FR-416 | ADR-28 |
 | IMPS-57 | When the Page has measured every Answer again (IMPS-56), the Page shall meet FR-416. | FR-416 | ADR-28 |
 | IMPS-58 | When the Board Server receives `GET /v1/boards/<id>/board`, the Board Server shall reply with all Items and the number of Pages. | FR-036 | — |
-| IMPS-59 | When the BoardSignalStateMachine of a Board sends `signalChanged` (4.4.11), the Board Server shall send the stream event `signalChanged {signal}` to every Page of the Board; a new Page gets the `signal` with `streamOpened`. | FR-418, FR-916, FR-917 | ADR-54 |
+| IMPS-59 | When the BoardSignalStateMachine of a Board runs `publish signal` (4.4.11), the Board Server shall send `signalChanged {signal}` with the committed Signal to every Page of the Board. A new Page gets the committed `signal` with `streamOpened`. | FR-418, FR-916, FR-917, FR-1278 | ADR-54 |
 | IMPS-60 | In the case of FR-417, the Board Server shall reply 400 `InvalidActivity`. | FR-417 | — |
 | IMPS-61 | Every Page shall show the `signal` of IMPS-59 as FR-418 says. | FR-418 | — |
 | IMPS-62 | In the case of FR-990, the Board Server shall reply 404 `UnknownRoute`. | FR-990 | — |
 | IMPS-63 | The Board Server shall store the `lineHeight` of FR-424 in `meta.json` of the Board. In the case of FR-919, `open_board` replies `InvalidArguments`. | FR-424, FR-919 | R-269, R-271 |
 | IMPS-64 | The placement function shall estimate the height of an Answer with the line height of the Board. | FR-254, FR-426 | R-269, R-271 |
-| IMPS-678 | The MCP Server shall run one AgentActivityStateMachine (4.4.10) for each Board, and post each activity of the table with `POST /v1/boards/<id>/activity`. | FR-180, FR-1113, FR-1114, FR-1207 | ADR-53 |
-| IMPS-722 | The Board Server shall run one AliveCheckStateMachine (4.4.13) for each session which has posted an activity on a Loaded Board, with the session key of the post: from the first post of the session, and again from the next post after the machine ended. | FR-1208, FR-1210, FR-1213 | ADR-56 |
+| IMPS-678 | The MCP Server shall run one AgentActivityStateMachine (4.4.10) and one ReadHoldTimer on its injected clock (4.4.12) for each Board of its session, using the ordered sender of 4.4.10 for `POST /v1/boards/<id>/activity`. | FR-039, FR-180, FR-1113, FR-1114, FR-1269 to FR-1276 | ADR-53 |
+| IMPS-722 | The Board Server shall run one AliveCheckStateMachine (4.4.13) with two independent timers on its injected clock (4.4.12) for each session on a Loaded Board from its first accepted activity post and again from the next accepted post after disposal. | FR-1207, FR-1208, FR-1210, FR-1213, FR-1277 | ADR-56 |
 | IMPS-723 | When the Agent calls `show_activity`, the MCP Server shall post the asked activity and move the AgentActivityStateMachine of the Board to the state of the asked activity (4.4.10). | FR-418, FR-1207, FR-1211 | ADR-56 |
 | IMPS-724 | The Board Server shall write `AliveCheckRequested` only on the watch streams whose session key (IMPS-297) is the key of the checked session, and into `server.log`; the watch streams of other sessions get no line. | FR-1208, FR-1209 | ADR-56 |
-| IMPS-725 | The talk-on-board Skill shall hold the rule of FR-1211 in `SKILL.md`. | FR-1211 | ADR-56 |
-| IMPS-679 | The MCP Server shall post the Signal of FR-180 and send the reply of the read tool without waiting for the reply of the post. | NFR-39 | ADR-53 |
+| IMPS-725 | The talk-on-board Skill shall hold the silent check rule of FR-1211 in `SKILL.md`, including the instruction to answer `waiting` while waiting for the Person's reply. | FR-1211 | ADR-56 |
+| IMPS-679 | The MCP Server shall enqueue the activity of FR-180 before running the read tool and send the reply of the tool without waiting for the activity request. | NFR-39, FR-1276 | ADR-53 |
 | IMPS-680 | The MCP Server shall pass `answeredId` of `write_answer` to the Board Server in the body of `POST /v1/boards/<id>/answer` (`answeredId`, 1 to 64 characters). | FR-1117, FR-1118 | R-302 |
 | IMPS-681 | The placement function shall take the box of a framework frame from the Elements of one figure with `customData.grwbKind` `framework`, which the Board Server stamps on the Elements of a `draw` with `isFramework: true` (IMPS-711). | FR-1116 | R-188, R-302 |
+| IMPS-768 | The Board Server shall share one dispatcher from `event-dispatcher.js` across its Loaded Boards for the event ordering of 4.4 rules 1 to 3. | FR-1207 to FR-1210, FR-1277, FR-1278 | G-1 Board Signal decisions |
 
 #### 5.12.5 Send
 

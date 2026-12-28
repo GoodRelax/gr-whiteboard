@@ -40,10 +40,14 @@ function sha256Of(bytes) {
   return crypto.createHash("sha256").update(bytes).digest("hex");
 }
 
+// @purity semi-pure-mutable
+function exportFolder(args) {
+  return resolveUserFolder(args.folder);
+}
+
 // Spec: FR-273, FR-812
 // @purity non-pure
-async function saveExcalidraw(args, context) {
-  const folder = resolveUserFolder(args.folder);
+async function saveExcalidraw(args, context, folder) {
   const { json } = await context.calls.call(args, "GET", "/excalidraw");
   if (!json.scene) throw new ToolError("JobFailed", "the server sent no file");
   const data = typeof json.scene === "string" ? json.scene : JSON.stringify(json.scene);
@@ -55,8 +59,7 @@ async function saveExcalidraw(args, context) {
 // file rule too, because an unload copy of FR-161 holds the Excalidraw content under that extension (R-333); the check of
 // the Server refuses a `.json` file of another content (FR-822).
 // @purity non-pure
-async function loadExcalidraw(args, context) {
-  const read = readUserFile(args.file, { types: LOAD_TYPES, maxBytes: LOAD_MAX_BYTES, encoding: "utf8" });
+async function loadExcalidraw(args, context, read) {
   let scene;
   try {
     scene = JSON.parse(read.data);
@@ -80,8 +83,7 @@ function exportBody(format, args) {
 
 // Spec: FR-275, FR-823, FR-824, FR-827
 // @purity non-pure
-async function exportPng(args, context) {
-  const folder = resolveUserFolder(args.folder);
+async function exportPng(args, context, folder) {
   const { json } = await context.calls.call(args, "POST", "/export", exportBody("png", args), OPERATION_TIMEOUT_MS);
   const bytes = Buffer.from(String(json.png || ""), "base64");
   if (!isPng(bytes)) throw new ToolError("JobFailed", "the page sent no PNG");
@@ -115,8 +117,7 @@ function keptLine(links, kept) {
 
 // Spec: FR-275, FR-285, FR-823, FR-824, FR-826, FR-851, FR-852, IMPS-407, IMPS-410, IMPS-429, IMPS-430, IMPS-433, IMPS-434
 // @purity non-pure
-async function exportSvg(args, context) {
-  const folder = resolveUserFolder(args.folder);
+async function exportSvg(args, context, folder) {
   const { json } = await context.calls.call(args, "POST", "/export", exportBody("svg", args), OPERATION_TIMEOUT_MS);
   const safety = exportSvgSafety(json.svg);
   if (!safety.isSafe) throw new ToolError("UnsafeExport", `reason=${quoted(cut(safety.reason, 80))}`);
@@ -139,16 +140,14 @@ async function importPicture(args, context, body) {
 
 // Spec: IMPS-389, IMPS-390
 // @purity non-pure
-async function importPng(args, context) {
-  const { data } = readUserFile(args.file, { types: [".png"] });
+async function importPng(args, context, { data }) {
   if (!isPng(data)) throw fileError("InvalidSource", "file", args.file, "the file is no PNG", "use a PNG file");
   return importPicture(args, context, { mimeType: "image/png", dataUrl: `data:image/png;base64,${data.toString("base64")}` });
 }
 
 // Spec: IMPS-392, IMPS-393, IMPS-394
 // @purity non-pure
-async function importSvg(args, context) {
-  const read = readUserFile(args.file, { types: [".svg"] });
+async function importSvg(args, context, read) {
   return importPicture(args, context, {
     mimeType: "image/svg+xml",
     dataUrl: `data:image/svg+xml;base64,${read.data.toString("base64")}`,
@@ -163,36 +162,42 @@ const TOOLS = Object.freeze([
     name: "save_excalidraw",
     description: "Write the board as a new .excalidraw file into a folder.",
     inputSchema: inputOf({ folder: FIELDS.text, board: FIELDS.board }, ["folder"]),
+    prepare: exportFolder,
     run: saveExcalidraw,
   },
   {
     name: "load_excalidraw",
     description: "Add the items of an Excalidraw file (.excalidraw, or .json such as an unload copy) to the board. One undo takes them back.",
     inputSchema: inputOf({ file: FIELDS.text, at: FIELDS.at, board: FIELDS.board }, ["file"]),
+    prepare: (args) => readUserFile(args.file, { types: LOAD_TYPES, maxBytes: LOAD_MAX_BYTES, encoding: "utf8" }),
     run: loadExcalidraw,
   },
   {
     name: "export_png",
     description: "Write the board, a region, or a figure as a new PNG file. No picture in the chat.",
     inputSchema: inputOf({ ...EXPORT_FIELDS, scale: { type: "number", minimum: 1, maximum: 4, default: 1 }, board: FIELDS.board }, ["folder"]),
+    prepare: exportFolder,
     run: exportPng,
   },
   {
     name: "export_svg",
     description: "Write the board, a region, or a figure as a new SVG file. No picture in the chat.",
     inputSchema: inputOf({ ...EXPORT_FIELDS, board: FIELDS.board }, ["folder"]),
+    prepare: exportFolder,
     run: exportSvg,
   },
   {
     name: "import_png",
     description: "Place a PNG file as one image.",
     inputSchema: inputOf({ file: FIELDS.text, at: FIELDS.at, board: FIELDS.board }, ["file"]),
+    prepare: (args) => readUserFile(args.file, { types: [".png"] }),
     run: importPng,
   },
   {
     name: "import_svg",
     description: "Place an SVG file as one PNG image; export_svg writes the original again.",
     inputSchema: inputOf({ file: FIELDS.text, at: FIELDS.at, board: FIELDS.board }, ["file"]),
+    prepare: (args) => readUserFile(args.file, { types: [".svg"] }),
     run: importSvg,
   },
 ]);

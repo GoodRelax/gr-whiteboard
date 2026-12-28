@@ -1,6 +1,9 @@
 // Summary: Playwright tests of the talk: a Person writes and draws on the real Page, sends, and the Agent answers.
 
+import aliveCheck from "../integration/alive-check-api.test.js";
 import { CLEAR_X, box, expect, boardServerFixtures, note, settlePageTasks, test } from "./page-actions.mjs";
+
+const { aliveApi, ALIVE_CHECK_AFTER_MS, ALIVE_REPLY_TIMEOUT_MS } = aliveCheck;
 
 const NOTHING_NEW = "Nothing new since your last Send.";
 // Why: IMPS-376 gives the Page 500 ms to post a closed text.
@@ -278,8 +281,8 @@ function recordMarks(person) {
 }
 
 // Spec: SCN-570, UC-19.OK, FR-180, FR-1113, IMPS-678
-// Why: The 1000 ms of the eye is a timer of the Board Server (4.4.11, the unit tests of signal-timer); this test checks on the real
-// Page the order of the marks after a read with no other tool: waiting, the eye, then the turning arc, with nothing between.
+// Why: The MCP ReadHoldTimer holds the eye for three seconds after the read reply (4.4.10 and 4.4.12).
+// This test checks the order on the real Page: waiting, the eye, then the turning arc.
 test("SCN-570: The eye, then the spinner after a read", async ({ board }) => {
   // Why: read_messages needs a Send to read (UnknownSend before the first Send).
   await board.seed([note("q1", "What next?", 500, 100)], { isSent: true });
@@ -288,9 +291,62 @@ test("SCN-570: The eye, then the spinner after a read", async ({ board }) => {
   await expect(person.mark).toHaveClass(/wbp-waiting/);
   await recordMarks(person);
   await board.tool("read_messages");
-  await expect(person.mark).toHaveClass(/wbp-working/);
+  await expect(person.mark).toHaveClass(/wbp-working/, { timeout: 5000 });
   expect(await person.page.evaluate(() => window.grwbE2eMarks)).toEqual(["wbp-waiting", "wbp-reading", "wbp-working"]);
   watch.close();
+});
+
+// Spec: SCN-670, SCN-673, FR-039, FR-1114, FR-1271, FR-1274, IMPS-59
+test("A first drawing starts work and a superseded Answer leaves the newer activity in place", async ({ board }) => {
+  const person = await board.open();
+  const watch = board.watch();
+  await expect(person.mark).toHaveClass(/wbp-waiting/);
+  await board.tool("draw_table", { rows: [["Plan"]], at: { x: CLEAR_X, y: 100 } });
+  await expect(person.mark).toHaveClass(/wbp-working/);
+  await recordMarks(person);
+
+  // Why: Holding the Page's Answer result lets a new post supersede the Answer before the server accepts it.
+  let acceptAnswerRoute;
+  const answerRoute = new Promise((resolve) => { acceptAnswerRoute = resolve; });
+  await person.page.route("**/api/job", acceptAnswerRoute, { times: 1 });
+  const answer = board.tool("write_answer", { text: "Ready.", at: { x: CLEAR_X, y: 400 } });
+  const route = await Promise.race([
+    boardServerFixtures.withLimit(answerRoute, "the Answer result from the Page", 5000),
+    answer.then(() => { throw new Error("the Answer finished before the Page result was released"); }),
+  ]);
+  try {
+    await board.tool("show_activity", { activity: "working" });
+  } finally {
+    await route.continue();
+  }
+  await answer;
+
+  // Why: The next post uses the same ordered sender as Answer completion, so the Page reaches reading after either outcome.
+  await board.tool("show_activity", { activity: "reading" });
+  await expect(person.mark).toHaveClass(/wbp-reading/);
+  expect(await person.page.evaluate(() => window.grwbE2eMarks)).toEqual(["wbp-working", "wbp-reading"]);
+  await board.tool("show_activity", { activity: "waiting" });
+  expect(await board.tool("read_status")).toContain("signal=waiting");
+  await expect(person.mark).toHaveClass(/wbp-waiting/);
+  await person.page.reload();
+  await expect(person.mark).toHaveClass(/wbp-waiting/);
+  watch.close();
+});
+
+// Spec: SCN-629, FR-1277, FR-1278
+test("SCN-629: Removing a session reveals reading on the Page", async ({ scope, openOn }) => {
+  const context = await aliveApi(scope.t, { pageLibrariesFolder: process.env.GRWB_VENDOR_COPIES_FOLDER });
+  await context.watch("wb-b", "B");
+  const person = await openOn(context.pageServer, "plan");
+  expect((await context.post("A", "working")).json.signal).toBe("working");
+  await expect(person.mark).toHaveClass(/wbp-working/);
+  await recordMarks(person);
+
+  context.clock.advance(ALIVE_CHECK_AFTER_MS + ALIVE_REPLY_TIMEOUT_MS - 1);
+  expect((await context.post("B", "reading")).json.signal).toBe("working");
+  context.clock.advance(1);
+  await expect(person.mark).toHaveClass(/wbp-reading/);
+  expect(await person.page.evaluate(() => window.grwbE2eMarks)).toEqual(["wbp-working", "wbp-reading"]);
 });
 
 // Spec: SCN-575, UC-11.OK, FR-254, FR-1117, IMPS-680

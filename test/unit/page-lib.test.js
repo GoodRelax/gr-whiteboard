@@ -82,6 +82,16 @@ test("the first row that fits gives the Status mark", async () => {
   for (const [input, mark] of rows) assert.equal(statusMarkOf(input), mark, JSON.stringify(input));
 });
 
+// Spec: IMPS-59, FR-1213
+test("given an unresponsive opening snapshot, when a Signal change arrives, then the Status mark shows the recovery", async () => {
+  const { paletteFactsOf, statusMarkOf } = await loadPageModule("palette-presenter.mjs");
+  let facts = paletteFactsOf({ signal: "unresponsive", pageId: "page-0001" }, ["signal"]);
+  assert.equal(statusMarkOf({ isConnected: true, ...facts }), "unresponsive");
+  facts = { ...facts, ...paletteFactsOf({ signal: "waiting" }, ["signal"]) };
+  assert.equal(statusMarkOf({ isConnected: true, ...facts }), "waiting");
+  assert.equal(statusMarkOf({ isConnected: false, ...facts }), "stopped");
+});
+
 // Spec: FR-229
 test("the tooltip of the Status mark has the words of FR-229", async () => {
   const { statusTipOf } = await loadPageModule("palette-presenter.mjs");

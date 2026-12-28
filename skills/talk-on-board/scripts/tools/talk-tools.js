@@ -37,16 +37,23 @@ async function writeAnswer(args, context) {
 // Why: The Board Server derives the Signal from the activities of all sessions (4.4.11), so the tool posts the activity of this session.
 // @purity non-pure
 async function showActivity(args, context) {
-  const { json } = await context.calls.call(args, "POST", "/activity", { session: context.session.sessionKey, activity: args.activity });
+  const { json } = context.sendActivity
+    ? await context.sendActivity()
+    : await context.calls.call(args, "POST", "/activity", { session: context.session.sessionKey, activity: args.activity });
   return { text: `ok activity=${args.activity} signal=${json.signal}` };
+}
+
+// @purity pure
+function scrollBody(args) {
+  const given = ["focusId", "figure", "region"].filter((field) => args[field] !== undefined);
+  if (given.length !== 1) throw new ToolError("InvalidArguments", `field=${given.length === 0 ? "focusId" : given[1]} ${quoted("give exactly one of focusId, figure, and region")}`);
+  return { [given[0]]: args[given[0]] };
 }
 
 // Spec: FR-1143, FR-1144, IMPS-700
 // @purity non-pure
-async function scrollView(args, context) {
-  const given = ["focusId", "figure", "region"].filter((field) => args[field] !== undefined);
-  if (given.length !== 1) throw new ToolError("InvalidArguments", `field=${given.length === 0 ? "focusId" : given[1]} ${quoted("give exactly one of focusId, figure, and region")}`);
-  const { json } = await context.calls.call(args, "POST", "/scroll", { [given[0]]: args[given[0]] });
+async function scrollView(args, context, body) {
+  const { json } = await context.calls.call(args, "POST", "/scroll", body);
   return { text: `ok scroll openPageCount=${Number.isInteger(json.openPageCount) ? json.openPageCount : 0}` };
 }
 
@@ -62,7 +69,7 @@ const TOOLS = Object.freeze([
   {
     // Spec: FR-417
     name: "show_activity",
-    description: "Tell every page what you do now. The read tools and write_answer tell it by themselves.",
+    description: "Report what you are doing for this Board now. Use this to answer AliveCheckRequested. Read tools, work tools, and eligible accepted Answers report automatically.",
     inputSchema: inputOf({ activity: { enum: ["reading", "working", "waiting"] }, board: FIELDS.board }, ["activity"]),
     run: showActivity,
   },
@@ -71,6 +78,7 @@ const TOOLS = Object.freeze([
     name: "scroll_view",
     description: "Scroll every page of the board to an item (focusId), a figure, or a region; give exactly one.",
     inputSchema: inputOf({ focusId: { type: "string", minLength: 1, maxLength: 64 }, figure: { type: "string", pattern: "^fig-[0-9]+$" }, region: FIELDS.region, board: FIELDS.board }),
+    prepare: scrollBody,
     run: scrollView,
   },
 ]);

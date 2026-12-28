@@ -15,7 +15,7 @@ const { toExcalidrawFile, exportFileName } = require(path.join(LIB, "excalidraw-
 const { createBoardCa, createServerCert, isCaValidAt, isCertUsable, serverCertNotAfter } = require(path.join(LIB, "cert"));
 const { CA_NOT_AFTER_MS, CERT_DEPRECATED_FROM_MS, isCertDeprecatedAt, isLanModeEndedAt } = require(path.join(LIB, "cert-lifetime"));
 const { isPermittedAddress } = require(path.join(LIB, "lan"));
-const { cellKeyOf, cellTitleOf, cellsOf, machineOf, pairsWithoutCellOf } = require("./state-machine-cells");
+const { assertMachineCells, cellKeyOf, cellTitleOf, cellsOf, machineOf, pairsWithoutCellOf } = require("./state-machine-cells");
 
 // Why: `scheduled` keeps every callback that the clock got, so a test can fire a cleared timer once more.
 // @purity non-pure
@@ -28,6 +28,7 @@ function fakeClock() {
     timers,
     scheduled,
     now: () => nowMs,
+    monoNowMs: () => nowMs,
     // @purity non-pure
     setTimeout(callback, ms) {
       const id = nextId;
@@ -231,9 +232,10 @@ const TIMER_FIRES = Object.freeze({
   TimerStarted: (context) => context.timer.start(),
   TimerCleared: (context) => context.timer.clear(),
   // @purity non-pure
-  DurationElapsed(context, source) {
-    if (source === "Running") context.clock.advance(TIMER_MS);
-    else context.clock.scheduled.at(-1)();
+  DurationElapsed(context, cell) {
+    if (cell.source === "Idle") context.clock.scheduled.at(-1)();
+    else if (cell.guard === "superseded start") context.clock.scheduled[0]();
+    else context.clock.advance(TIMER_MS);
   },
 });
 
@@ -245,8 +247,9 @@ for (const cell of cellsOf(TIMER_MACHINE)) {
     context.timer.start();
     if (cell.source === "Idle") context.timer.clear();
     else context.clock.advance(TIMER_MS / 2);
+    if (cell.guard === "superseded start") context.timer.start();
     assert.equal(context.timer.state(), cell.source, "the arrangement reaches the source state");
-    TIMER_FIRES[cell.trigger](context, cell.source);
+    TIMER_FIRES[cell.trigger](context, cell);
     assert.equal(context.timer.state(), cell.target);
     const isRaising = /raise the event of the timer/.test(cell.effect);
     assert.equal(context.expiredCount, isRaising ? 1 : 0);
@@ -256,9 +259,14 @@ for (const cell of cellsOf(TIMER_MACHINE)) {
       context.clock.advance(1);
       assert.equal(context.expiredCount, 1);
     }
-    if (/clear the clock/.test(cell.effect) || cell.handling !== null) {
+    if (cell.guard === "superseded start") {
+      context.clock.advance(TIMER_MS - 1);
+      assert.equal(context.expiredCount, 0);
+      context.clock.advance(1);
+      assert.equal(context.expiredCount, 1, "the replacement expires at its own deadline");
+    } else if (/clear the clock/.test(cell.effect) || cell.handling !== null) {
       context.clock.advance(5 * TIMER_MS);
-      assert.equal(context.expiredCount, isRaising ? 1 : 0, "no clock runs");
+      assert.equal(context.expiredCount, 0, "no clock runs");
     }
   });
 }
@@ -280,9 +288,19 @@ test("given a start with a time above 2^31-1 ms, when the time passes, then the 
   assert.equal(expiredCount, 2, "a start without a time takes durationMs again");
 });
 
-// Spec: IMPS-200
-test("given the TimerStateMachine of state-machines.json, when its states and events are paired, then every pair has a cell", () => {
-  assert.deepEqual(pairsWithoutCellOf(TIMER_MACHINE), []);
+// Spec: IMPS-200, IMPS-742
+test("given a replaced split timer, when its old callback runs before and after clear, then it reserves no part", () => {
+  const { clock, timer, expiredCount } = timerSetup();
+  timer.start(MAX_CLOCK_PART_MS + 100);
+  const supersededPart = clock.scheduled[0];
+  timer.start();
+  supersededPart();
+  assert.equal(clock.scheduled.length, 2);
+  assert.equal(clock.timers.size, 1);
+  timer.clear();
+  supersededPart();
+  clock.scheduled[1]();
+  assert.deepEqual([timer.state(), clock.timers.size, expiredCount], ["Idle", 0, 0]);
 });
 
 // Summary: codeTableOf shall return the transitions and the ignore and error pairs of a table of the code as sorted texts.
@@ -306,7 +324,7 @@ function specTableOf(machine) {
 // Spec: IMPS-200, IMPS-202
 test("given the tables of the BoardIdleStateMachine and the TimerStateMachine in the code, when they are compared with state-machines.json, then they are the same", () => {
   assert.deepEqual(codeTableOf(BOARD_IDLE_STATE_MACHINE), specTableOf(IDLE_MACHINE));
-  assert.deepEqual(codeTableOf(TIMER_STATE_MACHINE), specTableOf(TIMER_MACHINE));
+  assertMachineCells(assert, TIMER_STATE_MACHINE);
 });
 
 // Section: the Excalidraw file and the CA

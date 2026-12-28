@@ -52,4 +52,14 @@ function pairsWithoutCellOf(machine, cells = cellsOf(machine)) {
     .filter((pair) => !cells.some((cell) => `${cell.source} + ${cell.trigger}` === pair));
 }
 
-module.exports = { cellKeyOf, cellTitleOf, cellsOf, machineOf, pairsWithoutCellOf };
+function assertMachineCells(assert, machine) {
+  const master = machineOf(machine.name);
+  const byKey = (left, right) => cellKeyOf(left).localeCompare(cellKeyOf(right));
+  assert.deepEqual([...machine.states].sort(), [...master.states].sort());
+  assert.deepEqual(machine.finalStates ?? [], master.finalStates ?? []);
+  assert.deepEqual(master.transitions.filter((row) => row.source === "initial"), [{ source: "initial", target: machine.initial }]);
+  assert.deepEqual(pairsWithoutCellOf(master), []);
+  assert.deepEqual(cellsOf(machine).sort(byKey), cellsOf(master).sort(byKey));
+}
+
+module.exports = { assertMachineCells, cellKeyOf, cellTitleOf, cellsOf, machineOf, pairsWithoutCellOf };

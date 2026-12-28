@@ -15,6 +15,8 @@ const path = require("path");
 const LIB = path.join(__dirname, "..", "..", "skills", "debug-board-server", "scripts", "lib");
 const { ALIVE_CHECK_AFTER_MS, ALIVE_REPLY_TIMEOUT_MS } = require(path.join(LIB, "board-signal"));
 const { createBoardCatalog } = require(path.join(LIB, "board-folder"));
+const { createBoardApi } = require(path.join(LIB, "board-api"));
+const { createPageLibraryFetcher } = require(path.join(LIB, "page-library-fetcher"));
 const { createHostBoards } = require(path.join(LIB, "host-boards"));
 const { BOARD_SERVER_PORTS } = require(path.join(LIB, "board-server-ports"));
 const { parseConfig } = require(path.join(LIB, "config"));
@@ -25,7 +27,7 @@ const START_MS = Date.UTC(2026, 11, 24);
 const HOST = "127.0.0.1";
 // Why: The close of the Control API waits this long for open connections (control-api.js) on the clock of the test.
 const API_CLOSE_LIMIT_MS = 2000;
-const EVENT_LIMIT_MS = 8000;
+const EVENT_LIMIT_MS = 5000;
 
 // Summary: fakeClock shall return a clock whose `advance(ms)` runs each timer that is due, in the order of its time.
 // @purity non-pure
@@ -69,7 +71,7 @@ function fakeClock(startMs) {
 async function until(check, what) {
   const deadlineMs = Date.now() + EVENT_LIMIT_MS;
   for (;;) {
-    const value = check();
+    const value = await check();
     if (value) return value;
     if (Date.now() > deadlineMs) throw new Error(`timed out waiting for ${what}`);
     await new Promise((resolve) => setImmediate(resolve));
@@ -115,17 +117,18 @@ function openWatch(port, boardId, watcherName, session) {
   return stream;
 }
 
-// Summary: aliveApi shall start the real Board Host with the Loaded Board "plan" and the real Control API on a free port.
-// Why: `log` holds the Events of `server.log`; the clock of the Host and of the Control API is the clock of the test.
+// Summary: aliveApi shall start the real Board Host with the Loaded Board "plan" and listen on free ports.
+// Why: The Host and APIs share the test clock, so both the watch client and the browser can observe a real reply deadline.
 // @purity non-pure
-async function aliveApi(t) {
+async function aliveApi(t, { pageLibrariesFolder } = {}) {
   const folder = fs.mkdtempSync(path.join(os.tmpdir(), "wbi-alive-"));
   const { config } = parseConfig(["--data-root", folder, "--screenshot-dir", path.join(folder, "shots")], os.tmpdir(), folder);
   const clock = fakeClock(START_MS);
-  const log = [];
-  const events = createEventSink({ write: (line) => log.push(JSON.parse(line)), nowMs: clock.now, secrets: [] });
+  const logLines = [];
+  const events = createEventSink({ write: (line) => logLines.push(line), nowMs: clock.now, secrets: [] });
+  const catalog = createBoardCatalog(folder, clock.now);
   const host = createHostBoards({
-    catalog: createBoardCatalog(folder, clock.now), config, events, clock, ports: BOARD_SERVER_PORTS, onEmpty: () => {},
+    catalog, config, events, clock, ports: BOARD_SERVER_PORTS, onEmpty: () => {},
     networkOf: () => ({ addresses: [], interfaces: [], caPort: null, routeAddress: null }),
   });
   host.start();
@@ -134,19 +137,36 @@ async function aliveApi(t) {
   const api = createControlApi({
     host, config, clock, redact: (text) => text, debugLog: { write: () => true }, onStop: () => {}, pageLibraryFetcher: { whenReady: async () => {} },
   });
-  const port = await api.listen(0);
   const watches = [];
+  let pageApi;
   t.after(async () => {
     for (const watch of watches) watch.close();
     api.endStreams();
-    const closing = api.close();
+    host.stopAll("request");
+    const closing = Promise.all([api.close(), pageApi?.close()]);
     clock.advance(API_CLOSE_LIMIT_MS);
     await closing;
-    host.stopAll("request");
     fs.rmSync(folder, { recursive: true, force: true });
   });
+  const port = await api.listen(0);
+  let pageServer;
+  if (pageLibrariesFolder) {
+    const skillDir = path.join(LIB, "..", "..");
+    const pageLibraryFetcher = createPageLibraryFetcher({
+      manifestPath: path.join(skillDir, "vendor-manifest.json"),
+      vendorRoot: path.dirname(pageLibrariesFolder),
+      clock,
+    });
+    assert.equal(pageLibraryFetcher.state(), "Ready");
+    pageApi = createBoardApi({
+      host, config, clock, pageDir: path.join(skillDir, "page"), pageLibraryFetcher,
+      redact: (text) => text, debugLog: { write: () => true },
+    });
+    pageServer = { port: await pageApi.listen(0), tokenOf: (boardId) => catalog.get(boardId).token };
+  }
   return {
-    host, port, clock, log,
+    host, port, clock, logLines, pageServer,
+    get log() { return logLines.map((line) => JSON.parse(line)); },
     // @purity non-pure
     async watch(watcherName, session) {
       const watch = openWatch(port, "plan", watcherName, session);
@@ -156,7 +176,21 @@ async function aliveApi(t) {
     },
     post: (session, activity) => call(port, "POST", "/v1/boards/plan/activity", { session, activity }),
     status: () => call(port, "GET", "/v1/boards/plan/status"),
+    closeBoard: () => call(port, "POST", "/v1/boards/plan/close"),
   };
+}
+
+module.exports = { aliveApi, until, ALIVE_CHECK_AFTER_MS, ALIVE_REPLY_TIMEOUT_MS };
+if (require.main !== module) return;
+
+// Summary: recordPageSignals shall collect the Signal updates sent to one Page.
+// @purity non-pure
+function recordPageSignals(host) {
+  const signals = [];
+  host.sessionFor("plan").addPage("page-0001", (type, { signal }) => {
+    if (type === "signalChanged") signals.push(signal);
+  }, true, () => {});
+  return signals;
 }
 
 // Spec: SCN-624, FR-1208, IMPS-724
@@ -168,7 +202,7 @@ test("SCN-624: The alive check after a time with no call (through the Control AP
   context.clock.advance(ALIVE_CHECK_AFTER_MS);
   await until(() => watchA.events.includes("AliveCheckRequested"), "AliveCheckRequested on the watch of A");
   // Why: The close of the Board ends both streams with BoardUnloaded, so the stream of B has every line that came before it.
-  assert.equal((await call(context.port, "POST", "/v1/boards/plan/close")).status, 200);
+  assert.equal((await context.closeBoard()).status, 200);
   await until(() => watchA.isEnded && watchB.isEnded, "the end of both watch streams");
   assert.deepEqual(watchA.events.filter((name) => name === "AliveCheckRequested"), ["AliveCheckRequested"], "one line on the watch of A");
   assert.deepEqual(watchB.events.filter((name) => name === "AliveCheckRequested"), [], "no line on the watch of B");
@@ -208,4 +242,41 @@ test("SCN-628: A watch which opens during the alive check (through the Control A
   await until(() => late.events.includes("AliveCheckRequested"), "AliveCheckRequested on the new watch of A");
   assert.equal(late.events[0], "WatchStarted");
   assert.equal(late.events.indexOf("AliveCheckRequested") > 0, true, "the check comes after WatchStarted");
+  context.clock.advance(ALIVE_REPLY_TIMEOUT_MS);
+  assert.equal((await context.status()).json.signal, "unresponsive", "the new stream counts at the original deadline");
+});
+
+// Spec: SCN-629, FR-1277, FR-1278
+test("SCN-629: Other sessions alone are watching at the reply deadline", async (t) => {
+  const context = await aliveApi(t);
+  const watch = await context.watch("wb-b", "B");
+  const signals = recordPageSignals(context.host);
+  assert.equal((await context.post("A", "working")).json.signal, "working");
+  context.clock.advance(ALIVE_CHECK_AFTER_MS + ALIVE_REPLY_TIMEOUT_MS - 1);
+  assert.equal((await context.post("B", "reading")).json.signal, "working");
+  context.clock.advance(1);
+  assert.equal((await context.status()).json.signal, "reading");
+  assert.deepEqual(signals, ["working", "reading"]);
+  context.clock.advance(ALIVE_CHECK_AFTER_MS - 1);
+  await until(() => watch.events.includes("AliveCheckRequested"), "the check at B's own deadline");
+});
+
+// Spec: SCN-676, FR-1209, FR-1210, FR-1213, FR-1278
+test("SCN-676: No open streams remain at the reply deadline", async (t) => {
+  const context = await aliveApi(t);
+  const watch = await context.watch("wb-a", "A");
+  const signals = recordPageSignals(context.host);
+  assert.equal((await context.post("A", "working")).json.signal, "working");
+  context.clock.advance(ALIVE_CHECK_AFTER_MS + ALIVE_REPLY_TIMEOUT_MS - 1);
+  await until(() => watch.events.includes("AliveCheckRequested"), "the check on the watch of A");
+  watch.close();
+  await until(async () => (await context.status()).json.watchers.count === 0, "the server closing A's watch");
+  context.clock.advance(1);
+  assert.equal((await context.status()).json.signal, "unresponsive");
+  await context.watch("wb-b", "B");
+  assert.equal((await context.status()).json.signal, "unresponsive", "B opens after the decision");
+  const reopened = await context.watch("wb-a", "A");
+  await until(() => reopened.events.includes("AliveCheckRequested"), "the check on A's new stream");
+  assert.equal((await context.post("A", "waiting")).json.signal, "waiting");
+  assert.deepEqual(signals, ["working", "unresponsive", "waiting"]);
 });

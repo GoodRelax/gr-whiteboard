@@ -4846,21 +4846,31 @@ Feature: Talk with Claude Code on a local whiteboard
     @UC-19.OK @FR-180 @FR-1113 @IMPS-678
     Scenario: SCN-570 The eye, then the spinner after a read
       Given a Watcher runs on the Board, and the Signal is waiting
-      When the Agent calls read_messages, and the Agent calls no other tool for 1500 ms after the reply
-      Then the Status mark shows the eye from the call until 1000 ms after the reply
-      And the Status mark shows the turning arc after the 1000 ms
+      When the Agent calls read_messages and the read replies after 4000 ms
+      Then the Status mark shows the eye throughout the read and at 2999 ms after the reply
+      And at 3000 ms after the reply the ReadHoldTimer raises ReadHoldExpired
+      And the Status mark shows the turning arc
 
-    @UC-19.OK @FR-1113
+    @UC-19.OK @FR-1113 @FR-1272
     Scenario: SCN-571 A second read keeps the eye
-      Given the Agent has called read_messages, and the reply came 500 ms ago
+      Given the Agent has called read_messages, and the reply came 2500 ms ago
       When the Agent calls take_screenshot, and the reply comes 800 ms later
-      Then the Status mark shows the eye until 1000 ms after the reply of take_screenshot
+      Then the Status mark stays the eye across the first deadline
+      And it stays the eye through 2999 ms after the second reply
+      And it changes to the turning arc at 3000 ms after the second reply
 
     @UC-19.OK @FR-1114
-    Scenario: SCN-572 A drawing right after a read
-      Given the Agent has called read_board, and the reply came 200 ms ago
+    Scenario Outline: SCN-572 A drawing starts work from chat or after a read
+      Given one watched session with <activity>
       When the Agent calls draw_mermaid
       Then the Status mark shows the turning arc at once
+      And a previous read deadline supplies no further post
+
+      Examples:
+        | activity                                      |
+        | waiting before the first request from chat    |
+        | reading 200 ms after the reply of read_board  |
+        | working after another drawing                 |
 
     @UC-19.OK @FR-039 @FR-1211 @IMPS-723
     Scenario Outline: SCN-573 The end of the spinner
@@ -4870,7 +4880,7 @@ Feature: Talk with Claude Code on a local whiteboard
 
       Examples:
         | event                                                                   | mark            |
-        | the Agent calls write_answer                                            | the coffee cup  |
+        | the MCP Server receives acceptance of a current write_answer with all work calls settled | the coffee cup  |
         | the watch prints AliveCheckRequested, and the Agent calls show_activity with waiting | the coffee cup  |
         | the watch prints AliveCheckRequested, and the Agent calls show_activity with working | the turning arc |
 
@@ -5220,9 +5230,9 @@ Feature: Talk with Claude Code on a local whiteboard
       Then the call passes the check, and the Watcher name is the form NFC of the name
 
     @UC-19.OK @FR-1208 @IMPS-722 @IMPS-724
-    Scenario: SCN-624 The alive check after a time with no call
+    Scenario: SCN-624 The alive check after a time with no activity post
       Given the sessions A and B watch the Board, and the last activity of A is working
-      When aliveCheckAfterMs pass with no tool call of A for the Board
+      When aliveCheckAfterMs pass with no accepted activity post of A for the Board
       Then the watch of A prints one line AliveCheckRequested, the watch of B prints no such line, and the Status mark still shows the turning arc
 
     @UC-19.OK @FR-1207
@@ -5249,16 +5259,175 @@ Feature: Talk with Claude Code on a local whiteboard
       When A starts a watch of the Board before aliveReplyTimeoutMs pass
       Then the new watch prints WatchStarted, the lines of FR-1125, and then AliveCheckRequested
 
-    @UC-19.OK @FR-1210
-    Scenario: SCN-629 No watch for the alive check
+    @UC-19.OK @FR-1210 @FR-1277 @FR-917
+    Scenario: SCN-629 Only another session has an open watch stream at the reply deadline
       Given the session B watches the Board, and the session A has posted working and has no open watch stream
-      When aliveCheckAfterMs and then aliveReplyTimeoutMs pass with no activity post of A
-      Then the Signal of the Board is unresponsive
+      And B posts reading 1 ms before the reply deadline of A
+      When the reply deadline of A passes without another activity post of A
+      Then the Board Server removes the entry and the alive check of A
+      And the Signal becomes reading without an intervening unresponsive mark
+      And B keeps its own check deadline
 
     @UC-19.OK @FR-917
     Scenario: SCN-630 A fault before the work of another session
       Given the session A is unresponsive, and the last activity of the session B is working
       Then the Status mark shows the error mark
+
+    @UC-19.OK @FR-180 @FR-1113 @FR-1211 @FR-1271
+    Scenario: SCN-669 A Screenshot and a reply in chat
+      Given A watches the Board and calls take_screenshot from the Claude Code chat
+      When the read replies and 3000 ms pass
+      Then the eye gives way to the turning arc
+      When A finishes in chat and answers the next AliveCheckRequested with show_activity waiting
+      And A calls read_status to re-arm the watch
+      Then the Status mark stays the coffee cup and both alive check timers are idle
+
+    @UC-19.OK @FR-1114 @FR-1207 @FR-1208 @FR-1211
+    Scenario Outline: SCN-670 An Item change from chat starts work
+      Given A watches the Board and the Signal is waiting
+      When A calls <tool> from the Claude Code chat
+      Then A posts working before the tool runs
+      And the turning arc stays after the tool replies
+      When A finishes in chat and answers the next check with waiting
+      Then the Status mark shows the coffee cup
+
+      Examples:
+        | tool             |
+        | draw_mermaid     |
+        | draw_skeletons   |
+        | draw_table       |
+        | draw_framework   |
+        | edit_items       |
+        | delete_items     |
+        | arrange_figures  |
+        | undo_operation   |
+        | import_png       |
+        | import_svg       |
+        | load_excalidraw  |
+
+    @UC-19.OK @FR-1208 @FR-1210 @FR-1213 @FR-1271
+    Scenario Outline: SCN-671 A long step prevents a reply
+      Given A watches the Board and has posted working
+      When <step> keeps A from answering the check through its reply deadline
+      Then the Status mark shows the error mark
+      And a read_status call leaves the error mark in place
+      When A reads the check and posts waiting after the step
+      Then the Status mark shows the coffee cup
+
+      Examples:
+        | step                   |
+        | a drawing tool call    |
+        | a permission prompt    |
+        | a long generation      |
+
+    @UC-19.OK @FR-180 @FR-1113 @FR-1272 @FR-1273
+    Scenario: SCN-672 Replies to overlapping reads arrive in reverse order
+      Given A starts read_board and then find_cell_at on the same watched Board
+      When find_cell_at replies first
+      And read_board replies 2000 ms later
+      Then the Status mark shows the eye at 2999 ms after the reply of find_cell_at
+      And the turning arc appears at 3000 ms after that reply
+      And the superseded reply starts no timer
+
+    @UC-19.OK @FR-039 @FR-1274 @FR-1275
+    Scenario Outline: SCN-673 The outcome of an Answer
+      Given A has posted working and starts write_answer
+      When <outcome>
+      Then the activities posted after the start are <posts>
+
+      Examples:
+        | outcome                                               | posts                    |
+        | the Board Server accepts the Answer                   | waiting                  |
+        | the Board Server accepts the Answer into the queue    | waiting                  |
+        | the Board Server refuses the Answer                   | none                     |
+        | the Answer request times out                          | none                     |
+        | A starts edit_items and the earlier Answer succeeds   | working                  |
+        | A starts read_board and the earlier Answer succeeds   | reading                  |
+
+    @UC-19.OK @FR-039 @FR-1274 @FR-1211
+    Scenario: SCN-674 An Answer succeeds during a drawing
+      Given A is running draw_table on a watched Board
+      When a concurrent write_answer of A starts and is accepted while draw_table is running
+      Then no waiting post is sent and the turning arc stays
+      When draw_table settles
+      Then the turning arc stays until A answers the next check with waiting
+      And the Status mark then shows the coffee cup
+
+    @UC-19.OK @FR-1269 @FR-1270 @FR-1271
+    Scenario Outline: SCN-675 The activity of exports, movement, Board management and status
+      Given a session with a Current Board and the resolved Board of the call
+      When the Agent calls <tool>
+      Then the activity event for the resolved Board is <event>
+
+      Examples:
+        | tool            | event            |
+        | save_excalidraw | WorkToolCalled   |
+        | export_png      | WorkToolCalled   |
+        | export_svg      | WorkToolCalled   |
+        | scroll_view     | WorkToolCalled   |
+        | open_board      | WorkToolCalled   |
+        | create_board    | WorkToolCalled   |
+        | list_boards     | WorkToolCalled   |
+        | rename_board    | WorkToolCalled   |
+        | archive_board   | WorkToolCalled   |
+        | unarchive_board | WorkToolCalled   |
+        | delete_board    | WorkToolCalled   |
+        | close_board     | WorkToolCalled   |
+        | read_status     | StatusToolCalled |
+
+    @UC-19.OK @FR-1210 @FR-1213 @FR-1277
+    Scenario: SCN-676 The set of sessions with open streams is empty at the deadline
+      Given A has posted working and its watch printed AliveCheckRequested
+      And its last stream closes 1 ms before the reply deadline and its name is in grace
+      When the deadline passes with zero open streams on the Board
+      Then the Signal is unresponsive and the Status mark shows the error mark
+      When B opens a watch stream
+      Then the error mark stays
+      When A opens a matching stream within grace
+      Then it receives AliveCheckRequested again and the error mark stays
+      When A answers waiting
+      Then the Status mark shows the coffee cup
+
+    @UC-19.OK @FR-1209 @FR-1210 @FR-1277
+    Scenario Outline: SCN-677 The deadline uses the open streams at that instant
+      Given A has posted working and its alive check is asking
+      When <change> before the deadline and A makes no further post
+      Then at the deadline the entry of A is <result>
+
+      Examples:
+        | change                                                    | result       |
+        | A opens its own stream while B is watching               | unresponsive |
+        | A closes its last stream while B keeps an open stream    | removed      |
+        | B opens the only stream and A has zero streams           | removed      |
+        | B closes the only stream and its name remains in grace   | unresponsive |
+        | a keyless stream is the only open stream                 | unresponsive |
+
+    @UC-19.OK @FR-1276 @FR-1207 @NFR-39
+    Scenario: SCN-678 An automatic post and an explicit answer share the sender
+      Given A starts a read and the reading request is still outstanding
+      When the read replies and A calls show_activity waiting
+      Then the read reply does not wait for the activity request
+      And the waiting request starts only after the reading request settles or times out
+      And show_activity receives its own reply
+      And the cleared ReadHoldTimer supplies no working post
+
+    @UC-19.OK @FR-1207 @FR-1210 @FR-1278
+    Scenario: SCN-679 A superseded deadline and miss cannot change a newer post
+      Given A posts working twice and the test clock retained the callback of the first start
+      When the test invokes the retained callback during the second interval
+      Then the second interval keeps its original deadline
+      When the test supplies a miss with the first post identity
+      Then the second post is current and the first post is superseded
+      And the entry of A stays working and no signalChanged is sent
+      When the current check and reply deadlines pass with an open watch of A and no answer
+      Then the Board Server sends one signalChanged with unresponsive
+
+    @UC-19.OK @FR-1211 @FR-1207 @FR-1271
+    Scenario: SCN-680 The Agent waits for a reply from the Person
+      Given A answered the last alive check with working and then asked the Person a question in chat
+      When the next AliveCheckRequested reaches A while A waits for the Person
+      Then A silently calls show_activity waiting for that Board
+      And the coffee cup stays through a read_status call and another full check interval
 
     @UC-8.OK @FR-298 @FR-1003 @IMPS-435
     Scenario: SCN-631 A stop while an archive waits for the folder

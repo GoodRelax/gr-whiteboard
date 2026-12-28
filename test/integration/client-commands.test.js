@@ -1,7 +1,7 @@
 "use strict";
 
-// Summary: Tests of client.js as a child process against a fake Control API, with no Board Server: one real watch stream,
-// the commands that post, `sent`, and `wait` on a log file.
+// Summary: Tests of client.js as a child process: watch streams, the commands that post, `sent`, and `wait` on a log file.
+// Why: The real Control API and its injected clock issue the Alive Check. The other command tests use a fake Control API.
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
@@ -10,6 +10,7 @@ const http = require("http");
 const os = require("os");
 const path = require("path");
 const { spawn } = require("child_process");
+const { aliveApi, until, ALIVE_CHECK_AFTER_MS, ALIVE_REPLY_TIMEOUT_MS } = require("./alive-check-api.test");
 
 const CLIENT = path.join(__dirname, "..", "..", "skills", "talk-on-board", "scripts", "client.js");
 // Why: Each test waits for its child processes at most this long, so a hung child fails the test instead of the run.
@@ -73,6 +74,37 @@ test("given a real stream, when its last line comes, then client.js watch prints
   assert.equal(code, 0);
   assert.equal(asked, "/v1/boards/a/watch?watcherName=me&session=k1");
   assert.deepEqual(out.trim().split("\n").map((line) => JSON.parse(line).event), ["WatchStarted", "BoardUnloaded"]);
+});
+
+// Spec: SCN-624, SCN-627, FR-1208, FR-1213, IMPS-724
+test("given two watching sessions, when the server checks one session, then its client prints the original line and keeps watching", TEST_LIMIT, async (t) => {
+  const context = await aliveApi(t);
+  const other = await context.watch("wb-b", "B");
+  const child = spawn(process.execPath, [
+    CLIENT, "watch", "--board", "plan", "--watcher-name", "wb-a", "--session", "A", "--control-port", String(context.port),
+  ]);
+  t.after(() => child.kill());
+  let output = "";
+  child.stdout.setEncoding("utf8");
+  child.stdout.on("data", (chunk) => { output += chunk; });
+  let exitCode;
+  child.on("close", (code) => { exitCode = code; });
+  await until(() => output.split("\n").slice(0, -1).some((line) => JSON.parse(line).event === "WatchStarted"), "the client watch start");
+  assert.equal((await context.post("A", "working")).status, 200);
+  context.clock.advance(ALIVE_CHECK_AFTER_MS);
+  const checkLine = context.logLines.find((line) => JSON.parse(line).event === "AliveCheckRequested");
+  assert.ok(checkLine);
+  await until(() => output.includes(checkLine), "the original check line on client stdout");
+  context.clock.advance(ALIVE_REPLY_TIMEOUT_MS);
+  assert.equal((await context.status()).json.signal, "unresponsive");
+  assert.equal((await context.post("A", "waiting")).json.signal, "waiting");
+  assert.equal((await context.closeBoard()).status, 200);
+  await until(() => exitCode !== undefined && other.isEnded, "the end of both watches");
+  assert.equal(exitCode, 0);
+  assert.deepEqual(output.trimEnd().split("\n").map((line) => JSON.parse(line).event), [
+    "WatchStarted", "AliveCheckRequested", "BoardUnloaded",
+  ]);
+  assert.deepEqual(other.events, ["WatchStarted", "BoardUnloaded"]);
 });
 
 // Summary: startBoardFake shall start a fake Control API for the Board "sales": `board` gives two Items, `undo` refuses, the rest replies opId 1.

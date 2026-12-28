@@ -10,13 +10,22 @@ const fs = require("fs");
 const http = require("http");
 const os = require("os");
 const path = require("path");
+const { setImmediate: drainMicrotasks } = require("node:timers/promises");
 const SCRIPTS = path.join(__dirname, "..", "..", "skills", "talk-on-board", "scripts");
 const { TOOLS, createToolCaller, lanSetup, serverStarter } = require(path.join(SCRIPTS, "mcp"));
 const { createControl } = require(path.join(SCRIPTS, "lib", "control-client"));
 const { createServerGate } = require(path.join(SCRIPTS, "lib", "ensure-server"));
 const { createSessionState } = require(path.join(SCRIPTS, "lib", "session-state"));
+const { ToolError } = require(path.join(SCRIPTS, "lib", "tool-error"));
 const { HELP_COLOR, buildFrameworkFrame, frameworkEntryOf } = require(path.join(SCRIPTS, "lib", "frame-builder"));
 const { FRAMEWORKS_FILE } = require(path.join(SCRIPTS, "tools", "framework-tools"));
+const BOARD_SERVER_LIB = path.join(SCRIPTS, "..", "..", "debug-board-server", "scripts", "lib");
+const { ALIVE_CHECK_AFTER_MS, ALIVE_REPLY_TIMEOUT_MS } = require(path.join(BOARD_SERVER_LIB, "board-signal"));
+const { createBoardCatalog } = require(path.join(BOARD_SERVER_LIB, "board-folder"));
+const { BOARD_SERVER_PORTS } = require(path.join(BOARD_SERVER_LIB, "board-server-ports"));
+const { parseConfig } = require(path.join(BOARD_SERVER_LIB, "config"));
+const { createEventSink } = require(path.join(BOARD_SERVER_LIB, "event-sink"));
+const { createHostBoards } = require(path.join(BOARD_SERVER_LIB, "host-boards"));
 
 const FOLDER = fs.mkdtempSync(path.join(os.tmpdir(), "wbm-tools-"));
 const TOKEN = "TESTtoken0123456789";
@@ -37,6 +46,30 @@ function withinLimit(promise, label) {
     limitTimer = setTimeout(() => reject(new Error(`no ${label} within ${WAIT_LIMIT_MS} ms`)), WAIT_LIMIT_MS);
   });
   return Promise.race([promise, limit]).finally(() => clearTimeout(limitTimer));
+}
+
+function isActivityRequest(request) {
+  return request.path.endsWith("/activity");
+}
+
+function fakeToolClock(initialTimeMs) {
+  let nowMs = initialTimeMs;
+  const timers = [];
+  const clock = {
+    now: () => nowMs, monoNowMs: () => nowMs, delay: async (ms) => { nowMs += ms; },
+    setTimeout: (run, ms) => { const timer = { run, atMs: nowMs + ms, isCleared: false }; timers.push(timer); return timer; },
+    clearTimeout: (timer) => { timer.isCleared = true; },
+  };
+  const advance = (ms) => {
+    nowMs += ms;
+    for (const timer of timers.filter((each) => !each.isCleared && each.atMs <= nowMs).sort((first, second) => first.atMs - second.atMs)) {
+      if (timer.isCleared) continue;
+      timer.isCleared = true;
+      timer.run();
+    }
+  };
+  const pendingTimeouts = () => timers.filter((timer) => !timer.isCleared).map((timer) => timer.atMs);
+  return { clock, advance, pendingTimeouts };
 }
 
 // Summary: startFake shall start a fake Control API with `routes` and a tool caller with a fake clock, and return both with what the fake saw.
@@ -93,21 +126,7 @@ async function startFake(t, routes, options = {}) {
   const session = createSessionState("a1b2c3d4");
   const opened = [];
   const logged = [];
-  let now = options.nowMs || new Date(2026, 0, 2, 3, 4, 5).getTime();
-  const timers = [];
-  const clock = {
-    now: () => now, monoNowMs: () => now, delay: async (ms) => { now += ms; },
-    setTimeout: (run, ms) => { const timer = { run, atMs: now + ms, isCleared: false }; timers.push(timer); return timer; },
-    clearTimeout: (timer) => { timer.isCleared = true; },
-  };
-  // Why: Runs every timer that is due at the fake time, as the real clock would.
-  const advance = (ms) => {
-    now += ms;
-    for (const timer of timers.filter((each) => !each.isCleared && each.atMs <= now)) {
-      timer.isCleared = true;
-      timer.run();
-    }
-  };
+  const { clock, advance } = fakeToolClock(options.nowMs || new Date(2026, 0, 2, 3, 4, 5).getTime());
   const config = { controlPort: 47831, dataRoot: FOLDER, opensBrowser: true, version: "9.9.9", clientPath: "/plugin/client.js", ...options.config };
   const setups = [];
   // @purity non-pure
@@ -120,8 +139,10 @@ async function startFake(t, routes, options = {}) {
     const result = await callTool(name, args);
     return { text: result.content.filter((part) => part.type === "text").map((part) => part.text).join("\n"), isError: result.isError === true, content: result.content };
   };
+  const toolRequests = () => requests.filter((request) => !isActivityRequest(request));
   return {
-    call, requests, debugs, state, session, opened, logged, advance, requestArrived, debugArrived, setups, port: server.address().port, last: () => requests[requests.length - 1],
+    call, requests, toolRequests, debugs, state, session, opened, logged, advance, requestArrived, debugArrived, setups,
+    port: server.address().port, last: () => toolRequests().at(-1),
   };
 }
 
@@ -392,7 +413,10 @@ test("given Sends 2 and 3 unread, when read_messages runs, then it posts reading
   fake.state.sendCount = 2;
   await fake.call("read_messages", { sentAtMs: 1001 });
   await readEverySend(fake, 3);
-  assert.deepEqual(fake.requests.slice(-3).map((request) => request.path), ["activity", "sends", "sends/shown"].map((name) => `/v1/boards/sales/${name}`), "reading shows first");
+  await fake.requestArrived((request) => isActivityRequest(request) && request.body.activity === "reading"
+    && fake.requests.filter((entry) => isActivityRequest(entry) && entry.body.activity === "reading").length === 2);
+  assert.deepEqual(fake.requests.filter(isActivityRequest).map(({ body }) => body.activity), ["working", "reading", "reading"]);
+  assert.deepEqual(fake.toolRequests().slice(-2).map(({ path: requestPath }) => requestPath), ["/v1/boards/sales/sends", "/v1/boards/sales/sends/shown"]);
   assert.deepEqual(fake.last().body, { seqs: [2, 3] });
 });
 
@@ -696,14 +720,14 @@ test("given a JSON block that is no JSON, when draw_skeletons runs, then Invalid
 });
 
 // Spec: FR-141, IMPS-182, IMPS-187
-test("given draw calls with no source, two sources, or a missing block, when they run, then each is an error and nothing is posted", async (t) => {
+test("given draw calls with no source, two sources, or a missing block, when they run, then each is refused before a drawing request", async (t) => {
   const { fake, spec } = await startDrawFake(t);
-  const before = fake.requests.length;
+  const before = fake.toolRequests().length;
   for (const [name, args] of [
     ["draw_mermaid", {}], ["draw_mermaid", { source: "a", file: spec }], ["draw_mermaid", { file: spec }], ["draw_mermaid", { file: spec, blockNumber: 9 }],
     ["draw_table", { rows: [["a"]], file: spec, blockNumber: 1 }], ["draw_table", { file: spec }], ["draw_table", { file: spec, blockNumber: 9 }], ["draw_skeletons", {}],
   ]) assert.equal((await fake.call(name, args)).isError, true, JSON.stringify(args));
-  assert.equal(fake.requests.length, before, "a refused input posts nothing");
+  assert.equal(fake.toolRequests().length, before);
 });
 
 // Summary: startEditFake shall start a fake whose edit, delete, and undo of "sales" reply with fixed counts, for the bound Board "sales".
@@ -773,7 +797,7 @@ test("SCN-570: The eye, then the spinner after a read", async (t) => {
   await fake.call("read_board");
   await fake.requestArrived(isActivity("reading"));
   assert.deepEqual(activities(), [{ session: "a1b2c3d4", activity: "reading" }]);
-  fake.advance(999);
+  fake.advance(2999);
   assert.equal(activities().length, 1, "no working within readingSignalHoldMs");
   fake.advance(1);
   await fake.requestArrived(isActivity("working"));
@@ -785,7 +809,7 @@ test("given the activity working after a read, when write_answer runs, then the 
   const { fake, activities, isActivity } = await startActivityFake(t);
   await fake.call("read_board");
   await fake.requestArrived(isActivity("reading"));
-  fake.advance(1000);
+  fake.advance(3000);
   await fake.requestArrived(isActivity("working"));
   await fake.call("write_answer", { text: "a" });
   await fake.requestArrived(isActivity("waiting"));
@@ -811,6 +835,753 @@ test("given show_activity with working, when the Agent then calls edit_items, th
   await fake.call("edit_items", { ids: "a", deltaXPx: 1 });
   await fake.requestArrived((request) => isActivity("working")(request) && activities().length === 2);
   assert.deepEqual(activities().map((body) => body.activity), ["working", "working"], "the machine went to Working with show_activity");
+});
+
+const ACTIVITY_TEST_OPTIONS = { timeout: 2000 };
+
+function deferredPromise() {
+  let resolve;
+  let reject;
+  const promise = new Promise((resolvePromise, rejectPromise) => {
+    resolve = resolvePromise;
+    reject = rejectPromise;
+  });
+  return { promise, resolve, reject };
+}
+
+// Why: The injected Control client uses the same clock as the caller so a test can hold and settle individual requests.
+function activityCaller(routes = {}, { toolClock = fakeToolClock(0), boardRequest, opensBrowser = true, log } = {}) {
+  const { clock, advance, pendingTimeouts } = toolClock;
+  const requests = [];
+  const logged = [];
+  const session = createSessionState("a1b2c3d4");
+  const server = { version: "9.9.9", controlApiVersion: 2 };
+  const gate = { ensure: async () => server, readStatus: async () => server, withServer: async (_, run) => run(server) };
+  const control = {
+    async call(method, requestPath, body, timeoutMs) {
+      const request = { method, path: requestPath, body, timeoutMs };
+      requests.push(request);
+      const route = routes[`${method} ${requestPath}`];
+      if (route) return route(request, clock);
+      if (boardRequest && requestPath !== "/v1/debug-log") return boardRequest(request);
+      return { status: 200, json: isActivityRequest(request) ? { signal: body.activity, sendCount: 4 } : {} };
+    },
+  };
+  const config = { opensBrowser, version: server.version, clientPath: "/plugin/client.js", controlPort: 47831, dataRoot: FOLDER };
+  const callTool = createToolCaller({ config, session, control, gate, clock, log: log ?? ((line) => logged.push(line)), openBrowser: () => {} });
+  const call = (name, args = {}) => callTool(name, args);
+  const activities = () => requests.filter(isActivityRequest).map(({ body }) => body.activity);
+  return { call, requests, session, activities, advance, pendingTimeouts, logged };
+}
+
+async function watchedActivityCaller(t, routes = {}) {
+  const folder = fs.mkdtempSync(path.join(FOLDER, "watched-"));
+  t.after(() => fs.rmSync(folder, { recursive: true, force: true }));
+  const { config } = parseConfig(["--data-root", folder, "--idle-unload", "off"], os.tmpdir(), folder);
+  const toolClock = fakeToolClock(0);
+  // Why: Periodic maintenance is outside these scenarios. The caller and Board share all one-shot timers.
+  const clock = { ...toolClock.clock, setInterval: () => Symbol(), clearInterval: () => {} };
+  const catalog = createBoardCatalog(folder, clock.now);
+  const events = createEventSink({ write: () => {}, nowMs: clock.now, secrets: [] });
+  const host = createHostBoards({
+    catalog, config, events, clock, ports: BOARD_SERVER_PORTS, onEmpty: () => {}, debugLog: { write: () => {} },
+  });
+  host.start();
+  host.create({ id: "sales", title: "Sales" });
+  await host.open("sales");
+
+  const boardRoutes = {
+    "POST /activity": (id, body) => host.sessionFor(id).postActivity(body.session, body.activity),
+    "GET /status": (id, _, found) => (found.isLoaded ? host.sessionFor(id) : host.readUnloadedBoard(id)).status(),
+    "GET /board": (id) => host.sessionFor(id).items(),
+    "POST /open": (id, body) => host.open(id, { sessionKey: body.session }),
+    "POST /rename": (id, body) => host.rename(id, { id: body.newBoardId, title: body.title }),
+    "POST /archive": (id) => host.archive(id),
+    "POST /unarchive": (id) => host.restore(id),
+    "DELETE ": (id, body) => host.remove(id, body),
+    "POST /close": (id) => host.close(id),
+  };
+  async function boardRequest({ method, path: requestPath, body }) {
+    if (requestPath === "/v1/boards") {
+      return method === "POST"
+        ? { status: 201, json: host.create(body) }
+        : { status: 200, json: { boards: host.list() } };
+    }
+    const [, askedBoardId, route = ""] = /^\/v1\/boards\/([^/]+)(\/.*)?$/.exec(requestPath);
+    const before = host.resolve(askedBoardId);
+    if (!before) throw new ToolError("UnknownBoard");
+    const run = boardRoutes[`${method} ${route}`];
+    assert.ok(run, `${method} ${requestPath}`);
+    try {
+      const json = await run(before.id, body, before);
+      const { id, oldBoardId } = host.resolve(askedBoardId) ?? before;
+      return { status: 200, json: { ...json, board: id, oldBoardId } };
+    } catch (error) {
+      if (typeof error.code !== "string") throw error;
+      throw new ToolError(error.code, error.message);
+    }
+  }
+
+  const fake = activityCaller(routes, { toolClock, boardRequest, opensBrowser: false });
+  fake.session.bind("sales");
+  function watch(boardId = "sales") {
+    const board = host.sessionFor(boardId);
+    const signals = [];
+    const checks = [];
+    board.addPage("page-0001", (type, data) => {
+      if (type === "signalChanged") signals.push(data.signal);
+    }, true, () => {});
+    board.openWatch("claude-test", fake.session.sessionKey, (line) => {
+      const event = JSON.parse(line);
+      if (event.event === "AliveCheckRequested") checks.push(event);
+    }, () => {});
+    // Why: The initial Signal belongs to watch setup.
+    signals.length = 0;
+    return { signal: () => board.status().signal, signals, checks };
+  }
+  return { ...fake, host, watch };
+}
+
+async function answerAliveCheck(fake, watch, board) {
+  const checkCount = watch.checks.length;
+  fake.advance(ALIVE_CHECK_AFTER_MS - 1);
+  assert.equal(watch.checks.length, checkCount);
+  fake.advance(1);
+  assert.equal(watch.checks.length, checkCount + 1);
+  assert.equal(watch.checks.at(-1).board, board);
+  assert.equal((await fake.call("show_activity", { board, activity: "waiting" })).content[0].text, "ok activity=waiting signal=waiting");
+  assert.equal(watch.signal(), "waiting");
+  assert.deepEqual(fake.pendingTimeouts(), []);
+  fake.advance(ALIVE_CHECK_AFTER_MS + ALIVE_REPLY_TIMEOUT_MS);
+  assert.equal(watch.checks.length, checkCount + 1);
+  assert.equal(watch.signal(), "waiting");
+}
+
+// Spec: FR-180, FR-418, FR-1276
+test("given Node.js 20 Promise methods, reads and explicit activity both reach a watched Board", async (t) => {
+  const settlementFactoryDescriptor = Object.getOwnPropertyDescriptor(Promise, "withResolvers");
+  if (settlementFactoryDescriptor) {
+    t.after(() => Object.defineProperty(Promise, "withResolvers", settlementFactoryDescriptor));
+    Object.defineProperty(Promise, "withResolvers", { ...settlementFactoryDescriptor, value: undefined });
+  }
+  const fake = await watchedActivityCaller(t);
+  assert.equal((await fake.call("open_board", { board: "sales" })).isError, undefined);
+  const watch = fake.watch();
+  assert.equal((await fake.call("read_board")).isError, undefined);
+  assert.equal(watch.signal(), "reading");
+  assert.equal((await fake.call("show_activity", { activity: "waiting" })).content[0].text, "ok activity=waiting signal=waiting");
+  assert.deepEqual(fake.activities(), ["working", "reading", "waiting"]);
+  assert.equal(watch.signal(), "waiting");
+});
+
+// Spec: SCN-669, FR-180, FR-1113, FR-1211, FR-1271
+test("SCN-669: A Screenshot and a reply in chat", async (t) => {
+  const fake = await watchedActivityCaller(t, {
+    "POST /v1/boards/sales/screenshot": () => ({ status: 200, json: { path: "picture.png" } }),
+  });
+  const watch = fake.watch();
+  assert.match((await fake.call("take_screenshot", { replyForm: "path" })).content[0].text, /^ok shot path=/);
+  fake.advance(2999);
+  assert.equal(watch.signal(), "reading");
+  fake.advance(1);
+  assert.deepEqual(watch.signals, ["reading", "working"]);
+  await answerAliveCheck(fake, watch, "sales");
+  assert.match((await fake.call("read_status")).content[0].text, /\bsignal=waiting\b/);
+  fake.advance(ALIVE_CHECK_AFTER_MS + ALIVE_REPLY_TIMEOUT_MS);
+  assert.equal(watch.checks.length, 1);
+  assert.deepEqual(fake.pendingTimeouts(), []);
+  assert.deepEqual(fake.activities(), ["reading", "working", "waiting"]);
+});
+
+// Spec: SCN-670, FR-1114, FR-1207, FR-1211
+for (const [tool, route, args] of [
+  ["draw_mermaid", "mermaid", { source: "graph LR; A-->B" }],
+  ["draw_skeletons", "draw", { elements: [{ type: "rectangle", id: "a", x: 0, y: 0, width: 20, height: 20 }] }],
+  ["draw_table", "draw", { rows: [["a"]], idPrefix: "table" }],
+  ["draw_framework", "draw", { framework: "swot", idPrefix: "frame" }],
+  ["edit_items", "edit", { ids: "a", deltaXPx: 1 }],
+  ["delete_items", "delete-items", { ids: ["a"] }],
+  ["arrange_figures", "arrange", { aspectRatio: "16:9", figures: ["fig-1"] }],
+  ["undo_operation", "undo", {}],
+  ["import_png", "import-image", { file: path.join(FOLDER, "activity-import.png") }],
+  ["import_svg", "import-image", { file: path.join(FOLDER, "activity-import.svg") }],
+  ["load_excalidraw", "excalidraw", { file: path.join(FOLDER, "activity-load.excalidraw") }],
+]) {
+  test(`SCN-670: ${tool} from chat starts work`, async (t) => {
+    const files = { import_png: PNG, import_svg: `${SVG_ROOT}</svg>`, load_excalidraw: JSON.stringify(EXCALIDRAW_SCENE) };
+    if (args.file) fs.writeFileSync(args.file, files[tool]);
+    const operation = `/v1/boards/sales/${route}`;
+    const fake = await watchedActivityCaller(t, {
+      [`POST ${operation}`]: () => ({ status: 200, json: { ...DRAWN, deletedCount: 2, restoredCount: 2, opKind: "edit" } }),
+    });
+    const watch = fake.watch();
+    assert.equal(watch.signal(), "waiting");
+    const result = await fake.call(tool, args);
+    assert.match(result.content[0].text, /^ok /);
+    assert.deepEqual(fake.requests.slice(0, 2).map((request) => request.path), ["/v1/boards/sales/activity", operation]);
+    assert.deepEqual(watch.signals, ["working"]);
+    await answerAliveCheck(fake, watch, "sales");
+    assert.deepEqual(watch.signals, ["working", "waiting"]);
+  });
+}
+
+// Spec: SCN-672, FR-1113, FR-1273
+test("SCN-672: A later find_cell_at reply owns the read hold even if read_board replies last", ACTIVITY_TEST_OPTIONS, async (t) => {
+  const firstRead = deferredPromise();
+  let readCount = 0;
+  const readReply = { status: 200, json: { items: [] } };
+  t.after(() => firstRead.resolve(readReply));
+  const fake = activityCaller({ "GET /v1/boards/sales/board": () => (++readCount === 1 ? firstRead.promise : readReply) });
+  fake.session.bind("sales");
+  const board = fake.call("read_board");
+  await drainMicrotasks();
+  assert.equal(readCount, 1);
+  assert.match((await fake.call("find_cell_at", { x: 0, y: 0 })).content[0].text, /^ok isInTable=false/);
+  fake.advance(2000);
+  firstRead.resolve(readReply);
+  assert.match((await board).content[0].text, /^itemCount=0 /);
+  fake.advance(999);
+  await drainMicrotasks();
+  assert.deepEqual(fake.activities(), ["reading", "reading"]);
+  fake.advance(1);
+  await drainMicrotasks();
+  assert.deepEqual(fake.activities(), ["reading", "reading", "working"]);
+});
+
+test("given a failed read, when the full hold passes after its error reply, then it posts working once", async () => {
+  const fake = activityCaller({ "GET /v1/boards/sales/board": () => { throw new ToolError("BoardNotLoaded"); } });
+  fake.session.bind("sales");
+  const result = await fake.call("read_board");
+  assert.equal(result.isError, true);
+  assert.match(result.content[0].text, /^BoardNotLoaded\n/);
+  fake.advance(2999);
+  await drainMicrotasks();
+  assert.deepEqual(fake.activities(), ["reading"]);
+  fake.advance(1);
+  await drainMicrotasks();
+  assert.deepEqual(fake.activities(), ["reading", "working"]);
+});
+
+// Spec: SCN-673, FR-039, FR-1274, FR-1275
+for (const outcome of ["accepted", "queued", "refused", "timed out", "superseded by work", "superseded by a read"]) {
+  test(`SCN-673: The outcome of an Answer (${outcome})`, ACTIVITY_TEST_OPTIONS, async (t) => {
+    const answer = deferredPromise();
+    const answerPath = "/v1/boards/sales/answer";
+    const answerReply = { status: outcome === "queued" ? 202 : 200, json: { ids: ["a"], x: 1, y: 2 } };
+    t.after(() => answer.resolve(answerReply));
+    const fake = activityCaller({ [`POST ${answerPath}`]: () => answer.promise });
+    fake.session.bind("sales");
+    await fake.call("show_activity", { activity: "working" });
+    const result = fake.call("write_answer", { text: "a" });
+    await drainMicrotasks();
+    assert.ok(fake.requests.some((request) => request.method === "POST" && request.path === answerPath));
+    assert.deepEqual(fake.activities(), ["working"]);
+    if (outcome === "superseded by work") await fake.call("edit_items", { ids: "a", deltaXPx: 1 });
+    if (outcome === "superseded by a read") await fake.call("read_board");
+    const errorCode = { refused: "NoPage", "timed out": "JobTimeout" }[outcome];
+    if (errorCode) answer.reject(new ToolError(errorCode));
+    else answer.resolve(answerReply);
+    const done = await result;
+    assert.equal(done.isError === true, Boolean(errorCode));
+    if (outcome === "queued") assert.match(done.content[0].text, /^queued answer /);
+    const laterPosts = {
+      accepted: ["waiting"], queued: ["waiting"], refused: [], "timed out": [],
+      "superseded by work": ["working"], "superseded by a read": ["reading"],
+    };
+    await drainMicrotasks();
+    assert.deepEqual(fake.activities().slice(1), laterPosts[outcome]);
+  });
+}
+
+// Spec: SCN-674, FR-1274, FR-1211
+test("SCN-674: An Answer succeeds during a drawing", ACTIVITY_TEST_OPTIONS, async (t) => {
+  const drawings = [deferredPromise(), deferredPromise()];
+  const drawingReply = { status: 200, json: DRAWN };
+  t.after(() => {
+    for (const drawing of drawings) drawing.resolve(drawingReply);
+  });
+  let drawCount = 0;
+  const fake = await watchedActivityCaller(t, {
+    "POST /v1/boards/sales/draw": () => drawings[drawCount++].promise,
+    "POST /v1/boards/sales/answer": () => ({ status: 200, json: { ids: ["a"], x: 1, y: 2 } }),
+  });
+  const watch = fake.watch();
+  const first = fake.call("draw_table", { rows: [["a"]], idPrefix: "first" });
+  const second = fake.call("draw_table", { rows: [["b"]], idPrefix: "second" });
+  assert.match((await fake.call("write_answer", { text: "a" })).content[0].text, /^ok answer /);
+  drawings[1].resolve(drawingReply);
+  await second;
+  assert.match((await fake.call("write_answer", { text: "b" })).content[0].text, /^ok answer /);
+  await drainMicrotasks();
+  assert.deepEqual(fake.activities(), ["working", "working"]);
+  assert.equal(watch.signal(), "working");
+  drawings[0].resolve(drawingReply);
+  await first;
+  assert.deepEqual(watch.signals, ["working"]);
+  await answerAliveCheck(fake, watch, "sales");
+  assert.deepEqual(fake.activities(), ["working", "working", "waiting"]);
+});
+
+test("given overlapping work calls settled in reverse order, when a new Answer is accepted, then it posts waiting", async () => {
+  const firstWork = deferredPromise();
+  const secondWork = deferredPromise();
+  let editCount = 0;
+  const fake = activityCaller({ "POST /v1/boards/sales/edit": () => (editCount++ === 0 ? firstWork.promise : secondWork.promise) });
+  fake.session.bind("sales");
+  const first = fake.call("edit_items", { ids: "a", deltaXPx: 1 });
+  const second = fake.call("edit_items", { ids: "b", deltaXPx: 1 });
+  secondWork.resolve({ status: 200, json: {} });
+  await second;
+  firstWork.reject(new ToolError("NoPage"));
+  await first;
+  await fake.call("write_answer", { text: "a" });
+  assert.deepEqual(fake.activities(), ["working", "working", "waiting"]);
+});
+
+// Spec: SCN-675, FR-1269
+for (const [tool, method, route, format] of [
+  ["save_excalidraw", "GET", "excalidraw", "excalidraw"],
+  ["export_png", "POST", "export", "png"],
+  ["export_svg", "POST", "export", "svg"],
+  ["scroll_view", "POST", "scroll"],
+]) {
+  test(`SCN-675: ${tool} posts working on the requested Board`, async (t) => {
+    const operation = `/v1/boards/other/${route}`;
+    const svg = `${SVG_ROOT}</svg>`;
+    const fake = await watchedActivityCaller(t, {
+      [`${method} ${operation}`]: () => ({ status: 200, json: { scene: EXCALIDRAW_SCENE, png: PNG.toString("base64"), svg, openPageCount: 1 } }),
+    });
+    fake.host.create({ id: "other", title: "Other" });
+    await fake.host.open("other");
+    const current = fake.watch();
+    const watch = fake.watch("other");
+    const folder = fs.mkdtempSync(path.join(FOLDER, "activity-export-"));
+    const result = await fake.call(tool, { board: "other", ...(format ? { folder } : { focusId: "a" }) });
+    const reply = result.content[0].text;
+    assert.equal(result.isError, undefined, reply);
+    assert.deepEqual(fake.requests.slice(0, 2).map(({ path: requestPath }) => requestPath), ["/v1/boards/other/activity", operation]);
+    if (format) {
+      const files = fs.readdirSync(folder);
+      assert.equal(files.length, 1);
+      assert.equal(path.extname(files[0]), `.${format}`);
+      const file = path.join(fs.realpathSync(folder), files[0]);
+      const contents = { excalidraw: Buffer.from(JSON.stringify(EXCALIDRAW_SCENE)), png: PNG, svg: Buffer.from(svg) };
+      assert.ok(reply.includes(`path=${JSON.stringify(file)}`), reply);
+      assert.deepEqual(fs.readFileSync(file), contents[format]);
+      if (route === "export") assert.equal(fake.requests[1].body.format, format);
+    } else {
+      assert.equal(reply, "ok scroll openPageCount=1");
+    }
+    assert.equal(current.signal(), "waiting");
+    assert.equal(watch.signal(), "working");
+    await answerAliveCheck(fake, watch, "other");
+    assert.deepEqual(current.checks, []);
+  });
+}
+
+// Spec: SCN-675, FR-1270
+for (const [tool, args, board, paths, lifecycle] of [
+  ["open_board", { board: "alias" }, "other", ["/v1/boards/alias/open", "/v1/boards/other/activity"]],
+  ["create_board", { id: "other", title: "Other" }, "other", ["/v1/boards", "/v1/boards/other/open", "/v1/boards/other/activity"]],
+  ["list_boards", {}, "sales", ["/v1/boards/sales/activity", "/v1/boards"]],
+  ["rename_board", { board: "other", newBoardId: "renamed" }, "renamed", ["/v1/boards/other/activity", "/v1/boards/other/rename"]],
+  ["archive_board", { board: "other" }, "other", ["/v1/boards/other/activity", "/v1/boards/other/archive"], "Archived"],
+  ["unarchive_board", { board: "other" }, "other", ["/v1/boards/other/activity", "/v1/boards/other/unarchive"], "Unloaded"],
+  ["delete_board", { board: "other", isDeletionPermitted: true }, "other", ["/v1/boards/other/activity", "/v1/boards/other"], null],
+  ["close_board", { board: "other" }, "other", ["/v1/boards/other/activity", "/v1/boards/other/close"], "Unloaded"],
+]) {
+  test(`SCN-675: ${tool} posts working on the resolved Board`, async (t) => {
+    const fake = await watchedActivityCaller(t);
+    let watch;
+    if (tool === "open_board") {
+      fake.host.create({ id: "alias", title: "Other" });
+      await fake.host.rename("alias", { id: "other" });
+    } else if (tool === "list_boards") {
+      watch = fake.watch();
+    } else if (tool !== "create_board") {
+      fake.host.create({ id: "other", title: "Other" });
+      if (tool === "unarchive_board") await fake.host.archive("other");
+      else {
+        await fake.host.open("other");
+        watch = fake.watch("other");
+      }
+    }
+
+    const result = await fake.call(tool, args);
+    assert.equal(result.isError, undefined, result.content[0].text);
+    assert.deepEqual(fake.requests.filter((request) => request.path !== "/v1/debug-log").map((request) => request.path), paths);
+    assert.deepEqual(fake.activities(), ["working"]);
+    if (lifecycle === undefined) {
+      watch ??= fake.watch(board);
+      assert.equal(watch.signal(), "working");
+      await answerAliveCheck(fake, watch, board);
+    } else {
+      assert.equal(fake.host.lifecycleStateOf(board), lifecycle);
+      if (watch) assert.equal(watch.signals[0], "working");
+      assert.deepEqual(fake.pendingTimeouts(), []);
+      fake.advance(ALIVE_CHECK_AFTER_MS + ALIVE_REPLY_TIMEOUT_MS);
+      if (watch) assert.deepEqual(watch.checks, []);
+    }
+  });
+}
+
+// Spec: SCN-675, FR-1271
+test("SCN-675: read_status leaves the activity and its deadlines alone", async (t) => {
+  const fake = await watchedActivityCaller(t);
+  const watch = fake.watch();
+  for (const signal of ["waiting", "reading", "working"]) {
+    await fake.call("show_activity", { activity: signal });
+    const posts = fake.activities();
+    const deadlines = fake.pendingTimeouts();
+    assert.match((await fake.call("read_status")).content[0].text, new RegExp(`\\bsignal=${signal}\\b`));
+    assert.deepEqual(fake.activities(), posts);
+    assert.deepEqual(fake.pendingTimeouts(), deadlines);
+  }
+  await answerAliveCheck(fake, watch, "sales");
+});
+
+// Spec: SCN-680, FR-1207, FR-1211, FR-1271
+test("SCN-680: The Agent waits for a reply from the Person", async (t) => {
+  const fake = await watchedActivityCaller(t);
+  const watch = fake.watch();
+  await fake.call("show_activity", { activity: "working" });
+  fake.advance(ALIVE_CHECK_AFTER_MS);
+  assert.equal(watch.checks.length, 1);
+  assert.equal((await fake.call("show_activity", { board: watch.checks[0].board, activity: "working" })).content[0].text,
+    "ok activity=working signal=working");
+  await answerAliveCheck(fake, watch, "sales");
+  assert.match((await fake.call("read_status")).content[0].text, /\bsignal=waiting\b/);
+  fake.advance(ALIVE_CHECK_AFTER_MS + ALIVE_REPLY_TIMEOUT_MS);
+  assert.equal(watch.checks.length, 2);
+  assert.deepEqual(fake.pendingTimeouts(), []);
+  assert.deepEqual(watch.signals, ["working", "waiting"]);
+});
+
+test("given an unknown tool or invalid schema arguments, when the call is refused, then it sends no activity", async () => {
+  const fake = activityCaller();
+  fake.session.bind("sales");
+  for (const [name, args] of [["unknown_tool", {}], ["find_cell_at", { x: 0 }], ["show_activity", { activity: "sleeping" }]]) {
+    assert.equal((await fake.call(name, args)).isError, true);
+  }
+  assert.deepEqual(fake.requests, []);
+});
+
+// Spec: SCN-574, SCN-678, FR-1276, NFR-39
+for (const outcome of ["settles", "times out"]) {
+  test(`SCN-678: The read does not wait and the shared sender advances when the read post ${outcome}`, ACTIVITY_TEST_OPTIONS, async (t) => {
+    const reading = deferredPromise();
+    const readingReply = { status: 200, json: { board: "sales", sendCount: 4 } };
+    t.after(() => reading.resolve(readingReply));
+    const fake = activityCaller({
+      "POST /v1/boards/sales/activity": ({ body, timeoutMs }, clock) => {
+        if (body.activity === "reading") {
+          assert.equal(timeoutMs, 2000);
+          if (outcome === "times out") clock.setTimeout(() => reading.reject(new ToolError("JobTimeout")), timeoutMs);
+          return reading.promise;
+        }
+        return { status: 200, json: { board: "sales", signal: "waiting", sendCount: 4 } };
+      },
+      "GET /v1/boards/sales/board": () => ({ status: 200, json: { board: "sales", items: [], sendCount: 4 } }),
+    });
+    fake.session.bind("sales");
+    fake.session.noteReply("sales", 2);
+    assert.match((await fake.call("read_board")).content[0].text, /\nunreadSendCount=2$/);
+    const waiting = fake.call("show_activity", { activity: "waiting" });
+    assert.deepEqual(fake.activities(), ["reading"]);
+    fake.advance(1999);
+    await drainMicrotasks();
+    assert.deepEqual(fake.activities(), ["reading"]);
+    if (outcome === "settles") reading.resolve(readingReply);
+    else fake.advance(1);
+    assert.equal((await waiting).content[0].text, "ok activity=waiting signal=waiting\nunreadSendCount=2");
+    fake.advance(3000);
+    await drainMicrotasks();
+    assert.deepEqual(fake.activities(), ["reading", "waiting"]);
+    assert.equal(fake.logged.length, outcome === "times out" ? 1 : 0);
+  });
+}
+
+// Spec: FR-1113, FR-1271
+for (const renameSource of ["explicit rename", "learned redirect"]) {
+  test(`given an ${renameSource === "explicit rename" ? "explicit rename" : "observed redirect"}, status on the old Board ID preserves the read hold`, async (t) => {
+    const fake = await watchedActivityCaller(t);
+    if (renameSource === "explicit rename") {
+      assert.match((await fake.call("rename_board", { board: "sales", newBoardId: "renamed" })).content[0].text, /^ok rename /);
+    } else {
+      await fake.host.rename("sales", { id: "renamed" });
+      assert.match((await fake.call("read_status", { board: "sales" })).content[0].text, /\bboard=renamed\b/);
+    }
+    const watch = fake.watch("renamed");
+    assert.equal((await fake.call("read_board", { board: "renamed" })).isError, undefined);
+    fake.advance(2999);
+    assert.match((await fake.call("read_status", { board: "sales" })).content[0].text, /\bsignal=reading\b/);
+    fake.advance(1);
+    assert.deepEqual(watch.signals, ["reading", "working"]);
+  });
+}
+
+test("given a known redirect, creating a Board with its former ID makes the ID independent", async () => {
+  const fake = activityCaller({
+    "POST /v1/boards/sales/rename": () => ({ status: 200, json: { id: "renamed", board: "renamed", oldBoardId: "sales" } }),
+    "POST /v1/boards/sales/open": () => ({ status: 200, json: openReply({ board: "sales" }) }),
+    "GET /v1/boards/renamed/board": () => ({ status: 200, json: { board: "renamed", items: [] } }),
+  });
+  await fake.call("rename_board", { board: "sales", newBoardId: "renamed" });
+  await fake.call("read_board", { board: "renamed" });
+  assert.match((await fake.call("create_board", { id: "sales", title: "Independent" })).content[0].text, /\bisCreated=true\b/);
+  await fake.call("edit_items", { board: "sales", ids: "a", deltaXPx: 1 });
+  fake.advance(3000);
+  assert.deepEqual(fake.requests.filter(isActivityRequest).slice(1).map(({ path: requestPath, body }) => [requestPath, body.activity]), [
+    ["/v1/boards/renamed/activity", "reading"],
+    ["/v1/boards/sales/activity", "working"],
+    ["/v1/boards/sales/activity", "working"],
+    ["/v1/boards/renamed/activity", "working"],
+  ]);
+});
+
+// Spec: FR-207, FR-1269, FR-1274
+test("given two renames through the original ID, work through the intermediate ID keeps the drawing active", ACTIVITY_TEST_OPTIONS, async (t) => {
+  const drawing = deferredPromise();
+  const drawingReply = { status: 200, json: DRAWN };
+  t.after(() => drawing.resolve(drawingReply));
+  const fake = await watchedActivityCaller(t, {
+    "POST /v1/boards/current/draw": () => drawing.promise,
+    "POST /v1/boards/renamed/scroll": () => ({ status: 200, json: { board: "current", oldBoardId: "renamed", openPageCount: 1 } }),
+    "POST /v1/boards/current/answer": () => ({ status: 202, json: { board: "current" } }),
+  });
+  assert.equal((await fake.call("rename_board", { board: "sales", newBoardId: "renamed" })).isError, undefined);
+  assert.equal((await fake.call("rename_board", { board: "sales", newBoardId: "current" })).isError, undefined);
+  const watch = fake.watch("current");
+  const drawn = fake.call("draw_table", { board: "current", rows: [["a"]], idPrefix: "table" });
+  assert.match((await fake.call("scroll_view", { board: "renamed", focusId: "a" })).content[0].text, /^ok scroll /);
+  assert.match((await fake.call("write_answer", { board: "current", text: "a" })).content[0].text, /^queued answer /);
+  await drainMicrotasks();
+  assert.equal(watch.signal(), "working");
+  assert.equal(fake.requests.filter(isActivityRequest).at(-1).path, "/v1/boards/current/activity");
+  drawing.resolve(drawingReply);
+  assert.equal((await drawn).isError, undefined);
+});
+
+// Spec: FR-207, FR-1113, FR-1271
+test("given a rename back through the original ID, status through the intermediate ID preserves the read hold", async (t) => {
+  const fake = await watchedActivityCaller(t);
+  assert.equal((await fake.call("rename_board", { board: "sales", newBoardId: "renamed" })).isError, undefined);
+  await drainMicrotasks();
+  assert.equal((await fake.call("rename_board", { board: "sales", newBoardId: "sales" })).isError, undefined);
+  const watch = fake.watch();
+  assert.equal((await fake.call("read_board", { board: "sales" })).isError, undefined);
+  fake.advance(2999);
+  assert.match((await fake.call("read_status", { board: "renamed" })).content[0].text, /\bboard=sales\b.*\bsignal=reading\b/);
+  fake.advance(1);
+  await drainMicrotasks();
+  assert.deepEqual(watch.signals, ["reading", "working"]);
+  assert.equal(fake.session.currentBoardId(), "sales");
+});
+
+// Spec: FR-207, FR-418, FR-713
+test("given a deleted Board and a replacement at its last ID, activity through the former ID leaves the replacement working", ACTIVITY_TEST_OPTIONS, async (t) => {
+  const drawing = deferredPromise();
+  const drawingReply = { status: 200, json: DRAWN };
+  t.after(() => drawing.resolve(drawingReply));
+  const fake = await watchedActivityCaller(t, {
+    "POST /v1/boards/renamed/draw": () => drawing.promise,
+  });
+  fake.host.create({ id: "other", title: "Other" });
+  await fake.host.open("other");
+  assert.equal((await fake.call("rename_board", { board: "sales", newBoardId: "renamed" })).isError, undefined);
+  assert.equal((await fake.call("delete_board", { board: "renamed", isDeletionPermitted: true })).isError, undefined);
+  assert.equal(fake.host.resolve("sales"), null);
+  assert.equal((await fake.call("create_board", { id: "renamed", title: "Replacement" })).isError, undefined);
+  const watch = fake.watch("renamed");
+  const drawn = fake.call("draw_table", { board: "renamed", rows: [["a"]], idPrefix: "table" });
+  assert.match((await fake.call("show_activity", { board: "sales", activity: "waiting" })).content[0].text, /^UnknownBoard\n/);
+  assert.equal(watch.signal(), "working");
+  drawing.resolve(drawingReply);
+  assert.equal((await drawn).isError, undefined);
+});
+
+// Spec: FR-039, FR-1113, FR-1274
+for (const outcome of ["current post", "newer work post", "promoted read"]) {
+  test(`given an Answer through a former Board ID, its reply discovers the rename (${outcome})`, ACTIVITY_TEST_OPTIONS, async (t) => {
+    const answer = deferredPromise();
+    const answerReply = { status: 202, json: { board: "renamed", oldBoardId: "sales" } };
+    t.after(() => answer.resolve(answerReply));
+    const fake = await watchedActivityCaller(t, {
+      "POST /v1/boards/sales/answer": () => answer.promise,
+      "POST /v1/boards/renamed/scroll": () => ({ status: 200, json: { board: "renamed", openPageCount: 1 } }),
+    });
+    await fake.host.rename("sales", { id: "renamed" });
+    const watch = fake.watch("renamed");
+    const scroll = () => fake.call("scroll_view", { board: "renamed", focusId: "a" });
+    if (outcome === "promoted read") {
+      assert.equal((await fake.call("read_board", { board: "renamed" })).isError, undefined);
+    } else {
+      assert.equal((await scroll()).isError, undefined);
+    }
+    const answered = fake.call("write_answer", { board: "sales", text: "a" });
+    if (outcome === "newer work post") assert.equal((await scroll()).isError, undefined);
+    if (outcome === "promoted read") fake.advance(3000);
+    await drainMicrotasks();
+    assert.equal(watch.signal(), "working");
+
+    answer.resolve(answerReply);
+    assert.match((await answered).content[0].text, /^queued answer /);
+    await drainMicrotasks();
+    assert.equal(watch.signal(), outcome === "newer work post" ? "working" : "waiting");
+  });
+}
+
+// Spec: FR-039, FR-1274
+test("given a drawing on the renamed Board, a queued Answer through its former ID leaves the Signal working", async (t) => {
+  const drawing = deferredPromise();
+  const fake = await watchedActivityCaller(t, {
+    "POST /v1/boards/renamed/draw": () => drawing.promise,
+    "POST /v1/boards/sales/answer": () => ({ status: 202, json: { board: "renamed", oldBoardId: "sales" } }),
+  });
+  assert.match((await fake.call("rename_board", { board: "sales", newBoardId: "renamed" })).content[0].text, /^ok rename /);
+  const watch = fake.watch("renamed");
+  const drawn = fake.call("draw_table", { board: "renamed", rows: [["a"]], idPrefix: "table" });
+  assert.match((await fake.call("write_answer", { board: "sales", text: "a" })).content[0].text, /^queued answer /);
+  assert.deepEqual(fake.activities(), ["working", "working"]);
+  assert.equal(watch.signal(), "working");
+  drawing.resolve({ status: 200, json: DRAWN });
+  await drawn;
+  await answerAliveCheck(fake, watch, "renamed");
+});
+
+// Spec: FR-1270
+test("given a close during an open, the successful open posts working on the reloaded Board", async (t) => {
+  const opening = deferredPromise();
+  const openArrived = deferredPromise();
+  const fake = await watchedActivityCaller(t, {
+    "POST /v1/boards/sales/open": async () => {
+      openArrived.resolve();
+      await opening.promise;
+      return { status: 200, json: { ...(await fake.host.open("sales")), board: "sales" } };
+    },
+  });
+  fake.host.create({ id: "other", title: "Other" });
+  await fake.host.open("other");
+  const original = fake.host.sessionFor("sales");
+  const opened = fake.call("open_board", { board: "sales" });
+  await openArrived.promise;
+  assert.match((await fake.call("close_board", { board: "sales" })).content[0].text, /^ok close /);
+  opening.resolve();
+  assert.match((await opened).content[0].text, /^ok open /);
+  assert.notEqual(fake.host.sessionFor("sales"), original);
+  const watch = fake.watch();
+  assert.equal(watch.signal(), "working");
+  await answerAliveCheck(fake, watch, "sales");
+});
+
+// Spec: FR-1276
+test("given a pending activity when a Board closes, its next sender waits and queued posts are discarded", ACTIVITY_TEST_OPTIONS, async (t) => {
+  const outstanding = deferredPromise();
+  const waitingReply = { status: 200, json: { board: "sales", signal: "waiting" } };
+  t.after(() => outstanding.resolve(waitingReply));
+  const fake = activityCaller({
+    "POST /v1/boards/sales/answer": () => ({ status: 202, json: { board: "sales" } }),
+    "POST /v1/boards/sales/open": () => ({ status: 200, json: openReply({ board: "sales" }) }),
+    "POST /v1/boards/sales/activity": ({ body }) => body.activity === "waiting"
+      ? outstanding.promise
+      : { status: 200, json: { board: "sales", signal: body.activity } },
+  });
+  fake.session.bind("sales");
+  assert.match((await fake.call("write_answer", { text: "a" })).content[0].text, /^queued answer /);
+  const discarded = fake.call("show_activity", { activity: "reading" });
+  assert.match((await fake.call("close_board")).content[0].text, /^ok close /);
+  assert.match((await discarded).content[0].text, /^BoardNotLoaded/);
+  assert.match((await fake.call("open_board", { board: "sales" })).content[0].text, /^ok open /);
+  assert.deepEqual(fake.activities(), ["waiting"]);
+
+  const working = fake.call("show_activity", { activity: "working" });
+  await drainMicrotasks();
+  assert.deepEqual(fake.activities(), ["waiting"]);
+  outstanding.resolve(waitingReply);
+  assert.equal((await working).content[0].text, "ok activity=working signal=working");
+  assert.deepEqual(fake.activities(), ["waiting", "working", "working"]);
+});
+
+// Spec: FR-1276
+test("given a failed automatic post and a throwing logger, the sender delivers the queued explicit post", ACTIVITY_TEST_OPTIONS, async (t) => {
+  const reading = deferredPromise();
+  t.after(() => reading.resolve({ status: 200, json: { board: "sales", signal: "reading" } }));
+  let logCount = 0;
+  const fake = activityCaller({
+    "POST /v1/boards/sales/activity": ({ body }) => body.activity === "reading"
+      ? reading.promise
+      : { status: 200, json: { board: "sales", signal: body.activity } },
+  }, { log: () => {
+    logCount += 1;
+    throw new Error("diagnostic sink failed");
+  } });
+  fake.session.bind("sales");
+  assert.match((await fake.call("read_board")).content[0].text, /^itemCount=0 /);
+  const waiting = fake.call("show_activity", { activity: "waiting" });
+  await drainMicrotasks();
+  assert.deepEqual(fake.activities(), ["reading"]);
+  reading.reject(new ToolError("JobTimeout"));
+  assert.equal((await waiting).content[0].text, "ok activity=waiting signal=waiting");
+  assert.deepEqual(fake.activities(), ["reading", "waiting"]);
+  assert.equal(logCount, 1);
+});
+
+// Spec: FR-292, IMPS-355
+test("given a completed read, a rejected debug log settles even when its diagnostic sink throws", async (t) => {
+  const debugLog = deferredPromise();
+  t.after(() => debugLog.resolve({ status: 200, json: {} }));
+  const diagnostics = [];
+  const fake = activityCaller({
+    "POST /v1/debug-log": () => debugLog.promise,
+  }, { log: (line) => {
+    diagnostics.push(line);
+    throw new Error("diagnostic sink failed");
+  } });
+  fake.session.bind("sales");
+  assert.match((await fake.call("read_board")).content[0].text, /^itemCount=0 /);
+  debugLog.reject(new ToolError("Internal"));
+  await drainMicrotasks();
+  assert.deepEqual(diagnostics, ["the debug log of read_board was not written: Internal"]);
+  fake.advance(3000);
+  assert.deepEqual(fake.activities(), ["reading", "working"]);
+});
+
+// Spec: FR-1271, FR-1275
+for (const [tool, args, route, errorCode] of [
+  ["read_status", {}, "GET /v1/boards/former/status", "UnknownBoard"],
+  ["write_answer", { text: "a" }, "POST /v1/boards/former/answer", "NoPage"],
+]) {
+  test(`given a failed ${tool} on a separate ID, a later redirect preserves the active Board machine`, async () => {
+    let redirects = false;
+    const fake = activityCaller({
+      [route]: () => {
+        if (!redirects) throw new ToolError(errorCode);
+        return { status: 200, json: { board: "sales", oldBoardId: "former" } };
+      },
+      "GET /v1/boards/former/status": () => {
+        if (!redirects) throw new ToolError("UnknownBoard");
+        return { status: 200, json: { board: "sales", oldBoardId: "former" } };
+      },
+    });
+    assert.match((await fake.call(tool, { ...args, board: "former" })).content[0].text, new RegExp(`^${errorCode}`));
+    assert.deepEqual(fake.activities(), []);
+    await fake.call("read_board", { board: "sales" });
+    redirects = true;
+    assert.match((await fake.call("read_status", { board: "former" })).content[0].text, /\bboard=sales\b/);
+    fake.advance(3000);
+    assert.deepEqual(fake.activities(), ["reading", "working"]);
+  });
+}
+
+test("given a first read of an unknown Board, its error reply leaves no read hold", async () => {
+  const fake = activityCaller({
+    "GET /v1/boards/unknown/board": () => { throw new ToolError("UnknownBoard"); },
+    "POST /v1/boards/unknown/activity": () => { throw new ToolError("UnknownBoard"); },
+  });
+  assert.match((await fake.call("read_board", { board: "unknown" })).content[0].text, /^UnknownBoard/);
+  assert.deepEqual(fake.pendingTimeouts(), []);
+  fake.advance(3000);
+  assert.deepEqual(fake.activities(), ["reading"]);
 });
 
 // Summary: startAnswerFake shall start a fake whose answer of "sales" replies at 1,2, for the bound Board "sales" with the newest read Message "newest".
@@ -898,11 +1669,11 @@ test("given only aspectRatio, when arrange_figures runs, then the body holds onl
 });
 
 // Spec: FR-1127, FR-141
-test("given a wrong aspectRatio, none, or a figure that is no figure id, when arrange_figures runs, then it is an error and nothing is posted", async (t) => {
+test("given a wrong aspectRatio, none, or a figure that is no figure id, when arrange_figures runs, then it is refused before an arrange request", async (t) => {
   const fake = await startArrangeFake(t);
-  const before = fake.requests.length;
+  const before = fake.toolRequests().length;
   for (const args of [{ aspectRatio: "16x9" }, { aspectRatio: "0:9" }, {}, { aspectRatio: "1:1", figures: ["a"] }]) assert.equal((await fake.call("arrange_figures", args)).isError, true, JSON.stringify(args));
-  assert.equal(fake.requests.length, before, "a refused input posts nothing");
+  assert.equal(fake.toolRequests().length, before);
 });
 
 // Spec: FR-1130
@@ -935,13 +1706,13 @@ test("given a region, when scroll_view runs, then the body holds only the region
 });
 
 // Spec: FR-1144
-test("given none or two of focusId, figure, and region, or a wrong figure id, when scroll_view runs, then InvalidArguments refuses it and nothing is posted", async (t) => {
+test("given none or two of focusId, figure, and region, or a wrong figure id, when scroll_view runs, then InvalidArguments refuses it before a scroll request", async (t) => {
   const fake = await startScrollFake(t);
-  const before = fake.requests.length;
+  const before = fake.toolRequests().length;
   assert.match((await fake.call("scroll_view", {})).text, /^InvalidArguments field=focusId "give exactly one of focusId, figure, and region"/);
   assert.match((await fake.call("scroll_view", { focusId: "a", figure: "fig-1" })).text, /^InvalidArguments field=figure /);
   assert.match((await fake.call("scroll_view", { figure: "f1" })).text, /^InvalidArguments field=figure /);
-  assert.equal(fake.requests.length, before, "a refused input posts nothing");
+  assert.equal(fake.toolRequests().length, before);
 });
 
 // Summary: startShiftedMermaidFake shall start a fake whose Mermaid drawing of "sales" moved to free space from 10,20, for the bound Board "sales".
@@ -1067,9 +1838,16 @@ test("given a point on the right edge of the table, when find_cell_at runs, then
 });
 
 // Spec: FR-621, FR-256
-test("given a region of width 0, when read_board runs, then InvalidRegion refuses it", async (t) => {
-  const { fake } = await startStatusFake(t);
-  assert.match((await fake.call("read_board", { region: { x: 0, y: 0, width: 0, height: 5 } })).text, /^InvalidRegion /);
+test("given a region of width 0, read_board returns InvalidRegion and leaves the Board waiting", async (t) => {
+  const fake = await watchedActivityCaller(t);
+  const watch = fake.watch();
+  const result = await fake.call("read_board", { region: { x: 0, y: 0, width: 0, height: 5 } });
+  assert.equal(result.isError, true);
+  assert.match(result.content[0].text, /^InvalidRegion /);
+  fake.advance(3000);
+  assert.deepEqual(fake.activities(), []);
+  assert.deepEqual(fake.pendingTimeouts(), []);
+  assert.equal(watch.signal(), "waiting");
 });
 
 // Spec: IMPS-228
@@ -1305,12 +2083,12 @@ function writeFakePng() {
   return fakePng;
 }
 
-// Summary: assertRefusedWithoutRequest shall check that each call is an error and that the fake got no request.
+// Summary: assertRefusedWithoutRequest shall check that each call is refused before sending a request for its operation.
 // @purity non-pure
 async function assertRefusedWithoutRequest(fake, calls) {
-  const before = fake.requests.length;
+  const before = fake.toolRequests().length;
   for (const [name, args] of calls) assert.equal((await fake.call(name, args)).isError, true, `${name} ${JSON.stringify(args)}`);
-  assert.equal(fake.requests.length, before);
+  assert.equal(fake.toolRequests().length, before);
 }
 
 // Spec: SCN-245, UC-21.RJ1, FR-272
@@ -1326,13 +2104,13 @@ test("SCN-246: A file which load_excalidraw refuses", async (t) => {
 });
 
 // Spec: SCN-246, UC-22.RJ1, FR-274
-test("given a .json file that is no JSON, when load_excalidraw runs, then InvalidSource refuses it before any request", async (t) => {
+test("given a .json file that is no JSON, when load_excalidraw runs, then InvalidSource refuses it before a load request", async (t) => {
   const { fake } = await startFileFake(t);
   const notes = path.join(FOLDER, "notes.json");
   fs.writeFileSync(notes, "notes");
-  const before = fake.requests.length;
+  const before = fake.toolRequests().length;
   assert.match((await fake.call("load_excalidraw", { file: notes })).text, /^InvalidSource field=file .*"the file is no JSON"/);
-  assert.equal(fake.requests.length, before);
+  assert.equal(fake.toolRequests().length, before);
 });
 
 // Spec: SCN-247, UC-24.RJ1, FR-272, IMPS-389
@@ -1343,7 +2121,7 @@ test("SCN-247: A picture file which breaks the file rule", async (t) => {
 });
 
 // Spec: FR-272
-test("given a folder that does not exist, when export_svg runs, then it is an error and nothing is posted", async (t) => {
+test("given a folder that does not exist, when export_svg runs, then it is refused before an export request", async (t) => {
   const { fake } = await startFileFake(t);
   await assertRefusedWithoutRequest(fake, [["export_svg", { folder: path.join(FOLDER, "nope") }]]);
 });
@@ -1722,36 +2500,36 @@ async function startSourceFake(t) {
 }
 
 // Spec: IMPS-184, FR-137
-test("given a file that is no absolute path, when a draw tool runs, then InvalidArguments asks for the absolute path and nothing is posted", async (t) => {
+test("given a file that is no absolute path, when a draw tool runs, then InvalidArguments asks for the absolute path before a drawing request", async (t) => {
   const { fake, textOf } = await startSourceFake(t);
   for (const name of ["draw_mermaid", "draw_table", "draw_skeletons"]) {
     assert.match(await textOf(name, { file: "many.md", blockNumber: 1 }), /^InvalidArguments field=file .*\nnext: pass the absolute path of the file$/, name);
   }
-  assert.deepEqual(fake.requests, []);
+  assert.deepEqual(fake.toolRequests(), []);
 });
 
 // Spec: IMPS-181, IMPS-182
-test("given draw_table with neither or both of rows and file, when it runs, then InvalidSource asks for exactly one and nothing is posted", async (t) => {
+test("given draw_table with neither or both of rows and file, when it runs, then InvalidSource asks for exactly one before a drawing request", async (t) => {
   const { fake, file, textOf } = await startSourceFake(t);
   assert.match(await textOf("draw_table", {}), /^InvalidSource give exactly one of rows and file\n/);
   assert.match(await textOf("draw_table", { rows: [["a"]], file, blockNumber: 1 }), /^InvalidSource give exactly one of rows and file\n/);
-  assert.deepEqual(fake.requests, []);
+  assert.deepEqual(fake.toolRequests(), []);
 });
 
 // Spec: IMPS-181, IMPS-182
-test("given a file with no table, when draw_table runs, then InvalidSource tells tables=0 and nothing is posted", async (t) => {
+test("given a file with no table, when draw_table runs, then InvalidSource tells tables=0 before a drawing request", async (t) => {
   const { fake, file, textOf } = await startSourceFake(t);
   assert.match(await textOf("draw_table", { file, blockNumber: 1 }), /^InvalidSource field=blockNumber "the file has no table 1; tables=0" path=/);
-  assert.deepEqual(fake.requests, []);
+  assert.deepEqual(fake.toolRequests(), []);
 });
 
 // Spec: FR-139, IMPS-186, IMPS-187
-test("given blockNumber 13 of a file of 12 Mermaid blocks, when draw_mermaid runs, then InvalidSource lists 10 headings and +2, and nothing is posted", async (t) => {
+test("given blockNumber 13 of a file of 12 Mermaid blocks, when draw_mermaid runs, then InvalidSource lists 10 headings and +2 before a drawing request", async (t) => {
   const { fake, file, textOf } = await startSourceFake(t);
   const listed = Array.from({ length: 10 }, (_, i) => `${i + 1}:"H${i + 1}"`).join(" ");
   const missing = await textOf("draw_mermaid", { file, blockNumber: 13 });
   assert.ok(missing.startsWith(`InvalidSource field=blockNumber the file has no mermaid block 13; blocks=12 ${listed} +2 path=`), missing);
-  assert.deepEqual(fake.requests, []);
+  assert.deepEqual(fake.toolRequests(), []);
 });
 
 const ONE_MB = 1024 * 1024;
@@ -1765,11 +2543,11 @@ test("given a Board file of 3 MB and one of 32 MB and 1 byte, when load_excalidr
   assert.match((await fake.call("load_excalidraw", { file: board })).text, /^ok opId=1 opKind=load /);
   fs.truncateSync(board, 32 * ONE_MB + 1);
   assert.match((await fake.call("load_excalidraw", { file: board })).text, /^InvalidSource field=file "file must be a file of at most 32 MB"/);
-  assert.equal(fake.requests.length, 1);
+  assert.equal(fake.toolRequests().length, 1);
 });
 
 // Spec: FR-272
-test("given picture files of 2 MB and 1 byte, when import_png or import_svg runs, then InvalidSource refuses them and nothing is posted", async (t) => {
+test("given picture files of 2 MB and 1 byte, when import_png or import_svg runs, then InvalidSource refuses them before an import request", async (t) => {
   const fake = await startFake(t, {});
   fake.session.bind("sales");
   for (const [name, file] of [["import_png", "big.png"], ["import_svg", "big.svg"]]) {
@@ -1777,7 +2555,7 @@ test("given picture files of 2 MB and 1 byte, when import_png or import_svg runs
     fs.truncateSync(path.join(FOLDER, file), 2 * ONE_MB + 1);
     assert.match((await fake.call(name, { file: path.join(FOLDER, file) })).text, /^InvalidSource field=file "file must be a file of at most 2 MB"/, name);
   }
-  assert.equal(fake.requests.length, 0);
+  assert.equal(fake.toolRequests().length, 0);
 });
 
 // Spec: FR-285, IMPS-409
@@ -1841,7 +2619,7 @@ test("SCN-450: A plugin folder with a sign of a shell", async (t) => {
 });
 
 // Summary: startLanFake shall start a fake whose Board Server has LAN mode off, starts it on `POST /v1/start-lan-mode` (or refuses with
-// `refusal`), and opens "sales".
+// Summary: `refusal`), and opens "sales".
 // @purity non-pure
 async function startLanFake(t, { refusal = null, nowMs } = {}) {
   const fake = await startFake(t, {
@@ -1966,23 +2744,34 @@ test("SCN-622: Top-level rules of an input schema - no input schema of tools/lis
 });
 
 // Spec: SCN-622, G-1, FR-141, IMPS-717
-test("SCN-622: Top-level rules of an input schema - a call that breaks a top-level rule is refused with the code of the rule and posts nothing", async (t) => {
-  const fake = await startFake(t, {});
-  fake.session.bind("sales");
+test("SCN-622: Invalid tool arguments leave the Board waiting and send no activity", async (t) => {
+  const fake = await watchedActivityCaller(t);
+  const watch = fake.watch();
   const cases = [
     ["rename_board", {}, "InvalidArguments"],
+    ["rename_board", { board: "sales" }, "InvalidArguments"],
     ["read_board", { textMaxChars: 5, includesWholeTexts: true }, "InvalidArguments"],
+    ["read_board", { textMaxChars: 5, includesWholeTexts: false }, "InvalidArguments"],
     ["draw_mermaid", {}, "InvalidArguments"],
     ["draw_table", {}, "InvalidSource"],
     ["draw_skeletons", {}, "InvalidArguments"],
+    ["draw_framework", { framework: "swot", examples: [{ slotNumber: 99, text: "x" }] }, "InvalidArguments"],
     ["edit_items", { ids: ["a"], figure: "fig-1", text: "x" }, "InvalidArguments"],
+    ["edit_items", { ids: "a", figure: "fig-1", text: "x" }, "InvalidArguments"],
     ["delete_items", { ids: ["a"], figure: "fig-1" }, "InvalidIds"],
     ["scroll_view", {}, "InvalidArguments"],
     ["scroll_view", { focusId: "a", figure: "fig-1" }, "InvalidArguments"],
+    ["export_png", { folder: "relative" }, "InvalidArguments"],
+    ["import_svg", { file: "relative.svg" }, "InvalidArguments"],
   ];
   for (const [name, args, code] of cases) {
-    const { isError, text } = await fake.call(name, args);
-    assert.deepEqual([isError, codeOf(text)], [true, code], `${name} ${JSON.stringify(args)}: ${text}`);
+    const result = await fake.call(name, args);
+    const { text } = result.content[0];
+    assert.deepEqual([result.isError, codeOf(text)], [true, code], `${name} ${JSON.stringify(args)}: ${text}`);
+    assert.deepEqual(fake.requests.filter((request) => request.path !== "/v1/debug-log"), []);
+    assert.deepEqual(fake.pendingTimeouts(), []);
   }
-  assert.deepEqual(fake.requests.filter((request) => !request.path.endsWith("/activity")), []);
+  fake.advance(ALIVE_CHECK_AFTER_MS + ALIVE_REPLY_TIMEOUT_MS);
+  assert.equal(watch.signal(), "waiting");
+  assert.deepEqual(watch.checks, []);
 });

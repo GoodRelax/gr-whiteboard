@@ -267,7 +267,7 @@ function createBoardApi({ host, config, clock, pageDir, pageLibraryFetcher, reda
   // Spec: IMPS-21, IMPS-200, IMPS-291, IMPS-597, IMPS-598
   // Why: The head goes out with the first event, so a refusal of the session still gets its own status.
   // @purity non-pure
-  function openStream(res, route, query) {
+  async function openStream(res, route, query) {
     const given = query.get("boardToken");
     boardOf(route.boardId, given);
     const pageId = checkedPageId(query.get("pageId"));
@@ -318,7 +318,8 @@ function createBoardApi({ host, config, clock, pageDir, pageLibraryFetcher, reda
 
     // Why: A stream that ended inside addPage still needs its limit cleared, so this listener comes first.
     res.on("close", () => clock.clearTimeout(endLimit));
-    const page = session.addPage(pageId, send, query.get("isPageVisible") !== "0", close);
+    const opening = session.addPage(pageId, send, query.get("isPageVisible") !== "0", close);
+    const page = opening instanceof Promise ? await opening : opening;
     if (!isOpen) return;
     writeHead();
     // Why: A real event, not a comment, so the Page can see that the stream is alive (IMPS-25).
@@ -368,7 +369,7 @@ function createBoardApi({ host, config, clock, pageDir, pageLibraryFetcher, reda
   async function serveBoardRoute(req, res, route, query) {
     if (!isBoardId(route.boardId)) throw new AppError("InvalidBoardId", 400, "the Board ID breaks the rule of Board IDs");
     if (route.name === "page") sendPage(res);
-    else if (route.name === "stream") openStream(res, route, query);
+    else if (route.name === "stream") await openStream(res, route, query);
     else await servePost(req, res, route);
   }
 

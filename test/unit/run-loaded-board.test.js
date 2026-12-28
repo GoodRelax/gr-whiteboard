@@ -10,6 +10,7 @@ const os = require("os");
 const path = require("path");
 
 const LIB = path.join(__dirname, "..", "..", "skills", "debug-board-server", "scripts", "lib");
+const { ALIVE_CHECK_AFTER_MS, ALIVE_REPLY_TIMEOUT_MS } = require(path.join(LIB, "board-signal"));
 const { createBoardCatalog } = require(path.join(LIB, "board-folder"));
 const { createHostBoards } = require(path.join(LIB, "host-boards"));
 const { BOARD_SERVER_PORTS } = require(path.join(LIB, "board-server-ports"));
@@ -61,14 +62,21 @@ function fakeClock() {
 }
 
 // @purity non-pure
-function setup(t, { flags = [], seed = null, hasRealDebugLog = false } = {}) {
+function setup(t, { flags = [], seed = null, hasRealDebugLog = false, writeEvent = () => {} } = {}) {
   const folder = fs.mkdtempSync(path.join(os.tmpdir(), "grwb-session-"));
   t.after(() => fs.rmSync(folder, { recursive: true, force: true }));
   const { config } = parseConfig(["--data-root", folder, "--screenshot-dir", path.join(folder, "shots"), ...flags], os.tmpdir(), folder);
   const clock = fakeClock();
   const log = [];
   const faults = [];
-  const events = createEventSink({ write: (line) => log.push(JSON.parse(line)), nowMs: clock.now, secrets: [] });
+  const events = createEventSink({
+    write(line) {
+      const event = JSON.parse(line);
+      writeEvent(event);
+      log.push(event);
+    },
+    nowMs: clock.now, secrets: [],
+  });
   const catalog = createBoardCatalog(folder, clock.now);
   let nonce = 1;
   let elementNumber = 0;
@@ -1480,14 +1488,20 @@ function imageWriteFailing(t) {
   const page = join(session);
   const restore = failWrites(t, PNG_ID);
   session.receiveFiles(page.pageId, [{ id: PNG_ID, mimeType: "image/png", dataURL: PNG_URL }]);
-  return { host, clock, paths, eventsOf, restore };
+  return { host, session, clock, paths, eventsOf, restore };
 }
 
-// Spec: FR-571
-test("a Board does not close while an image of it is not on the disk", async (t) => {
-  const { host, eventsOf } = imageWriteFailing(t);
+// Spec: FR-571, FR-1210
+test("a Board does not close while an image of it is not on the disk and its alive reply deadline stays due", async (t) => {
+  const { host, session, clock, eventsOf } = imageWriteFailing(t);
+  session.openWatch("a", "A", () => {}, () => {});
+  session.postActivity("A", "working");
+  clock.advance(ALIVE_CHECK_AFTER_MS + ALIVE_REPLY_TIMEOUT_MS - 1);
   await assert.rejects(host.close("plan"), { code: "SaveFailed" });
   assert.ok(eventsOf("SaveFailed").length > 0);
+  assert.equal(session.status().signal, "working");
+  clock.advance(1);
+  assert.equal(session.status().signal, "unresponsive");
 });
 
 // Spec: IMPS-82, FR-571
@@ -1783,6 +1797,91 @@ test("given an activity other than reading, working, or waiting, postActivity re
   clock.advance(10000);
   assert.throws(() => session.postActivity("session-b", "none"), { code: "InvalidActivity", status: 400 });
   assert.equal(session.status().signal, "waiting");
+});
+
+// Spec: FR-1278, IMPS-768
+test("given two Boards, when a Page posts activities during output, then each event publishes its committed Signal in order", async (t) => {
+  const { host, session } = setup(t);
+  await host.create({ id: "other", title: "Other" });
+  await host.open("other", {});
+  const other = host.sessionFor("other");
+  const seen = [];
+  const replies = [];
+  session.openWatch("a", "A", () => {}, () => {});
+  other.openWatch("b", "B", () => {}, () => {});
+  session.addPage("page-first", (type, data) => {
+    if (type !== "signalChanged") return;
+    seen.push(["first", data.signal, session.status().signal]);
+    if (data.signal === "working") {
+      replies.push(other.postActivity("B", "reading"));
+      replies.push(session.postActivity("A", "waiting"));
+    }
+  });
+  session.addPage("page-second", (type, data) => {
+    if (type === "signalChanged") seen.push(["second", data.signal, session.status().signal]);
+  });
+  other.addPage("page-other", (type, data) => {
+    if (type === "signalChanged") seen.push(["other", data.signal, other.status().signal]);
+  });
+  assert.deepEqual(session.postActivity("A", "working"), { signal: "working" });
+  assert.deepEqual(await Promise.all(replies), [{ signal: "reading" }, { signal: "waiting" }]);
+  assert.deepEqual(seen, [
+    ["first", "working", "working"], ["second", "working", "working"], ["other", "reading", "reading"],
+    ["first", "waiting", "waiting"], ["second", "waiting", "waiting"],
+  ]);
+});
+
+// Spec: FR-1208, FR-1210, FR-1278
+test("given throwing log, watch and Page outputs, when a check is missed, then other streams receive committed outputs", (t) => {
+  const { session, clock, faults } = setup(t, {
+    writeEvent(event) {
+      if (event.event === "AliveCheckRequested") throw new Error("log failed");
+    },
+  });
+  const checkLines = [];
+  session.openWatch("a", "A", () => { throw new Error("watch failed"); }, () => {});
+  session.openWatch("a-other", "A", (line) => checkLines.push(JSON.parse(line).event), () => {});
+  session.addPage("page-broken", (type) => {
+    if (type === "signalChanged") throw new Error("Page failed");
+  });
+  const page = join(session);
+  session.postActivity("A", "working");
+  session.postActivity("A", "working");
+  assert.equal(page.got.filter(({ type }) => type === "signalChanged").length, 1);
+  clock.advance(ALIVE_CHECK_AFTER_MS);
+  assert.deepEqual(checkLines.filter((event) => event === "AliveCheckRequested"), ["AliveCheckRequested"]);
+  assert.equal(faults.filter((fault) => fault.event === "ErrorCaught").length, 1);
+  clock.advance(ALIVE_REPLY_TIMEOUT_MS);
+  assert.deepEqual([session.status().signal, page.last("signalChanged")], ["unresponsive", { signal: "unresponsive" }]);
+  const reload = join(session, "page-reload");
+  assert.equal(reload.last("streamOpened").signal, "unresponsive");
+  session.postActivity("A", "waiting");
+  assert.deepEqual(reload.last("signalChanged"), { signal: "waiting" });
+});
+
+// Spec: FR-1210, FR-1213, FR-1278
+test("given a pending alive reply, when the Board is renamed and then unloaded, then the deadline follows the Board until disposal", async (t) => {
+  const { host, session, clock, eventsOf } = setup(t);
+  await host.create({ id: "other", title: "Other" });
+  await host.open("other", {});
+  session.openWatch("a", "A", () => {}, () => {});
+  session.postActivity("A", "working");
+  clock.advance(ALIVE_CHECK_AFTER_MS);
+  await host.rename("plan", { id: "renamed" });
+  assert.equal(host.sessionFor("renamed"), session);
+  clock.advance(ALIVE_REPLY_TIMEOUT_MS);
+  assert.equal(session.status().signal, "unresponsive");
+  session.postActivity("A", "working");
+  const deadline = [...clock.timers.values()].find((timer) => timer.everyMs === null
+    && timer.atMs === clock.now() + ALIVE_CHECK_AFTER_MS);
+  await host.close("renamed");
+  await host.open("renamed", {});
+  const reopened = host.sessionFor("renamed");
+  assert.equal(join(reopened).last("streamOpened").signal, "unwatched");
+  deadline.callback();
+  clock.advance(ALIVE_CHECK_AFTER_MS + ALIVE_REPLY_TIMEOUT_MS);
+  assert.deepEqual(eventsOf("AliveCheckRequested").map((event) => event.board), ["plan"]);
+  assert.equal(reopened.status().signal, "unwatched");
 });
 
 // @purity semi-pure-mutable

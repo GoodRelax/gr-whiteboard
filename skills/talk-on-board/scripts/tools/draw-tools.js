@@ -67,13 +67,17 @@ function textFromFile(args, whole, pick) {
   return picked.source;
 }
 
+// @purity semi-pure-mutable
+function mermaidSource(args) {
+  if (givenCount(args.source, args.file) !== 1) throw new ToolError("InvalidArguments", "give exactly one of source and file");
+  return args.file === undefined ? args.source : textFromFile(args, ".mmd", pickMermaid);
+}
+
 // Spec: FR-264, FR-1141, FR-1142, IMPS-177, IMPS-185, IMPS-187, IMPS-605, IMPS-697
 // Why: Without `font` the Leader Page picks the font of FR-1142, so the body carries `font` only when the Agent gave it.
 // @purity non-pure
-async function drawMermaid(args, context) {
-  if (givenCount(args.source, args.file) !== 1) throw new ToolError("InvalidArguments", "give exactly one of source and file");
-  const raw = args.file === undefined ? args.source : textFromFile(args, ".mmd", pickMermaid);
-  const clean = args.stripsStyles === false ? { source: raw, stripped: 0, dropped: 0 } : stripStyles(raw);
+async function drawMermaid(args, context, source) {
+  const clean = args.stripsStyles === false ? { source, stripped: 0, dropped: 0 } : stripStyles(source);
   const done = replaceNotEqual(clean.source);
   if (done.text.trim() === "") throw new ToolError("InvalidSource", "the Mermaid source is empty");
   const body = { source: done.text };
@@ -85,11 +89,17 @@ async function drawMermaid(args, context) {
 }
 
 // Spec: IMPS-181, IMPS-182
+// @purity pure
+function validateTableArguments(args) {
+  if (givenCount(args.rows, args.file) !== 1) throw new ToolError("InvalidSource", "give exactly one of rows and file", FIX_ARGUMENT);
+  if (args.file !== undefined && args.blockNumber === undefined) {
+    throw fileError("InvalidSource", "blockNumber", args.file, "with file, give blockNumber (the number of the table in the file)", FIX_ARGUMENT);
+  }
+}
+
 // @purity semi-pure-mutable
 function tableRows(args) {
-  if (givenCount(args.rows, args.file) !== 1) throw new ToolError("InvalidSource", "give exactly one of rows and file", FIX_ARGUMENT);
   if (args.rows !== undefined) return args.rows;
-  if (args.blockNumber === undefined) throw fileError("InvalidSource", "blockNumber", args.file, "with file, give blockNumber (the number of the table in the file)", FIX_ARGUMENT);
   const tables = markdownTables(readUserFile(args.file, { types: MARKDOWN_TYPES, encoding: "utf8" }).data);
   const table = tables[args.blockNumber - 1];
   if (!table) throw fileError("InvalidSource", "blockNumber", args.file, `the file has no table ${args.blockNumber}; tables=${tables.length}`, "pick another blockNumber");
@@ -98,8 +108,7 @@ function tableRows(args) {
 
 // Spec: IMPS-177, IMPS-178, IMPS-179, IMPS-180, FR-1133, FR-1139
 // @purity non-pure
-async function drawTable(args, context) {
-  const rows = tableRows(args);
+async function drawTable(args, context, rows) {
   let replaced = 0;
   const clean = (text) => {
     // @purity non-pure
@@ -151,8 +160,7 @@ function withFilePath(error, filePath) {
 
 // Spec: FR-262, IMPS-177
 // @purity non-pure
-async function drawSkeletons(args, context) {
-  const elements = skeletonsOf(args);
+async function drawSkeletons(args, context, elements) {
   const replaced = replaceInFields(elements);
   const body = { elements };
   if (args.at) body.at = args.at;
@@ -216,19 +224,22 @@ function skippedText(skipped) {
 
 // Spec: FR-261, FR-943, IMPS-177
 // @purity non-pure
-async function editItems(args, context) {
-  const body = editBody(args);
+async function editItems(args, context, body) {
   const replaced = replaceInFields(body.changes || (body.ids ? [body] : []));
   const { json } = await context.calls.call(args, "POST", "/edit", body, OPERATION_TIMEOUT_MS);
   const count = (json.ids || []).length;
   return { text: `ok opId=${opIdText(json)} opKind=edit editedCount=${count}${skippedText(json.tableResizeSkipReason)}${extras({ convertedSignCount: replaced })}`, count };
 }
 
+// @purity pure
+function validateDeleteArguments(args) {
+  if (givenCount(args.ids, args.figure, args.deletesAllItems) !== 1) throw new ToolError("InvalidIds", "give exactly one of ids, figure, and deletesAllItems");
+}
+
 // Spec: FR-261, FR-301, FR-498, FR-636
 // Why: `ids` of the reply holds every deleted Element; `deletedCount` leaves out the labels that went with their shapes.
 // @purity non-pure
 async function deleteItems(args, context) {
-  if (givenCount(args.ids, args.figure, args.deletesAllItems) !== 1) throw new ToolError("InvalidIds", "give exactly one of ids, figure, and deletesAllItems");
   const body = {};
   for (const field of ["ids", "figure", "deletesAllItems"]) if (args[field] !== undefined) body[field] = args[field];
   if (args.isDeletionPermitted) body.isDeletionPermitted = true;
@@ -296,6 +307,7 @@ const TOOLS = Object.freeze([
       source: { type: "string", minLength: 1, maxLength: 20000 }, file: FIELDS.text, blockNumber: FIELDS.count, heading: FIELDS.text,
       stripsStyles: { type: "boolean", default: true }, drawStyle: { enum: ["clean"] }, font: { enum: ["handDrawn", "normal", "code"] }, at: FIELDS.at, board: FIELDS.board,
     }),
+    prepare: mermaidSource,
     run: drawMermaid,
   },
   {
@@ -315,6 +327,8 @@ const TOOLS = Object.freeze([
       drawsOuterFrame: FIELDS.flag,
       mergesFirstRowCells: FIELDS.flag,
     }),
+    validateArguments: validateTableArguments,
+    prepare: tableRows,
     run: drawTable,
   },
   {
@@ -330,6 +344,7 @@ const TOOLS = Object.freeze([
       at: FIELDS.at,
       board: FIELDS.board,
     }),
+    prepare: skeletonsOf,
     run: drawSkeletons,
   },
   {
@@ -347,6 +362,7 @@ const TOOLS = Object.freeze([
       deltaYPx: NUMBER,
       board: FIELDS.board,
     }),
+    prepare: editBody,
     run: editItems,
   },
   {
@@ -354,6 +370,7 @@ const TOOLS = Object.freeze([
     name: "delete_items",
     description: "Delete ids, a figure, or all items. Over 20: isDeletionPermitted=true, only after a permission in the Claude Code chat.",
     inputSchema: inputOf({ ids: { ...FIELDS.ids, minItems: 1, maxItems: 2000 }, figure: FIELDS.text, deletesAllItems: { enum: [true] }, isDeletionPermitted: FIELDS.flag, board: FIELDS.board }),
+    validateArguments: validateDeleteArguments,
     run: deleteItems,
   },
   {

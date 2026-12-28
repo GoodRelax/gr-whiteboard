@@ -503,3 +503,33 @@ test("given two names in a paused grace, when the grace resumes after an unload 
   pass(10000);
   assert.deepEqual([registry.state(), told.at(-1), raised.at(-1)], ["Unwatched", [0], ["BoardUnwatched", null]]);
 });
+
+// Spec: FR-1210, FR-1277
+test("a deadline snapshot keeps distinct open session keys across replacement, grace, and a late close", () => {
+  const { registry, join } = setup();
+  const firstA = join("wb-a", "A");
+  const secondA = join("wb-a-other", "A");
+  const watcherB = join("wb-b", "B");
+  join("wb-keyless");
+  const before = registry.openSessionKeys();
+  const replacement = join("WB-A", "A");
+  firstA.close();
+  secondA.close();
+  watcherB.close();
+  assert.deepEqual(registry.openSessionKeys(), new Set(["A"]));
+  replacement.close();
+  assert.deepEqual(registry.openSessionKeys(), new Set());
+  assert.deepEqual(before, new Set(["A", "B"]));
+});
+
+// Spec: IMPS-724
+test("given two matching streams, when the first throws on a check, then the second receives the line", () => {
+  const { registry, join } = setup();
+  registry.join("wb-broken", "A", () => { throw new Error("gone"); }, () => {});
+  const good = join("wb-a", "A");
+  const other = join("wb-b", "B");
+  registry.writeToSession("A", "{\"event\":\"AliveCheckRequested\"}");
+  assert.deepEqual(good.lines, [{ event: "AliveCheckRequested" }]);
+  assert.deepEqual(other.lines, []);
+  assert.deepEqual(registry.openSessionKeys(), new Set(["A", "B"]));
+});

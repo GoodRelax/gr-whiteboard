@@ -38,16 +38,24 @@ function frameOrToolError(data, args, prefix) {
   }
 }
 
+// @purity semi-pure-mutable
+function prepareFramework(args) {
+  const data = readFrameworks();
+  const frame = frameOrToolError(data, args, args.idPrefix ?? "probe");
+  return { data, frame };
+}
+
 // Summary: drawFramework shall draw the frame of one entry of frameworks.json as one `draw` Operation and reply as FR-1162.
 // Spec: FR-1161, FR-1162, FR-1163, FR-1166, FR-1200, FR-1201, IMPS-711
 // Why: Without `idPrefix`, the frame takes the first `frameN` that no Item uses (FR-1201).
 // @purity non-pure
-async function drawFramework(args, context) {
-  const data = readFrameworks();
-  frameOrToolError(data, args, "probe");
-  const prefix = args.idPrefix
-    || freeFramePrefix(((await context.calls.call(args, "GET", "/board")).json.items || []).map((item) => item.id));
-  const frame = frameOrToolError(data, args, prefix);
+async function drawFramework(args, context, prepared) {
+  let frame = prepared.frame;
+  if (args.idPrefix === undefined) {
+    const { json } = await context.calls.call(args, "GET", "/board");
+    frame = frameOrToolError(prepared.data, args, freeFramePrefix((json.items || []).map((item) => item.id)));
+  }
+  const prefix = frame.prefix;
   const body = { elements: frame.elements, isFramework: true };
   if (args.at) body.at = args.at;
   const { json } = await context.calls.call(args, "POST", "/draw", body, OPERATION_TIMEOUT_MS);
@@ -80,6 +88,7 @@ const TOOLS = Object.freeze([
       idPrefix: { type: "string", pattern: "^[A-Za-z0-9_]{1,12}$" },
       board: FIELDS.board,
     }, ["framework"]),
+    prepare: prepareFramework,
     run: drawFramework,
   },
 ]);

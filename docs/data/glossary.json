@@ -8305,7 +8305,7 @@
         "en": "AliveCheckRequested"
       },
       "definition": {
-        "en": "The Event by which the Board Server asks the Agent of one session whether the work for the Board goes on, after `aliveCheckAfterMs` with no call (FR-1208); the Agent answers with `show_activity`."
+        "en": "The Event by which the Board Server asks the Agent of one session whether work for the Board continues, `aliveCheckAfterMs` after the last accepted activity post of `reading` or `working` (FR-1208). The Agent answers with `show_activity`."
       },
       "xForms": [
         "AliveCheckRequested"
@@ -13280,6 +13280,24 @@
         "dataKey"
       ],
       "checkedBasis": "R-337"
+    },
+    {
+      "id": "TRM-631",
+      "key": "postIdentity",
+      "label": {
+        "en": "post identity"
+      },
+      "definition": {
+        "en": "The local identity of one activity post for one session on one Board. Two posts have distinct identities even when the activities are equal. Each component assigns separate identities. An identity stays inside the assigning component and lasts only for the assigning instance. The current post is the latest accepted post of the session on the Board. Every earlier post is a superseded post."
+      },
+      "avoid": [
+        "activity identity",
+        "busy post identity"
+      ],
+      "xKinds": [
+        "specText"
+      ],
+      "checkedBasis": "G-1 round 2, owner instruction on post identity"
     }
   ]
 }

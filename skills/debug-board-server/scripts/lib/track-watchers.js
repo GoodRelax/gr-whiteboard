@@ -6,6 +6,7 @@
 // Why: A Monitor ends at least every 30 minutes and starts again, so each Watcher that leaves keeps its name for the grace.
 
 const { resolveWatcherName } = require("./board-id");
+const { createEventDispatcher, dispatchRequest } = require("./event-dispatcher");
 const { createTimer } = require("./timer-state-machine");
 
 // Spec: IMPS-323
@@ -66,7 +67,10 @@ function presenceTransitionOf(stateName, eventName, facts) {
 // Why: `onStateError(eventName, stateName)` gets an event that the state cannot have (4.4: a line in debug.log, stay).
 // Why: The port `eventLine(event, board, atMs)` (event-sink.js) gives the line of WatchReplaced, which goes only to the replaced stream.
 // @purity non-pure
-function createTrackWatchers({ clock, boardIdOf, eventLine, onWatchers, raiseToBoardSignal, onStateError, graceMs = WATCHER_GRACE_MS }) {
+function createTrackWatchers({
+  clock, boardIdOf, eventLine, onWatchers, raiseToBoardSignal, onStateError,
+  dispatcher = createEventDispatcher(), graceMs = WATCHER_GRACE_MS,
+}) {
   // Why: A Map keeps the order in which the Watchers came; the key is the name, and each name is there once.
   // Why: A Watcher in its grace stays here with `isOn: false`, so it keeps its place, and its name counts for a Mention (FR-224).
   const watchers = new Map();
@@ -90,40 +94,43 @@ function createTrackWatchers({ clock, boardIdOf, eventLine, onWatchers, raiseToB
   // @purity non-pure
   function newWatcher(name, session, asked, writeLine, endStream) {
     const watcher = { name, session, asked, writeLine, endStream, isOn: true };
-    watcher.graceTimer = createTimer({ clock, durationMs: graceMs, onExpired: () => endGrace(watcher) });
+    watcher.graceTimer = createTimer({
+      clock, dispatcher, durationMs: graceMs, onExpired: (stageOutput) => endGrace(watcher, stageOutput),
+    });
     return watcher;
   }
 
   // Summary: endGrace shall take the name of a Watcher whose grace is over off the list, and raise WatcherGraceTimerExpired.
   // Spec: FR-1027
   // @purity non-pure
-  function endGrace(watcher) {
-    if (watchers.get(watcher.name) === watcher) watchers.delete(watcher.name);
-    dispatch("WatcherGraceTimerExpired", { watcher });
+  function endGrace(watcher, stageOutput) {
+    if (watchers.get(watcher.name) !== watcher) return;
+    watchers.delete(watcher.name);
+    dispatch("WatcherGraceTimerExpired", { watcher }, stageOutput);
   }
 
   // Summary: tellWatchers shall tell the Pages the Watchers, also those in their grace, when the names changed.
   // Spec: IMPS-309, FR-230
   // @purity non-pure
-  function tellWatchers() {
+  function tellWatchers(stageOutput) {
     const next = viewOf([...watchers.values()]);
     if (next.names.length === shown.names.length && next.names.every((name, index) => name === shown.names[index])) return;
     shown = next;
-    onWatchers(shown);
+    stageOutput(() => onWatchers(next));
   }
 
   // Why: `context` is `{watcher, replaced?}`: the Watcher of the event, and the record of the same name that a join replaces.
   // @purity non-pure
-  function runEffect(effect, context) {
+  function runEffect(effect, context, stageOutput) {
     switch (effect) {
       case "sendWatchers":
       case "sendWatchersIfChanged":
-      case "sendNoWatchers": return tellWatchers();
+      case "sendNoWatchers": return tellWatchers(stageOutput);
       case "clearGraceTimer": return context.replaced ? context.replaced.graceTimer.clear() : undefined;
       case "startGraceTimer": return context.watcher.graceTimer.start();
-      case "raiseBoardWatched": return raiseToBoardSignal("BoardWatched", null);
-      case "raiseWatcherDropped": return raiseToBoardSignal("WatcherDropped", context.watcher.session);
-      case "raiseBoardUnwatched": return raiseToBoardSignal("BoardUnwatched", null);
+      case "raiseBoardWatched": return raiseToBoardSignal("BoardWatched", null, stageOutput);
+      case "raiseWatcherDropped": return raiseToBoardSignal("WatcherDropped", context.watcher.session, stageOutput);
+      case "raiseBoardUnwatched": return raiseToBoardSignal("BoardUnwatched", null, stageOutput);
       default: throw new Error(`unknown effect ${effect}`);
     }
   }
@@ -131,15 +138,16 @@ function createTrackWatchers({ clock, boardIdOf, eventLine, onWatchers, raiseToB
   // Summary: dispatch shall move the state by the row of the table whose guard holds, and run the effects of the row in order.
   // Why: The guards read the facts after the event: the stream is closed, or the name is off the list.
   // @purity non-pure
-  function dispatch(eventName, context) {
+  function dispatch(eventName, context, stageOutput) {
     const facts = { openStreamCount: watchersOn().length, nameCount: watchers.size };
-    const transition = presenceTransitionOf(currentWatcherPresenceState, eventName, facts);
+    const source = currentWatcherPresenceState;
+    const transition = presenceTransitionOf(source, eventName, facts);
     if (transition === null) {
-      onStateError(eventName, currentWatcherPresenceState);
+      stageOutput(() => onStateError(eventName, source));
       return;
     }
     currentWatcherPresenceState = transition.target;
-    for (const effect of transition.effects) runEffect(effect, context);
+    for (const effect of transition.effects) runEffect(effect, context, stageOutput);
   }
 
   // Why: A broken stream must not stop the line for the other Watchers; its own `close` takes it off.
@@ -169,26 +177,38 @@ function createTrackWatchers({ clock, boardIdOf, eventLine, onWatchers, raiseToB
     // Why: `asked` must pass isWatcherName. The replaced stream of the same session ends with WatchReplaced and raises no WatcherLeft.
     // Why: A Watcher that comes back in its grace takes its old name and its old place, so the Pages hear nothing.
     // @purity non-pure
-    join(asked, session, writeLine, endStream) {
-      const { name, replaces } = resolveWatcherName([...watchers.values()], asked, session || null);
-      const replaced = replaces === null ? null : watchers.get(replaces);
-      const watcher = newWatcher(name, session || null, asked, writeLine, endStream);
-      watchers.set(name, watcher);
-      if (replaced && replaced.isOn) endWith(replaced, eventLine({ event: "WatchReplaced", watcherName: name }, boardIdOf(), clock.now()));
-      dispatch("WatcherJoined", { watcher, replaced });
-      return Object.freeze({
-        name,
-        // Summary: close shall take the stream off after the client broke it and return true, and return false for a
-        // replaced or ended stream.
-        // @purity non-pure
-        close() {
-          if (watchers.get(name) !== watcher || !watcher.isOn) return false;
-          watcher.isOn = false;
-          dispatch("WatcherLeft", { watcher });
-          return true;
-        },
-      });
+    join(asked, session, writeLine, endStream, stageOutput) {
+      // @purity non-pure
+      const register = (stage) => {
+        const { name, replaces } = resolveWatcherName([...watchers.values()], asked, session || null);
+        const replaced = replaces === null ? null : watchers.get(replaces);
+        const watcher = newWatcher(name, session || null, asked, writeLine, endStream);
+        watchers.set(name, watcher);
+        if (replaced?.isOn) {
+          const line = eventLine({ event: "WatchReplaced", watcherName: name }, boardIdOf(), clock.now());
+          stage(() => endWith(replaced, line));
+        }
+        dispatch("WatcherJoined", { watcher, replaced }, stage);
+        return Object.freeze({
+          name,
+          // @purity non-pure
+          close(stageCloseOutput) {
+            // @purity non-pure
+            const leave = (stage) => {
+              if (watchers.get(name) !== watcher || !watcher.isOn) return false;
+              watcher.isOn = false;
+              dispatch("WatcherLeft", { watcher }, stage);
+              return true;
+            };
+            return stageCloseOutput ? leave(stageCloseOutput) : dispatchRequest(dispatcher, leave);
+          },
+        });
+      };
+      return stageOutput ? register(stageOutput) : dispatchRequest(dispatcher, register);
     },
+    // Spec: FR-1210, FR-1277
+    // Why: Only the deadline event owns this copy. Grace, replaced and keyless streams supply no key.
+    openSessionKeys: () => new Set(watchersOn().map((watcher) => watcher.session).filter((session) => session !== null)),
     // Summary: write shall send one Event line to every Watcher.
     // Spec: FR-715, FR-225
     // @purity non-pure

@@ -498,3 +498,26 @@ test("every other Page gets a change when the stream of one Page has ended", () 
   syncPages.receiveElements("page-0001", [text("a", 1)], null);
   assert.equal(other.last("elementsChanged").data.elements.length, 1);
 });
+
+test("given a Signal broadcast, when a Page replaces another Page and throws, then the remaining current stream gets one Signal", () => {
+  const { syncPages } = setup();
+  const old = fakePage();
+  const fresh = fakePage();
+  const other = fakePage();
+  let oldStream;
+  syncPages.addPage("page-first", (type) => {
+    if (type !== "signalChanged") return;
+    syncPages.addPage("page-replace", fresh.send);
+    oldStream.remove();
+    throw new Error("gone");
+  });
+  oldStream = syncPages.addPage("page-replace", old.send);
+  syncPages.addPage("page-other", other.send);
+  syncPages.sendSignal("reading");
+  assert.equal(old.last("signalChanged"), undefined);
+  assert.equal(fresh.last("signalChanged"), undefined);
+  assert.ok(fresh.last("streamOpened"));
+  assert.deepEqual(other.got.filter(({ type }) => type === "signalChanged"), [
+    { type: "signalChanged", data: { signal: "reading" } },
+  ]);
+});

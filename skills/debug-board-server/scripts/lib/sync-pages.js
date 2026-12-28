@@ -81,8 +81,8 @@ function createSyncPages({
 
   // @purity non-pure
   function broadcast(type, data, exceptId) {
-    for (const [pageId, page] of pages) {
-      if (pageId !== exceptId) page.send(type, data);
+    for (const [pageId, page] of [...pages]) {
+      if (pageId !== exceptId && pages.get(pageId) === page) page.send(type, data);
     }
   }
 
@@ -99,7 +99,7 @@ function createSyncPages({
     onPageJoined();
     if (old) old.close();
     const isLeader = leaderPageId() === pageId;
-    send("streamOpened", {
+    page.send("streamOpened", {
       pageId, isLeader, sendStatus, elements: [...elements.values()], files: [...files.values()],
       isLanMode: isLanMode(), lanLinks: lanLinks(), ...unloadFieldOf(unloadAtMs()), ...streamOpenedFields(),
     });

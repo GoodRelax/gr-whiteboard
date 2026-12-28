@@ -545,7 +545,7 @@ The source of the glossary is `docs/data/glossary.json`. A tool generates the ta
 | TRM-388 | boardFileSetAside | `BoardFileSetAside` | The Event when the Board Server could not read a data file and tells what the Board Server did with the file (example: `board.json` got another name, and the Board started empty), when the Board Server names work of 0.7.x (FR-1036, FR-1068), when a copied Board Folder got a new Board Token (FR-1070), or when the Board Server names a file or a folder which the system did not make (FR-1091, FR-1095, FR-1107). | — | boardWarning (20261220T131515Z) | R-297 |
 | TRM-389 | caPortFailed | `CaPortFailed` | The Event when the Board Server could not use `--ca-port`. | — | boardWarning (20261220T131515Z) | R-297 |
 | TRM-390 | watchStarted | `WatchStarted` | The first line of a watch stream, which the Board Server writes with the name that the Board Server gave to the Watcher (IMPS-549). | — | — | R-297 |
-| TRM-592 | aliveCheckRequested | `AliveCheckRequested` | The Event by which the Board Server asks the Agent of one session whether the work for the Board goes on, after `aliveCheckAfterMs` with no call (FR-1208); the Agent answers with `show_activity`. | — | — | R-291 |
+| TRM-592 | aliveCheckRequested | `AliveCheckRequested` | The Event by which the Board Server asks the Agent of one session whether work for the Board continues, `aliveCheckAfterMs` after the last accepted activity post of `reading` or `working` (FR-1208). The Agent answers with `show_activity`. | — | — | R-291 |
 | TRM-391 | boardLoaded | `BoardLoaded` | The Event when the Board Server loaded a Board. | — | — | R-297 |
 | TRM-392 | boardIdChanged | `boardIdChanged`, `BoardIdChanged` | The Event when a Board got a new Board ID; in the stream, the event which tells a Page the new Board ID. | — | moved (20261220T131515Z), boardRenamed (20261220T131515Z) | R-297 |
 | TRM-393 | titleChanged | `titleChanged` | The event in the stream which tells a Page the new title of the Board (IMPS-643). | — | — | R-291 |
@@ -783,6 +783,7 @@ The source of the glossary is `docs/data/glossary.json`. A tool generates the ta
 | TRM-628 | vendorPath | `vendorPath` | The path of one file of `servedFiles` under `<Data Root>/vendor/<manifest ID>/` and under the URL `/vendor/`. | — | path (20261226T162850Z) | R-337 |
 | TRM-629 | servedSha256 | `servedSha256` | The SHA-256 of the bytes of one file of `servedFiles` as the Board Server serves the file, against which the fetch checks the file. | — | sha256 (20261226T162850Z) | R-337 |
 | TRM-630 | filePaths | `filePaths` | The paths of the files in one package of `npmFiles` (after `package/`): a file path, or a folder path that ends in `/`. | — | files (20261226T162850Z) | R-337 |
+| TRM-631 | postIdentity | post identity | The local identity of one activity post for one session on one Board. Two posts have distinct identities even when their activities are equal. Each component assigns its own identities. An identity stays inside the component and lasts only for the instance which assigned it. The current post is the latest accepted post of that session on that Board. Every earlier post is a superseded post. | activity identity, busy post identity | — | G-1 round 2, owner instruction on post identity |
 <!-- generated:glossary:end -->
 
 ### 1.12 Notation

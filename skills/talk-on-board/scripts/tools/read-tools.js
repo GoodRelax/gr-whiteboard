@@ -182,11 +182,16 @@ async function readMessages(args, context) {
   return { text, count: found.sends.length };
 }
 
+// Spec: FR-141, FR-621, IMPS-717
+// @purity pure
+function validateBoardReadArguments(args) {
+  if (args.region !== undefined && !isRegion(args.region)) throw new ToolError("InvalidRegion", "field=region");
+  if (args.includesWholeTexts !== undefined && args.textMaxChars !== undefined) throw new ToolError("InvalidArguments", "field=textMaxChars");
+}
+
 // Spec: FR-036, FR-256, FR-621, IMPS-228
 // @purity non-pure
 async function readBoard(args, context) {
-  if (args.region !== undefined && !isRegion(args.region)) throw new ToolError("InvalidRegion", "field=region");
-  if (args.includesWholeTexts === true && args.textMaxChars !== undefined) throw new ToolError("InvalidArguments", "field=textMaxChars");
   const { json } = await context.calls.call(args, "GET", "/board");
   const textMaxChars = args.includesWholeTexts === true ? undefined : (args.textMaxChars === undefined ? DEFAULT_TEXT_MAX_CHARS : args.textMaxChars);
   const shown = itemsText(json, {
@@ -254,6 +259,7 @@ const TOOLS = Object.freeze([
       partNumber: FIELDS.count,
       board: FIELDS.board,
     }),
+    validateArguments: validateBoardReadArguments,
     run: readBoard,
   },
   {

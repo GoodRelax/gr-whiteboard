@@ -14,6 +14,7 @@ const { isBoardId } = require("./board-id");
 const {
   AT_TRY_LIMIT, FOLDER_MOVE_GAP_MS, FOLDER_MOVE_TRIES, NEW_ID_FREE, NEW_ID_IN_USE, NO_NEW_ID, UNDER_TRY_LIMIT, createBoardLifecycle,
 } = require("./board-lifecycle");
+const { createEventDispatcher } = require("./event-dispatcher");
 const { createReadUnloadedBoard, linksOf } = require("./read-unloaded-board");
 const { createRunLoadedBoard } = require("./run-loaded-board");
 const { lineHeightOf } = require("./request-rules");
@@ -66,7 +67,7 @@ function unloadOrderOf(sessions) {
 }
 
 // Summary: createHostBoards shall return the one Host of the Server.
-// Spec: FR-200, IMPS-332, IMPS-333, FR-1222
+// Spec: FR-200, IMPS-332, IMPS-333, FR-1222, IMPS-768
 // Why: `lanPorts` is `{open, close}` of the Board API for LAN mode: `open()` reads the certificate files and binds `--lan-port` and
 // `--ca-port`, and resolves to `{caPort, addresses, interfaces, routeAddress, isDeprecated}` or rejects with an AppError `CertMissing`
 // or `PortInUse`; `close()` closes what `open()` bound. The Host owns the LanModeStateMachine (4.4.14, lan-mode.js).
@@ -83,6 +84,9 @@ function createHostBoards({
   onNoticesLeft = () => undefined, lanPorts = NO_LAN_PORTS,
   nonce = ports.nonce, newId = ports.newId, maxImageChars = MAX_IMAGE_CHARS,
 }) {
+  const dispatcher = createEventDispatcher({
+    reportError: (error) => debugLog.write({ component: "RunLoadedBoard", event: "ErrorCaught", errorCode: faultCodeOf(error) }),
+  });
   // Why: Map id -> RunLoadedBoard of the Loaded Boards; a rename moves the session to its new key.
   const sessions = new Map();
   // Why: Map id -> the lifecycle of a stored Board (its BoardLifecycleStateMachine); a rename moves it to its new key.
@@ -576,7 +580,7 @@ function createHostBoards({
         if (entry.isUnreadable) throw new AppError("FileUnreadable", 500, `the files of board ${entry.id} cannot be read now; nothing changed`);
         session = createRunLoadedBoard({
           id: entry.id, catalog, config, events, clock, ports, nonce, newId, networkOf: lanNetwork, onIdle: unloadIdle, imageRoomChars, debugLog,
-          asideNotes,
+          asideNotes, dispatcher,
         });
       } catch (error) {
         if (!(error instanceof AppError)) throw error;

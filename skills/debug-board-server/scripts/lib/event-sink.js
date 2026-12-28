@@ -87,10 +87,15 @@ function createEventSink({ write, nowMs, secrets = [] }) {
   const list = Array.isArray(secrets) ? secrets : [...secrets];
 
   // @purity non-pure
-  function emit(event, board) {
+  function emit(event, board, onWriteError) {
     const atMs = Number.isFinite(event.atMs) ? event.atMs : nowMs();
     const line = redact(eventLine(event, board, atMs), list);
-    write(line + "\n");
+    try {
+      write(line + "\n");
+    } catch (error) {
+      if (onWriteError === undefined) throw error;
+      onWriteError(error);
+    }
     return line;
   }
 
@@ -103,8 +108,8 @@ function createEventSink({ write, nowMs, secrets = [] }) {
       const idOf = typeof boardIdOf === "function" ? boardIdOf : () => boardIdOf;
       return Object.freeze({
         // @purity non-pure
-        emit(event) {
-          return emit(event, idOf());
+        emit(event, onWriteError) {
+          return emit(event, idOf(), onWriteError);
         },
       });
     },

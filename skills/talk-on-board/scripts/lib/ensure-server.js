@@ -202,12 +202,15 @@ function createServerGate({ control, startServer, setupLan, clock }) {
 // Spec: FR-221, FR-729, IMPS-343
 // Why: One object per tool call, so two tool calls side by side never mix their `unreadSendCount`.
 // @purity pure
-function createBoardClient({ control, session, gate }) {
+function createBoardClient({ control, session, gate, activity }) {
   const last = { board: null, sendCount: null };
 
   // @purity non-pure
-  function note(askedId, json) {
+  function note(askedId, json, confirmsBoardId = true) {
     const id = typeof json.board === "string" ? json.board : askedId;
+    if (json.oldBoardId || (confirmsBoardId && typeof json.board === "string")) {
+      activity?.moveBoard({ oldBoardId: json.oldBoardId || id, newBoardId: id });
+    }
     session.noteReply(id, json.sendCount, json.oldBoardId, json.unreadStartPoint);
     last.board = id;
     if (Number.isInteger(json.sendCount)) last.sendCount = json.sendCount;
@@ -222,7 +225,11 @@ function createBoardClient({ control, session, gate }) {
       return reply;
     } catch (error) {
       if (error instanceof ToolError && error.code === "UnknownBoard") session.unbind(id);
-      else if (error instanceof ToolError && error.reply) note(id, error.reply);
+      else if (error instanceof ToolError && error.reply) {
+        // Why: A direct reply to this rename confirms a move back to the requested ID only on success.
+        const confirmsBoardId = route !== "/rename" || body?.newBoardId !== id;
+        note(id, error.reply, confirmsBoardId);
+      }
       throw error;
     }
   }

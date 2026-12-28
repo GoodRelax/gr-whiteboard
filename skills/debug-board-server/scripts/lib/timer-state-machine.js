@@ -5,19 +5,26 @@
 // Spec: IMPS-200, IMPS-202
 // Why: R4 asks for each timer as a state machine of its own, outside the effects of its owner machine.
 
-// Why: The table is the TimerStateMachine of `docs/data/state-machines.json`; `ignore` marks the pairs that change nothing.
+const SET_CLOCK = "set the clock to the duration of the timer";
+const RESET_CLOCK = "set the clock to the duration of the timer again";
+const CLEAR_CLOCK = "clear the clock";
+const RAISE_EXPIRY = "raise the event of the timer (4.4.12) to the owner machine";
+
+// Why: The table follows TimerStateMachine in docs/data/state-machines.json.
 const TIMER_STATE_MACHINE = Object.freeze({
   name: "TimerStateMachine",
   initial: "Idle",
+  states: Object.freeze(["Idle", "Running"]),
   transitions: Object.freeze([
-    Object.freeze({ source: "Idle", trigger: "TimerStarted", target: "Running", effect: "setClock" }),
-    Object.freeze({ source: "Running", trigger: "TimerStarted", target: "Running", effect: "setClock" }),
-    Object.freeze({ source: "Running", trigger: "TimerCleared", target: "Idle", effect: "clearClock" }),
-    Object.freeze({ source: "Running", trigger: "DurationElapsed", target: "Idle", effect: "raiseExpired" }),
+    Object.freeze({ source: "Idle", trigger: "TimerStarted", target: "Running", effect: SET_CLOCK }),
+    Object.freeze({ source: "Running", trigger: "TimerStarted", target: "Running", effect: RESET_CLOCK }),
+    Object.freeze({ source: "Running", trigger: "TimerCleared", target: "Idle", effect: CLEAR_CLOCK }),
+    Object.freeze({ source: "Running", trigger: "DurationElapsed", target: "Idle", guard: "current start", effect: RAISE_EXPIRY }),
   ]),
-  ignored: Object.freeze([
-    Object.freeze({ source: "Idle", trigger: "TimerCleared" }),
-    Object.freeze({ source: "Idle", trigger: "DurationElapsed" }),
+  unhandled: Object.freeze([
+    Object.freeze({ source: "Idle", trigger: "TimerCleared", handling: "ignore" }),
+    Object.freeze({ source: "Idle", trigger: "DurationElapsed", handling: "ignore" }),
+    Object.freeze({ source: "Running", trigger: "DurationElapsed", guard: "superseded start", handling: "ignore" }),
   ]),
 });
 
@@ -27,59 +34,80 @@ const MAX_CLOCK_PART_MS = 2147483647;
 
 // Summary: transitionOf shall return the transition of `machine` for the state and the event, or null for a pair that the table ignores.
 // @purity pure
-function transitionOf(machine, stateName, eventName) {
-  return machine.transitions.find((each) => each.source === stateName && each.trigger === eventName) || null;
+function transitionOf(machine, stateName, eventName, guard = "current start") {
+  return machine.transitions.find((row) => row.source === stateName && row.trigger === eventName
+    && (row.guard === undefined || row.guard === guard)) ?? null;
 }
 
-// Summary: createTimer shall return { start, clear, state } of one TimerStateMachine that calls `onExpired()` `durationMs` after its last start.
 // Spec: IMPS-200, IMPS-742
-// Why: `start(ms)` gives the duration of this start in place of `durationMs`, for a timer whose time comes from data (the
-// ServerCertEndTimer counts to the end of a certificate).
+// Why: `start(ms)` overrides `durationMs` for a timer whose duration comes from data.
 // @purity non-pure
-function createTimer({ clock, durationMs, onExpired }) {
+function createTimer({ clock, durationMs, onExpired, dispatcher }) {
   let currentTimerState = TIMER_STATE_MACHINE.initial;
+  let currentStart;
   let handle = null;
-  let startedDurationMs = durationMs;
-
-  // Summary: setClockPart shall set the clock of the runtime for the time that is left, in parts of at most MAX_CLOCK_PART_MS.
-  // @purity non-pure
-  function setClockPart(leftMs) {
-    const partMs = Math.min(Math.max(0, leftMs), MAX_CLOCK_PART_MS);
-    handle = clock.setTimeout(() => (leftMs > partMs ? setClockPart(leftMs - partMs) : dispatch("DurationElapsed")), partMs);
-  }
 
   // @purity non-pure
   function clearClock() {
-    if (handle !== null) clock.clearTimeout(handle);
+    currentStart = undefined;
+    const previousHandle = handle;
     handle = null;
+    if (previousHandle !== null) clock.clearTimeout(previousHandle);
   }
 
-  const effects = Object.freeze({
-    // @purity non-pure
-    setClock() {
-      clearClock();
-      setClockPart(startedDurationMs);
-    },
-    clearClock,
-    // @purity non-pure
-    raiseExpired() {
-      handle = null;
-      onExpired();
-    },
-  });
-
-  // Summary: dispatch shall move the timer by the table and run the effect of the transition after the state changed.
   // @purity non-pure
-  function dispatch(eventName, eventDurationMs) {
-    if (eventName === "TimerStarted") startedDurationMs = eventDurationMs === undefined ? durationMs : eventDurationMs;
-    const transition = transitionOf(TIMER_STATE_MACHINE, currentTimerState, eventName);
+  function setClockPart(start, leftMs) {
+    const partMs = Math.min(Math.max(0, leftMs), MAX_CLOCK_PART_MS);
+    handle = clock.setTimeout(
+      // @purity non-pure
+      () => {
+      // @purity non-pure
+      const completePart = (stageOutput) => {
+        if (start === currentStart && leftMs > partMs) {
+          const remainingMs = start.deadlineMs === undefined ? leftMs - partMs : start.deadlineMs - clock.monoNowMs();
+          if (remainingMs > 0) {
+            setClockPart(start, remainingMs);
+            return;
+          }
+        }
+        dispatch("DurationElapsed", { start, stageOutput });
+      };
+      if (dispatcher === undefined) completePart();
+      else {
+        dispatcher.enqueue(completePart);
+        dispatcher.drain();
+      }
+    }, partMs);
+  }
+
+  // @purity non-pure
+  function dispatch(trigger, { start, startDurationMs, stageOutput } = {}) {
+    const guard = start !== undefined && start === currentStart ? "current start" : "superseded start";
+    const transition = transitionOf(TIMER_STATE_MACHINE, currentTimerState, trigger, guard);
     if (transition === null) return;
     currentTimerState = transition.target;
-    effects[transition.effect]();
+    switch (transition.effect) {
+      case SET_CLOCK:
+      case RESET_CLOCK: {
+        const duration = startDurationMs === undefined ? durationMs : startDurationMs;
+        const startedAtMs = clock.monoNowMs?.();
+        clearClock();
+        currentStart = { deadlineMs: startedAtMs === undefined ? undefined : startedAtMs + duration };
+        setClockPart(currentStart, duration);
+        break;
+      }
+      case CLEAR_CLOCK: clearClock(); break;
+      case RAISE_EXPIRY:
+        currentStart = undefined;
+        handle = null;
+        if (stageOutput === undefined) onExpired();
+        else onExpired(stageOutput);
+        break;
+    }
   }
 
   return Object.freeze({
-    start: (startDurationMs) => dispatch("TimerStarted", startDurationMs),
+    start: (startDurationMs) => dispatch("TimerStarted", { startDurationMs }),
     clear: () => dispatch("TimerCleared"),
     state: () => currentTimerState,
   });

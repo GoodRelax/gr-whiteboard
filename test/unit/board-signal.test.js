@@ -10,174 +10,67 @@ const path = require("path");
 const LIB = path.join(__dirname, "..", "..", "skills", "debug-board-server", "scripts", "lib");
 const { BOARD_SIGNAL_STATE_MACHINE, createBoardSignal, isActivity, signalOf, transitionOf } = require(path.join(LIB, "board-signal"));
 
-const SPEC_MACHINE = require(path.join(__dirname, "..", "..", "docs", "data", "state-machines.json"))
-  .stateMachines.find((machine) => machine.name === "BoardSignalStateMachine");
-
-// Why: The words of the guards and the effects of the BoardSignalStateMachine, as state-machines.json writes them.
-const GUARD_TEXTS = Object.freeze({
-  isAnySessionUnresponsive: "a session is `unresponsive`",
-  isAnySessionWorkingAndNoneUnresponsive: "a session is `working`, no session is `unresponsive`",
-  isAnySessionReadingAndNoneUnresponsiveOrWorking: "a session is `reading`, no session is `unresponsive` or `working`",
-  isNoSessionUnresponsiveReadingOrWorking: "no session is `unresponsive`, `reading`, or `working`",
-});
-// Why: `keepActivity` reads "keep the activity of the session" in Unwatched, where no session state is replaced yet.
-const EFFECT_TEXTS = Object.freeze({
-  keepActivity: "keep the activity of the session in place of the state of the session",
-  countUnresponsive: "count the session as `unresponsive`",
-  dropSessionState: "drop the state of the session",
-  dropEverySessionState: "drop the state of every session",
-  sendSignalChanged: "send `signalChanged`",
-});
-const UNWATCHED_EFFECT_TEXTS = Object.freeze({ ...EFFECT_TEXTS, keepActivity: "keep the activity of the session" });
-// Why: The state of a session that makes each guard hold, for the cell tests.
-const GUARD_ACTIVITY = Object.freeze({
-  "a session is `unresponsive`": "unresponsive",
-  "a session is `working`, no session is `unresponsive`": "working",
-  "a session is `reading`, no session is `unresponsive` or `working`": "reading",
-  "no session is `unresponsive`, `reading`, or `working`": "waiting",
-});
-// Why: The state of session "s1" that puts a watched Board in each state; `unresponsive` wins over `working` over `reading` over
-// `waiting` (FR-917).
-const SOURCE_ACTIVITY = Object.freeze({ Unwatched: null, Waiting: "waiting", Reading: "reading", Working: "working", Unresponsive: "unresponsive" });
-const ACTIVITY_RANK = Object.freeze({ waiting: 0, reading: 1, working: 2, unresponsive: 3 });
+const { assertMachineCells, cellTitleOf, cellsOf, machineOf } = require("./state-machine-cells");
+const SPEC_MACHINE = machineOf("BoardSignalStateMachine");
 
 function boardSignal() {
   const sent = [];
   const errors = [];
-  const machine = createBoardSignal({ onSignalChanged: (signal) => sent.push(signal), onStateError: (eventName, stateName) => errors.push(`${eventName} ${stateName}`) });
-  return { machine, sent, errors };
-}
-
-// Section: the cells of the BoardSignalStateMachine
-
-// Summary: boardSignalIn shall return a machine in `source` whose sessions hold `activities` ([session, activity] pairs), with no send yet.
-// Why: A session never posts `unresponsive` (FR-417); it becomes `unresponsive` by AliveReplyMissed after a post.
-function boardSignalIn(source, activities) {
-  const fixture = boardSignal();
-  for (const [session, activity] of activities) {
-    if (activity !== "unresponsive") fixture.machine.dispatch({ trigger: "ActivityPosted", session, activity });
-    else {
-      fixture.machine.dispatch({ trigger: "ActivityPosted", session, activity: "working" });
-      fixture.machine.dispatch({ trigger: "AliveReplyMissed", session });
-    }
+  const raised = [];
+  const machine = createBoardSignal({
+    onSignalChanged: (signal) => sent.push(signal),
+    onStateError: (eventName, stateName) => errors.push(`${eventName} ${stateName}`),
+    raiseToAliveChecks: (event) => raised.push(event),
+  });
+  function miss(session, disposition = "retain") {
+    const postIdentity = raised.findLast((event) => event.session === session && event.trigger === "BusyActivityPosted").postIdentity;
+    machine.dispatch({ trigger: "AliveReplyMissed", session, postIdentity, disposition });
+    return postIdentity;
   }
-  if (source !== "Unwatched") fixture.machine.dispatch({ trigger: "BoardWatched" });
-  fixture.sent.splice(0);
-  return fixture;
+  return { machine, sent, errors, raised, miss };
 }
 
-// Summary: boardSignalCellSetupOf shall return the activities before the event and the event of a cell.
-// Why: For WatcherDropped, "s1" holds the state of the source and "s2" the state of the guard, and "s1" goes; for ActivityPosted
-// with the guard `unresponsive`, "s2" is `unresponsive` and "s1" posts `waiting`, because no session posts `unresponsive`; for the
-// other events "s1" holds the state of the source (or of the guard before BoardWatched).
+// Why: Some candidate priorities can only be exercised at the selector. For example, dropping a session cannot raise the Signal.
 function boardSignalCellSetupOf(cell) {
-  const wanted = cell.guard ? GUARD_ACTIVITY[cell.guard] : "working";
-  const sourceActivity = SOURCE_ACTIVITY[cell.source];
-  const sourceActivities = sourceActivity ? [["s1", sourceActivity]] : [];
+  const priority = /highest priority is (\w+)$/.exec(cell.guard)?.[1];
+  const postIdentity = Symbol();
+  const entries = new Map();
+  const event = { trigger: cell.trigger, session: "s1" };
   switch (cell.trigger) {
     case "ActivityPosted":
-      if (wanted === "unresponsive") return { activities: [...sourceActivities, ["s2", "unresponsive"]], event: { trigger: "ActivityPosted", session: "s1", activity: "waiting" } };
-      return { activities: sourceActivities, event: { trigger: "ActivityPosted", session: "s1", activity: wanted } };
-    case "AliveReplyMissed": return { activities: sourceActivities, event: { trigger: "AliveReplyMissed", session: "s1" } };
-    case "WatcherDropped": return { activities: [...sourceActivities, ["s2", wanted]], event: { trigger: "WatcherDropped", session: "s1" } };
-    case "BoardWatched": return { activities: cell.source === "Unwatched" ? [["s1", wanted]] : sourceActivities, event: { trigger: "BoardWatched" } };
-    case "BoardUnwatched": return { activities: sourceActivities, event: { trigger: "BoardUnwatched" } };
-    default: throw new Error(`no driver for the event ${cell.trigger}`);
+      event.activity = priority === "unresponsive" ? "waiting" : priority ?? "working";
+      if (priority === "unresponsive") entries.set("s2", { activity: "unresponsive" });
+      break;
+    case "AliveReplyMissed":
+      entries.set("s1", { activity: "working", postIdentity });
+      event.postIdentity = cell.guard.startsWith("current post") ? postIdentity : Symbol();
+      event.disposition = priority && priority !== "unresponsive" ? "remove" : "retain";
+      if (event.disposition === "remove") entries.set("s2", { activity: priority });
+      break;
+    case "WatcherDropped":
+      entries.set("s1", { activity: signalOf(cell.source), postIdentity });
+      if (priority) entries.set("s2", { activity: priority });
+      break;
+    case "BoardWatched":
+      if (priority) entries.set("s1", { activity: priority });
+      break;
   }
+  return { entries, event };
 }
 
-// Summary: isReachable shall be true when the activities of a cell put a watched Board in the source of the cell.
-// Why: A dropped Watcher only takes a session state away, so a drop never raises the Signal: a source with a busier session than
-// the source cannot be reached through `dispatch`; such cells are checked on the table of `transitionOf`.
-function isReachable(cell, activities) {
-  if (cell.source === "Unwatched" || activities.length === 0) return true;
-  const busiest = activities.map(([, activity]) => activity).sort((a, b) => ACTIVITY_RANK[b] - ACTIVITY_RANK[a])[0];
-  return busiest === SOURCE_ACTIVITY[cell.source];
-}
-
-// Summary: assertBoardSignalEffect shall check one part of the effect of a cell on the machine after the event.
-// Why: A kept or dropped activity shows only in a later Signal, so the check sends one more event when the target hides it.
-function assertBoardSignalEffect(part, cell, fixture) {
-  switch (part) {
-    case "send `signalChanged`": return assert.deepEqual(fixture.sent, [signalOf(cell.target)]);
-    case "keep the activity of the session":
-      fixture.machine.dispatch({ trigger: "BoardWatched" });
-      return assert.equal(fixture.machine.state(), "Working", "the kept working shows when a Watcher comes");
-    // Why: The target state of the cell shows the kept activity in place of the former state of "s1".
-    case "keep the activity of the session in place of the state of the session": return undefined;
-    case "count the session as `unresponsive`":
-      if (cell.source === "Unwatched") fixture.machine.dispatch({ trigger: "BoardWatched" });
-      else fixture.machine.dispatch({ trigger: "ActivityPosted", session: "s3", activity: "working" });
-      return assert.equal(fixture.machine.state(), "Unresponsive", "s1 counts as unresponsive and wins over the work of s3");
-    case "drop the state of the session":
-      fixture.machine.dispatch({ trigger: "ActivityPosted", session: "s2", activity: "waiting" });
-      return assert.equal(fixture.machine.state(), "Waiting", "the dropped session holds no state");
-    case "drop the state of every session":
-      fixture.machine.dispatch({ trigger: "BoardWatched" });
-      return assert.equal(fixture.machine.state(), "Waiting", "no session state is left");
-    default: throw new Error(`no check for the effect part "${part}"`);
-  }
-}
-
-function cellNameOf(cell, isOnTable) {
-  const guard = cell.guard ? ` [${cell.guard}]` : "";
-  const outcome = cell.handling ? cell.handling : `-> ${cell.target}`;
-  return `BoardSignalStateMachine: given ${cell.source}, when ${cell.trigger}${guard}, then ${outcome}${isOnTable ? " (on the table: no reachable setup)" : ""}`;
-}
-
-// Spec: FR-227, FR-417, FR-742, FR-917, FR-1054, FR-1210, FR-1213, IMPS-59, ADR-54
-for (const cell of [...SPEC_MACHINE.transitions.filter((row) => row.source !== "initial"), ...SPEC_MACHINE.unhandled]) {
-  const { activities, event } = boardSignalCellSetupOf(cell);
-  const isOnTable = !isReachable(cell, activities);
-  test(cellNameOf(cell, isOnTable), () => {
-    if (isOnTable) {
-      const transition = transitionOf(cell.source, event, new Map(activities));
-      assert.equal(transition && transition.target, cell.target);
-      return;
-    }
-    const fixture = boardSignalIn(cell.source, activities);
-    assert.equal(fixture.machine.state(), cell.source, "the machine is in the source state");
-    fixture.machine.dispatch(event);
-    if (cell.handling === "error") {
-      assert.deepEqual([fixture.machine.state(), fixture.sent, fixture.errors], [cell.source, [], [`${cell.trigger} ${cell.source}`]]);
-      return;
-    }
-    assert.ok(!cell.handling, `no check for the handling ${cell.handling}`);
-    assert.deepEqual([fixture.machine.state(), fixture.errors], [cell.target, []]);
-    // Why: The send is checked first, because the checks of a kept or dropped activity send one more event.
-    const parts = cell.effect.split(", ").sort((a, b) => Number(b.startsWith("send ")) - Number(a.startsWith("send ")));
-    if (!parts.includes("send `signalChanged`")) assert.deepEqual(fixture.sent, [], "no send without it in the effect");
-    for (const part of parts) assertBoardSignalEffect(part, cell, fixture);
+for (const cell of cellsOf(SPEC_MACHINE)) {
+  test(cellTitleOf("BoardSignalStateMachine", cell), () => {
+    const { entries, event } = boardSignalCellSetupOf(cell);
+    const selected = transitionOf(cell.source, event, entries);
+    if (cell.handling) assert.equal(selected, null);
+    else assert.deepEqual([selected.target, selected.guard ?? "", selected.effect], [cell.target, cell.guard, cell.effect]);
   });
 }
 
-// Spec: FR-227, IMPS-59
-test("BoardSignalStateMachine: given the initial pseudostate, when the machine is made, then Unwatched with the Signal unwatched", () => {
+test("BoardSignalStateMachine: every cell equals the JSON master and the initial Signal is unwatched", () => {
+  assertMachineCells(assert, BOARD_SIGNAL_STATE_MACHINE);
   const { machine } = boardSignal();
-  assert.equal(machine.state(), SPEC_MACHINE.transitions.find((row) => row.source === "initial").target);
-  assert.equal(machine.signal(), "unwatched");
-});
-
-// Spec: FR-227, FR-742, FR-917, IMPS-59
-test("should find a cell for every pair of a state and an event of the BoardSignalStateMachine", () => {
-  const cells = [...SPEC_MACHINE.transitions, ...SPEC_MACHINE.unhandled].filter((cell) => cell.source !== "initial");
-  const pairs = new Set(cells.map((cell) => `${cell.source} ${cell.trigger}`));
-  const triggers = [...new Set(cells.map((cell) => cell.trigger))];
-  assert.equal(pairs.size, SPEC_MACHINE.states.length * triggers.length, "every pair has a cell");
-  assert.equal(cells.length, 52, "46 transitions and 6 error cells");
-});
-
-// Spec: IMPS-59, ADR-54
-test("should hold in the table of board-signal.js the rows of state-machines.json, with the guards and the effects", () => {
-  const specRows = SPEC_MACHINE.transitions.filter((row) => row.source !== "initial")
-    .map((row) => `${row.source} ${row.trigger} [${row.guard || ""}] ${row.target} / ${row.effect}`).sort();
-  const codeRows = BOARD_SIGNAL_STATE_MACHINE.transitions
-    .map((row) => `${row.source} ${row.trigger} [${row.guard === null ? "" : GUARD_TEXTS[row.guard]}] ${row.target} / ${row.effects.map((effect) => (row.source === "Unwatched" ? UNWATCHED_EFFECT_TEXTS : EFFECT_TEXTS)[effect]).join(", ")}`).sort();
-  assert.deepEqual(codeRows, specRows);
-  const specErrors = SPEC_MACHINE.unhandled.map((cell) => `${cell.source} ${cell.trigger} ${cell.handling}`).sort();
-  assert.deepEqual(BOARD_SIGNAL_STATE_MACHINE.errors.map((cell) => `${cell.source} ${cell.trigger} error`).sort(), specErrors);
-  assert.deepEqual([...BOARD_SIGNAL_STATE_MACHINE.states].sort(), [...SPEC_MACHINE.states].sort());
-  assert.equal(BOARD_SIGNAL_STATE_MACHINE.initial, SPEC_MACHINE.transitions.find((row) => row.source === "initial").target);
+  assert.deepEqual([machine.state(), machine.signal()], [BOARD_SIGNAL_STATE_MACHINE.initial, "unwatched"]);
 });
 
 // Section: the activities of the sessions
@@ -266,23 +159,51 @@ test("given the error cells, when their events come, then onStateError gets each
 
 // Spec: SCN-630, FR-917
 test("SCN-630: A fault before the work of another session", () => {
-  const { machine, sent } = boardSignal();
+  const { machine, sent, miss } = boardSignal();
   machine.dispatch({ trigger: "BoardWatched" });
   machine.dispatch({ trigger: "ActivityPosted", session: "a", activity: "working" });
   machine.dispatch({ trigger: "ActivityPosted", session: "b", activity: "working" });
-  machine.dispatch({ trigger: "AliveReplyMissed", session: "a" });
+  const consumed = miss("a");
+  miss("b");
+  machine.dispatch({ trigger: "AliveReplyMissed", session: "a", postIdentity: consumed, disposition: "remove" });
+  machine.dispatch({ trigger: "WatcherDropped", session: "b" });
   assert.deepEqual([machine.signal(), sent], ["unresponsive", ["waiting", "working", "unresponsive"]]);
 });
 
 // Spec: SCN-627, FR-1213
 test("SCN-627: A late answer ends the error mark", () => {
-  const { machine, sent } = boardSignal();
+  const { machine, sent, miss } = boardSignal();
   machine.dispatch({ trigger: "BoardWatched" });
   machine.dispatch({ trigger: "ActivityPosted", session: "a", activity: "working" });
-  machine.dispatch({ trigger: "AliveReplyMissed", session: "a" });
+  miss("a");
   machine.dispatch({ trigger: "ActivityPosted", session: "a", activity: "waiting" });
   assert.deepEqual([machine.signal(), sent.at(-1)], ["waiting", "waiting"]);
 });
+
+test("given a miss on an unwatched Board, when a Watcher joins, then the kept fault becomes visible", () => {
+  const { machine, sent, miss } = boardSignal();
+  machine.dispatch({ trigger: "ActivityPosted", session: "a", activity: "reading" });
+  miss("a");
+  assert.deepEqual([machine.signal(), sent], ["unwatched", []]);
+  machine.dispatch({ trigger: "BoardWatched" });
+  assert.deepEqual(sent, ["unresponsive"]);
+});
+
+for (const activity of ["working", "reading", "waiting"]) {
+  test(`given two sessions, when the miss removes one, then the Signal shows ${activity}`, () => {
+    const { machine, sent, miss, raised } = boardSignal();
+    machine.dispatch({ trigger: "ActivityPosted", session: "a", activity: "working" });
+    machine.dispatch({ trigger: "ActivityPosted", session: "b", activity });
+    machine.dispatch({ trigger: "BoardWatched" });
+    const removed = miss("a", "remove");
+    const expected = activity === "working" ? ["working"] : ["working", activity];
+    assert.deepEqual(sent, expected);
+    machine.dispatch({ trigger: "ActivityPosted", session: "a", activity: "working" });
+    assert.notEqual(raised.at(-1).postIdentity, removed);
+    machine.dispatch({ trigger: "AliveReplyMissed", session: "a", postIdentity: removed, disposition: "retain" });
+    assert.deepEqual(sent, activity === "working" ? expected : [...expected, "working"]);
+  });
+}
 
 // Spec: IMPS-59
 test("given a transition that sends signalChanged, when an event comes during the send, then the event runs after the transition", () => {

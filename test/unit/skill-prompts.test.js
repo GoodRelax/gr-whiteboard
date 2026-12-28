@@ -46,7 +46,8 @@ const ANSWER_SEND_SCENE = Object.freeze({
   ],
   rules: [
     { holds: "an answer to an Auto send", pattern: /`MessageReceived` or `MessageEdited` \(Auto send\): answer the text/, calls: {}, cites: ["FR-053"] },
-    { holds: "no show_activity: the read tools post the activity themselves", pattern: /The read tools show `reading` and then `working` on the board by themselves, and `write_answer` sets `waiting`; do not call `show_activity` for them/, calls: { write_answer: [], show_activity: [] }, cites: [] },
+    { holds: "reads report activity automatically and an accepted current Answer waits for work calls to settle", pattern: /Read tools show `reading` automatically\..*Three seconds after the current read reply, the board shows `working`.*An accepted `write_answer` sets `waiting` when it still belongs to the current post and all work calls have settled\. `read_status` leaves the mark alone\. These automatic changes need no extra `show_activity` call\./, calls: { write_answer: [], read_status: [], show_activity: [] }, cites: [] },
+    { holds: "a silent answer to the alive check using work at answer time", pattern: /`AliveCheckRequested`: silently call `show_activity` in the same session for the `board` of the Event\..*Answer `waiting`.*including after a reply in the Claude Code chat\. Report the work at answer time\./, calls: { show_activity: ["board"] }, cites: ["FR-1211"] },
     { holds: "the answer on the board, also when it is long", pattern: /When the person writes on the board, answer on the board, also when the answer is long/, calls: {}, cites: ["FR-1154"] },
     { holds: "the chat only for a permission, a command, or on request", pattern: /Use the chat only for a permission, for a command that the user runs, or when the person asks for the chat/, calls: {}, cites: ["FR-1154"] },
     { holds: "!= for not equal", pattern: /Write `!=` for "not equal", never the sign itself/, calls: {}, cites: ["FR-124"] },

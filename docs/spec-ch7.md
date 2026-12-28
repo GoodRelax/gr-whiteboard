@@ -63,6 +63,14 @@ Readings of the standard (v0.36) which decide rows of the spec:
 | OPI-19 | The time of an `import` or `export` Job (5.10.3, FR-1001). | 5.10.3, FR-1001, FR-033 | Owner (schedule and use), at the second UAT (R-312) | R-312: the owner decides the value at the second UAT, after the owner sees the value; until then the value stays as built. First candidate: 2 x `jobTimeoutMs`. Reasons: the Page draws the picture at full size, and a picture of 64 MB takes longer than one Job of drawing. | The tests of FR-1001. |
 | OPI-20 | The time within which a change of a Person shows on the other Pages (NFR-38). | NFR-38, NFR-013 | Owner (use of the Board), at the second UAT (R-312) | R-312: the owner decides the value at the second UAT, after the owner sees the value; until then the value stays as built. First candidate: 1000 ms on the reference computer. Reasons: the stream sends a change at once, and a Person who talks with another Person notices a delay above 1 s. | The test of NFR-38. |
 
+#### Decisions on the Signal and the alive check
+
+| ID | Point | Places searched | Decider | Decision | Tests |
+| -- | ----- | --------------- | ------- | -------- | ----- |
+| OPI-24 | Promotion after the reply of a read tool | R-302, FR-1113, ADR-53, 4.4.10, 4.4.12 | Owner, G-1 decision 2 | Decided. The MCP ReadHoldTimer measures 3000 ms from the reply belonging to the current post. A new read cancels the previous start. Only expiry of the current start promotes `reading` to `working`. | SCN-570, SCN-571, SCN-672 |
+| OPI-25 | Classification of Board tool calls | FR-180, FR-1114, FR-1269 to FR-1271, 4.4.10 | Owner, G-1 decisions 1 and 4 | Decided. `find_cell_at` is a read. Item changes, exports, Board management and `scroll_view` show `working`, including requests from chat. `open_board` and `create_board` post on the resolved Board. `read_status` leaves the activity and its timers alone. | SCN-572, SCN-669, SCN-670, SCN-675 |
+| OPI-26 | A missed reply from a session with zero open watch streams | R-308, FR-1210, FR-1277, ADR-56, 4.4.11, 4.4.13 | Owner, G-1 decision 3 | Decided. At the reply deadline use the open streams with session keys. When open streams belong to other sessions only, remove the checked session. When open streams include the checked session or are empty, retain the missed reply as `unresponsive`. A later stream of another session leaves that mark in place. | SCN-626, SCN-629, SCN-630, SCN-676, SCN-677 |
+
 ### A.4 ID Registry
 
 The source of the ID registry is `docs/data/id-registry.json`. A script generates the table below from the JSON.

@@ -271,13 +271,30 @@ test("given a stream that stays broken, when 10 s of tries pass, then the watch 
 const STARTED_LINE = "{\"formatVersion\":2,\"event\":\"WatchStarted\",\"board\":\"a\",\"watcherName\":\"x-2\",\"atMs\":1}";
 
 // Spec: FR-715, FR-1208, FR-1209
-test("given an AliveCheckRequested on the stream, when the watch receives it, then the watch prints the line", () => {
-  const watch = makeWatch();
+test("given an AliveCheckRequested on the stream, when the watch receives it and reconnects, then the line prints unchanged and Sends still recover", async () => {
+  const asked = [];
+  const kept = { seq: 1, atMs: 5, sentContent: { event: "MessagesSent", board: "a", messages: [], boardChanges: [] } };
+  const watch = makeWatch({ readSends: async (board) => { asked.push(board); return [kept]; } });
   watch.client.start();
   watch.stream().onOpen();
-  const line = "{\"formatVersion\":2,\"event\":\"AliveCheckRequested\",\"board\":\"a\",\"atMs\":2,\"level\":\"info\"}";
+  watch.stream().onLine(STARTED_LINE);
+  const line = "{\"formatVersion\":2,\"event\":\"AliveCheckRequested\",\"board\":\"a\",\"atMs\":6,\"level\":\"info\"}";
+  const followingLine = "{\"formatVersion\":2,\"event\":\"DrawingAdded\",\"board\":\"a\",\"atMs\":7,\"level\":\"info\"}";
   watch.stream().onLine(line);
-  assert.deepEqual(watch.printed, [line]);
+  watch.stream().onLine(followingLine);
+  assert.deepEqual(watch.printed, [STARTED_LINE, line, followingLine]);
+  assert.deepEqual(asked, []);
+  watch.stream().onEnd();
+  watch.pass(1000);
+  watch.stream().onOpen();
+  watch.stream().onLine(STARTED_LINE.replace('"atMs":1', '"atMs":8'));
+  await new Promise(setImmediate);
+  assert.deepEqual(asked, ["a"]);
+  assert.deepEqual(JSON.parse(watch.printed.at(-1)), {
+    formatVersion: 2, event: "MessagesSent", board: "a", atMs: 5, level: "info", messageCount: 0, changeCount: 0,
+    nextCall: "read_messages sentAtMs=5 board=a",
+  });
+  assert.deepEqual([watch.client.state(), watch.exits], ["Streaming", []]);
 });
 
 // Spec: FR-715, section 5.6
