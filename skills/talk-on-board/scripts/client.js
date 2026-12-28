@@ -49,7 +49,7 @@ const BYTE_ORDER_MARK = new RegExp("^" + String.fromCharCode(0xfeff));
 const WATCH_EVENTS = Object.freeze(new Set([
   "ServerStarted", "MessagesSent", "MessageReceived", "MessageEdited", "DrawingAdded", "PageJoined", "PageLeft",
   "AnswerFailed", "SaveFailed", "BoardFileSetAside", "CaPortFailed", "FileRefused", "ServerStopped", "ServerFailed",
-  "WatchStarted", "BoardIdChanged", "BoardUnloaded", "WatchLost", "WatchReplaced",
+  "WatchStarted", "BoardIdChanged", "BoardUnloaded", "WatchLost", "WatchReplaced", "AliveCheckRequested",
 ]));
 // Spec: FR-299, IMPS-74
 // Why: With auto send, one kept Send goes to the stream as one Event for each Message, with the same `atMs`.
@@ -468,4 +468,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { createWatchClient, shortSent, parseArgs, boardPath };
+module.exports = { createWatchClient, shortSent, parseArgs, boardPath, WATCH_EVENTS };

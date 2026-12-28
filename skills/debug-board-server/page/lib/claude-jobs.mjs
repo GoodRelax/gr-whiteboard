@@ -6,14 +6,14 @@
 import { convertToExcalidrawElements, exportToBlob, exportToSvg, getCommonBounds } from "@excalidraw/excalidraw";
 import { ANSWER_FONT_SIZE, CLAUDE_COLOR } from "./excalidraw-look.mjs";
 import {
-  SHAPE_TYPES, elementAboveTombstoneOf, editPlanOf, fittedLabelsOf, fontTextsOfEdit, freeSpacePlacementOf, mergedBoundElementsOf, sizeFromPoints,
+  SHAPE_TYPES, elementAboveTombstoneOf, editPlanOf, fontTextsOfEdit, freeSpacePlacementOf, mergedBoundElementsOf, sizeFromPoints,
   versionFloorOf,
 } from "./edit-plan.mjs";
 import { markedAsClaude } from "./element-author.mjs";
-import { boardSkeleton, mermaidLookOf, mermaidOptionsOf } from "./mermaid-look.mjs";
+import { boardSkeleton, mermaidElementsOf, mermaidLookOf, mermaidOptionsOf } from "./mermaid-look.mjs";
 import { elementsOfJob, exportOptionsOf, pictureSizeOf } from "./region-render.mjs";
 import { svgSizeOf, svgWithSize } from "./svg-size.mjs";
-import { TEXT_MEASURE, loadFonts, measureAnswer } from "./text-measure.mjs";
+import { TEXT_MEASURE, loadFonts, measureAnswer, wrapSkeletonLabel } from "./text-measure.mjs";
 
 const MERMAID_PNG_MAX_PX = 2000;
 // Why: Draw the picture at up to twice its size, so it stays sharp when a Person zooms in.
@@ -161,7 +161,18 @@ export function createJobRunners(ports) {
       type: SHAPE_TYPES.includes(shape.type) ? shape.type : "rectangle",
       id: shape.id, x: shape.x, y: shape.y, width: shape.width, height: shape.height,
     }));
-    const made = convertToExcalidrawElements([...copies, ...skeletons], { regenerateIds: false });
+    const originalLabels = new Map();
+    const wrappedSkeletons = skeletons.map((skeleton) => {
+      // @purity non-pure
+      const wrapped = wrapSkeletonLabel(skeleton);
+      if (wrapped.label?.text !== skeleton.label?.text) originalLabels.set(skeleton.id, skeleton.label.text);
+      return wrapped;
+    });
+    const made = convertToExcalidrawElements([...copies, ...wrappedSkeletons], { regenerateIds: false }).map((element) => {
+      // @purity pure
+      const originalText = originalLabels.get(element.containerId);
+      return element.type === "text" && originalText !== undefined ? { ...element, originalText } : element;
+    });
     const madeById = new Map(made.map((element) => [element.id, element]));
     const targetIds = new Set(targets.map((shape) => shape.id));
     const reused = job.reusedElementVersions || {};
@@ -242,14 +253,14 @@ export function createJobRunners(ports) {
     // Why: Measure once to learn the fonts, load them, then measure with them (as IMPS-34).
     const firstTry = convertToExcalidrawElements(skeletons, { regenerateIds: true });
     await loadFonts(firstTry.filter((element) => element.type === "text"), ports.noteFailure);
-    const made = fittedLabelsOf(convertToExcalidrawElements(skeletons, { regenerateIds: true }), TEXT_MEASURE);
+    const made = mermaidElementsOf(convertToExcalidrawElements(skeletons, { regenerateIds: true }), job, TEXT_MEASURE);
     if (made.length === 0) throw jobError("MermaidError", "the diagram has no elements");
     // Why: Move the drawing so that its top left corner is at the Origin (4.11.4).
     const [minX, minY] = getCommonBounds(made);
     const shiftX = job.x - minX;
     const shiftY = job.y - minY;
     const atOrigin = made.map((element) => markedAsClaude({
-      ...element, ...look.shape, x: element.x + shiftX, y: element.y + shiftY, frameId: null, ...(element.type === "image" ? { status: "saved" } : {}),
+      ...element, x: element.x + shiftX, y: element.y + shiftY, frameId: null, ...(element.type === "image" ? { status: "saved" } : {}),
     }));
     const scene = new Map(ports.getApi().getSceneElementsIncludingDeleted().map((element) => [element.id, element]));
     const placed = freeSpacePlacementOf(job, atOrigin, scene, getCommonBounds);

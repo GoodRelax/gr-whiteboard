@@ -7,7 +7,7 @@
 // pure: it returns new Skeletons and slots and changes none of its arguments.
 
 const {
-  CELL_FONT_SIZE_PX, CELL_PAD_PX, cellLineWidthPx, wrapCellText,
+  CELL_FONT_SIZE_PX, CELL_PAD_PX, cellLineWidthPx, wrapCellText: wrapTableText,
 } = require("../../../debug-board-server/scripts/lib/table-grid");
 
 // Spec: IMPS-178
@@ -26,11 +26,6 @@ const OUTER_LINE_WIDTH_PX = 4;
 const INNER_LINE_WIDTH_PX = 2;
 const THIN_LINE_WIDTH_PX = 1;
 const CURVE_LINE_WIDTH_PX = 3;
-// Spec: FR-1137
-// Why: A line with a Chinese, Japanese, or Korean character breaks at a space only in the last 30 % of the width.
-const CJK_SPACE_SHARE = 0.3;
-// Spec: FR-1138
-const SHORT_LAST_LINE_CHARS = 2;
 
 // Spec: IMPS-178, IMPS-183, FR-601
 // Why: The sizes of a `draw_table` table: 20 px text, 25 px a line, 20 px padding, columns of 60 to 400 px.
@@ -255,62 +250,6 @@ function givenSizePx(sizes, index) {
 }
 
 // @purity pure
-function hasCjk(text) {
-  return /[\u1100-\u11ff\u2e80-\u9fff\uac00-\ud7af\uf900-\ufaff\uff00-\uffef]/.test(text);
-}
-
-// Spec: FR-1137, IMPS-696, FR-184
-// Why: A line with a Chinese, Japanese, or Korean character breaks between characters at the width, and at a
-// space only when the space lies in the last 30 % of the width; a line without one keeps the rule of FR-184.
-// @purity pure
-function wrapCjkLine(line, widthPx, fontSizePx) {
-  const lines = [];
-  let current = [];
-  for (const char of line) {
-    if (current.length > 0 && cellLineWidthPx([...current, char], fontSizePx) > widthPx) {
-      const space = current.lastIndexOf(" ");
-      const beforeSpacePx = space > 0 ? cellLineWidthPx(current.slice(0, space), fontSizePx) : 0;
-      if (space > 0 && beforeSpacePx >= (1 - CJK_SPACE_SHARE) * widthPx) {
-        lines.push(current.slice(0, space).join(""));
-        current = current.slice(space + 1);
-      } else {
-        lines.push(current.join("").replace(/ +$/, ""));
-        current = [];
-      }
-      if (char === " " && current.length === 0) continue;
-    }
-    current.push(char);
-  }
-  lines.push(current.join(""));
-  return lines.join("\n");
-}
-
-// Spec: FR-184, FR-1137
-// @purity pure
-function wrapTableText(text, widthPx, fontSizePx) {
-  const value = String(text);
-  if (!(Number.isFinite(widthPx) && widthPx > 0)) return value;
-  return value.split("\n").map((line) => (hasCjk(line) ? wrapCjkLine(line, widthPx, fontSizePx) : wrapCellText(line, widthPx, fontSizePx))).join("\n");
-}
-
-// Spec: FR-1138, IMPS-696
-// Why: When the last wrapped line holds one or two characters, the room grows by the width of those characters
-// (and one space), up to `maxWidthPx`, so the characters stay on the line above. The room never shrinks.
-// @purity pure
-function wrapWithoutShortLastLine(text, roomPx, maxRoomPx, fontSizePx) {
-  const wrapped = wrapTableText(text, roomPx, fontSizePx);
-  const lines = wrapped.split("\n");
-  const sourceLineCount = String(text).split("\n").length;
-  const last = [...lines[lines.length - 1]];
-  if (lines.length <= sourceLineCount || last.length === 0 || last.length > SHORT_LAST_LINE_CHARS) return wrapped;
-  const widestPx = Math.max(...lines.map((line) => cellLineWidthPx(line, fontSizePx)));
-  const widerRoomPx = Math.min(maxRoomPx, widestPx + cellLineWidthPx([" ", ...last], fontSizePx));
-  if (!(widerRoomPx > widestPx)) return wrapped;
-  const rewrapped = wrapTableText(text, widerRoomPx, fontSizePx);
-  return rewrapped.split("\n").length < lines.length ? rewrapped : wrapped;
-}
-
-// @purity pure
 function textSizePx(text, fontSizePx, lineHeightPx, padPx) {
   const lines = String(text).split("\n");
   return {
@@ -345,7 +284,7 @@ function buildTableFrame(input) {
     const raw = row[column] === undefined || isMergedCell(rowIndex, column) ? "" : String(row[column]);
     if (isMerged && rowIndex === 0) return raw;
     const roomPx = columnLimitPx(column) - 2 * style.padPx;
-    return wrapWithoutShortLastLine(raw, roomPx, roomPx, fontSizeOf(rowIndex, column));
+    return wrapTableText(raw, roomPx, fontSizeOf(rowIndex, column));
   }));
   const columnWidths = Array.from({ length: columnCount }, (_, column) => {
     // @purity pure
@@ -357,7 +296,7 @@ function buildTableFrame(input) {
   });
   const xs = edgesOf(columnWidths);
   const widthPx = xs[columnCount];
-  if (isMerged) texts[0][0] = wrapWithoutShortLastLine(texts[0][0], widthPx - 2 * style.padPx, widthPx - 2 * style.padPx, fontSizeOf(0, 0));
+  if (isMerged) texts[0][0] = wrapTableText(texts[0][0], widthPx - 2 * style.padPx, fontSizeOf(0, 0));
   const rowHeights = texts.map((row, rowIndex) => {
     // @purity pure
     const given = givenSizePx(input.rowHeightsPx, rowIndex);
@@ -997,18 +936,26 @@ function frameTitleOf(entry, language, subject) {
 }
 
 // Summary: frameSpecOf shall return the spec `{shape, prefix, title, guide, frameParts, frameLayout}` of one entry of frameworks.json in `language`.
-// Spec: FR-342, FR-1161, FR-1163
+// Spec: FR-342, FR-1161, FR-1163, FR-1256
 // Why: `options` is `{subject?, language? (en or ja, default en), prefix}`. The labels of `frameParts` become their texts in `language`.
 // @purity pure
 function frameSpecOf(entry, options) {
   const language = options.language === undefined ? "en" : options.language;
   if (!LANGUAGES.includes(language)) throw frameError("InvalidArguments", `language=${language} is not one of ${LANGUAGES.join(", ")}`);
+  const frameParts = textsOfLabels(entry.frameParts, language);
+  if (entry.id === "mandalart" && entry.shape === "boxGrid" && options.subject && frameParts?.labeledBoxes) {
+    const centerRow = Math.floor(frameParts.rowCount / 2);
+    const centerColumn = Math.floor(frameParts.columnCount / 2);
+    frameParts.labeledBoxes = frameParts.labeledBoxes.map((box) => (
+      box.row === centerRow && box.column === centerColumn ? { ...box, label: options.subject } : box
+    ));
+  }
   const spec = {
     shape: entry.shape,
     prefix: options.prefix,
     title: frameTitleOf(entry, language, options.subject),
     guide: labelText(entry.guide, language),
-    frameParts: textsOfLabels(entry.frameParts, language),
+    frameParts,
   };
   return entry.frameLayout ? { ...spec, frameLayout: entry.frameLayout } : spec;
 }

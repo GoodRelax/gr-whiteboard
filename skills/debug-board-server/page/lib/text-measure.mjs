@@ -6,6 +6,7 @@
 import { convertToExcalidrawElements } from "@excalidraw/excalidraw";
 import { ANSWER_FONT_SIZE, CLAUDE_COLOR, DEFAULT_FONT_FAMILY, fontCssOf } from "./excalidraw-look.mjs";
 import { SHAPE_TYPES } from "./edit-plan.mjs";
+import { wrappedShapeLabel } from "./text-wrap.mjs";
 
 // Summary: loadFonts shall load the font of each text with the characters of the text; a font that fails to load is noted.
 // Why: A text whose font failed is measured with the fallback font; it may then be cut, which the note tells.
@@ -31,6 +32,21 @@ export async function loadFonts(texts, noteFailure) {
 export function measureText(text, style) {
   const [made] = convertToExcalidrawElements([{ type: "text", x: 0, y: 0, text, ...style }]);
   return made;
+}
+
+// Summary: wrapSkeletonLabel shall prepare a bound label for drawing with the loaded browser font.
+// Spec: FR-1254
+// @purity semi-pure-mutable
+export function wrapSkeletonLabel(skeleton) {
+  if (!skeleton.label || !SHAPE_TYPES.includes(skeleton.type)) return skeleton;
+
+  const context = document.createElement("canvas").getContext("2d");
+  const { fontSize = ANSWER_FONT_SIZE, fontFamily = DEFAULT_FONT_FAMILY } = skeleton.label;
+  context.font = fontCssOf(fontFamily, fontSize);
+  const shape = skeleton.width === undefined
+    ? { ...skeleton, width: convertToExcalidrawElements([{ ...skeleton, label: undefined }])[0].width }
+    : skeleton;
+  return wrappedShapeLabel(shape, (text) => context.measureText(text).width);
 }
 
 // Summary: measureAnswer shall return the text Element of an Answer at a Board Point, in the look of an Answer.

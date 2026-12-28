@@ -3,6 +3,7 @@
 // Summary: TableGrid (Entity) reads the tables of lines on a Board, finds their cells, and plans how a table grows.
 
 const { boundsOf, bumpedElement, toItems, MAX_SIZE_PX } = require("./board-store");
+const { hasEastAsianText, wrappedEastAsianLines } = require("./text-wrap");
 
 // Spec: FR-182, IMPS-216
 // Why: The table builder puts a cell text at the top left of the cell plus this padding, at 20 px, and
@@ -12,6 +13,8 @@ const CELL_PAD_PX = 20;
 const CELL_FONT_SIZE_PX = 20;
 const CELL_NARROW_EM = 0.6;
 const CELL_WIDE_EM = 1.0;
+// Spec: FR-1255
+const SENTENCE_BREAK = /(?<=[\u3002\uff01\uff1f])(?![\u3002\uff01\uff1f])[ \t]*(?=\S)|(?<=[.!?])[ \t]+(?=\S)/u;
 // Spec: IMPS-219
 const CELL_WRAP_MIN_PX = 400;
 const LINE_ID = /^(.+)-([hv])(\d+)$/;
@@ -237,14 +240,19 @@ function wrappedLine(line, widthPx, fontSizePx) {
   return lines.join("\n");
 }
 
-// Spec: IMPS-216
-// Why: `widthPx` is the room for the text, the column limit minus the padding on both sides. The line
-// breaks of the text stay; a width that is not above 0 leaves the text as it is.
+// Spec: IMPS-216, IMPS-696, FR-1255
+// Why: Each sentence wraps independently within the column limit minus the padding on both sides.
 // @purity pure
 function wrapCellText(text, widthPx, fontSizePx = CELL_FONT_SIZE_PX) {
-  const value = String(text);
-  if (!(Number.isFinite(widthPx) && widthPx > 0)) return value;
-  return value.split("\n").map((line) => wrappedLine(line, widthPx, fontSizePx)).join("\n");
+  const sentences = String(text).split("\n").flatMap((line) => line.split(SENTENCE_BREAK));
+  if (!(Number.isFinite(widthPx) && widthPx > 0)) return sentences.join("\n");
+
+  const measureWidthPx = (line) => cellLineWidthPx(line, fontSizePx);
+  return sentences.map((sentence) => (
+    hasEastAsianText(sentence)
+      ? wrappedEastAsianLines(sentence, widthPx, measureWidthPx).join("\n")
+      : wrappedLine(sentence, widthPx, fontSizePx)
+  )).join("\n");
 }
 
 // Why: The cell that a text Item stands in, by the top left corner of the text (the text sits at the top

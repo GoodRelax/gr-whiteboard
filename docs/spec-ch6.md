@@ -5005,9 +5005,9 @@ Feature: Talk with Claude Code on a local whiteboard
       Then no line of the cell holds only "1"
 
     @UC-13.OK @FR-1138 @IMPS-696
-    Scenario: SCN-595 No last line of one character
-      When the Agent calls draw_table with a cell text which, by the first estimate, leaves one character on the last line of a column at the column limit
-      Then the column grows beyond the limit by at most the width of shortLastLineMaxChars characters, and the last character stays on the line above
+    Scenario: SCN-595 At least two characters on the last line
+      When the Agent calls draw_table with a Japanese cell text whose longest fitting breaks would leave one character on the last line
+      Then the system redistributes the characters among lines that fit within the column limit and each line holds at least two characters
 
     @UC-13.OK @UC-14.OK @FR-1139 @FR-1140 @IMPS-693
     Scenario: SCN-596 A title in a merged first row

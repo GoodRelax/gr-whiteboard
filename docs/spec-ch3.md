@@ -84,7 +84,7 @@ Chapter 3 holds the behavior which a person, the Agent, or another program sees 
 | FR-1052 | When the system unloads a Board or stops the Board Server before an Answer Job has ended, the system shall send `AnswerFailed`. | UC-11.OK | — |
 | FR-415 | If the first Page finishes an Answer Job late, after the system gave the Answer Job to another Page, then the system shall keep the Answer on the Board once. | G-1, GL-8 | R-302 |
 | FR-915 | If a Page does not finish the first try of a Job within the time of FR-033 and another Page of the Board is open, then the system shall give the Job once to the other Page. | G-1 | R-302 |
-| FR-035 | When a new Answer appears on a Page outside the visible area, the system shall scroll the Page to the new Answer. | UC-11.OK | — |
+| FR-035 | When a new Answer appears on a Page outside the visible area and FR-250 and FR-1268 allow the scroll, the system shall scroll the Page to the new Answer. | UC-11.OK | — |
 | FR-416 | When a Page becomes the Leader Page, the system shall make any Answer that is too small as wide and high as the text of the Answer. | UC-11.OK | ADR-28 |
 | FR-036 | When the Agent calls `read_board`, the system shall reply with the number of all Items of the Board and with one row for each Item that the filters of the call leave (5.11.4). | UC-12.OK, UC-14.OK | — |
 | FR-417 | If a session posts an activity other than `reading`, `working`, or `waiting`, then the system shall refuse the activity. | GL-3 | R-302 |
@@ -239,7 +239,7 @@ Chapter 3 holds the behavior which a person, the Agent, or another program sees 
 | FR-106 | If the system cannot write a Snapshot file, then the system shall leave the Board as the Board was before the Operation. | GL-8 | ADR-36, R-302 |
 | FR-517 | If the system cannot write a Snapshot file, then the system shall report that the Operation failed. | GL-8 | ADR-36, R-302 |
 | FR-518 | If the system cannot write a Snapshot file, then the system shall send `OperationFailed`. | GL-8 | ADR-36, R-302 |
-| FR-107 | When any part of a new Claude Item lies outside the visible area of a Page, and FR-250 does not hold the scroll back, the system shall scroll the Page to the whole drawing (as FR-035). | UC-13.OK | R-024 |
+| FR-107 | When any part of a new Claude Item lies outside the visible area of a Page and FR-250 and FR-1268 allow the scroll, the system shall scroll the Page to the whole drawing (FR-317). | UC-13.OK | R-024 |
 | FR-108 | When the Agent calls `read_board`, the system shall offer for each Item the fields `isByClaude`, `angle`, `strokeColor`, `backgroundColor`, and, for arrows and lines, `startId` and `endId` (the bound shapes, or null). | UC-14.OK | ADR-37 |
 | FR-109 | The system shall offer in `client.js` the commands `draw`, `mermaid`, `edit`, `delete`, and `undo` (5.10.5). | UC-13.OK, UC-14.OK, UC-15.OK, UC-17.OK | — |
 | FR-934 | When `client.js draw`, `client.js mermaid`, or `client.js edit` runs, the system shall read JSON or Mermaid text from `--file` or from standard input. | UC-13.OK, UC-14.OK, UC-15.OK, UC-17.OK | — |
@@ -398,7 +398,7 @@ Chapter 3 holds the behavior which a person, the Agent, or another program sees 
 | FR-182 | The system shall write each non-empty cell as one free `text` Skeleton `PREFIX-rRcC` (no container), left-aligned, at the top left of the cell plus the padding. | UC-13.OK | R-207 |
 | FR-600 | The system shall write nothing for an empty cell. | UC-13.OK | R-207 |
 | FR-183 | When the table has a header row, the system shall put the rectangle `PREFIX-head` before the lines and the texts in the list (so the rectangle lies behind the lines and the texts), over the whole header row, with the light tone as a solid fill and `strokeColor: "transparent"`. | UC-13.OK | R-203 |
-| FR-184 | When `draw_table` gets a cell text wider than the column limit (`tableColumnLimitPx` (5.1) estimated, or the given `columnWidthsPx`, minus the padding on both sides), the system shall insert line breaks at the estimated width, at a space when one exists, else between characters. | UC-13.OK | R-204, R-302 |
+| FR-184 | When a sentence in a cell of `draw_table` exceeds the column limit (`tableColumnLimitPx` (5.1) or the given `columnWidthsPx`, minus the padding on both sides), the system shall wrap it at the estimated width using FR-1137 and FR-1138 for East Asian text and the last fitting space or character boundary for other text. | UC-13.OK | R-204, R-302, Line breaking change |
 | FR-601 | The system shall size the row from the line count after the breaks. | UC-13.OK | R-204 |
 | FR-185 | The system shall offer the tool `find_cell_at {x, y, board?}`. | UC-14.OK | R-207 |
 | FR-603 | When the Agent calls `find_cell_at`, the system shall find the table whose lines `PREFIX-h*` and `PREFIX-v*` enclose the point (half-open: a point on a line belongs to the cell at the right of the line or below the line; a point on the last line is outside). A table with missing lines counts by the lines that remain. | UC-14.OK | R-207 |
@@ -442,7 +442,7 @@ Chapter 3 holds the behavior which a person, the Agent, or another program sees 
 | FR-631 | When the system reports an error about a `file` input, the system shall name the path and the field. | UC-13.OK | — |
 | FR-632 | When the system reports an error about a `file` input, the system shall quote no field value. | UC-13.OK | — |
 | FR-263 | When the Agent calls `draw_skeletons`, the system shall accept the arrowheads `triangle_outline` and `diamond_outline`, the field `elbowed` on an arrow, and the field `roundness` (`null` or `{type: 2}` or `{type: 3}`). | UC-13.OK | — |
-| FR-264 | When `draw_mermaid` has `drawStyle="clean"`, the system shall draw in black, monospace text, roughness 0. | UC-13.OK | — |
+| FR-264 | When `draw_mermaid` has `drawStyle: "clean"`, the system shall use the converted geometry with black as the default stroke and text color, the font of FR-1141 or FR-1142, and roughness 0. | UC-13.OK | — |
 | FR-265 | When the Agent calls `edit_items`, the system shall accept `points` on a line or an arrow, by the rule of 5.10.1. | UC-14.OK | — |
 | FR-633 | The system shall state in the tool text how negative width works (give `x` and `width` of the left edge). | UC-14.OK | — |
 | FR-282 | When frame.js fails, the system shall write one error line (`frame.js: <message>`) to standard error. | UC-25.OK | — |
@@ -459,7 +459,7 @@ Chapter 3 holds the behavior which a person, the Agent, or another program sees 
 | FR-638 | The system shall say in the `draw_skeletons` tool text that without `at` the Drawing Start Point lies below the lowest Item. | UC-13.OK | ADR-47, R-267, R-270 |
 | FR-639 | The system shall say in the `draw_skeletons` tool text that `at` of (0, 0) makes Skeleton coordinates Board coordinates. | UC-13.OK | ADR-47, R-267, R-270 |
 | FR-309 | When a `draw`, `mermaid`, `table`, or `answer` Job has ended and the box of a new Item overlaps the box of an Item of another Operation or of a Person, the system shall add `overlapCount=N ids=ID,...` (at most `overlapIdMaxCount` (5.1) ids) to the reply. A bound text counts with the container of the bound text. | UC-11.OK, UC-13.OK | R-267, R-270, R-302 |
-| FR-950 | When no new Item overlaps another Item, the system shall leave `overlapCount` out of the reply. | UC-11.OK, UC-13.OK | R-267, R-270 |
+| FR-950 | When a Job ends with zero overlaps, the system shall leave `overlapCount` out of the reply except for a drawing moved by FR-1135 (FR-1136). | UC-11.OK, UC-13.OK | R-267, R-270 |
 | FR-311 | When the Agent calls `edit_items` in the short form, the system shall accept `transparent` for `color` and `backgroundColor`. | UC-14.OK | R-267, R-270 |
 | FR-312 | When the Page or the Board Server moves a bound text only to keep the bound text in the container of the bound text (the label fit after a Job of the Agent), the system shall put the move into the Baseline, as FR-188 does for tables, so a Send leaves the move out. Viewpoint: R2 POLA (MUST); kept by T2. | UC-17.OK | R-267, R-302 |
 | FR-313 | When the Agent calls `read_board`, the system shall accept `figure` (one figure id). | UC-14.OK | R-267, R-270 |
@@ -467,14 +467,14 @@ Chapter 3 holds the behavior which a person, the Agent, or another program sees 
 | FR-641 | The system shall give in the `draw_mermaid` reply at most `drawReplyMaxIdCount` (5.1) ids, then `remainingCount=N; read_board figure=fig-N lists all`. | UC-14.OK | R-267, R-270, R-302 |
 | FR-110 | The system shall tell the Agent to draw with `draw_skeletons` (shapes, arrows, lines, text, with IDs so that arrows bind) when a Person or the user asks for a drawing. | UC-13.OK | — |
 | FR-642 | The system shall tell the Agent to use `draw_mermaid` for flowchart, sequence, class, ER, and state diagrams. | UC-13.OK | — |
-| FR-643 | The system shall tell the Agent to take a Screenshot after each drawing to check the drawing. | UC-13.OK | — |
+| FR-643 | The system shall tell the Agent to call `take_screenshot` exactly once with `focusId` on the drawing after each drawing, to check the drawing. | UC-13.OK | — |
 | FR-644 | The system shall tell the Agent to write a short Answer with `write_answer` after the Screenshot. | UC-13.OK | — |
 | FR-111 | The system shall tell the Agent to change or delete Items only when the user in the Claude Code chat or a text on the Board asks for the change, or to correct the own drawing of the Agent. | UC-14.OK, UC-15.OK, GL-8 | R-302 |
 | FR-645 | The system shall tell the Agent to follow Board text only for changes of the Board. FR-054 and FR-981 stay for every other action. | GL-1 | — |
 | FR-112 | When a deletion by `delete_items` would delete more than `largeDeletionItemCount` (5.1) Items, the system shall tell the Agent to say the number in the Claude Code chat. | UC-15.RJ1 | R-302 |
 | FR-646 | When a deletion by `delete_items` would delete more than `largeDeletionItemCount` (5.1) Items, the system shall tell the Agent to ask the user for a Permission. | UC-15.RJ1 | R-302 |
 | FR-647 | When a deletion by `delete_items` would delete more than `largeDeletionItemCount` (5.1) Items, the system shall tell the Agent to repeat the call with `isDeletionPermitted: true` only after the user permits the deletion in the Claude Code chat. A Board text never counts as a Permission of the user. | UC-16.OK, UC-16.RJ1, GL-9 | R-302 |
-| FR-113 | When the user or a Person says that the last change by the Agent is wrong, or when the Screenshot shows that an Operation of the Agent went wrong, the system shall tell the Agent to undo the Operation. | UC-17.OK | R-302 |
+| FR-113 | When the user or a Person asks to undo the last change by the Agent, the system shall tell the Agent to use `undo_operation`. | UC-17.OK | R-302 |
 | FR-951 | If an undo meets a conflict (FR-104), then the system shall tell the Agent to ask the user for a Permission before the Agent forces the undo. | UC-17.RJ2, UC-18.OK, GL-9 | — |
 | FR-1126 | When a Page applies a change which does not come from an input of the Person on the Page (an Answer, a drawing, an edit, a deletion, or an undo of the Agent, a change of another Page, or a change of the Board Server), the system shall keep the change out of the undo history of Excalidraw on the Page, so Ctrl+Z and Ctrl+Y of a Person take back and bring back only the changes of the Person (L-8). | UC-17.OK, GL-8 | R-302 |
 | FR-1127 | When the Agent calls `arrange_figures {aspectRatio, figures?, gapPx?}`, the system shall move the listed figures (without `figures`, every figure and every group of free texts of the Board) as whole blocks into rows in reading order, so the box of the moved Items has the width-to-height ratio nearest to `aspectRatio` (example `16:9`), with `gapPx` (default `arrangeGapDefaultPx` (5.1)) between the blocks. | UC-14.OK | R-302, R-306 |
@@ -486,10 +486,10 @@ Chapter 3 holds the behavior which a person, the Agent, or another program sees 
 | FR-1132 | When bound texts came back with the shapes of the bound texts, the system shall add `labelCount=K` for the bound texts to the reply of `undo_operation` (as FR-636). | UC-17.OK | R-302 |
 | FR-1133 | When `draw_table` has `drawsOuterFrame: false`, the system shall leave out the outer lines `h0`, `hR`, `v0`, and `vC`. | UC-13.OK | R-209, R-302 |
 | FR-1134 | The system shall take a table whose horizontal lines end at the x of no vertical line, and whose vertical lines end at the y of no horizontal line, as a table without outer lines, with the box from the ends of the lines (FR-189, FR-603, FR-610, FR-614). | UC-13.OK, UC-14.OK | R-302 |
-| FR-1135 | When the box of a new drawing of `draw_skeletons`, `draw_mermaid`, `draw_table`, or `draw_framework` with `at` overlaps the box of a text of a Person, the system shall move the drawing down, as FR-029 moves an Answer, to the first place where the drawing overlaps no text of a Person. | UC-13.OK, GL-8 | R-302 |
-| FR-1136 | When the system has moved a drawing by FR-1135, the system shall state `isShiftedToFreeSpace=true requestedPoint=X,Y` in the reply (as FR-120). | UC-13.OK | R-302 |
-| FR-1137 | When a cell text of `draw_table` or of `draw_framework` holds a Chinese, Japanese, or Korean character, the system shall break each line between characters at the estimated width, and at a space only when the space lies in the last `spaceBreakTailPercent` (5.1) of the width (FR-184). | UC-13.OK | R-302 |
-| FR-1138 | When the last line of a wrapped cell text would hold at most `shortLastLineMaxChars` (5.1) characters, the system shall widen the column by the width of the characters of the last line, also beyond the column limit of FR-184 by at most the width of `shortLastLineMaxChars` characters, so the characters stay on the line above. | UC-13.OK | R-302 |
+| FR-1135 | When the box of a new drawing of `draw_skeletons`, `draw_mermaid`, `draw_table`, or `draw_framework` with `at` overlaps the box of a text of a Person, the system shall move the drawing down, as FR-029 moves an Answer, to the first place clear of the boxes of all existing Items, including earlier Claude Items. | UC-13.OK, GL-8 | R-302 |
+| FR-1136 | When the system has moved a drawing by FR-1135, the system shall state `isShiftedToFreeSpace=true requestedPoint=X,Y` in the reply (as FR-120) and give `overlapCount=0` when the final place is clear. | UC-13.OK | R-302 |
+| FR-1137 | When a cell of `draw_table` or `draw_framework` holds Chinese, Japanese, or Korean text, the system shall prefer breaks that keep katakana and kanji runs together within the available text width. A space in the last `spaceBreakTailPercent` (5.1) of the width takes precedence over a comparable break between characters. | UC-13.OK, UC-25.OK | R-302, Line breaking change |
+| FR-1138 | When a sentence in Chinese, Japanese, or Korean cell text needs wrapping, the system shall keep at least two characters on each resulting line whenever those lines fit within the available text width. | UC-13.OK, UC-25.OK | R-302, Line breaking change |
 | FR-1139 | When `draw_table` has `mergesFirstRowCells: true`, the system shall draw the first row as one cell across all columns: the inner vertical lines start at `h1`, and the text of the first cell spans the row. | UC-13.OK | R-302 |
 | FR-1140 | When the point of `find_cell_at` lies in a first row which FR-1139 drew, the system shall reply the cell of the first row as `cell=PREFIX-r1 row=1 isMergedCell=true`, without `column`. | UC-14.OK | R-302 |
 | FR-1141 | When `draw_mermaid` has `font` (`handDrawn`, `normal`, or `code`), the system shall draw the texts of the diagram in the font of Excalidraw with the same name (Excalifont, Nunito, or Comic Shanns), also with `drawStyle: "clean"`. | UC-13.OK | R-302 |
@@ -497,6 +497,17 @@ Chapter 3 holds the behavior which a person, the Agent, or another program sees 
 | FR-1143 | When the Agent calls `scroll_view` with one of `focusId`, `figure`, and `region`, the system shall scroll every Page of the Board to the area of FR-257 or FR-622 (`focusId`), to the box of the figure plus `scrollMarginPx` (5.1) (`figure`), or to `region`, as FR-317 scrolls for a new drawing. | UC-11.OK, UC-13.OK | R-302 |
 | FR-1144 | If `scroll_view` gets none or more than one of `focusId`, `figure`, and `region`, or an ID that no Item of the Board has, then the system shall refuse the call. | UC-11.RJ4 | R-302 |
 | FR-1145 | When FR-250 holds back the scroll of `scroll_view` on a Page, the system shall show the "new answer" button on the Page (FR-251). | UC-11.OK | R-302 |
+| FR-1254 | When text inside a shape of `draw_skeletons` needs wrapping, the system shall break Latin text at spaces and apply the Japanese break preferences of FR-1137 and FR-1138, with enough shape width to hold a whole Latin word or two Japanese characters when needed. | UC-13.OK | Line breaking change |
+| FR-1255 | When cell text of `draw_table`, `draw_framework`, or a table cell edit contains multiple sentences, the system shall start a new line after each sentence ending marked by U+3002, U+FF01, U+FF1F, or an ASCII period, exclamation mark, or question mark followed by a space, and wrap each sentence within the available text width. | UC-13.OK, UC-14.OK, UC-25.OK | Line breaking change |
+| FR-1259 | When `draw_mermaid` omits `drawStyle`, the system shall draw the diagram's lines and shapes with the Mermaid stroke roughness of 5.1. | UC-13.OK | Task decision |
+| FR-1260 | When `draw_mermaid` draws a `flowchart` or `graph` with `drawStyle` omitted, the system shall draw the arrows as elbow arrows from the first drawing. | UC-13.OK | Task decision |
+| FR-1261 | When FR-1260 applies, the system shall route each arrow clear of the bounding boxes of the other nodes of the diagram. | UC-13.OK | Task decision |
+| FR-1262 | When FR-1260 applies, the system shall place each edge label so its bounding box is clear of the line segments of the diagram. | UC-13.OK | Task decision |
+| FR-1263 | When the Agent tidies a diagram, the system shall tell the Agent to keep its nodes, edges, labels, and conditions. | UC-14.OK | — |
+| FR-1264 | If a content change seems needed while the Agent tidies a diagram, then the system shall tell the Agent to say so in the Answer and ask first. | UC-14.OK | — |
+| FR-1265 | The system shall tell the Agent to use `delete_items` to remove Items the Person names. | UC-15.OK | — |
+| FR-1266 | When the Agent shows a figure or an Answer that is out of view, the system shall tell the Agent to write the Answer first and then call `scroll_view`. | UC-11.OK | — |
+| FR-1267 | The system shall tell the Agent to take no Screenshot after an Answer or a small edit. | UC-11.OK, UC-14.OK | — |
 
 #### Many Boards (0.8.0)
 
@@ -715,8 +726,8 @@ Chapter 3 holds the behavior which a person, the Agent, or another program sees 
 
 | ID | Requirement sentence | traces | Basis |
 | -- | -------------------- | ------ | ----- |
-| FR-250 | While a text editor is open on the Page, or for `scrollHoldAfterInputMs` (5.1) after the last key or click of the Person, the system shall hold back each scroll of the Page for a new Answer or drawing. | UC-11.OK | R-302 |
-| FR-251 | When FR-250 holds back a scroll, the system shall show one "new answer" button on the Page at the bottom edge. | UC-11.OK | — |
+| FR-250 | While a text editor is open on the Page, or for `scrollHoldAfterInputMs` (5.1) after the Person last uses a key, clicks, scrolls with the wheel, pans with the hand tool, or zooms in or out, the system shall hold back each scroll of the Page for a new Answer or drawing. | UC-11.OK | R-302 |
+| FR-251 | When FR-250 or FR-1268 holds back a scroll, the system shall show one "new answer" button on the Page at the bottom edge. | UC-11.OK | — |
 | FR-778 | When the Person presses the "new answer" button, the system shall scroll the Page to the newest held item. | UC-11.OK | — |
 | FR-779 | When the Person presses the "new answer" button, the system shall hide the "new answer" button. | UC-11.OK | — |
 | FR-252 | When a Page starts, the system shall show the left properties panel open, so a new Person finds the colors and the fonts. | UC-11.OK | R-302 |
@@ -771,7 +782,7 @@ Chapter 3 holds the behavior which a person, the Agent, or another program sees 
 | FR-1109 | If the system cannot write the Send or the Board to the disk when a Person presses Send, then the system shall tell the Page that the system has not saved the Send. | GL-8 | R-302 |
 | FR-1110 | If the Page has sent one or more changes by a Send and the system could not save the Send, then the system shall show the text `TXT-31` (5.14) until the Person closes the notice. | GL-8 | R-302 |
 | FR-808 | When the Page has sent no change by a Send, the system shall show the text `TXT-30` (5.14). | UC-11.RJ1 | R-268 |
-| FR-317 | When the Page scrolls for a new drawing (FR-250 allows the scroll), the system shall bring the whole figure into view with `drawingScrollMarginPx` (5.1) around the figure, zooming out to at most `minScrollZoomPercent` (5.1) (provisional: OPI-18). | UC-13.OK | R-268, R-302 |
+| FR-317 | When the Page scrolls for a new drawing (FR-107), the system shall bring the whole figure into view with `drawingScrollMarginPx` (5.1) around the figure, zooming out to at most `minScrollZoomPercent` (5.1) (provisional: OPI-18). | UC-13.OK | R-268, R-302 |
 | FR-975 | When the Page scrolls for a drawing that is larger than the view, the system shall show the top left of the figure. | UC-13.OK | R-268 |
 | FR-809 | When the Page scrolls for a new Answer, the system shall bring into view the top of the Person's text that the Answer follows, and the Answer. | UC-13.OK | R-268 |
 | FR-976 | When the top of the Person's text and the Answer do not fit together in the view, the system shall show the top of the Person's text at the top of the view. | UC-13.OK | R-268, R-302 |
@@ -786,6 +797,7 @@ Chapter 3 holds the behavior which a person, the Agent, or another program sees 
 | FR-1149 | While LAN mode is off, when a Person presses the connection, the system shall show a dialog with the texts `TXT-55` and `TXT-56` (5.14) (provisional: OPI-10). | UC-9.OK | R-302, R-304, R-315 |
 | FR-1150 | When a Page of a Board opens in a browser, the system shall show the Page in the theme (light or dark) which a Person chose last on a Page of any Board of the same Board Server in the same browser. | UC-1.OK, UC-2.OK | R-302 |
 | FR-1151 | The system shall show the "new answer" button in the middle of the bottom edge of the Page, above the controls of Excalidraw, in the colors of FR-176, with a down arrow and the text "New answer" (provisional: OPI-10). | UC-11.OK | R-302 |
+| FR-1268 | When a new Answer or drawing would scroll a Page within `scrollHoldAfterInputMs` (5.1) after the Page receives a `scroll_view` request, the system shall hold back that automatic scroll and show the "new answer" button (FR-251). | UC-11.OK, UC-13.OK | Task request |
 
 #### File tools (0.8.0)
 
@@ -1050,6 +1062,7 @@ Chapter 3 holds the behavior which a person, the Agent, or another program sees 
 | FR-1205 | If `examples` of `draw_framework` holds a `slotNumber` which the frame does not have, then the system shall refuse the call with `InvalidArguments`. | UC-25.RJ1 | R-302 (round 3) |
 | FR-1201 | When `draw_framework` has no `idPrefix`, the system shall give the Elements of the frame the prefix `frameN`, where N is the smallest integer from 1 for which no Item ID equals `frameN` or starts with `frameN-`. | UC-25.OK | R-302 |
 | FR-1167 | The system shall keep each entry of `frameworks.json` valid against `docs/schema/frameworks.schema.json`, which holds one schema of `frameParts` and `frameLayout` for each `shape`. | UC-25.OK | R-302 |
+| FR-1256 | When `draw_framework` draws `mandalart`, the system shall show `subject` in the center cell when supplied and use the localized heading from `labeledBoxes` otherwise. | UC-25.OK | Mandal-Art subject change |
 
 ### 3.2 Non-Functional Requirements
 

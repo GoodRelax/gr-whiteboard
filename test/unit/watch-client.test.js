@@ -6,7 +6,7 @@
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { boardPath, createWatchClient, parseArgs } = require("../../skills/talk-on-board/scripts/client");
+const { boardPath, createWatchClient, parseArgs, WATCH_EVENTS } = require("../../skills/talk-on-board/scripts/client");
 const { WATCH_CLIENT_STATE_MACHINE } = require("../../skills/talk-on-board/scripts/lib/watch-client-state-machine");
 
 const SPEC_MACHINE = require("../../docs/data/state-machines.json").stateMachines.find((machine) => machine.name === "WatchClientStateMachine");
@@ -269,6 +269,42 @@ test("given a stream that stays broken, when 10 s of tries pass, then the watch 
 // Section: the printed lines
 
 const STARTED_LINE = "{\"formatVersion\":2,\"event\":\"WatchStarted\",\"board\":\"a\",\"watcherName\":\"x-2\",\"atMs\":1}";
+
+// Spec: FR-715, FR-1208, FR-1209
+test("given an AliveCheckRequested on the stream, when the watch receives it, then the watch prints the line", () => {
+  const watch = makeWatch();
+  watch.client.start();
+  watch.stream().onOpen();
+  const line = "{\"formatVersion\":2,\"event\":\"AliveCheckRequested\",\"board\":\"a\",\"atMs\":2,\"level\":\"info\"}";
+  watch.stream().onLine(line);
+  assert.deepEqual(watch.printed, [line]);
+});
+
+// Spec: FR-715, section 5.6
+test("given the Monitor list of section 5.6, then WATCH_EVENTS contains exactly its Events", () => {
+  const monitorEvents = new Set([
+    "ServerStarted", "ServerStopped", "ServerFailed", "MessagesSent", "MessageReceived", "MessageEdited",
+    "DrawingAdded", "PageJoined", "PageLeft", "AnswerFailed", "SaveFailed", "FileRefused",
+    "BoardFileSetAside", "CaPortFailed", "WatchStarted", "BoardIdChanged", "BoardUnloaded",
+    "WatchLost", "WatchReplaced", "AliveCheckRequested",
+  ]);
+  assert.deepEqual(WATCH_EVENTS, monitorEvents);
+});
+
+// Spec: FR-715, section 5.6
+test("given Events outside the Monitor list, when the watch receives them, then the watch prints no lines", () => {
+  const watch = makeWatch();
+  watch.client.start();
+  watch.stream().onOpen();
+  for (const event of [
+    "LanModeStarted", "LanModeFailed", "ServerCertEnded", "BoardUnloadScheduled", "AnswerQueued",
+    "AnswerPosted", "JobRetried", "OperationApplied", "OperationFailed", "OperationUndone",
+    "BoardLoaded", "BoardArchived", "BoardDeleted",
+  ]) {
+    watch.stream().onLine(JSON.stringify({ formatVersion: 2, event, board: "a", atMs: 2, level: "info" }));
+  }
+  assert.deepEqual(watch.printed, []);
+});
 
 // Summary: watchOverRename shall run a watch through WatchStarted, an event outside the Monitor list, a Send, a rename of the
 // Board, a retry, and a second WatchStarted, and return it.

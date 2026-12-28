@@ -162,6 +162,18 @@ test("given long texts in a narrow and a wide column and outside a table, when w
   assert.equal(other.text, long);
 });
 
+// Spec: FR-1255, FR-1138
+test("given a long Japanese sentence and a second sentence, when a cell is edited, then each sentence wraps independently", () => {
+  const elements = boardOf(tableElements("t1", [400], [50], { cells: [[1, 1, "a"]] }));
+  const first = `${"\u3042".repeat(36)}\u3002`;
+  const second = "\u660e\u65e5\u306f\u96e8\u3002";
+  const [change] = tableGrid.wrappedCellChanges([{ id: "t1-r1c1", text: first + second }], elements);
+  const lines = change.text.split("\n");
+  assert.equal(lines.pop(), second);
+  assert.equal(lines.join(""), first);
+  assert.ok(lines.every((line) => line.length >= 2 && line.length <= 18), change.text);
+});
+
 // Spec: IMPS-222, FR-615
 test("given a cell text wider than its column, when planTableGrowth plans the growth, then the column widens and the lines and texts right of it move", () => {
   const list = tableElements("t1", [100, 100], [50, 50], { head: true, cells: [[1, 1, "a"], [1, 2, "b"], [2, 2, "c"]] });

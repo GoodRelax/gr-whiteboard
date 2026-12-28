@@ -450,7 +450,7 @@ The source of the glossary is `docs/data/glossary.json`. A tool generates the ta
 | TRM-293 | changedAspects | `changedAspects` | The ways in which an Item changed: `moved`, `resized`, `rotated`, `restyled`, or `reshaped` (5.9). | — | what (20261220T131515Z) | R-297 |
 | TRM-294 | oldPosition | `oldPosition` | The old place of a moved Item (5.9). | — | from (20261220T131515Z) | R-297 |
 | TRM-295 | style | `style` | The style fields of an Item in a Baseline summary (5.9). | — | — | R-297 |
-| TRM-296 | drawStyle | `drawStyle` | The drawing style of `draw_mermaid`, of the body of `POST /v1/boards/<id>/mermaid`, and of the `mermaid` Job: `clean`. | — | style (20261220T131515Z) | R-297 |
+| TRM-296 | drawStyle | `drawStyle` | The optional drawing style of `draw_mermaid`, of the body of `POST /v1/boards/<id>/mermaid`, and of the `mermaid` Job. The value `clean` selects the style of FR-264. An omitted value selects the defaults of FR-1142 and FR-1259 to FR-1262. | — | style (20261220T131515Z) | R-297 |
 | TRM-297 | styleFields | `styleFields` | The names of the style fields which a restyle changed (5.9). | — | style (20261220T131515Z), fields (20261220T131515Z) | R-297 |
 | TRM-298 | points | `points` | The points of a line, an arrow, or a pen drawing in a Baseline summary, rounded to whole pixels (5.9). | — | shape (20261220T131515Z) | R-297 |
 | TRM-299 | isByClaude | `isByClaude` | The mark that an Item is by Claude (an Answer or a Claude Item); in `read_board`, the filter for Items by Claude. | — | byClaude (20261220T131515Z) | R-297 |

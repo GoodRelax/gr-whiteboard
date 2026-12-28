@@ -6,6 +6,23 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const { MAX_POINTS, elementFault, elementsFromPage } = require("../../skills/debug-board-server/scripts/lib/element-shape");
 const { boundsOf } = require("../../skills/debug-board-server/scripts/lib/board-store");
+const { wrappedShapeLabel } = require("../../skills/debug-board-server/scripts/lib/text-wrap");
+
+// Spec: FR-1254
+test("given a Japanese diamond label, when it wraps, then the word before the question mark stays together", () => {
+  const skeleton = { type: "diamond", width: 180, label: { text: "\u5165\u529b\u306b\u6f0f\u308c\uff1f" } };
+  const wrapped = wrappedShapeLabel(skeleton, (text) => [...text].length * 20);
+  assert.deepEqual(wrapped.label.text.split("\n"), ["\u5165\u529b\u306b", "\u6f0f\u308c\uff1f"]);
+  assert.equal(wrapped.width, skeleton.width);
+});
+
+// Spec: FR-1254
+test("given a Latin shape label with a word wider than the room, when it wraps, then the shape fits the whole word", () => {
+  const skeleton = { type: "rectangle", width: 70, label: { text: "go somewhere" } };
+  const wrapped = wrappedShapeLabel(skeleton, (text) => text.length * 10);
+  assert.equal(wrapped.label.text, "go\nsomewhere");
+  assert.equal(wrapped.width, 100);
+});
 
 // Summary: elementOf shall return a rectangle Element of the given id, with the extra fields on top.
 // @purity pure

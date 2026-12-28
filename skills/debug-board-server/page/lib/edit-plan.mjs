@@ -326,8 +326,22 @@ export function freeSpaceShiftOf(box, obstacles) {
   return y - box.y;
 }
 
-// Summary: freeSpacePlacementOf shall return `{elements, shift}`: the new Elements of a drawing moved down below the texts of Persons, and
-// `{isShifted: true, drawingStartPoint}` for a moved drawing or `{isShifted: false}`.
+// Why: For rotated Elements, clear both the drawn bounds and the bounds the Server uses in its overlap reply.
+// @purity pure
+function placementBoxOf(elements, boundsOf, measuredBounds = boundsOf(elements)) {
+  let [left, top, right, bottom] = measuredBounds;
+  const rotatedElements = elements.filter((element) => element.angle);
+  if (rotatedElements.length > 0) {
+    const [storedLeft, storedTop, storedRight, storedBottom] = boundsOf(rotatedElements.map((element) => ({ ...element, angle: 0 })));
+    left = Math.min(left, storedLeft);
+    top = Math.min(top, storedTop);
+    right = Math.max(right, storedRight);
+    bottom = Math.max(bottom, storedBottom);
+  }
+  return { x: left, y: top, width: right - left, height: bottom - top };
+}
+
+// Summary: freeSpacePlacementOf shall move a drawing that would cover a Person's text down to the first place clear of all existing Items.
 // Spec: FR-1135, FR-1136, IMPS-695
 // Why: Only a drawing with a point that the Agent asked moves; the Server chose the place of any other drawing in free space.
 // Why: `boundsOf` is the port that returns `[minX, minY, maxX, maxY]` of Elements as Excalidraw measures them (getCommonBounds).
@@ -335,9 +349,14 @@ export function freeSpaceShiftOf(box, obstacles) {
 export function freeSpacePlacementOf(job, fresh, scene, boundsOf) {
   if (!job.requestedPoint || fresh.length === 0) return { elements: fresh, shift: { isShifted: false } };
   const freshIds = new Set(fresh.map((element) => element.id));
-  const obstacles = [...scene.values()].filter((element) => isPersonText(element) && !freshIds.has(element.id)).map(boxOf);
-  const [minX, minY, maxX, maxY] = boundsOf(fresh);
-  const shiftY = freeSpaceShiftOf({ x: minX, y: minY, width: maxX - minX, height: maxY - minY }, obstacles);
+  const existingElements = [...scene.values()].filter((element) => !element.isDeleted && !freshIds.has(element.id));
+  const drawingBounds = boundsOf(fresh);
+  const [minX, minY, maxX, maxY] = drawingBounds;
+  const drawingBox = { x: minX, y: minY, width: maxX - minX, height: maxY - minY };
+  const coversPersonText = existingElements.some((element) => isPersonText(element) && isOverlapping(drawingBox, boxOf(element), FREE_SPACE_MARGIN_PX));
+  if (!coversPersonText) return { elements: fresh, shift: { isShifted: false } };
+  const obstacles = existingElements.map((element) => placementBoxOf([element], boundsOf));
+  const shiftY = freeSpaceShiftOf(placementBoxOf(fresh, boundsOf, drawingBounds), obstacles);
   if (shiftY <= 0) return { elements: fresh, shift: { isShifted: false } };
   return {
     elements: fresh.map((element) => ({ ...element, y: element.y + shiftY })),

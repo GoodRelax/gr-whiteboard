@@ -968,10 +968,10 @@ test("given the font serif, when draw_mermaid runs, then InvalidArguments refuse
 });
 
 // Spec: SCN-593, UC-13.OK, FR-1135, FR-1136
-test("SCN-593: A drawing which would cover a text of a Person - the reply tells isShiftedToFreeSpace and requestedPoint", async (t) => {
+test("SCN-593: The reply for a Mermaid drawing shifted to free space gives the requested point and overlapCount=0", async (t) => {
   const fake = await startShiftedMermaidFake(t);
   const { text } = await fake.call("draw_mermaid", { source: "graph LR\n A --> B", font: "normal", at: { x: 10, y: 20 } });
-  assert.equal(text, "ok opId=7 opKind=mermaid figure=fig-7 elementCount=2 box=1,2,3,4 isShiftedToFreeSpace=true requestedPoint=10,20 ids=a,b");
+  assert.equal(text, "ok opId=7 opKind=mermaid figure=fig-7 elementCount=2 box=1,2,3,4 isShiftedToFreeSpace=true requestedPoint=10,20 ids=a,b overlapCount=0");
 });
 
 const RENAMED_DATA_DIR = "renamed: GRWB_DATA_DIR is now GRWB_DATA_ROOT";

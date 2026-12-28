@@ -37,7 +37,7 @@ const HOME_PATH = "/b/default/";
 const PAGE_MODULE_NAMES = Object.freeze([
   "board-api-client.mjs", "excalidraw-look.mjs", "board-path.mjs", "cert-lifetime.mjs", "change-sync.mjs",
   "claude-jobs.mjs", "connection-state.mjs", "edit-plan.mjs", "export-source.mjs", "element-author.mjs",
-  "join-dialog.mjs", "mermaid-look.mjs", "palette-presenter.mjs", "palette.mjs", "region-render.mjs", "scene-import.mjs",
+  "join-dialog.mjs", "mermaid-flowchart.mjs", "mermaid-look.mjs", "palette-presenter.mjs", "palette.mjs", "region-render.mjs", "scene-import.mjs",
   "paste-drop-intake.mjs", "scene-sync.mjs", "size-limits.mjs", "stream-connection.mjs", "svg-size.mjs", "text-measure.mjs",
   "toast-presenter.mjs", "ui-text.mjs", "view-guard.mjs", "view-scroller.mjs", "excalidraw-asset-path.mjs",
 ]);
@@ -106,6 +106,9 @@ function loadPageFiles(pageDir) {
     const text = readTextOrNull(path.join(pageDir, "lib", name));
     if (text !== null) modules.set(name, text);
   }
+  // Why: The Page and the Node 20 table builder share the same wrapping rules.
+  const textWrap = fs.readFileSync(path.join(__dirname, "text-wrap.js"), "utf8");
+  modules.set("text-wrap.mjs", `const module = { exports: {} };\n${textWrap}\nexport const { wrappedShapeLabel } = module.exports;\n`);
   const uiText = readTextOrNull(path.join(pageDir, UI_TEXT_NAME));
   return Object.freeze({ html, script, modules, uiText, csp: contentSecurityPolicy(hash) });
 }

@@ -8,7 +8,7 @@ import "./page/export-source.mjs";
 import "./page/excalidraw-asset-path.mjs";
 import React from "react";
 import { createRoot } from "react-dom/client";
-import { Excalidraw } from "@excalidraw/excalidraw";
+import { CaptureUpdateAction, Excalidraw, getCommonBounds } from "@excalidraw/excalidraw";
 import { createBoardApiClient } from "./page/board-api-client.mjs";
 import { boardBaseOf, boardIdOf, urlForBoardIdOf } from "./page/board-path.mjs";
 import { createJobRunners } from "./page/claude-jobs.mjs";
@@ -52,9 +52,8 @@ let paletteFacts = {
 };
 let paletteListener = () => {};
 
-// Why: `lastInputMs` is any input (see isLayoutOnlyAt in change-sync.mjs); `lastPressMs` is only a key or a click (FR-250).
+// Why: `lastInputMs` records input for the layout settle check in change-sync.mjs.
 let lastInputMs = 0;
-let lastPressMs = -Infinity;
 let isPointerDown = false;
 
 let isSending = false;
@@ -86,8 +85,11 @@ const sceneSync = createSceneSync({
 
 const viewScroller = createViewScroller({
   getApi: () => excalidrawApi,
+  getCommonBounds,
+  updateView: (appState) => excalidrawApi.updateScene({ appState, captureUpdate: CaptureUpdateAction.NEVER }),
+  shouldJumpToView: () => document.hidden || window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+  nowMs: Date.now,
   isEditing: () => sceneSync.isEditingText() || isPointerDown,
-  lastPressMs: () => lastPressMs,
   noteDebug,
   showPalette,
   focusBoard,
@@ -491,11 +493,10 @@ function reportActivity() {
 // @purity non-pure
 function onInput(event) {
   lastInputMs = Date.now();
+  viewScroller.notePersonInput(event.type);
   if (event.type === "keydown") client.noteKeyPress();
-  if (event.type === "keydown" || event.type === "pointerdown") {
-    lastPressMs = lastInputMs;
-    viewScroller.stopScroll();
-    if (paletteFacts.isHelpShown) setPaletteFacts({ isHelpShown: false });
+  if ((event.type === "keydown" || event.type === "pointerdown") && paletteFacts.isHelpShown) {
+    setPaletteFacts({ isHelpShown: false });
   }
   if (event.type === "pointerdown") isPointerDown = true;
   reportActivity();
@@ -503,10 +504,10 @@ function onInput(event) {
 
 // Why: Excalidraw ends its own work on the pointer first, so what waited for the end comes after it.
 // @purity non-pure
-function onPointerEnd() {
+function onPointerEnd(event) {
   if (!isPointerDown) return;
   isPointerDown = false;
-  lastPressMs = Date.now();
+  viewScroller.notePersonInput(event.type);
   setTimeout(() => {
     // @purity non-pure
     sceneSync.collectChanges();
@@ -519,9 +520,9 @@ function onPointerEnd() {
 function start() {
   for (const type of ["keydown", "pointerdown", "paste", "drop"]) window.addEventListener(type, onInput, true);
   for (const type of ["pointerup", "pointercancel", "blur"]) window.addEventListener(type, onPointerEnd, true);
-  window.addEventListener("wheel", () => {
+  window.addEventListener("wheel", (event) => {
     // @purity non-pure
-    viewScroller.stopScroll();
+    viewScroller.notePersonInput(event.type);
     reportActivity();
   }, { capture: true, passive: true });
   window.addEventListener("mousemove", pasteDropIntake.noteMousePoint, { capture: true, passive: true });

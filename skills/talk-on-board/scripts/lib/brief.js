@@ -106,7 +106,7 @@ function opIdText(json) {
 }
 
 // Summary: drawnLine shall return the reply of a tool that added one figure: one line, and for Mermaid a second line when ids are left out.
-// Spec: IMPS-180, FR-625, FR-641, FR-309, FR-542, FR-549, FR-550, FR-821, NFR-015
+// Spec: IMPS-180, FR-625, FR-641, FR-309, FR-542, FR-549, FR-550, FR-821, FR-950, FR-1136, NFR-015
 // Why: `json` is the Control API reply; `more` holds `idPrefix`, the counts of the source, and
 // `hasIds: false` or `hasCount: false` for a part that the tool leaves out.
 // @purity pure
@@ -119,7 +119,8 @@ function drawnLine(kind, json, more = {}) {
   line += ` box=${boxText(json)}`;
   if (more.idPrefix) line += ` idPrefix=${more.idPrefix}`;
   if (more.shape) line += ` shape=${safeWord(more.shape)}`;
-  if (json.isShiftedToFreeSpace === true && json.requestedPoint) line += ` isShiftedToFreeSpace=true requestedPoint=${round(json.requestedPoint.x)},${round(json.requestedPoint.y)}`;
+  const isShiftedToFreeSpace = json.isShiftedToFreeSpace === true && json.requestedPoint != null;
+  if (isShiftedToFreeSpace) line += ` isShiftedToFreeSpace=true requestedPoint=${round(json.requestedPoint.x)},${round(json.requestedPoint.y)}`;
   if (json.isImage) line += " isImage=true";
   const counts = extras({
     droppedCount: more.droppedCount || 0, strippedStyleCount: more.strippedStyleCount || 0, convertedSignCount: more.convertedSignCount || 0,
@@ -127,7 +128,8 @@ function drawnLine(kind, json, more = {}) {
   const restLine = (left) => `\nremainingCount=${left}; read_board figure=${safeWord(json.figure)} lists all`;
   // Why: The overlap ids give way first, so that the count of the ids left out always has room.
   const least = ids.length === 0 ? 0 : kind === "mermaid" ? restLine(ids.length).length : ` ids=+${ids.length}`.length;
-  const end = overlapsText(json.overlappedIds, BUDGET.write - line.length - counts.length - least) + counts;
+  const overlaps = overlapsText(json.overlappedIds, BUDGET.write - line.length - counts.length - least);
+  const end = (overlaps || (isShiftedToFreeSpace ? " overlapCount=0" : "")) + counts;
   if (ids.length === 0) return line + end;
   const room = BUDGET.write - line.length - end.length - " ids=".length;
   if (kind !== "mermaid") return `${line} ids=${listIds(ids, room)}${end}`;

@@ -153,6 +153,17 @@ test("given Mandalart, when the frame is built, then eight empty Slots stand aro
   assert.equal(frame.slots.length, 8);
 });
 
+// Spec: FR-1256
+test("given Mandalart, when the frame is built, then the center shows the subject or the localized theme heading", () => {
+  const entry = frameworkEntryOf(DATA, "mandalart");
+  const subject = "\u5e74\u672b\u306e\u5927\u6383\u9664";
+  const withSubject = buildFrameworkFrame(entry, { prefix: "m", language: "ja", subject });
+  const withHeading = buildFrameworkFrame(entry, { prefix: "m", language: "ja" });
+  assert.equal(withSubject.elements.find((element) => element.id === "m-r2c2").text, subject);
+  assert.equal(withHeading.elements.find((element) => element.id === "m-r2c2").text, "\u30c6\u30fc\u30de");
+  assert.deepEqual(withSubject.slots, withHeading.slots);
+});
+
 // Spec: SCN-606, UC-25.OK, FR-1161, FR-1162
 test("SCN-606: A framework from the tool - the frame of pros-cons has the title with the subject and the two column headings", () => {
   const frame = buildFrameworkFrame(frameworkEntryOf(DATA, "pros-cons"), { prefix: "t1", subject: "Send a hand-written CV" });

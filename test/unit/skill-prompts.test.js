@@ -89,7 +89,7 @@ const DRAW_DIAGRAM_SCENE = Object.freeze({
   skill: "talk-on-board",
   sequence: [
     { holds: "draw_mermaid with the source of a new diagram", pattern: /A new diagram that is in no file: `draw_mermaid` with `source`/, calls: { draw_mermaid: ["source"] }, cites: ["FR-642"] },
-    { holds: "one Screenshot after the drawing", pattern: /After a drawing, call `take_screenshot` once and look/, calls: { take_screenshot: [] }, cites: ["FR-643"] },
+    { holds: "one Screenshot after the drawing", pattern: /After a drawing, call `take_screenshot` exactly once with `focusId` on the drawing and look/, calls: { take_screenshot: ["focusId"] }, cites: ["FR-643"] },
     { holds: "the own mistakes fixed with edit_items or undo_operation", pattern: /Fix your own mistakes with `edit_items` or `undo_operation`/, calls: { edit_items: [], undo_operation: [] }, cites: ["FR-113"] },
     { holds: "the answer after the Screenshot", pattern: /Then write the answer/, calls: {}, cites: ["FR-644"] },
   ],
@@ -222,6 +222,16 @@ for (const skill of THINKING_SKILLS) {
     assert.deepEqual(uncitedIdsOf(scene), []);
   });
 }
+
+// Spec: FR-1263, FR-1264, FR-1265, FR-1266, FR-1267
+test("given the talk-on-board prompt, when diagrams and answers are changed or shown, then the prompt holds the instructions for each action", () => {
+  const prompt = promptTextOf("talk-on-board");
+  assert.match(prompt, /When tidying a diagram, keep its nodes, edges, labels, and conditions\./);
+  assert.match(prompt, /If a content change seems needed, say so in the answer and ask first\./);
+  assert.match(prompt, /`delete_items` removes items the person names/);
+  assert.match(prompt, /To show the person a figure or an answer that is out of view: write the answer first, then call `scroll_view`/);
+  assert.match(prompt, /Take no screenshot after an answer or a small edit\./);
+});
 
 // Spec: FR-151, IMPS-192
 test("should name in backticks only tools of mcp-tools.schema.json in every SKILL.md", () => {

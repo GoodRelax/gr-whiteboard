@@ -13,7 +13,7 @@ const TOUCH_PX = 2;
 // Why: Without it, a rounding of the last digit could count the fitting box as too large.
 const FLOAT_ROOM = 1e-9;
 
-// Spec: FR-250
+// Spec: FR-250, FR-1268
 // @purity pure
 export function isScrollHeld({ isEditing, nowMs, lastInputMs }) {
   return isEditing || nowMs - lastInputMs < HOLD_MS;

@@ -281,7 +281,7 @@ test("SCN-581: A pasted figure is one change", () => {
 // Spec: SCN-606, UC-25.OK, FR-1162, FR-1136
 test("SCN-606: A framework from the tool - the reply line holds idPrefix and shape, then isShiftedToFreeSpace after a move", () => {
   const drawReply = { opId: 3, figure: "fig-3", ids: ["x"], elementCount: 9, x: 0, y: 0, width: 10, height: 10, isShiftedToFreeSpace: true, requestedPoint: { x: 0, y: -5 } };
-  assert.equal(drawnLine("draw", drawReply, { idPrefix: "t2", shape: "table", hasIds: false }), "ok opId=3 opKind=draw figure=fig-3 elementCount=9 box=0,0,10,10 idPrefix=t2 shape=table isShiftedToFreeSpace=true requestedPoint=0,-5");
+  assert.equal(drawnLine("draw", drawReply, { idPrefix: "t2", shape: "table", hasIds: false }), "ok opId=3 opKind=draw figure=fig-3 elementCount=9 box=0,0,10,10 idPrefix=t2 shape=table isShiftedToFreeSpace=true requestedPoint=0,-5 overlapCount=0");
 });
 
 const FIFTY_LINES = Array.from({ length: 50 }, (_, i) => `row ${i} ${"x".repeat(40)}`);

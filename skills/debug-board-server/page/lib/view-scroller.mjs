@@ -1,8 +1,7 @@
 // Summary: ViewScroller (Framework) shall move the view of Excalidraw to the Items and the Regions that the Person needs to see.
-// Spec: FR-022, FR-035, FR-107, FR-250, FR-251, FR-317, FR-1143, IMPS-763
+// Spec: FR-022, FR-035, FR-107, FR-250, FR-251, FR-317, FR-1143, FR-1268, IMPS-763
 // Why: The decisions (whether to scroll, and where to) stand in the Entity module view-guard.mjs; this module moves the view by them.
 
-import { CaptureUpdateAction, getCommonBounds } from "@excalidraw/excalidraw";
 import { isPersonText } from "./element-author.mjs";
 import { followedTextOf, isInView, isScrollHeld, viewAfterMoveOf, viewOfAnswer, viewOfDrawing, viewOfWhole } from "./view-guard.mjs";
 
@@ -10,11 +9,7 @@ const SCROLL_MS = 300;
 // Why: The first fit waits this long at most for the canvas to get a size (R-185).
 const FIT_WAIT_MS = 3000;
 
-// @purity pure
-function boxOfAll(elements) {
-  const [minX, minY, maxX, maxY] = getCommonBounds(elements);
-  return { x: minX, y: minY, width: maxX - minX, height: maxY - minY };
-}
+const SCROLL_HOLD_INPUT_TYPES = new Set(["keydown", "pointerdown", "pointerup", "pointercancel", "blur", "wheel"]);
 
 // @purity pure
 function isBox(value) {
@@ -22,14 +17,20 @@ function isBox(value) {
 }
 
 // Summary: createViewScroller shall return the commands that move the view of the Page, through the ports of the Page.
-// Why: `ports` holds what other parts of the Page own: `getApi`, `isEditing` (a text editor is open or the pointer is down),
-// `lastPressMs`, `noteDebug`, `showPalette`, and `focusBoard`.
 // @purity non-pure
 export function createViewScroller(ports) {
   let heldTarget = null;
+  let lastPersonInputMs = -Infinity;
+  let lastScrollRequestMs = -Infinity;
   let scrollRunNumber = 0;
   // Why: The view at the end of the running move, or null when no move runs (IMPS-763).
   let runningMoveTarget = null;
+
+  // @purity pure
+  function boxOfAll(elements) {
+    const [minX, minY, maxX, maxY] = ports.getCommonBounds(elements);
+    return { x: minX, y: minY, width: maxX - minX, height: maxY - minY };
+  }
 
   // @purity semi-pure-mutable
   function hasHeldTarget() {
@@ -49,34 +50,40 @@ export function createViewScroller(ports) {
     return viewAfterMoveOf(readCurrentView(), runningMoveTarget);
   }
 
-  // Summary: stopScroll shall end the running move of the view, because the Person took over.
+  // Summary: notePersonInput shall start the scroll hold and end the running move on a key, pointer, or wheel input.
+  // Spec: FR-250
+  // Why: Pointer input covers the hand tool and the zoom buttons. Wheel input covers scrolling and wheel zoom.
   // @purity non-pure
-  function stopScroll() {
+  function notePersonInput(eventType) {
+    if (!SCROLL_HOLD_INPUT_TYPES.has(eventType)) return;
+    lastPersonInputMs = ports.nowMs();
     scrollRunNumber += 1;
     runningMoveTarget = null;
   }
 
-  // Summary: showNew shall scroll to a new Answer or drawing outside the view, or show the "new answer" button while the Person works.
-  // Spec: FR-035, FR-107, FR-250, FR-251
+  // Summary: showNew shall scroll to a new Answer or drawing outside the view, or show the "new answer" button during a scroll hold.
+  // Spec: FR-035, FR-107, FR-250, FR-251, FR-1268
   // @purity non-pure
   function showNew(kind, elements) {
     if (elements.length === 0) return;
-    showOrHold({ kind, ids: new Set(elements.map((element) => element.id)) }, boxOfAll(elements));
+    const lastInputMs = Math.max(lastPersonInputMs, lastScrollRequestMs);
+    showOrHold({ kind, ids: new Set(elements.map((element) => element.id)) }, boxOfAll(elements), lastInputMs);
   }
 
-  // Spec: FR-1143, FR-1145, IMPS-700
+  // Spec: FR-1143, FR-1145, FR-1268, IMPS-700
   // @purity non-pure
   function onScrollRequested({ region }) {
     if (!ports.getApi() || !isBox(region)) return;
-    showOrHold({ kind: "region", box: region }, region);
+    lastScrollRequestMs = ports.nowMs();
+    showOrHold({ kind: "region", box: region }, region, lastPersonInputMs);
   }
 
-  // Spec: FR-250, FR-251, IMPS-763
+  // Spec: FR-250, FR-251, FR-1268, IMPS-763
   // @purity non-pure
-  function showOrHold(target, box) {
+  function showOrHold(target, box, lastInputMs) {
     const view = readViewAfterMove();
     if (!(view.width > 0 && view.height > 0) || isInView(box, view)) return;
-    const isHeld = isScrollHeld({ isEditing: ports.isEditing(), nowMs: Date.now(), lastInputMs: ports.lastPressMs() });
+    const isHeld = isScrollHeld({ isEditing: ports.isEditing(), nowMs: ports.nowMs(), lastInputMs });
     ports.noteDebug(isHeld ? { event: "scroll", isScrollDeferred: true } : { event: "scroll", isScrolled: true });
     heldTarget = isHeld ? target : null;
     ports.showPalette();
@@ -114,7 +121,7 @@ export function createViewScroller(ports) {
 
   // @purity non-pure
   function showView({ scrollX, scrollY, zoom }) {
-    ports.getApi().updateScene({ appState: { scrollX, scrollY, zoom: { value: zoom } }, captureUpdate: CaptureUpdateAction.NEVER });
+    ports.updateView({ scrollX, scrollY, zoom: { value: zoom } });
   }
 
   // Why: A short move shows the Person where the new Item is. A hidden Page draws no frames, so it jumps.
@@ -125,7 +132,7 @@ export function createViewScroller(ports) {
     runningMoveTarget = to;
     const from = readCurrentView();
     const startMs = performance.now();
-    const isJump = document.hidden || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const isJump = ports.shouldJumpToView();
     const step = () => {
       // @purity non-pure
       if (runNumber !== scrollRunNumber) return;
@@ -147,7 +154,7 @@ export function createViewScroller(ports) {
   function fitWhenSized(startMs) {
     const api = ports.getApi();
     const state = api.getAppState();
-    if (!(state.width > 0 && state.height > 0) && Date.now() - startMs < FIT_WAIT_MS) {
+    if (!(state.width > 0 && state.height > 0) && ports.nowMs() - startMs < FIT_WAIT_MS) {
       requestAnimationFrame(() => fitWhenSized(startMs));
       return;
     }
@@ -161,10 +168,10 @@ export function createViewScroller(ports) {
         if (live.length > 0 && !isInView(boxOfAll(live), view)) showView(viewOfWhole(boxOfAll(live), view));
         return;
       }
-      api.updateScene({ appState: { zoom: { value: 1 } }, captureUpdate: CaptureUpdateAction.NEVER });
+      ports.updateView({ zoom: { value: 1 } });
       if (live.length > 0) api.scrollToContent(live, { fitToContent: false, animate: false });
     });
   }
 
-  return Object.freeze({ hasHeldTarget, stopScroll, showNew, onScrollRequested, showHeldItem, fitWhenSized });
+  return Object.freeze({ hasHeldTarget, notePersonInput, showNew, onScrollRequested, showHeldItem, fitWhenSized });
 }

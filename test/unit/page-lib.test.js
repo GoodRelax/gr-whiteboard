@@ -9,6 +9,7 @@ const path = require("node:path");
 const zlib = require("node:zlib");
 const { pathToFileURL } = require("node:url");
 const { cleanElements } = require("../../skills/debug-board-server/scripts/lib/element-shape");
+const { overlapIdsOf } = require("../../skills/debug-board-server/scripts/lib/run-operations");
 const { parsedImageFile } = require("../../skills/debug-board-server/scripts/lib/board-files");
 const { PAGE_MODULE_NAMES, contentSecurityPolicy } = require("../../skills/debug-board-server/scripts/lib/board-api");
 const stateMachines = require("../../docs/data/state-machines.json");
@@ -302,7 +303,7 @@ test("should find a cell for every pair of a state and an event of the PageConne
 // Section: the view
 
 // Spec: FR-250
-test("should hold a scroll while a text editor is open or for 5 s after the last key or click", async () => {
+test("should hold a scroll while a text editor is open or for 5 s after the last scroll hold input", async () => {
   const { isScrollHeld } = await loadPageModule("view-guard.mjs");
   assert.equal(isScrollHeld({ isEditing: true, nowMs: 100000, lastInputMs: 0 }), true);
   assert.equal(isScrollHeld({ isEditing: false, nowMs: 10000, lastInputMs: 5001 }), true);
@@ -318,6 +319,82 @@ function screenBoxOf(box, view) {
 }
 
 const VIEW = Object.freeze({ scrollX: 0, scrollY: 0, zoom: 1, width: 1000, height: 700 });
+
+async function scrollerPageOf(elements) {
+  const { createViewScroller } = await loadPageModule("view-scroller.mjs");
+  const { paletteViewOf } = await loadPageModule("palette-presenter.mjs");
+  const page = { nowMs: 10000, appState: { ...VIEW, zoom: { value: VIEW.zoom } }, paletteViews: [] };
+  const api = { getAppState: () => page.appState, getSceneElements: () => elements };
+  page.scroller = createViewScroller({
+    getApi: () => api,
+    getCommonBounds: boundsOfBoxes,
+    updateView: (nextView) => { page.appState = { ...page.appState, ...nextView }; },
+    shouldJumpToView: () => true,
+    nowMs: () => page.nowMs,
+    isEditing: () => false,
+    noteDebug: () => {},
+    showPalette: () => {
+      page.paletteViews.push(paletteViewOf({ connectionState: "Connected", facts: PALETTE_FACTS, hasHeldTarget: page.scroller.hasHeldTarget() }));
+    },
+    focusBoard: () => {},
+  });
+  return page;
+}
+
+// Spec: FR-035, FR-251, FR-1143, FR-1268
+test("given scroll_view to a figure, when an Answer arrives one second later, then the figure stays in view and the New answer button appears", async () => {
+  const { isInView } = await loadPageModule("view-guard.mjs");
+  const region = { x: 4000, y: 1000, width: 200, height: 100 };
+  const answer = elementOf("answer", { type: "text", y: 2000 });
+  const laterAnswer = elementOf("later-answer", { type: "text", y: 5000 });
+  const page = await scrollerPageOf([answer, laterAnswer]);
+
+  page.scroller.onScrollRequested({ region });
+  const figureView = page.appState;
+  assert.equal(isInView(region, { ...figureView, zoom: figureView.zoom.value }), true);
+  assert.equal(page.paletteViews.at(-1).hasHeldItem, false);
+
+  page.nowMs += 1000;
+  page.scroller.showNew("answer", [answer]);
+  assert.deepEqual(page.appState, figureView);
+  assert.equal(page.paletteViews.at(-1).hasHeldItem, true);
+
+  page.nowMs += 4000;
+  page.scroller.showNew("answer", [laterAnswer]);
+  assert.equal(page.paletteViews.at(-1).hasHeldItem, false);
+  assert.equal(isInView(laterAnswer, { ...page.appState, zoom: page.appState.zoom.value }), true);
+});
+
+// Spec: FR-107, FR-250, FR-251, FR-778, FR-779
+test("given wheel, hand-tool, zoom, key or click input, when a drawing arrives during the hold, then the New answer button offers the drawing", async () => {
+  const drawing = elementOf("drawing", { y: 3000 });
+  const actions = [
+    { name: "wheel scroll", events: ["wheel"], view: { scrollY: -100 } },
+    { name: "hand-tool pan", events: ["pointerdown", "pointerup"], view: { scrollX: -300, scrollY: -400 } },
+    { name: "zoom in button", events: ["pointerdown", "pointerup"], view: { zoom: { value: 1.2 } } },
+    { name: "wheel zoom out", events: ["wheel"], view: { zoom: { value: 0.8 } } },
+    { name: "key", events: ["keydown"], view: {} },
+    { name: "click", events: ["pointerdown", "pointerup"], view: {} },
+  ];
+  for (const { name, events, view } of actions) {
+    const page = await scrollerPageOf([drawing]);
+    for (const event of events) {
+      page.nowMs += 6000;
+      page.scroller.notePersonInput(event);
+    }
+    page.appState = { ...page.appState, ...view };
+    const personView = page.appState;
+
+    page.nowMs += 1000;
+    page.scroller.showNew("drawing", [drawing]);
+    assert.deepEqual(page.appState, personView, name);
+    assert.equal(page.paletteViews.at(-1).hasHeldItem, true, name);
+
+    page.scroller.showHeldItem();
+    assert.notDeepEqual(page.appState, personView, name);
+    assert.equal(page.paletteViews.at(-1).hasHeldItem, false, name);
+  }
+});
 
 // Spec: FR-317, FR-975
 test("a new drawing comes whole into view with 40 px around it, at 50% or more", async () => {
@@ -987,18 +1064,30 @@ function boundsOfBoxes(elements) {
   ];
 }
 
-// Spec: FR-1135, FR-1136, IMPS-695, IMPS-711
-test("given a drawing at a requested point over a text of a Person and a text of a framework, when the drawing is placed, then it moves below the text of the Person only", async () => {
+// Spec: FR-1135, FR-1136, IMPS-695
+test("given a Person's text and a Claude drawing below it, when a new drawing shifts, then it clears both Items", async () => {
   const { freeSpacePlacementOf } = await loadPageModule("edit-plan.mjs");
   const job = { requestedPoint: { x: 280, y: 280 }, x: 280, y: 280 };
   const fresh = [elementOf("box", { x: 280, y: 280, width: 200, height: 100 })];
   const idea = elementOf("idea", { type: "text", x: 300, y: 300, width: 120, height: 25 });
-  const slot = elementOf("slot", { type: "text", x: 300, y: 400, width: 120, height: 25, customData: { grwbKind: "framework" } });
-  const placed = freeSpacePlacementOf(job, fresh, new Map([[idea.id, idea], [slot.id, slot]]), boundsOfBoxes);
-  assert.deepEqual(placed.elements.map((element) => element.y), [335], "the framework text is no text of a Person");
-  assert.deepEqual(placed.shift, { isShifted: true, drawingStartPoint: { x: 280, y: 335 } });
-  const unrequested = freeSpacePlacementOf({ x: 280, y: 280 }, fresh, new Map([[idea.id, idea]]), boundsOfBoxes);
-  assert.deepEqual([unrequested.elements, unrequested.shift], [fresh, { isShifted: false }], "with no requested point the drawing stays");
+  const drawing = elementOf("drawing", { x: 300, y: 400, width: 120, height: 30, customData: { grwbKind: "claudeItem" } });
+  const deleted = elementOf("deleted", { x: 300, y: 470, width: 120, height: 60, isDeleted: true });
+
+  const textOnly = new Map([[idea.id, idea]]);
+  const firstShift = freeSpacePlacementOf(job, fresh, textOnly, boundsOfBoxes);
+  assert.deepEqual(firstShift.shift, { isShifted: true, drawingStartPoint: { x: 280, y: 335 } });
+
+  const scene = new Map([[idea.id, idea], [drawing.id, drawing], [deleted.id, deleted]]);
+  const [firstCandidate] = firstShift.elements;
+  assert.deepEqual(overlapIdsOf(new Map([...scene, [firstCandidate.id, firstCandidate]]), [firstCandidate.id]), [drawing.id]);
+  const placed = freeSpacePlacementOf(job, fresh, scene, boundsOfBoxes);
+  assert.deepEqual(placed.shift, { isShifted: true, drawingStartPoint: { x: 280, y: 440 } });
+  const [landed] = placed.elements;
+  assert.deepEqual([landed.x, landed.y], [280, 440]);
+  assert.deepEqual(overlapIdsOf(new Map([...scene, [landed.id, landed]]), [landed.id]), []);
+
+  const unrequested = freeSpacePlacementOf({ x: 280, y: 280 }, fresh, scene, boundsOfBoxes);
+  assert.deepEqual(unrequested, { elements: fresh, shift: { isShifted: false } });
 });
 
 // Spec: FR-930, IMPS-99
@@ -1038,6 +1127,151 @@ test("SCN-407: The line height of the texts of a Mermaid drawing", async () => {
     const box = boardSkeleton({ type: "rectangle", x: 0, y: 0, width: 80, height: 40, label: { text: "B" } }, look);
     assert.deepEqual([text.lineHeight, box.label.lineHeight], [1.25, 1.25], font);
   }
+});
+
+// Why: The Page converts Mermaid in the browser. These fixtures give the Page layout the Elements that follow conversion.
+function mermaidFixtureOf(look, boardSkeleton, nodes, edges) {
+  const shapes = nodes.map(({ id, type = "rectangle", x, y }) => (
+    elementOf(id, boardSkeleton({ type, x, y, width: 70, height: 40 }, look))
+  ));
+  const shapesById = new Map(shapes.map((shape) => [shape.id, shape]));
+  const centerOf = (shape) => [shape.x + shape.width / 2, shape.y + shape.height / 2];
+  const edgeElements = edges.flatMap(([id, startId, endId, text]) => {
+    const [x, y] = centerOf(shapesById.get(startId));
+    const [endX, endY] = centerOf(shapesById.get(endId));
+    const arrow = elementOf(id, {
+      ...boardSkeleton({ type: "arrow", x, y, points: [[0, 0], [endX - x, endY - y]], endArrowhead: "arrow" }, look),
+      elbowed: false,
+      startBinding: { elementId: startId },
+      endBinding: { elementId: endId },
+      boundElements: text ? [{ id: `${id}-text`, type: "text" }] : [],
+    });
+    if (!text) return [arrow];
+    const label = boardSkeleton({
+      type: "text", x: (x + endX) / 2, y: (y + endY) / 2,
+      width: text.length * 10, height: 20, text, originalText: text, containerId: id,
+    }, look);
+    return [arrow, elementOf(`${id}-text`, label)];
+  });
+  return [...shapes, ...edgeElements];
+}
+
+function arrowSegmentsOf(arrow) {
+  const points = arrow.points.map(([x, y]) => [arrow.x + x, arrow.y + y]);
+  return points.slice(1).map((point, index) => [points[index], point]);
+}
+
+function segmentIntersectsBox([[startX, startY], [endX, endY]], box) {
+  return Math.min(startX, endX) <= box.x + box.width && Math.max(startX, endX) >= box.x
+    && Math.min(startY, endY) <= box.y + box.height && Math.max(startY, endY) >= box.y;
+}
+
+const MERMAID_LOOP_FIXTURES = [
+  {
+    name: "a three-node cycle",
+    source: "%% cycle\ngraph LR\n  A --> B --> C\n  C -->|again| A",
+    nodes: [{ id: "A", x: 0, y: 0 }, { id: "B", x: 110, y: 0 }, { id: "C", x: 220, y: 0 }],
+    edges: [["start", "A", "B"], ["next", "B", "C"], ["back", "C", "A", "again"]],
+  },
+  {
+    name: "a decision with a no branch that loops back",
+    source: "flowchart TD\n  A --> B{Checked}\n  B --> C{Ready}\n  C -->|no| A\n  C -->|yes| D",
+    nodes: [
+      { id: "A", x: 100, y: 0 }, { id: "B", type: "diamond", x: 100, y: 90 },
+      { id: "C", type: "diamond", x: 100, y: 180 }, { id: "D", x: 100, y: 270 },
+    ],
+    edges: [["start", "A", "B"], ["check", "B", "C"], ["back", "C", "A", "no"], ["done", "C", "D", "yes"]],
+  },
+];
+
+// Spec: FR-1142, FR-1259, FR-1260, FR-1261, FR-1262, IMPS-767
+for (const { name, source, nodes, edges } of MERMAID_LOOP_FIXTURES) {
+  test(`given ${name}, when Mermaid uses the default style, then arrows clear the nodes and labels clear the lines`, async () => {
+    const { boardSkeleton, mermaidElementsOf, mermaidLookOf } = await loadPageModule("mermaid-look.mjs");
+    const job = { source };
+    const converted = mermaidFixtureOf(mermaidLookOf(job), boardSkeleton, nodes, edges);
+    const made = mermaidElementsOf(converted, job, FAKE_MEASURE);
+    const shapes = made.filter((element) => element.type === "rectangle" || element.type === "diamond");
+    const arrows = made.filter((element) => element.type === "arrow");
+    const labels = made.filter((element) => element.type === "text");
+    assert.equal(arrows.length, edges.length);
+    assert.equal(labels.length, edges.filter((edge) => edge[3]).length);
+    assert.ok(made.every((element) => element.roughness === 0));
+    assert.ok(labels.every((label) => label.fontFamily === 6));
+    assert.ok(arrows.find((arrow) => arrow.id === "back").points.length > 2);
+    for (const arrow of arrows) {
+      assert.equal(arrow.elbowed, true, arrow.id);
+      const [, startId, endId] = edges.find(([id]) => id === arrow.id);
+      assert.deepEqual([arrow.startBinding.elementId, arrow.endBinding.elementId], [startId, endId]);
+      for (const segment of arrowSegmentsOf(arrow)) {
+        const [[startX, startY], [endX, endY]] = segment;
+        assert.ok(startX === endX || startY === endY, arrow.id);
+        for (const shape of shapes.filter(({ id }) => id !== startId && id !== endId)) {
+          assert.equal(segmentIntersectsBox(segment, shape), false, `${arrow.id} and ${shape.id}`);
+        }
+        for (const label of labels) {
+          assert.equal(segmentIntersectsBox(segment, label), false, `${arrow.id} and ${label.text}`);
+        }
+      }
+    }
+    for (const label of labels) {
+      const arrow = arrows.find(({ id }) => label.id === `${id}-text`);
+      assert.equal(label.containerId, null);
+      assert.equal(label.groupIds[0], arrow.groupIds[0]);
+    }
+  });
+}
+
+// Spec: IMPS-767
+test("given a wrapped node label, when the Page finishes a flowchart, then it routes the edge after fitting the label", async () => {
+  const { boardSkeleton, mermaidElementsOf, mermaidLookOf } = await loadPageModule("mermaid-look.mjs");
+  const { fittedLabelsOf } = await loadPageModule("edit-plan.mjs");
+  const { flowchartElementsOf } = await loadPageModule("mermaid-flowchart.mjs");
+  const job = { source: "flowchart LR\n A --> B" };
+  const converted = mermaidFixtureOf(mermaidLookOf(job), boardSkeleton,
+    [{ id: "A", x: 0, y: 0 }, { id: "B", x: 220, y: 0 }],
+    [["edge", "A", "B"]]);
+  converted.push(elementOf("node-label", {
+    type: "text", containerId: "A", text: "one two\nthree four",
+    originalText: "one two three four", fontSize: 20, fontFamily: 6,
+  }));
+  const fitted = fittedLabelsOf(converted, FAKE_MEASURE);
+  assert.ok(fitted.find(({ id }) => id === "A").width > 70);
+  // Why: IMPS-766 applies the stroke roughness after routing; this test checks the routing only.
+  const withoutRoughness = (elements) => elements.map(({ roughness, ...rest }) => rest);
+  assert.deepEqual(withoutRoughness(mermaidElementsOf(converted, job, FAKE_MEASURE)), withoutRoughness(flowchartElementsOf(fitted)));
+});
+
+// Spec: FR-264, FR-1142
+test("given drawStyle clean, when the Page finishes a Mermaid flowchart, then it keeps the clean style and edge geometry", async () => {
+  const { boardSkeleton, mermaidElementsOf, mermaidLookOf } = await loadPageModule("mermaid-look.mjs");
+  const { source, nodes, edges } = MERMAID_LOOP_FIXTURES[0];
+  const job = { source, drawStyle: "clean" };
+  const converted = mermaidFixtureOf(mermaidLookOf(job), boardSkeleton, nodes, edges);
+  const made = mermaidElementsOf(converted, job, FAKE_MEASURE);
+  assert.deepEqual(made, converted);
+  for (const element of made) {
+    assert.equal(element.strokeColor, "#000000");
+    assert.equal(element.roughness, 0);
+    if (element.type === "text") assert.equal(element.fontFamily, 8);
+  }
+});
+
+// Spec: FR-1142, FR-1259, IMPS-766
+test("given a sequence diagram, when Mermaid uses the default style, then its shapes and lines have steady strokes", async () => {
+  const { boardSkeleton, mermaidElementsOf, mermaidLookOf } = await loadPageModule("mermaid-look.mjs");
+  const job = { source: "sequenceDiagram\n  A->>B: hello" };
+  const look = mermaidLookOf(job);
+  const skeletons = [
+    { id: "actor", type: "rectangle", x: 0, y: 0, width: 70, height: 40 },
+    { id: "lifeline", type: "line", x: 35, y: 40, points: [[0, 0], [0, 100]] },
+    { id: "message", type: "arrow", x: 35, y: 80, points: [[0, 0], [100, 0]] },
+    { id: "label", type: "text", x: 65, y: 60, text: "hello" },
+  ];
+  const converted = skeletons.map((skeleton) => ({ ...boardSkeleton(skeleton, look), roughness: 1 }));
+  const made = mermaidElementsOf(converted, job, FAKE_MEASURE);
+  assert.deepEqual(made, converted.map((element) => ({ ...element, roughness: 0 })));
+  assert.equal(made.find(({ id }) => id === "label").fontFamily, 6);
 });
 
 // Section: the files of the Page

@@ -1,7 +1,9 @@
-// Summary: MermaidLook (Adapter) shall give the options of Mermaid and the look of each Skeleton of a Mermaid drawing.
-// Spec: FR-116, FR-264, FR-522, FR-921, FR-1141, FR-1142, IMPS-107, IMPS-163, IMPS-164, IMPS-165, IMPS-697
+// Summary: MermaidLook (Adapter) shall give the options of Mermaid and finish the look and layout of a Mermaid drawing.
+// Spec: FR-116, FR-264, FR-522, FR-921, FR-1141, FR-1142, FR-1259, IMPS-107, IMPS-163, IMPS-164, IMPS-165, IMPS-697
 
+import { fittedLabelsOf } from "./edit-plan.mjs";
 import { CLAUDE_COLOR, FONT_NAMES } from "./excalidraw-look.mjs";
+import { flowchartElementsOf } from "./mermaid-flowchart.mjs";
 
 // Spec: FR-1141, IMPS-697
 export const FONT_FAMILY_BY_FONT = Object.freeze({ handDrawn: 5, normal: 6, code: 8 });
@@ -17,6 +19,9 @@ const MERMAID_MAX_TEXT_CHARS = 20000;
 // Spec: FR-921
 // Why: Excalidraw gives each font its own line height (Nunito 1.35), so the look sets the line height of FR-921 by name.
 const MERMAID_LINE_HEIGHT = 1.25;
+// Spec: FR-264, FR-1259
+const STEADY_MERMAID_SHAPE = Object.freeze({ roughness: 0 });
+const FLOWCHART_HEADER = /^(?:\s*%%[^\n]*\n)*\s*(?:flowchart|graph)(?=\s|;|$)/;
 
 // Summary: mermaidOptionsOf shall return the options of `parseMermaidToExcalidraw` for a CSS font list.
 // Spec: IMPS-107, IMPS-163
@@ -49,7 +54,7 @@ export function mermaidLookOf(job) {
   return Object.freeze({
     color: isClean ? "#000000" : CLAUDE_COLOR,
     fontFamilyCss,
-    shape: isClean ? Object.freeze({ roughness: 0 }) : Object.freeze({}),
+    shape: STEADY_MERMAID_SHAPE,
     text: Object.freeze({ fontFamily, lineHeight: MERMAID_LINE_HEIGHT }),
   });
 }
@@ -79,4 +84,12 @@ export function boardSkeleton(skeleton, look) {
     out.label = label;
   }
   return out;
+}
+
+// Summary: mermaidElementsOf shall fit node labels and finish the geometry of the converted Elements.
+// Spec: IMPS-108, IMPS-766, IMPS-767
+// @purity semi-pure-mutable
+export function mermaidElementsOf(elements, job, measure) {
+  const fitted = fittedLabelsOf(elements, measure).map((element) => ({ ...element, ...STEADY_MERMAID_SHAPE }));
+  return job.drawStyle === undefined && FLOWCHART_HEADER.test(job.source) ? flowchartElementsOf(fitted) : fitted;
 }
