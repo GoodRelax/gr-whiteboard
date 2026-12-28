@@ -617,7 +617,9 @@ async function stopDetachedServer(server) {
   if (lock === null) return;
   const { pid } = lock;
   await request(server.controlPort, "POST", "/v1/stop", { limitMs: 2000 }).catch(() => undefined);
-  await until(() => !fs.existsSync(lockPath), "the end of the Board Server", 5000).catch(() => {
+  // Why: A second start that waits for the lock can take it at once, so the pid tells the end of this Board Server.
+  const holdsLock = () => fs.existsSync(lockPath) && jsonOrNull(fs.readFileSync(lockPath, "utf8"))?.pid === pid;
+  await until(() => !holdsLock(), "the end of the Board Server", 5000).catch(() => {
     // @purity non-pure
     try {
       process.kill(pid, "SIGKILL");

@@ -327,7 +327,7 @@ test("given the retired flag --mode, when board.js start runs, then it refuses w
 async function lanStartOn(t, root, command) {
   const [port, controlPort, caPort, lanPort] = await fixtures.freePorts(4);
   const ports = ["--port", String(port), "--control-port", String(controlPort), "--ca-port", String(caPort), "--lan-port", String(lanPort)];
-  t.after(() => fixtures.stopDetachedServer({ dataRoot: root, controlPort }));
+  fixtures.onEnd(t, () => fixtures.stopDetachedServer({ dataRoot: root, controlPort }));
   const reply = await runCli(t, fixtures.BOARD_CLI, [...command, "--skips-board", ...ports]);
   return { reply, port, controlPort, lanPort };
 }
@@ -498,7 +498,13 @@ test("SCN-507: A second start during a long migration", async (t) => {
   fs.writeFileSync(lockPath, JSON.stringify({ pid: process.pid, startedMs: Date.now() }));
   const markFolder = fixtures.tempFolder(t, "cli-marks");
   const controlPort = await freePortOf();
-  fixtures.onEnd(t, () => fixtures.stopDetachedServer({ dataRoot: root, controlPort }));
+  const serverLockPath = path.join(root, "server.lock");
+  // Why: The Board Server of the other start waits up to 3 s for the lock, so it can start when the first one stops.
+  fixtures.onEnd(t, async () => {
+    await fixtures.stopDetachedServer({ dataRoot: root, controlPort });
+    await fixtures.until(() => fs.existsSync(serverLockPath), "the Board Server of the other start", 1000).catch(() => undefined);
+    await fixtures.stopDetachedServer({ dataRoot: root, controlPort });
+  });
   const args = await startArgsOn(root, controlPort);
   const env = lockBarrierPreload(markFolder, markFolder, "migration.lock");
   const starts = [runCli(t, fixtures.BOARD_CLI, args, env), runCli(t, fixtures.BOARD_CLI, args, env)];
