@@ -280,3 +280,47 @@ test("SCN-676: No open streams remain at the reply deadline", async (t) => {
   assert.equal((await context.post("A", "waiting")).json.signal, "waiting");
   assert.deepEqual(signals, ["working", "unresponsive", "waiting"]);
 });
+
+// Spec: FR-1125, FR-236, IMPS-657, IMPS-690
+test("a returning Watcher gets the Sends that remain unread for its session", async (t) => {
+  const context = await aliveApi(t);
+  const board = context.host.sessionFor("plan");
+  const pageId = "page-0001";
+  board.addPage(pageId, () => {}, true, () => {});
+
+  const sendMessage = (seq) => {
+    board.receiveElements(pageId, [{
+      id: `message-${seq}`, type: "text", text: `message ${seq}`, version: 1, versionNonce: 1,
+      x: 0, y: seq * 100, width: 100, height: 25, fontSize: 20, fontFamily: 5, updated: START_MS,
+    }], null);
+    assert.equal(board.send(pageId).sentCount, 1);
+  };
+  const closeWatch = async (watch) => {
+    watch.close();
+    await until(async () => (await context.status()).json.watchers.count === 1, "the server closing A's watch");
+  };
+  const readSends = async (session, seqs) => {
+    const read = await call(context.port, "GET", "/v1/boards/plan/sends?since=0");
+    assert.equal(read.status, 200);
+    assert.deepEqual(read.json.sends.map((send) => send.seq), seqs);
+    const shown = await call(context.port, "POST", "/v1/boards/plan/sends/shown", { session, seqs });
+    assert.equal(shown.status, 200);
+  };
+
+  const first = await context.watch("wb-a", "A");
+  await context.watch("wb-b", "B");
+  await closeWatch(first);
+  sendMessage(1);
+  await readSends("B", [1]);
+
+  const returned = await context.watch("wb-a", "A");
+  await until(() => returned.events.includes("MessagesSent"), "the Send on A's watch");
+  await closeWatch(returned);
+  sendMessage(2);
+  await readSends("A", [1, 2]);
+
+  const afterRead = await context.watch("wb-a", "A");
+  assert.equal((await context.closeBoard()).status, 200);
+  await until(() => afterRead.isEnded, "the end of A's watch");
+  assert.deepEqual(afterRead.events.filter((event) => event === "MessagesSent"), []);
+});

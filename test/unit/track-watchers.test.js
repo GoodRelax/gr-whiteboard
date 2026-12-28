@@ -23,6 +23,7 @@ function setup() {
   const registry = createTrackWatchers({
     clock: {
       now: () => nowMs,
+      monoNowMs: () => nowMs,
       // @purity non-pure
       setTimeout(callback, ms) {
         const timer = { callback, atMs: nowMs + ms };
@@ -502,6 +503,23 @@ test("given two names in a paused grace, when the grace resumes after an unload 
   assert.equal(timerCount(), 2);
   pass(10000);
   assert.deepEqual([registry.state(), told.at(-1), raised.at(-1)], ["Unwatched", [0], ["BoardUnwatched", null]]);
+});
+
+// Spec: FR-230, FR-1027, FR-742, IMPS-323
+test("given repeated failed unloads, when the original grace ends, then the last Watcher drops at its original deadline", () => {
+  const { registry, told, raised, join, pass, timerCount } = setup();
+  join("wb-a", "s1").close();
+  pass(4000);
+  registry.pause();
+  pass(1000);
+  registry.resume();
+  pass(4999);
+  registry.pause();
+  registry.resume();
+  assert.deepEqual([registry.state(), told.at(-1), timerCount()], ["GraceWaiting", [1, "wb-a"], 1]);
+  pass(1);
+  assert.deepEqual([registry.state(), told.at(-1), raised.at(-1), timerCount()],
+    ["Unwatched", [0], ["BoardUnwatched", null], 0]);
 });
 
 // Spec: FR-1210, FR-1277

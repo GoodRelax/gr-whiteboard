@@ -285,6 +285,16 @@ test("given a Send that is unread, when a client asks for the status, then the r
   });
 });
 
+// Spec: FR-1125, FR-236, IMPS-657, IMPS-658
+test("a shown Sends note carries the supplied session key to the Board", async () => {
+  await withApi(async ({ port, calls }) => {
+    const session = "x".repeat(64);
+    const reply = await call(port, "POST", "/v1/boards/a/sends/shown", { seqs: [3, 4], expiredSendCount: 2, session });
+    assert.equal(reply.status, 200);
+    assert.deepEqual(calls, [["markSendsShown", { seqs: [3, 4], expiredSendCount: 2, sessionKey: session }]]);
+  });
+});
+
 // Spec: SCN-550, FR-1102, IMPS-658
 test("SCN-550: A note of a read which the Board Server refuses", async () => {
   await withApi(async ({ port, calls }) => {
@@ -468,6 +478,10 @@ test("given a wrong field in a body, when a client posts it, then it gets 400 wi
       ["/rename", { title: " " }, "InvalidTitle"], ["/rename", { title: "x".repeat(81) }, "InvalidTitle"],
       ["/activity", { activity: "reading" }, "InvalidSession"], ["/activity", { session: "", activity: "reading" }, "InvalidSession"],
       ["/activity", { session: "x".repeat(65), activity: "reading" }, "InvalidSession"],
+      ["/sends/shown", { seqs: [1], session: "" }, "InvalidSession"],
+      ["/sends/shown", { seqs: [1], session: "x".repeat(65) }, "InvalidSession"],
+      ["/sends/shown", { seqs: [1], session: 1 }, "InvalidSession"],
+      ["/sends/shown", { seqs: [1], session: null }, "InvalidSession"],
     ];
     for (const [rest, body, error] of cases) {
       const reply = await call(port, "POST", `/v1/boards/a${rest}`, body);

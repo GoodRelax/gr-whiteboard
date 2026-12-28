@@ -417,7 +417,7 @@ test("given Sends 2 and 3 unread, when read_messages runs, then it posts reading
     && fake.requests.filter((entry) => isActivityRequest(entry) && entry.body.activity === "reading").length === 2);
   assert.deepEqual(fake.requests.filter(isActivityRequest).map(({ body }) => body.activity), ["working", "reading", "reading"]);
   assert.deepEqual(fake.toolRequests().slice(-2).map(({ path: requestPath }) => requestPath), ["/v1/boards/sales/sends", "/v1/boards/sales/sends/shown"]);
-  assert.deepEqual(fake.last().body, { seqs: [2, 3] });
+  assert.deepEqual(fake.last().body, { seqs: [2, 3], session: fake.session.sessionKey });
 });
 
 // Spec: FR-761
@@ -453,7 +453,7 @@ test("given 7 read Sends and 32 kept Sends of which the Server holds 20, when re
   await readEverySend(fake, 7);
   const many = await readEverySend(fake, 32);
   assert.match(many.text, /^includedSendCount=20 expiredSendCount=5 isUntrusted=true\n/);
-  assert.deepEqual(fake.last().body, { seqs: Array.from({ length: 20 }, (_, i) => i + 13), expiredSendCount: 5 });
+  assert.deepEqual(fake.last().body, { seqs: Array.from({ length: 20 }, (_, i) => i + 13), expiredSendCount: 5, session: fake.session.sessionKey });
 });
 
 // Spec: FR-959
@@ -503,7 +503,10 @@ test("given the unread Sends 7 and 9, when read_messages shows them and then Sen
   const { fake, shownNotes } = await startPartlyReadFake(t);
   await fake.call("read_messages");
   await fake.call("read_messages", { sentAtMs: 8 });
-  assert.deepEqual(shownNotes(), [{ seqs: [7, 9] }, { seqs: [8] }]);
+  assert.deepEqual(shownNotes(), [
+    { seqs: [7, 9], session: fake.session.sessionKey },
+    { seqs: [8], session: fake.session.sessionKey },
+  ]);
 });
 
 // Spec: FR-391, FR-759, FR-1102, IMPS-657, IMPS-671

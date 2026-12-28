@@ -1539,7 +1539,7 @@
       ],
       "post": {
         "operationId": "markSendsShown",
-        "description": "Notes which Sends a `read_messages` has shown. The request loads no Board. traces: FR-1102, FR-1103",
+        "description": "Notes which Sends a `read_messages` has shown. For watch gaps, the note applies to the supplied session, or to all sessions when `session` is omitted. The request loads no Board. traces: FR-1102, FR-1103, FR-1125, FR-236",
         "requestBody": {
           "description": "The body, of at most 1 MB. traces: FR-1102",
           "required": true,
@@ -1563,7 +1563,7 @@
             }
           },
           "400": {
-            "description": "An error reply with the code `InvalidJson` or `InvalidBoardId` or `InvalidQuery`. traces: FR-1102, FR-140",
+            "description": "An error reply with the code `InvalidJson` or `InvalidBoardId` or `InvalidQuery` or `InvalidSession`. traces: FR-1102, FR-140, IMPS-658",
             "content": {
               "application/json": {
                 "schema": {
@@ -1576,6 +1576,9 @@
                     },
                     {
                       "$ref": "error-reply.schema.json#/$defs/InvalidQuery"
+                    },
+                    {
+                      "$ref": "error-reply.schema.json#/$defs/InvalidSession"
                     }
                   ]
                 }
@@ -4295,6 +4298,9 @@
           "expiredSendCount": {
             "type": "integer",
             "minimum": 0
+          },
+          "session": {
+            "$ref": "board-types.schema.json#/$defs/session"
           }
         },
         "additionalProperties": false

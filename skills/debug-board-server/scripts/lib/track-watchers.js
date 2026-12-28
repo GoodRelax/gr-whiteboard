@@ -127,7 +127,9 @@ function createTrackWatchers({
       case "sendWatchersIfChanged":
       case "sendNoWatchers": return tellWatchers(stageOutput);
       case "clearGraceTimer": return context.replaced ? context.replaced.graceTimer.clear() : undefined;
-      case "startGraceTimer": return context.watcher.graceTimer.start();
+      case "startGraceTimer":
+        context.watcher.graceDeadlineMs = clock.monoNowMs() + graceMs;
+        return context.watcher.graceTimer.start();
       case "raiseBoardWatched": return raiseToBoardSignal("BoardWatched", null, stageOutput);
       case "raiseWatcherDropped": return raiseToBoardSignal("WatcherDropped", context.watcher.session, stageOutput);
       case "raiseBoardUnwatched": return raiseToBoardSignal("BoardUnwatched", null, stageOutput);
@@ -231,15 +233,18 @@ function createTrackWatchers({
       watchers.clear();
       for (const watcher of ending) endWith(watcher, line);
     },
-    // Summary: pause shall stop every grace timer, and resume shall start each one again for an unload that failed.
-    // Spec: IMPS-323
+    // Summary: pause shall clear the grace timers for an unload, and resume shall keep their original deadlines after a failed save.
+    // Spec: FR-230, FR-1027, IMPS-323
     // @purity non-pure
     pause() {
       for (const watcher of watchers.values()) watcher.graceTimer.clear();
     },
     // @purity non-pure
     resume() {
-      for (const watcher of watchers.values()) if (!watcher.isOn && watcher.graceTimer.state() === "Idle") watcher.graceTimer.start();
+      for (const watcher of watchers.values()) {
+        if (watcher.isOn || watcher.graceTimer.state() === "Running") continue;
+        watcher.graceTimer.start(Math.max(0, watcher.graceDeadlineMs - clock.monoNowMs()));
+      }
     },
     // Summary: view shall return the Watchers whose stream is open now; `shown` is what the Pages were told last.
     // @purity semi-pure-mutable

@@ -418,6 +418,37 @@ test("given Sends that came while the stream was broken, when the stream opens a
   assert.equal(sentAt().length, 4, "a Send is never told twice");
 });
 
+// Spec: FR-1030, FR-1125, FR-1209, IMPS-579, SCN-456
+test("given replay and recovery in either order, when two Sends share a time, then each prints once before the alive check", async () => {
+  const kept = ["one", "two"].map((name, index) => ({
+    seq: index + 1, atMs: 5,
+    sentContent: { event: "MessagesSent", messages: [{ id: name, text: name, to: [name] }], boardChanges: [] },
+  }));
+  const check = JSON.stringify({ formatVersion: 2, event: "AliveCheckRequested", board: "a", atMs: 8, level: "info" });
+  for (const firstSource of ["stream", "request"]) {
+    const reply = Promise.resolve(kept);
+    const watch = makeWatch({ readSends: () => reply });
+    watch.client.start();
+    watch.stream().onOpen();
+    watch.stream().onLine(STARTED_LINE);
+    watch.stream().onEnd();
+    watch.pass(WATCH_RETRY_DELAY_MS);
+    watch.stream().onOpen();
+    watch.stream().onLine(STARTED_LINE.replace('"atMs":1', '"atMs":8'));
+    if (firstSource === "request") await reply;
+    for (const { atMs, sentContent } of kept) {
+      watch.stream().onLine(JSON.stringify({ formatVersion: 2, ...sentContent, board: "a", atMs, level: "info" }));
+    }
+    watch.stream().onLine(check);
+    await reply;
+    const printed = watch.printed.map((line) => JSON.parse(line));
+    assert.deepEqual(printed.map((event) => event.event),
+      ["WatchStarted", "MessagesSent", "MessagesSent", "AliveCheckRequested"], firstSource);
+    assert.deepEqual(printed.slice(1, 3).map((event) => event.to), [["one"], ["two"]], firstSource);
+    assert.equal(watch.printed.at(-1), check);
+  }
+});
+
 // Spec: IMPS-580, FR-716
 test("given a retry, when the Board Server sends WatchStarted again, then the watch prints no second WatchStarted", async () => {
   const { watch } = await watchWithMissedSends();

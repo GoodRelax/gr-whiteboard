@@ -21,7 +21,7 @@ const CLOSE_LIMIT_MS = 2000;
 const MAX_TITLE_CHARS = 80;
 const MAX_ANSWERED_ID_CHARS = 64;
 // Spec: IMPS-719, FR-1206
-// Why: One limit for the session of `open`, `watch`, and `activity`, so the end of a Watcher can drop the activity of each session.
+// Why: `open`, `watch`, `activity`, and `sends/shown` use the same limit to identify a session.
 const MAX_SESSION_KEY_CHARS = 64;
 // Spec: FR-869
 // Why: The reply of an error that is no AppError names no inner detail; debug.log holds its code and the route.
@@ -185,8 +185,8 @@ function createControlApi({ host, config, clock, pageLibraryFetcher, redact, deb
     return readerOf(found).sends(sentAtMs === null ? { since } : { sentAtMs });
   }
 
-  // Summary: markSendsShown shall note which Sends a `read_messages` showed as a whole (`seqs`), and how many lost ones it told (`expiredSendCount`).
-  // Spec: FR-1102, IMPS-658
+  // Summary: markSendsShown shall note the complete Sends, the told loss, and the session of a read.
+  // Spec: FR-1102, FR-1125, FR-236, IMPS-658
   // Why: `GET .../sends` also serves the watch of client.js, which shows no text of a Send, so the read tells it by itself.
   // @purity non-pure
   function markSendsShown({ found, body }) {
@@ -195,7 +195,9 @@ function createControlApi({ host, config, clock, pageLibraryFetcher, redact, deb
     if (!Array.isArray(seqs) || !seqs.every(isCount) || !isCount(expiredSendCount)) {
       throw new AppError("InvalidQuery", 400, "give seqs as a list of whole numbers, and expiredSendCount as a whole number");
     }
-    readerOf(found).markSendsShown({ seqs, expiredSendCount });
+    const sessionKey = body.session === undefined ? undefined : sessionKeyOf(body.session);
+    if (sessionKey === null) throw new AppError("InvalidSession", 400, `session must be 1 to ${MAX_SESSION_KEY_CHARS} characters`);
+    readerOf(found).markSendsShown({ seqs, expiredSendCount, ...(sessionKey === undefined ? {} : { sessionKey }) });
     return {};
   }
 

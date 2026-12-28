@@ -225,8 +225,8 @@ function refusalLine(refusal) {
 // Why: `openStream(handlers)` returns a close function; `print`, `exit`, and `clock` are ports, so a test needs no
 // Board Server and no time. The Board Server writes the line WatchStarted, because only it knows the name that it gave,
 // and the client prints it as it comes (`takeLine`); after a retry the same watch goes on, so a second WatchStarted stays out.
-// Why: `readSends(board)` resolves to the kept Sends of the Board. A Send that came while the stream was broken is in no
-// stream, so after a retry the client prints the line of each such Send, or nobody would wake the Agent.
+// Why: `readSends(board)` resolves to the kept Sends of the Board. The new stream can replay the same Sends,
+// so each retry matches the copies from the two sources in either order.
 // Why: The WatchRetryTimer and the RetryDelayTimer are TimerStateMachines (4.4.12) that raise their events here.
 // @purity non-pure
 function createWatchClient({ board, openStream, readSends, print, exit, warn, clock }) {
@@ -235,6 +235,7 @@ function createWatchClient({ board, openStream, readSends, print, exit, warn, cl
   let isStarted = false;
   // Why: The time of the last line of a Send, or of the start, by the clock of the Board Server; a later kept Send was never printed.
   let coveredMs = 0;
+  let recovery = null;
   let closeStream = () => undefined;
   const watchRetryTimer = createTimer({ clock, durationMs: WATCH_RETRY_WINDOW_MS, onExpired: () => dispatch("WatchRetryTimerExpired") });
   const retryDelayTimer = createTimer({ clock, durationMs: WATCH_RETRY_DELAY_MS, onExpired: () => dispatch("RetryDelayExpired") });
@@ -282,10 +283,26 @@ function createWatchClient({ board, openStream, readSends, print, exit, warn, cl
     print(event.event === "MessagesSent" ? shortSent(event, boardId) : line);
   }
 
+  // Summary: printRecoveredSend shall print the first copy of a Send and consume its matching copy from the other source.
+  // Spec: FR-1030, FR-1125, IMPS-579
+  // Why: The stream carries no sequence number. Match the shared time and content before shortening the line.
+  // Why: Each match consumes one copy, so two Sends with identical time and content still count twice.
+  // @purity non-pure
+  function printRecoveredSend(event, line, sourceSends, otherSends) {
+    const identity = JSON.stringify([event.atMs, event.messages, event.boardChanges]);
+    const match = otherSends.indexOf(identity);
+    if (match >= 0) {
+      otherSends.splice(match, 1);
+      return;
+    }
+    sourceSends.push(identity);
+    printEvent(event, line);
+  }
+
   // Summary: printMissedSends shall print the Sends after `fromMs` up to `untilMs`, the time at which the stream opened again.
   // Spec: FR-715, FR-1030, IMPS-579
   // @purity non-pure
-  async function printMissedSends(fromMs, untilMs) {
+  async function printMissedSends({ fromMs, untilMs, streamSends, keptSends }) {
     let records = [];
     try {
       records = await readSends(boardId);
@@ -295,8 +312,9 @@ function createWatchClient({ board, openStream, readSends, print, exit, warn, cl
     if (currentWatchClientState === "Ended") return;
     for (const { atMs, sentContent } of missedSendsOf(records, fromMs, untilMs)) {
       const event = { formatVersion: OUTPUT_FORMAT_VERSION, ...sentContent, atMs };
-      printEvent(event, JSON.stringify(event));
+      printRecoveredSend(event, JSON.stringify(event), keptSends, streamSends);
     }
+    streamSends.length = 0;
   }
 
   // Spec: IMPS-580
@@ -308,10 +326,16 @@ function createWatchClient({ board, openStream, readSends, print, exit, warn, cl
     if (event.event === "WatchStarted") {
       const fromMs = coveredMs;
       coveredMs = Math.max(coveredMs, Number(event.atMs) || 0);
-      if (isStarted) return void printMissedSends(fromMs, coveredMs);
+      if (isStarted) {
+        recovery = { fromMs, untilMs: coveredMs, streamSends: [], keptSends: [] };
+        return void printMissedSends(recovery);
+      }
       isStarted = true;
     }
     if (SEND_EVENTS.has(event.event)) coveredMs = Math.max(coveredMs, Number(event.atMs) || 0);
+    if (event.event === "MessagesSent" && recovery && event.atMs > recovery.fromMs && event.atMs <= recovery.untilMs) {
+      return printRecoveredSend(event, line, recovery.streamSends, recovery.keptSends);
+    }
     if (event.event === "BoardIdChanged" && typeof event.board === "string") boardId = event.board;
     printEvent(event, line);
   }

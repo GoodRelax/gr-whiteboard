@@ -270,6 +270,46 @@ test("a new watch stream of a session starts with the unread Sends that came aft
   assert.deepEqual(lines.filter((line) => line.event === "MessagesSent").map((line) => line.messages[0].text), ["in the gap"]);
 });
 
+// Spec: FR-1103, FR-1104, FR-1125, FR-1209, SCN-628
+test("given an alive check while A is away, when B reads a Send, then A gets the Send before the check", (t) => {
+  const { session, clock } = setup(t);
+  const page = join(session);
+  const first = session.openWatch("wb-a", "A", () => {}, () => {});
+  session.openWatch("wb-b", "B", () => {}, () => {});
+  session.postActivity("A", "working");
+  clock.advance(ALIVE_CHECK_AFTER_MS);
+  first.close();
+  clock.advance(1);
+  session.receiveElements(page.pageId, [text("q", "hello")], null);
+  session.send(page.pageId);
+  session.postActivity("B", "reading");
+  session.markSendsShown({ sessionKey: "B", seqs: [1] });
+  assert.deepEqual(session.sendState(), { sendCount: 1 }, "a later session starts after the complete read");
+  const lines = [];
+  session.openWatch("wb-a", "A", (line) => lines.push(JSON.parse(line)), () => {});
+  assert.deepEqual(lines.map((line) => line.event), ["MessagesSent", "AliveCheckRequested"]);
+  assert.equal(lines[0].messages[0].text, "hello");
+});
+
+// Spec: FR-1125, FR-236, IMPS-690, SCN-583
+test("given Sends on both sides of a close in one millisecond, when the Monitor returns, then it gets only the later Send", (t) => {
+  const { session } = setup(t);
+  const page = join(session);
+  const first = session.openWatch("wb-a", "s1", () => {}, () => {});
+  session.receiveElements(page.pageId, [text("q0", "before")], null);
+  session.send(page.pageId);
+  first.close();
+  session.receiveElements(page.pageId, [text("q1", "after", { y: 100 })], null);
+  session.send(page.pageId);
+  assert.deepEqual(session.sends({ since: 0 }).sends.map((record) => record.atMs), [START_MS, START_MS]);
+  const lines = [];
+  const receive = (line) => lines.push(JSON.parse(line));
+  const second = session.openWatch("wb-a", "s1", receive, () => {});
+  second.close();
+  session.openWatch("wb-a", "s1", receive, () => {});
+  assert.deepEqual(lines.map((line) => line.messages[0].text), ["after"]);
+});
+
 // Spec: FR-1125, IMPS-690
 test("a new watch stream of a session with no stream before starts with no Send", (t) => {
   const session = sendsAroundWatchGap(t);

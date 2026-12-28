@@ -224,9 +224,9 @@ function createRunLoadedBoard({
   let tickTimer = null;
   let saveTimer = null;
   let idle = newIdleTimer();
-  // Spec: IMPS-690
-  // Why: session key -> the time at which the last watch stream of the session on this Board ended.
-  const watchEndedAtMs = new Map();
+  // Spec: FR-1125, FR-236, IMPS-690
+  // Why: The Send count at the end of the last stream orders Sends even when the clock gives them the same time.
+  const watchGaps = new Map();
 
   const sendPersonChanges = createSendPersonChanges({
     elements,
@@ -424,20 +424,35 @@ function createRunLoadedBoard({
 
   // Section: the Watchers and the Signal
 
-  // Summary: missedSendLines shall return the watch lines of the Sends after `endedAtMs` that no `read_messages` has shown.
+  // Summary: markSendsShown shall note complete reads for the watch gap and for the start of later sessions.
+  // Spec: FR-1102, FR-1103, FR-1104, FR-1125, FR-236
+  // Why: A note with a session key belongs to that session alone. A keyless note keeps the existing shared handling.
+  // Why: Keep only the sequences still in the Send log, also when a session stays away for many Sends.
+  // @purity non-pure
+  function markSendsShown({ sessionKey, ...shown }) {
+    if (watchGaps.size > 0 && shown.seqs?.length > 0) {
+      const keptSeqs = sentLog.readSince(0).sends.map((record) => record.seq);
+      const gaps = sessionKey === undefined ? watchGaps.values() : [watchGaps.get(sessionKey)];
+      for (const gap of gaps) {
+        if (gap === undefined) continue;
+        gap.shownSeqs = keptSeqs.filter((seq) => seq > gap.sendCount && (gap.shownSeqs.includes(seq) || shown.seqs.includes(seq)));
+      }
+    }
+    keepBoardOnDisk.markSendsShown(shown);
+  }
+
+  // Summary: missedSendLines shall return the kept Sends that came during the watch gap and still await a read by the session.
   // Spec: FR-1125, FR-236, IMPS-690
   // @purity semi-pure-mutable
-  function missedSendLines(endedAtMs) {
-    const { unreadStartPoint } = sentLog.sendLogSummary();
-    if (unreadStartPoint === undefined) return [];
-    return sentLog.readSince(unreadStartPoint.seenCount).sends
-      .filter((record) => record.atMs > endedAtMs && !unreadStartPoint.shownSeqs.includes(record.seq))
+  function missedSendLines({ sendCount, shownSeqs }) {
+    return sentLog.readSince(sendCount).sends
+      .filter((record) => !shownSeqs.includes(record.seq))
       .map((record) => eventLine(record.sentContent, currentId, record.atMs));
   }
 
   // Spec: FR-223, IMPS-299, FR-1022, FR-1023, FR-1072, FR-1125, IMPS-690
   // Why: The session writes the last line and ends the stream; `writeLine` gets a line with no line end.
-  // Why: A stream of a session whose last stream ended starts with the Sends that came in the gap and that nobody read.
+  // Why: A returning session gets its missed Sends before its pending alive check.
   // @purity non-pure
   function openWatch(stageOutput, asked, sessionKey, writeLine, endStream) {
     const name = watcherNameOf(asked);
@@ -445,9 +460,9 @@ function createRunLoadedBoard({
       throw new AppError("InvalidWatcherName", 400, `a watcher name has ${WATCHER_NAME_RULE}`);
     }
     const watcher = watchers.join(name, sessionKey, writeLine, endStream, stageOutput);
-    if (sessionKey !== null && watchEndedAtMs.has(sessionKey)) {
-      for (const line of missedSendLines(watchEndedAtMs.get(sessionKey))) stageOutput(() => writeLine(line));
-      watchEndedAtMs.delete(sessionKey);
+    if (sessionKey !== null && watchGaps.has(sessionKey)) {
+      for (const line of missedSendLines(watchGaps.get(sessionKey))) stageOutput(() => writeLine(line));
+      watchGaps.delete(sessionKey);
     }
     // Spec: FR-855
     for (const line of asideNotes.takeLines(currentId)) stageOutput(() => writeLine(line));
@@ -461,7 +476,9 @@ function createRunLoadedBoard({
           // @purity non-pure
           (stageCloseOutput) => {
           if (isClosed) return;
-          if (watcher.close(stageCloseOutput) && sessionKey !== null) watchEndedAtMs.set(sessionKey, clock.now());
+          if (watcher.close(stageCloseOutput) && sessionKey !== null && watchers.nameOfSession(sessionKey) === null) {
+            watchGaps.set(sessionKey, { sendCount: sentLog.sendLogSummary().sendCount, shownSeqs: [] });
+          }
         });
         dispatcher.drain();
       },
@@ -536,7 +553,7 @@ function createRunLoadedBoard({
     excalidrawFile: () => excalidrawFormat.toExcalidrawFile(elements, files),
     sends: (query) => sentReplyOf(sentLog, query),
     sendState: () => sentLog.sendLogSummary(),
-    markSendsShown: keepBoardOnDisk.markSendsShown,
+    markSendsShown,
     addPage: dispatchBoardRequest((stageOutput, pageId, send, isVisible, close) => syncPages.addPage(pageId, send, isVisible, close)),
     receiveElements: whileOpen(receivePageChanges.receiveElements),
     receiveFiles: whileOpen(receivePageChanges.receiveFiles),

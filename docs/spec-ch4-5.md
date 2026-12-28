@@ -1897,7 +1897,7 @@ Every reply has `formatVersion`. In the state `Stopping`, every route under `/v1
 | `GET /v1/boards/<id>/board` | - | `{formatVersion, items, openPageCount}` (Item adds `figure`) | FR-036, FR-108, FR-119 |
 | `GET /v1/boards/<id>/sends?since=` | - | `{formatVersion, sends: [{seq, atMs, sentContent}], expiredSendCount}` (FR-240). `sentContent` is the Event `MessagesSent` without `formatVersion` and `atMs` | FR-240, FR-757, FR-759 |
 | `GET /v1/boards/<id>/sends?sentAtMs=` | - | `{formatVersion, seq, atMs, sentContent}`, or 404 `UnknownSend`, or 400 `InvalidQuery` (FR-240) | FR-240, FR-762 |
-| `POST /v1/boards/<id>/sends/shown` | `{seqs, expiredSendCount?}` | `{formatVersion}`, or 400 `InvalidQuery`. Notes that a `read_messages` has shown each whole Send of `seqs`, and has told the loss of `expiredSendCount` Sends | FR-1102, FR-1103 |
+| `POST /v1/boards/<id>/sends/shown` | `{seqs, expiredSendCount?, session?}` | `{formatVersion}`, or 400 `InvalidQuery` or `InvalidSession` (IMPS-658). Notes each whole Send shown and the told loss. The note applies to the watch gap of the supplied `session`, or to all watch gaps when `session` is omitted. | FR-1102, FR-1103, FR-1125, FR-236 |
 | `GET /v1/boards/<id>/excalidraw` | - | `{formatVersion, scene}` (FR-273) | FR-273, FR-775 |
 | `POST /v1/boards/<id>/draw` | `{elements, at?, isTable?, isFramework?}` (`isTable` true keeps the line height 1.25, FR-426; `isFramework` true stamps `customData.grwbKind` `framework`, IMPS-711) | `{formatVersion, opId, jobId, figure, ids, elementCount, x, y, width, height, overlappedIds?, requestedPoint?, isShiftedToFreeSpace?}` (FR-1136); `overlappedIds` stands when there are any (FR-309) | FR-088, FR-454, FR-089, FR-426, FR-625 |
 | `POST /v1/boards/<id>/mermaid` | `{source, at?, drawStyle?, font?}`. The value of `drawStyle` is `clean` when supplied. The Page applies FR-1259 to FR-1262 when the key is omitted. | `{formatVersion, opId, jobId, figure, ids, elementCount, x, y, width, height, isImage, overlappedIds?}` | FR-093a, FR-479, FR-089, FR-095, FR-264, FR-625, FR-1141, FR-1142, FR-1259 to FR-1262 |
@@ -2039,7 +2039,7 @@ The schema of an error reply is [error-reply.schema.json](schema/error-reply.sch
 | `InvalidText` | 400 | Text missing, blank, or too long. | FR-026 |
 | `InvalidAt` | 400 | `at` is not two numbers. | FR-026, FR-1005 |
 | `InvalidActivity` | 400 | The activity is not `reading`, `working`, or `waiting`. | FR-417 |
-| `InvalidSession` | 400 | `activity` has no `session`, or a `session` outside 1 to 64 characters. | FR-1206 |
+| `InvalidSession` | 400 | `activity` has no `session`, or `activity` or `sends/shown` supplies a `session` other than a string of 1 to 64 characters. | FR-1206, IMPS-658 |
 | `InvalidScale` | 400 | `screenshot` has a `scale` that is not a number greater than 0 and at most 1 (FR-123), or `export` has a `scale` that is not a number from 1 to 4 (FR-275). | FR-534, FR-275 |
 | `InvalidFormat` | 400 | `format` of `export` is not `png` or `svg`. | FR-275 |
 | `InvalidLineHeight` | 400 | `lineHeight` of `open` is not a number from 1.0 to 3.0. | FR-424 |
@@ -2510,7 +2510,7 @@ Each sentence names a component of 4.2 as the subject. The table has a fourth co
 | IMPS-687 | The reader of the Mermaid form shall read the ends of each arrow from `startBinding.elementId` and `endBinding.elementId` of the arrow at the Send, and the label of each end from the bound text of the end shape at the Send. | FR-1121 | R-302 |
 | IMPS-688 | The Page shall send the Elements of a pasted or dropped figure in one request of 5.2 with `isPasted: true`; the Board Server shall keep the ids of the request as one paste until the next Send, and track the texts of the paste as reported (FR-004). | FR-1122, FR-1123 | R-302 |
 | IMPS-689 | The Leader Page shall send the new size of an Answer of FR-416 in the same way as the label fit of FR-312, so the Board Server puts the change into the Baseline. | FR-1124 | R-302 |
-| IMPS-690 | The Board Server shall keep for each session and Board the time at which the last Watcher of the session on the Board ended; a new watch stream of the same session on the Board starts, after `WatchStarted`, with the lines of FR-078 for the Sends after the end time which the session has not read. | FR-1125, FR-236 | R-302 |
+| IMPS-690 | The Board Server shall keep the `sendCount` at the end of the last open watch stream of each session on each Board. After `WatchStarted`, the next stream of that session starts with one line of FR-078 for each kept Send with a higher `seq` which the session has not read, in sequence order, including a Send in the same millisecond as the end of the stream. | FR-1125, FR-236 | R-302 |
 | IMPS-691 | `brief.js` shall take the text of a Text Item from `originalText`, and from `text` only when `originalText` is missing. | FR-1119 | R-302 |
 
 #### 5.12.6 Images
@@ -2820,7 +2820,7 @@ Each sentence names a component of 4.2 as the subject. The table has a fourth co
 | IMPS-306 | If the stream breaks without a last line, then `watch` shall try to open the stream again for the 10 s of FR-723. | FR-723 | — |
 | IMPS-307 | When the retries of IMPS-306 have ended, `watch` shall meet FR-723. | FR-723 | — |
 | IMPS-308 | `watch` shall meet FR-724. | FR-724 | — |
-| IMPS-579 | In the case of FR-1030, `client.js` shall take from `GET /v1/boards/<id>/sends?since=0` each Send after the last printed Send, up to the time of the new `WatchStarted`. | FR-1030 | — |
+| IMPS-579 | In the case of FR-1030, `client.js` shall take from `GET /v1/boards/<id>/sends?since=0` each Send after the last printed Send, up to the time of the new `WatchStarted`. A Send received both in that reply and on the new stream prints once, whichever copy arrives first. | FR-1030, FR-1125 | — |
 | IMPS-580 | When a broken stream opens again, `client.js` shall leave the new `WatchStarted` out of the output. | FR-716 | — |
 | IMPS-309 | When the Watcher names of a Board change, the Board Server shall send the SSE event `watchersChanged {count, names}` to the Pages of the Board. The list holds the names in the 10 s of FR-230 too. | FR-226, FR-229, FR-230 | — |
 | IMPS-310 | `watchers` of `streamOpened` shall have the same fields as the SSE event `watchersChanged`. | FR-226, FR-229 | — |
@@ -2837,7 +2837,7 @@ Each sentence names a component of 4.2 as the subject. The table has a fourth co
 | IMPS-320 | The Skill shall hold the rule of FR-740 in `SKILL.md`. | FR-740 | — |
 | IMPS-321 | The Skill shall hold the rule of FR-741 in `SKILL.md`. | FR-741 | — |
 | IMPS-322 | PageUi shall choose the Status mark with the pure function `statusMarkOf`. | FR-226 | — |
-| IMPS-323 | The Board Server shall run one WatcherGraceTimer with the time of FR-230 for each Watcher which has left. | FR-230, FR-1027 | — |
+| IMPS-323 | The Board Server shall run one WatcherGraceTimer with the time of FR-230 for each Watcher which has left. After a failed unload the timer keeps its original deadline, including the time spent saving. | FR-230, FR-1027 | — |
 | IMPS-324 | The Board Server shall send `streamCloseAnnounced {reason}` to the Pages of a Board that the Board Server unloads, or stops with. `reason` is one of `stopped`, `idle`, `lru`, `request`, `archived`, `deleted`. | FR-226, FR-745 | — |
 | IMPS-325 | The Page shall go on retrying once per 5 s on a Stopped Board. | FR-748 | R-254 |
 | IMPS-326 | When the Page has got `streamCloseAnnounced` with `archived` or `deleted`, the Page shall show the notice of FR-745. | FR-745 | R-254 |
@@ -2858,8 +2858,8 @@ Each sentence names a component of 4.2 as the subject. The table has a fourth co
 | IMPS-339 | `read_messages` shall read `<Board Folder>/sends.json`, not `server.log`. | FR-757 | R-242 |
 | IMPS-340 | Every Control API reply under `/v1/boards/<id>/` shall have `sendCount` (the running count of Sends of the Board) and `board` (the current ID of the Board). | FR-221 | — |
 | IMPS-656 | While a Send of the Board is unread by every session, every Control API reply under `/v1/boards/<id>/` shall have `unreadStartPoint` with `{seenCount, shownSeqs}`. Every Send above `seenCount` is unread, except the Sends in `shownSeqs`. | FR-727 | — |
-| IMPS-657 | When a part of `read_messages` completes one or more Sends or tells a loss, the MCP Server shall send `POST /v1/boards/<id>/sends/shown` with `seqs` (the complete Sends) and, for the first part, `expiredSendCount` (the told loss). A failure of the request changes nothing in the reply of `read_messages`. | FR-1102, FR-1103 | — |
-| IMPS-658 | If the body of `POST /v1/boards/<id>/sends/shown` has no `seqs` with a list of whole numbers of 0 or more, or an `expiredSendCount` which is no whole number of 0 or more, then the Board Server shall reply 400 `InvalidQuery`. | FR-1102 | — |
+| IMPS-657 | When a part of `read_messages` completes one or more Sends or tells a loss, the MCP Server shall send `POST /v1/boards/<id>/sends/shown` with its session key as `session`, `seqs` (the complete Sends) and, for the first part, `expiredSendCount` (the told loss). A failure of the request changes nothing in the reply of `read_messages`. | FR-1102, FR-1103, FR-1125 | — |
+| IMPS-658 | If the body of `POST /v1/boards/<id>/sends/shown` has no `seqs` with a list of whole numbers of 0 or more, or an `expiredSendCount` which is no whole number of 0 or more, then the Board Server shall reply 400 `InvalidQuery`. For a body with valid counts, the Board Server shall reply 400 `InvalidSession` if a supplied `session` fails the validation of `activity`. | FR-1102, FR-1125 | — |
 | IMPS-659 | The Board Server shall answer `POST /v1/boards/<id>/sends/shown` without a load of the Board and without a touch of the Board. | FR-1102, FR-159 | — |
 | IMPS-660 | The Board Server shall keep in `sends.json` `isShown` with each Send, and `unshownExpiredCount`, the number of the Sends which left the file unread and whose loss no reply has told. A told loss lowers `unshownExpiredCount` by the told number. | FR-1102, FR-759 | — |
 | IMPS-671 | The MCP Server shall keep in the session which parts of a read the replies have shown. Another set of unread Sends is another read with a new count of the parts. | FR-1102 | — |

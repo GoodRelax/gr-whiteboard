@@ -71,7 +71,7 @@ function storedSends(dataRoot, id) {
 // Summary: sendsReader shall return { bySeq, byTime, tellShown } for the Sends of a Board, from the Server or from the file.
 // Spec: FR-596, IMPS-213, IMPS-214, FR-1102, FR-1103, IMPS-657
 // Why: `bySeq(since)` gives { sends, expiredSendCount, sendCount }; `byTime(sentAtMs)` gives one record or throws UnknownSend.
-// Why: `tellShown(shown)` lets the Server note which Sends this read showed, so no new session hears of them again. With no Server
+// Why: `tellShown(shown)` records complete reads for the reader's watch gap and for later sessions. With no Server
 // nobody writes the file, so a new session may hear of such a Send once more, and none is lost.
 // @purity non-pure
 async function sendsReader(id, context) {
@@ -97,7 +97,9 @@ async function sendsReader(id, context) {
   }
   return {
     // Why: The Agent gets the Sends in any case, so a failed note is no reason for an error; stderr tells why, unless the Server ended.
-    tellShown: (shown) => context.calls.send(context.calls.last.board || id, "POST", "/sends/shown", shown).catch((error) => {
+    tellShown: (shown) => context.calls.send(context.calls.last.board || id, "POST", "/sends/shown", {
+      ...shown, session: context.session.sessionKey,
+    }).catch((error) => {
       // @purity non-pure
       if (!(error instanceof ToolError) || !["NoServer", "ServerStopping"].includes(error.code)) context.log(`the shown Sends were not noted: ${error && (error.code || error.message)}`);
     }),
@@ -145,7 +147,7 @@ async function unreadSends(id, partNumber, reader, context) {
   return found;
 }
 
-// Summary: shownByPart shall return what the part `partNumber` of a read makes shown for every session: { seqs, expiredSendCount }.
+// Summary: shownByPart shall return the complete Sends and any told loss of part `partNumber`: { seqs, expiredSendCount }.
 // Spec: FR-1102, FR-759, IMPS-657, IMPS-671
 // Why: A Send counts only when the parts given so far hold all its lines. Part 1 of a read of the unread Sends tells the lost ones.
 // @purity non-pure
