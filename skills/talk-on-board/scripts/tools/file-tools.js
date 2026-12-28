@@ -41,7 +41,7 @@ function sha256Of(bytes) {
 }
 
 // @purity semi-pure-mutable
-function exportFolder(args) {
+function resolveExportFolder(args) {
   return resolveUserFolder(args.folder);
 }
 
@@ -162,7 +162,7 @@ const TOOLS = Object.freeze([
     name: "save_excalidraw",
     description: "Write the board as a new .excalidraw file into a folder.",
     inputSchema: inputOf({ folder: FIELDS.text, board: FIELDS.board }, ["folder"]),
-    prepare: exportFolder,
+    prepare: resolveExportFolder,
     run: saveExcalidraw,
   },
   {
@@ -176,14 +176,14 @@ const TOOLS = Object.freeze([
     name: "export_png",
     description: "Write the board, a region, or a figure as a new PNG file. No picture in the chat.",
     inputSchema: inputOf({ ...EXPORT_FIELDS, scale: { type: "number", minimum: 1, maximum: 4, default: 1 }, board: FIELDS.board }, ["folder"]),
-    prepare: exportFolder,
+    prepare: resolveExportFolder,
     run: exportPng,
   },
   {
     name: "export_svg",
     description: "Write the board, a region, or a figure as a new SVG file. No picture in the chat.",
     inputSchema: inputOf({ ...EXPORT_FIELDS, board: FIELDS.board }, ["folder"]),
-    prepare: exportFolder,
+    prepare: resolveExportFolder,
     run: exportSvg,
   },
   {

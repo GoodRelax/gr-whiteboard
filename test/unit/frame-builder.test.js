@@ -7,7 +7,7 @@ const assert = require("node:assert/strict");
 const path = require("path");
 
 const LIB = path.join(__dirname, "..", "..", "skills", "talk-on-board", "scripts", "lib");
-const { FRAME_STYLE, TABLE_STYLE, buildTableFrame, wrapTableText } = require(path.join(LIB, "frame-builder"));
+const { FRAME_STYLE, TABLE_STYLE, buildTableFrame, wrapCellText } = require(path.join(LIB, "frame-builder"));
 const { buildTable } = require(path.join(LIB, "table"));
 
 function lineIds(skeletons) {
@@ -31,7 +31,7 @@ test("SCN-591: A data table keeps the outer lines", () => {
 // Spec: SCN-594, UC-13.OK, FR-1137, IMPS-696
 test("SCN-594: A Japanese cell text with a space", () => {
   const text = `1 ${"\u3042".repeat(24)}`;
-  const wrapped = wrapTableText(text, 200, 20);
+  const wrapped = wrapCellText(text, 200, 20);
   assert.ok(wrapped.includes("\n"));
   assert.ok(wrapped.split("\n").every((line) => line.trim() !== "1"), wrapped);
   const table = buildTable([[text]], { prefix: "t", header: false, columnWidthsPx: [240] });
@@ -39,14 +39,14 @@ test("SCN-594: A Japanese cell text with a space", () => {
 });
 
 // Spec: FR-1137, IMPS-696
-test("given a Japanese text with a space in the last 30 % of the width, when wrapTableText wraps it, then the line breaks at the space", () => {
+test("given a Japanese text with a space in the last 30 % of the width, when wrapCellText wraps it, then the line breaks at the space", () => {
   const text = `${"\u3042".repeat(8)} ${"\u3044".repeat(4)}`;
-  assert.equal(wrapTableText(text, 200, 20), `${"\u3042".repeat(8)}\n${"\u3044".repeat(4)}`);
+  assert.equal(wrapCellText(text, 200, 20), `${"\u3042".repeat(8)}\n${"\u3044".repeat(4)}`);
 });
 
 // Spec: FR-184
-test("given an ASCII text, when wrapTableText wraps it, then each line breaks at the last space that fits", () => {
-  assert.equal(wrapTableText("aaa bbb ccc", 50, 20), "aaa\nbbb\nccc");
+test("given an ASCII text, when wrapCellText wraps it, then each line breaks at the last space that fits", () => {
+  assert.equal(wrapCellText("aaa bbb ccc", 50, 20), "aaa\nbbb\nccc");
 });
 
 // Spec: FR-1137, FR-1138

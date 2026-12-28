@@ -25,9 +25,9 @@ function readFrameworks() {
 // Summary: frameOrToolError shall return the frame of `args` with its gray examples, or throw the ToolError of a refused framework.
 // Spec: FR-1164, FR-1165, FR-1200
 // @purity pure
-function frameOrToolError(data, args, prefix) {
+function frameOrToolError(frameworks, args, prefix) {
   try {
-    return buildFrameworkFrame(frameworkEntryOf(data, args.framework), {
+    return buildFrameworkFrame(frameworkEntryOf(frameworks, args.framework), {
       subject: args.subject, language: args.language, prefix, examples: args.examples,
     });
   } catch (error) {
@@ -40,9 +40,9 @@ function frameOrToolError(data, args, prefix) {
 
 // @purity semi-pure-mutable
 function prepareFramework(args) {
-  const data = readFrameworks();
-  const frame = frameOrToolError(data, args, args.idPrefix ?? "probe");
-  return { data, frame };
+  const frameworks = readFrameworks();
+  const frame = frameOrToolError(frameworks, args, args.idPrefix ?? "probe");
+  return { frameworks, frame };
 }
 
 // Summary: drawFramework shall draw the frame of one entry of frameworks.json as one `draw` Operation and reply as FR-1162.
@@ -53,7 +53,7 @@ async function drawFramework(args, context, prepared) {
   let frame = prepared.frame;
   if (args.idPrefix === undefined) {
     const { json } = await context.calls.call(args, "GET", "/board");
-    frame = frameOrToolError(prepared.data, args, freeFramePrefix((json.items || []).map((item) => item.id)));
+    frame = frameOrToolError(prepared.frameworks, args, freeFramePrefix((json.items || []).map((item) => item.id)));
   }
   const prefix = frame.prefix;
   const body = { elements: frame.elements, isFramework: true };

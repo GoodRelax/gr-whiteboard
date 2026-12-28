@@ -126,7 +126,7 @@ async function openLoaded(context, id, args, { isNew }) {
   session.bind(boardId);
   const name = session.takeWatcherName(args.watcherName);
   const watch = json.watcherName ? undefined : watchLine(config, boardId, name, session.sessionKey);
-  context.activity?.onBoardResolved({ boardId });
+  context.activityHooks?.onBoardResolved({ boardId });
   let openPageCount = json.openPageCount || 0;
   let browser = "skipped";
   if (config.opensBrowser && openPageCount === 0 && json.url) {
@@ -166,7 +166,7 @@ async function createBoard(args, context) {
   assertBoardId("id", args.id);
   const watcherName = wantedNameOf(args.watcherName);
   await context.gate.withServer({ isLanMode: args.isLanMode }, () => context.control.call("POST", "/v1/boards", { id: args.id, title: args.title }));
-  context.activity?.moveBoard({ oldBoardId: args.id, newBoardId: args.id });
+  context.activityHooks?.moveActivityMachine({ oldBoardId: args.id, newBoardId: args.id });
   return openLoaded(context, args.id, { ...args, watcherName }, { isNew: true });
 }
 
@@ -199,7 +199,7 @@ async function listBoards(args, context) {
   const includesArchived = args.includesArchived === true;
   const { json } = await context.control.call("GET", `/v1/boards${includesArchived ? "?includesArchived=1" : ""}`);
   const boards = Array.isArray(json.boards) ? json.boards : [];
-  for (const { id } of boards) context.activity?.moveBoard({ oldBoardId: id, newBoardId: id });
+  for (const { id } of boards) context.activityHooks?.moveActivityMachine({ oldBoardId: id, newBoardId: id });
   const columns = ["id", "title", "isLoaded", "openPageCount", "watcherCount", "lastUsed", ...(includesArchived ? ["isArchived"] : [])];
   return { text: [`boards=${boards.length}`, ...(boards.length > 0 ? [columns.join("\t")] : []), ...boards.map((board) => boardRow(board, includesArchived))].join("\n"), count: boards.length };
 }
@@ -223,10 +223,10 @@ async function renameBoard(args, context) {
   if (id !== args.board) {
     context.session.noteReply(id, json.sendCount, args.board);
     if (json.oldBoardId !== args.board || context.calls.last.board !== id) {
-      context.activity?.moveBoard({ oldBoardId: args.board, newBoardId: id });
+      context.activityHooks?.moveActivityMachine({ oldBoardId: args.board, newBoardId: id });
     }
   } else if (id === args.newBoardId && typeof json.board !== "string") {
-    context.activity?.moveBoard({ oldBoardId: id, newBoardId: id });
+    context.activityHooks?.moveActivityMachine({ oldBoardId: id, newBoardId: id });
   }
   return { text: `ok rename board=${safeWord(id)} title=${titleText(json.title)}${id === args.board ? "" : ` oldBoardId=${safeWord(args.board)}`}` };
 }
@@ -242,7 +242,7 @@ function lifecycleTool(verb, method, route, after) {
     await context.calls.send(args.board, method, route, method === "DELETE" ? { isDeletionPermitted: args.isDeletionPermitted === true } : undefined);
     const id = context.calls.last.board;
     after(context.session, id);
-    if (verb === "archive" || verb === "delete") context.activity?.disposeBoard({ boardId: id });
+    if (verb === "archive" || verb === "delete") context.activityHooks?.disposeActivityMachine({ boardId: id });
     return { text: `ok ${verb} board=${safeWord(id)}` };
   };
 }
@@ -261,7 +261,7 @@ async function closeBoard(args, context) {
   const id = session.resolveBoard(args);
   const { json } = await calls.send(id, "POST", "/close");
   session.unbind(calls.last.board);
-  context.activity?.disposeBoard({ boardId: calls.last.board });
+  context.activityHooks?.disposeActivityMachine({ boardId: calls.last.board });
   return { text: `ok close board=${safeWord(calls.last.board)} isLoadedBeforeClose=${json.isLoadedBeforeClose === true} isServerStopping=${json.isServerStopping === true}`};
 }
 

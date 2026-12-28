@@ -1,6 +1,6 @@
 // Summary: Playwright tests of the talk: a Person writes and draws on the real Page, sends, and the Agent answers.
 
-import aliveCheck from "../integration/alive-check-api.test.js";
+import aliveCheck from "../integration/alive-check-fixture.js";
 import { CLEAR_X, box, expect, boardServerFixtures, note, settlePageTasks, test } from "./page-actions.mjs";
 
 const { aliveApi, ALIVE_CHECK_AFTER_MS, ALIVE_REPLY_TIMEOUT_MS } = aliveCheck;

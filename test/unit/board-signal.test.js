@@ -9,6 +9,7 @@ const path = require("path");
 
 const LIB = path.join(__dirname, "..", "..", "skills", "debug-board-server", "scripts", "lib");
 const { BOARD_SIGNAL_STATE_MACHINE, createBoardSignal, isActivity, signalOf, transitionOf } = require(path.join(LIB, "board-signal"));
+const { createEventDispatcher } = require(path.join(LIB, "event-dispatcher"));
 
 const { assertMachineCells, cellTitleOf, cellsOf, machineOf } = require("./state-machine-cells");
 const SPEC_MACHINE = machineOf("BoardSignalStateMachine");
@@ -18,6 +19,7 @@ function boardSignal() {
   const errors = [];
   const raised = [];
   const machine = createBoardSignal({
+    dispatcher: createEventDispatcher(),
     onSignalChanged: (signal) => sent.push(signal),
     onStateError: (eventName, stateName) => errors.push(`${eventName} ${stateName}`),
     raiseToAliveChecks: (event) => raised.push(event),
@@ -60,8 +62,10 @@ function boardSignalCellSetupOf(cell) {
 
 for (const cell of cellsOf(SPEC_MACHINE)) {
   test(cellTitleOf("BoardSignalStateMachine", cell), () => {
-    const { entries, event } = boardSignalCellSetupOf(cell);
-    const selected = transitionOf(cell.source, event, entries);
+    const { entries: sessionStates, event } = boardSignalCellSetupOf(cell);
+    const statesBefore = new Map(sessionStates);
+    const selected = transitionOf(cell.source, event, sessionStates);
+    assert.deepEqual(sessionStates, statesBefore);
     if (cell.handling) assert.equal(selected, null);
     else assert.deepEqual([selected.target, selected.guard ?? "", selected.effect], [cell.target, cell.guard, cell.effect]);
   });
@@ -210,6 +214,7 @@ test("given a transition that sends signalChanged, when an event comes during th
   const seen = [];
   const holder = {};
   holder.machine = createBoardSignal({
+    dispatcher: createEventDispatcher(),
     onSignalChanged: (signal) => {
       seen.push(`${signal} ${holder.machine.state()}`);
       if (signal === "waiting") holder.machine.dispatch({ trigger: "ActivityPosted", session: "s1", activity: "working" });

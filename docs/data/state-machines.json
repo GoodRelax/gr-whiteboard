@@ -2822,6 +2822,108 @@
         "FetchFailed": "a request failed, a tarball failed its `integrity`, or a file differs from the list (IMPS-757)",
         "OpenWaitTimerExpired": "raised by the OpenWaitTimer of one held open, 60 s (IMPS-759)"
       }
+    },
+    {
+      "name": "ActivitySenderStateMachine",
+      "states": [
+        "Idle",
+        "Sending"
+      ],
+      "transitions": [
+        {
+          "source": "initial",
+          "target": "Idle"
+        },
+        {
+          "source": "Idle",
+          "target": "Sending",
+          "trigger": "PostQueued",
+          "effect": "send the oldest queued post"
+        },
+        {
+          "source": "Sending",
+          "target": "Sending",
+          "trigger": "PostQueued",
+          "effect": "drop the oldest automatic post when the queue is over its limit"
+        },
+        {
+          "source": "Sending",
+          "target": "Sending",
+          "trigger": "PostSettled",
+          "guard": "a queued post remains",
+          "effect": "send the oldest queued post"
+        },
+        {
+          "source": "Sending",
+          "target": "Idle",
+          "trigger": "PostSettled",
+          "guard": "the queue is empty"
+        },
+        {
+          "source": "Sending",
+          "target": "Sending",
+          "trigger": "BoardLeft",
+          "effect": "reject and drop all queued posts"
+        }
+      ],
+      "unhandled": [
+        {
+          "source": "Idle",
+          "trigger": "PostSettled",
+          "handling": "error"
+        },
+        {
+          "source": "Idle",
+          "trigger": "BoardLeft",
+          "handling": "ignore"
+        }
+      ],
+      "xTriggerNotes": {
+        "PostQueued": "an activity post enters the queue of the Board",
+        "PostSettled": "the outstanding request ends with a reply, a refusal or its timeout",
+        "BoardLeft": "the Board is closed or deleted"
+      }
+    },
+    {
+      "name": "ScrollHoldStateMachine",
+      "states": [
+        "Following",
+        "Holding"
+      ],
+      "transitions": [
+        {
+          "source": "initial",
+          "target": "Following"
+        },
+        {
+          "source": "Following",
+          "target": "Holding",
+          "trigger": "HoldRequested",
+          "effect": "start the ScrollHoldTimer"
+        },
+        {
+          "source": "Holding",
+          "target": "Holding",
+          "trigger": "HoldRequested",
+          "effect": "start the ScrollHoldTimer again"
+        },
+        {
+          "source": "Holding",
+          "target": "Following",
+          "trigger": "ScrollHoldTimerExpired"
+        }
+      ],
+      "unhandled": [
+        {
+          "source": "Following",
+          "trigger": "ScrollHoldTimerExpired",
+          "handling": "ignore"
+        }
+      ],
+      "xTriggerNotes": {
+        "HoldRequested": "an input of the Person, or a `scroll_view` request, one for each instance",
+        "ScrollHoldTimerExpired": "raised by the ScrollHoldTimer, `scrollHoldAfterInputMs`"
+      }
     }
   ]
 }

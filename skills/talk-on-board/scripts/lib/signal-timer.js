@@ -1,5 +1,7 @@
 "use strict";
 
+const { createTimer } = require("../../../debug-board-server/scripts/lib/timer-state-machine");
+
 // Spec: FR-039, FR-180, FR-1113, FR-1114, FR-1269 to FR-1276, IMPS-678, IMPS-723
 const READING_SIGNAL_HOLD_MS = 3000;
 const READ_TOOL_NAMES = Object.freeze(["read_messages", "read_board", "take_screenshot", "find_cell_at"]);
@@ -41,11 +43,12 @@ function showActivityRows(source) {
   return ["Working", "Reading", "Waiting"].map(
     // @purity pure
     (target) => {
-    const askedActivity = target.toLowerCase();
-    const effect = `the tool posts \`${askedActivity}\``;
-    return transitionRow(source, "ShowActivityCalled", target,
-      source === "Reading" ? `${CLEAR_READ_HOLD}, ${effect}` : effect, `the asked activity is \`${askedActivity}\``);
-  });
+      const askedActivity = target.toLowerCase();
+      const effect = `the tool posts \`${askedActivity}\``;
+      return transitionRow(source, "ShowActivityCalled", target,
+        source === "Reading" ? `${CLEAR_READ_HOLD}, ${effect}` : effect, `the asked activity is \`${askedActivity}\``);
+    },
+  );
 }
 
 // Spec: 4.4.10, IMPS-678
@@ -79,104 +82,31 @@ const AGENT_ACTIVITY_STATE_MACHINE = Object.freeze({
 });
 
 // @purity pure
-function transitionOf(state, trigger, { isCurrentPost, workCallCount, askedActivity }) {
-  const isSupersededPost = isCurrentPost === false;
-  const areWorkCallsSettled = workCallCount === 0;
-  const isWorkCallRunning = workCallCount > 0;
+function activityCellOf(currentAgentActivityState, trigger, { isCurrentPost, workCallCount, askedActivity }) {
+  const isEveryWorkCallSettled = workCallCount === 0;
   const guards = {
     "current post": isCurrentPost,
-    "superseded post": isSupersededPost,
-    "current post and work calls settled": isCurrentPost && areWorkCallsSettled,
-    "current post and work call running": isCurrentPost && isWorkCallRunning,
+    "superseded post": !isCurrentPost,
+    "current post and work calls settled": isCurrentPost && isEveryWorkCallSettled,
+    "current post and work call running": isCurrentPost && workCallCount > 0,
     [`the asked activity is \`${askedActivity}\``]: true,
   };
-  return AGENT_ACTIVITY_STATE_MACHINE.transitions.find((row) => row.source === state && row.trigger === trigger
-    && (row.guard === undefined || guards[row.guard] === true));
-}
-
-const SET_CLOCK = "set the clock to the duration of the timer";
-const RESET_CLOCK = "set the clock to the duration of the timer again";
-const CLEAR_CLOCK = "clear the clock";
-const RAISE_EXPIRY = "raise the event of the timer (4.4.12) to the owner machine";
-const MAX_TIMEOUT_MS = 2147483647;
-
-// Spec: IMPS-723
-const TIMER_STATE_MACHINE = Object.freeze({
-  name: "TimerStateMachine",
-  states: Object.freeze(["Idle", "Running"]),
-  transitions: Object.freeze([
-    Object.freeze({ source: "initial", target: "Idle" }),
-    transitionRow("Idle", "TimerStarted", "Running", SET_CLOCK),
-    transitionRow("Running", "TimerStarted", "Running", RESET_CLOCK),
-    transitionRow("Running", "TimerCleared", "Idle", CLEAR_CLOCK),
-    transitionRow("Running", "DurationElapsed", "Idle", RAISE_EXPIRY, "current start"),
-  ]),
-  unhandled: Object.freeze([
-    ignoreRow("Idle", "TimerCleared"),
-    ignoreRow("Idle", "DurationElapsed"),
-    ignoreRow("Running", "DurationElapsed", "superseded start"),
-  ]),
-});
-
-// @purity pure
-function createOneShotTimer(clock, delayMs, onExpired) {
-  let currentTimerState = TIMER_STATE_MACHINE.transitions[0].target;
-  let currentStart = null;
-
-  // @purity non-pure
-  function setClockPart(start) {
-    const remainingMs = Math.max(0, start.deadlineMs - clock.monoNowMs());
-    start.handle = clock.setTimeout(() => {
-      // @purity non-pure
-      if (currentStart === start && clock.monoNowMs() < start.deadlineMs) setClockPart(start);
-      else dispatch("DurationElapsed", start);
-    }, Math.min(MAX_TIMEOUT_MS, remainingMs));
-  }
-
-  // @purity non-pure
-  function clearClock() {
-    const start = currentStart;
-    currentStart = null;
-    if (start !== null) clock.clearTimeout(start.handle);
-  }
-
-  // @purity non-pure
-  function dispatch(trigger, elapsedStart) {
-    const guard = elapsedStart === currentStart ? "current start" : "superseded start";
-    const row = TIMER_STATE_MACHINE.transitions.find((entry) => entry.source === currentTimerState && entry.trigger === trigger
-      && (entry.guard === undefined || entry.guard === guard));
-    if (row === undefined) return;
-    currentTimerState = row.target;
-    switch (row.effect) {
-      case SET_CLOCK:
-      case RESET_CLOCK:
-        clearClock();
-        currentStart = { deadlineMs: clock.monoNowMs() + delayMs };
-        setClockPart(currentStart);
-        break;
-      case CLEAR_CLOCK:
-        clearClock();
-        break;
-      case RAISE_EXPIRY:
-        currentStart = null;
-        onExpired();
-        break;
-    }
-  }
-
-  return Object.freeze({
-    start: () => dispatch("TimerStarted"),
-    clear: () => dispatch("TimerCleared"),
-  });
+  const isMatchingRow = (row) => row.source === currentAgentActivityState && row.trigger === trigger
+    && (row.guard === undefined || guards[row.guard] === true);
+  return AGENT_ACTIVITY_STATE_MACHINE.transitions.find(isMatchingRow)
+    ?? AGENT_ACTIVITY_STATE_MACHINE.unhandled.find(isMatchingRow);
 }
 
 // Spec: FR-1271, FR-1272, FR-1273, FR-1274, IMPS-678, IMPS-679, IMPS-723, NFR-39
-// Why: Calls and timer callbacks hold the instance as the Board ID changes. Every event runs to completion before the next event.
-// @purity pure
-function createAgentActivityMachines({ clock, postActivity, readingSignalHoldMs = READING_SIGNAL_HOLD_MS }) {
+// Why: Calls and timer callbacks hold the instance as the Board ID changes.
+// @purity non-pure
+function createAgentActivityMachines({ clock, dispatcher, postActivity, readingSignalHoldMs = READING_SIGNAL_HOLD_MS }) {
   const machines = new Map();
-  const queue = [];
-  let isDispatching = false;
+
+  // @purity semi-pure-mutable
+  function isCurrent(machine) {
+    return machines.get(machine.boardId) === machine;
+  }
 
   // @purity non-pure
   function machineOf(boardId) {
@@ -186,40 +116,38 @@ function createAgentActivityMachines({ clock, postActivity, readingSignalHoldMs 
       currentAgentActivityState: AGENT_ACTIVITY_STATE_MACHINE.transitions[0].target,
       postIdentity: null,
       promotedReadPostIdentity: undefined,
-      readHoldTimer: createOneShotTimer(clock, readingSignalHoldMs, () => dispatch(machine, "ReadHoldExpired")),
+      readHoldTimer: createTimer({
+        clock, dispatcher, durationMs: readingSignalHoldMs,
+        onExpired: () => receiveEvent(machine, "ReadHoldExpired", {}, Symbol("ReadHoldExpired")),
+      }),
     };
     machines.set(boardId, machine);
     return machine;
   }
 
-  // @purity semi-pure-mutable
-  function isCurrent(machine) {
-    return machines.get(machine.boardId) === machine;
-  }
-
   // @purity non-pure
-  function disposeBoard(boardId) {
+  function disposeActivityMachine(boardId) {
     const machine = machines.get(boardId);
     if (machine === undefined) return;
     machines.delete(boardId);
-    machine.readHoldTimer.clear();
+    dispatcher.raiseEvent(() => machine.readHoldTimer.clear());
     return machine;
   }
 
   // @purity non-pure
-  function moveBoard(machine, newBoardId) {
+  function moveActivityMachine(machine, newBoardId) {
     if (!isCurrent(machine) || machine.boardId === newBoardId) return;
-    const superseded = disposeBoard(newBoardId);
+    const supersededMachine = disposeActivityMachine(newBoardId);
     machines.delete(machine.boardId);
     machine.boardId = newBoardId;
     machines.set(newBoardId, machine);
-    return superseded;
+    return supersededMachine;
   }
 
   // @purity non-pure
-  function runEffect({ machine, trigger, nextPostIdentity, facts }, effect) {
-    if (effect === START_READ_HOLD) return machine.readHoldTimer.start();
-    if (effect === CLEAR_READ_HOLD) return machine.readHoldTimer.clear();
+  function runEffect(machine, trigger, facts, nextPostIdentity, effect) {
+    if (effect === START_READ_HOLD) return dispatcher.raiseEvent(() => machine.readHoldTimer.start());
+    if (effect === CLEAR_READ_HOLD) return dispatcher.raiseEvent(() => machine.readHoldTimer.clear());
     const [, action, activity] = /^(post the activity|the tool posts) `(reading|working|waiting)`$/.exec(effect);
     machine.promotedReadPostIdentity = trigger === "ReadHoldExpired" ? machine.postIdentity : undefined;
     machine.postIdentity = nextPostIdentity;
@@ -228,27 +156,31 @@ function createAgentActivityMachines({ clock, postActivity, readingSignalHoldMs 
   }
 
   // @purity non-pure
+  function receiveEvent(machine, trigger, facts, nextPostIdentity) {
+    if (!isCurrent(machine)) {
+      facts.rejectExplicitPost?.();
+      return;
+    }
+    const { postIdentity, workCallCount, askedActivity } = facts;
+    const isCurrentPost = postIdentity !== undefined && (postIdentity === machine.postIdentity
+      || (trigger === "AnswerAccepted" && postIdentity === machine.promotedReadPostIdentity));
+    const cell = activityCellOf(machine.currentAgentActivityState, trigger, { isCurrentPost, workCallCount, askedActivity });
+    if (cell === undefined || cell.handling === "ignore") return;
+    machine.currentAgentActivityState = cell.target;
+    for (const effect of cell.effect.split(", ")) runEffect(machine, trigger, facts, nextPostIdentity, effect);
+  }
+
+  // @purity non-pure
   function dispatch(machine, trigger, facts = {}) {
     const nextPostIdentity = Symbol(trigger);
-    queue.push({ machine, trigger, facts, nextPostIdentity });
-    if (isDispatching) return nextPostIdentity;
-    isDispatching = true;
-    try {
-      while (queue.length > 0) {
-        const next = queue.shift();
-        const owner = next.machine;
-        if (!isCurrent(owner)) continue;
-        const { postIdentity, workCallCount, askedActivity } = next.facts;
-        const isCurrentPost = postIdentity !== undefined && (postIdentity === owner.postIdentity
-          || (next.trigger === "AnswerAccepted" && postIdentity === owner.promotedReadPostIdentity));
-        const row = transitionOf(owner.currentAgentActivityState, next.trigger, { isCurrentPost, workCallCount, askedActivity });
-        if (row === undefined) continue;
-        owner.currentAgentActivityState = row.target;
-        for (const effect of row.effect.split(", ")) runEffect(next, effect);
-      }
-    } finally {
-      isDispatching = false;
-    }
+    dispatcher.dispatchExternalEvent(() => receiveEvent(machine, trigger, facts, nextPostIdentity));
+    return nextPostIdentity;
+  }
+
+  // @purity non-pure
+  function raiseToActivityMachine(machine, trigger, facts = {}) {
+    const nextPostIdentity = Symbol(trigger);
+    dispatcher.raiseEvent(() => receiveEvent(machine, trigger, facts, nextPostIdentity));
     return nextPostIdentity;
   }
 
@@ -256,13 +188,14 @@ function createAgentActivityMachines({ clock, postActivity, readingSignalHoldMs 
     machineOf,
     currentMachineOf: (boardId) => machines.get(boardId),
     isCurrent,
-    moveBoard,
-    disposeBoard,
+    moveActivityMachine,
+    disposeActivityMachine,
     dispatch,
+    raiseToActivityMachine,
   });
 }
 
 module.exports = {
-  AGENT_ACTIVITY_STATE_MACHINE, TIMER_STATE_MACHINE, READ_TOOL_NAMES, WORK_TOOL_NAMES, READING_SIGNAL_HOLD_MS,
-  activityEventOf, createOneShotTimer, createAgentActivityMachines,
+  AGENT_ACTIVITY_STATE_MACHINE, READ_TOOL_NAMES, WORK_TOOL_NAMES, READING_SIGNAL_HOLD_MS,
+  activityEventOf, createAgentActivityMachines,
 };

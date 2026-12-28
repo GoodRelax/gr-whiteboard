@@ -1323,6 +1323,32 @@ for (const renameSource of ["explicit rename", "learned redirect"]) {
   });
 }
 
+// Spec: FR-207, FR-1276, IMPS-723
+test("a late show_activity reply returns its Signal and preserves the Board rename", ACTIVITY_TEST_OPTIONS, async (t) => {
+  const postStarted = deferredPromise();
+  const latePost = deferredPromise();
+  const formerBoardReply = { status: 200, json: { board: "sales", signal: "reading" } };
+  t.after(() => latePost.resolve(formerBoardReply));
+  const fake = activityCaller({
+    "POST /v1/boards/sales/activity": ({ body }) => {
+      if (body.activity !== "waiting") return { status: 200, json: { signal: body.activity } };
+      postStarted.resolve();
+      return latePost.promise;
+    },
+    "POST /v1/boards/sales/rename": () => ({ status: 200, json: { id: "renamed", board: "renamed", oldBoardId: "sales" } }),
+  });
+
+  const waiting = fake.call("show_activity", { board: "sales", activity: "waiting" });
+  await postStarted.promise;
+  assert.match((await fake.call("rename_board", { board: "sales", newBoardId: "renamed" })).content[0].text, /^ok rename board=renamed\b/);
+  latePost.resolve(formerBoardReply);
+  assert.equal((await waiting).content[0].text, "ok activity=waiting signal=reading");
+
+  const reading = await fake.call("show_activity", { board: "sales", activity: "reading" });
+  assert.equal(reading.content[0].text, "ok activity=reading signal=reading");
+  assert.equal(fake.requests.filter(isActivityRequest).at(-1).path, "/v1/boards/renamed/activity");
+});
+
 test("given a known redirect, creating a Board with its former ID makes the ID independent", async () => {
   const fake = activityCaller({
     "POST /v1/boards/sales/rename": () => ({ status: 200, json: { id: "renamed", board: "renamed", oldBoardId: "sales" } }),

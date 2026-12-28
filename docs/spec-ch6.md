@@ -18,6 +18,8 @@ First file: [spec-ch1-2.md](spec-ch1-2.md)
 
 Tests do not depend on each other. The tests share no state. The order of the tests does not matter. Unit tests do not wait for real time.
 
+Use `node:test` and fake clocks for the dispatcher, TimerStateMachine, ActivitySenderStateMachine and ScrollHoldStateMachine checks (SCN-681 to SCN-684). For each state machine, compare every cell and guard branch with `docs/data/state-machines.json`, including the `ignore` and `error` cells.
+
 Run: `npm test` in the repository root (Node.js 20 or later). The test run needs no install.
 
 Test records: `npm test` writes the JUnit report `.run/test-records/node-test.xml`, and the Playwright test writes the JUnit report `.run/test-records/e2e.xml`. `.gitignore` lists `.run/`, so the records stay out of git.
@@ -5428,6 +5430,37 @@ Feature: Talk with Claude Code on a local whiteboard
       When the next AliveCheckRequested reaches A while A waits for the Person
       Then A silently calls show_activity waiting for that Board
       And the coffee cup stays through a read_status call and another full check interval
+
+    @UC-19.OK @FR-1278 @IMPS-768 @IMPS-769
+    Scenario: SCN-681 The dispatcher finishes raised events before serving the next request
+      Given a request stages an output and raises events that change its Board's Signal
+      When 10000 more external requests enter the queue during that request
+      Then the next external request is refused with Internal and the waiting requests keep their order
+      And a timer callback can still enter the external queue
+      And the first request's raised events finish before its Signal reply and staged outputs run
+      And a fault in one staged output reaches reportError and the remaining outputs and events run
+
+    @UC-19.OK @FR-1208 @IMPS-770
+    Scenario: SCN-682 A failed clock reservation preserves a running timer
+      Given a timer is Running and its callback is reserved on the fake clock
+      When the fake clock refuses the reservation for a replacement start
+      Then reportError receives the failure and the timer keeps its original start
+      And the original callback raises one expiry at its original deadline
+
+    @UC-19.OK @FR-1276 @IMPS-771
+    Scenario: SCN-683 An activity queue drops its oldest automatic post
+      Given a Board instance has one outstanding activity request and 100 waiting posts including automatic posts
+      When another automatic post enters its queue
+      Then the oldest waiting automatic post is dropped
+      And the remaining posts are sent in queue order, one outstanding request at a time
+
+    @UC-11.OK @FR-250 @FR-1145 @FR-1268 @IMPS-772
+    Scenario: SCN-684 Page input and scroll requests have independent holds
+      Given no text editor is open and Person input started a scroll hold
+      When the Page receives a scroll_view request before the Person-input hold expires
+      Then the Person-input hold still applies to that requested scroll
+      And the scroll_view hold still applies to new Answers and drawings after the Person-input hold expires
+      And a further scroll_view request follows FR-1143 while only the scroll_view hold is active
 
     @UC-8.OK @FR-298 @FR-1003 @IMPS-435
     Scenario: SCN-631 A stop while an archive waits for the folder

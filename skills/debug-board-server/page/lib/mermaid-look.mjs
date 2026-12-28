@@ -20,7 +20,7 @@ const MERMAID_MAX_TEXT_CHARS = 20000;
 // Why: Excalidraw gives each font its own line height (Nunito 1.35), so the look sets the line height of FR-921 by name.
 const MERMAID_LINE_HEIGHT = 1.25;
 // Spec: FR-264, FR-1259
-const STEADY_MERMAID_SHAPE = Object.freeze({ roughness: 0 });
+const MERMAID_STROKE_OPTIONS = Object.freeze({ roughness: 0 });
 const FLOWCHART_HEADER = /^(?:\s*%%[^\n]*\n)*\s*(?:flowchart|graph)(?=\s|;|$)/;
 
 // Summary: mermaidOptionsOf shall return the options of `parseMermaidToExcalidraw` for a CSS font list.
@@ -54,7 +54,7 @@ export function mermaidLookOf(job) {
   return Object.freeze({
     color: isClean ? "#000000" : CLAUDE_COLOR,
     fontFamilyCss,
-    shape: STEADY_MERMAID_SHAPE,
+    shape: MERMAID_STROKE_OPTIONS,
     text: Object.freeze({ fontFamily, lineHeight: MERMAID_LINE_HEIGHT }),
   });
 }
@@ -86,10 +86,9 @@ export function boardSkeleton(skeleton, look) {
   return out;
 }
 
-// Summary: mermaidElementsOf shall fit node labels and finish the geometry of the converted Elements.
 // Spec: IMPS-108, IMPS-766, IMPS-767
 // @purity semi-pure-mutable
 export function mermaidElementsOf(elements, job, measure) {
-  const fitted = fittedLabelsOf(elements, measure).map((element) => ({ ...element, ...STEADY_MERMAID_SHAPE }));
+  const fitted = fittedLabelsOf(elements, measure).map((element) => ({ ...element, ...MERMAID_STROKE_OPTIONS }));
   return job.drawStyle === undefined && FLOWCHART_HEADER.test(job.source) ? flowchartElementsOf(fitted) : fitted;
 }

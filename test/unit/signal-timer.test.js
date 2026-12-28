@@ -3,14 +3,14 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { TOOLS } = require("../../skills/talk-on-board/scripts/mcp");
+const { createEventDispatcher } = require("../../skills/debug-board-server/scripts/lib/event-dispatcher");
 const {
-  AGENT_ACTIVITY_STATE_MACHINE, TIMER_STATE_MACHINE, READ_TOOL_NAMES, WORK_TOOL_NAMES, READING_SIGNAL_HOLD_MS,
-  activityEventOf, createAgentActivityMachines, createOneShotTimer,
+  AGENT_ACTIVITY_STATE_MACHINE, READ_TOOL_NAMES, WORK_TOOL_NAMES, READING_SIGNAL_HOLD_MS,
+  activityEventOf, createAgentActivityMachines,
 } = require("../../skills/talk-on-board/scripts/lib/signal-timer");
 const { cellKeyOf, cellTitleOf, cellsOf, machineOf, pairsWithoutCellOf } = require("./state-machine-cells");
 
 const SPEC_ACTIVITY = machineOf("AgentActivityStateMachine");
-const SPEC_TIMER = machineOf("TimerStateMachine");
 
 function fakeClock() {
   let nowMs = 0;
@@ -51,7 +51,8 @@ function machineWithPosts() {
     posts.push(`${boardId}:${activity}`);
     clock.trace.push([source, activity]);
   };
-  const machines = createAgentActivityMachines({ clock, postActivity: (machine, activity) => post(machine, activity, "automatic") });
+  const dispatcher = createEventDispatcher({ reportError: () => undefined });
+  const machines = createAgentActivityMachines({ clock, dispatcher, postActivity: (machine, activity) => post(machine, activity, "automatic") });
   const machine = machines.machineOf("b");
   const send = (trigger, facts) => machines.dispatch(machine, trigger, facts);
   const read = (name = "read_board") => send(activityEventOf(name));
@@ -61,16 +62,14 @@ function machineWithPosts() {
   return { clock, posts, machines, machine, send, read, reply, show };
 }
 
-for (const [code, spec] of [[AGENT_ACTIVITY_STATE_MACHINE, SPEC_ACTIVITY], [TIMER_STATE_MACHINE, SPEC_TIMER]]) {
-  test(`${spec.name} has every cell of the JSON master`, () => {
-    const sorted = (machine) => cellsOf(machine).sort((first, second) => cellKeyOf(first).localeCompare(cellKeyOf(second)));
-    const initial = (machine) => machine.transitions.filter((row) => row.source === "initial");
-    assert.deepEqual(code.states, spec.states);
-    assert.deepEqual(initial(code), initial(spec));
-    assert.deepEqual(pairsWithoutCellOf(spec), []);
-    assert.deepEqual(sorted(code), sorted(spec));
-  });
-}
+test("AgentActivityStateMachine has every cell of the JSON master", () => {
+  const sorted = (machine) => cellsOf(machine).sort((first, second) => cellKeyOf(first).localeCompare(cellKeyOf(second)));
+  const initial = (machine) => machine.transitions.filter((row) => row.source === "initial");
+  assert.deepEqual(AGENT_ACTIVITY_STATE_MACHINE.states, SPEC_ACTIVITY.states);
+  assert.deepEqual(initial(AGENT_ACTIVITY_STATE_MACHINE), initial(SPEC_ACTIVITY));
+  assert.deepEqual(pairsWithoutCellOf(SPEC_ACTIVITY), []);
+  assert.deepEqual(sorted(AGENT_ACTIVITY_STATE_MACHINE), sorted(SPEC_ACTIVITY));
+});
 
 for (const cell of cellsOf(SPEC_ACTIVITY)) {
   test(cellTitleOf(SPEC_ACTIVITY.name, cell), () => {
@@ -88,65 +87,22 @@ for (const cell of cellsOf(SPEC_ACTIVITY)) {
     else if (cell.trigger === "ReadHoldExpired" && cell.source === "Reading") clock.advance(2990);
     else send(cell.trigger, { postIdentity, workCallCount });
 
-    const expected = cell.effect ? cell.effect.split(", ").map((effect) => {
-      if (effect === "start the ReadHoldTimer") return [["clear"], ["start", 3000]];
-      if (effect === "clear the ReadHoldTimer") return [["clear"]];
-      const [, source, value] = /^(post the activity|the tool posts) `(\w+)`$/.exec(effect);
-      return [[source === "the tool posts" ? "explicit" : "automatic", value]];
-    }).flat() : [];
+    const effects = cell.effect.split(", ");
+    const expectedPosts = effects.flatMap((effect) => {
+      const post = /^(post the activity|the tool posts) `(\w+)`$/.exec(effect);
+      return post ? [[post[1] === "the tool posts" ? "explicit" : "automatic", post[2]]] : [];
+    });
+    const expectedDeadlinesMs = [];
+    if (effects.includes("start the ReadHoldTimer")) expectedDeadlinesMs.push(3010);
+    else if (cell.source === "Reading" && cell.trigger !== "ReadHoldExpired" && !effects.includes("clear the ReadHoldTimer")) {
+      expectedDeadlinesMs.push(3000);
+    }
+
     assert.equal(machine.currentAgentActivityState, cell.target);
-    assert.deepEqual(clock.trace, expected);
-    if (cell.handling === "ignore" && cell.source === "Reading") {
-      assert.deepEqual(clock.pending().map((timer) => timer.atMs), [3000]);
-    }
+    assert.deepEqual(clock.trace.filter(([effect]) => effect === "explicit" || effect === "automatic"), expectedPosts);
+    assert.deepEqual(clock.pending().map((timer) => timer.atMs), expectedDeadlinesMs);
   });
 }
-
-for (const cell of cellsOf(SPEC_TIMER)) {
-  test(cellTitleOf(SPEC_TIMER.name, cell), () => {
-    const clock = fakeClock();
-    const timer = createOneShotTimer(clock, 30, () => clock.trace.push(["expired"]));
-    let saved;
-    if (cell.source === "Running" || cell.trigger === "DurationElapsed") {
-      timer.start();
-      saved = clock.timers.at(-1).run;
-      if (cell.source === "Idle") timer.clear();
-      if (cell.guard === "superseded start") timer.start();
-    }
-    clock.advance(10);
-    clock.trace.length = 0;
-    if (cell.trigger === "TimerStarted") timer.start();
-    if (cell.trigger === "TimerCleared") timer.clear();
-    if (cell.guard === "current start") clock.advance(20);
-    else if (cell.trigger === "DurationElapsed") saved();
-
-    const expectedTraces = {
-      "": [],
-      "set the clock to the duration of the timer": [["start", 30]],
-      "set the clock to the duration of the timer again": [["clear"], ["start", 30]],
-      "clear the clock": [["clear"]],
-      "raise the event of the timer (4.4.12) to the owner machine": [["expired"]],
-    };
-    assert.deepEqual(clock.trace, expectedTraces[cell.effect]);
-    const deadlines = cell.target === "Idle" ? [] : [cell.trigger === "TimerStarted" ? 40 : 30];
-    assert.deepEqual(clock.pending().map((start) => start.atMs), deadlines);
-    if (saved) saved();
-    if (cell.target === "Running") clock.advance(30);
-    if (cell.source === "Idle" && cell.trigger === "TimerCleared") assert.deepEqual(clock.trace, []);
-    else assert.equal(clock.trace.filter(([effect]) => effect === "expired").length,
-      cell.target === "Running" || cell.guard === "current start" ? 1 : 0);
-  });
-}
-
-test("given a long Timer start, when its first clock part ends, then only the full duration raises expiry", () => {
-  const clock = fakeClock();
-  const timer = createOneShotTimer(clock, 2147483650, () => clock.trace.push(["expired"]));
-  timer.start();
-  clock.advance(2147483647);
-  assert.deepEqual(clock.trace, [["start", 2147483647], ["start", 3]]);
-  clock.advance(3);
-  assert.deepEqual(clock.trace.at(-1), ["expired"]);
-});
 
 // Spec: FR-180, FR-1114, FR-1269 to FR-1271
 test("activityEventOf classifies all 30 tools and ignores an unknown name", () => {
@@ -227,10 +183,15 @@ test("SCN-573: The end of the spinner", () => {
 test("SCN-574: No wait for the Signal", () => {
   const clock = fakeClock();
   const posts = [];
-  const machines = createAgentActivityMachines({ clock, postActivity: (_, activity) => {
-    posts.push(activity);
-    return new Promise(() => {});
-  } });
+  const dispatcher = createEventDispatcher({ reportError: () => undefined });
+  const machines = createAgentActivityMachines({
+    clock,
+    dispatcher,
+    postActivity: (_, activity) => {
+      posts.push(activity);
+      return new Promise(() => {});
+    },
+  });
   const machine = machines.machineOf("b");
   machines.dispatch(machine, "ReadToolCalled");
   machines.dispatch(machine, "WorkToolCalled");

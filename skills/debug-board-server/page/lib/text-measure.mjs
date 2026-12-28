@@ -46,7 +46,10 @@ export function wrapSkeletonLabel(skeleton) {
   const shape = skeleton.width === undefined
     ? { ...skeleton, width: convertToExcalidrawElements([{ ...skeleton, label: undefined }])[0].width }
     : skeleton;
-  return wrappedShapeLabel(shape, (text) => context.measureText(text).width);
+  // Consistency: A synchronous wrap uses one loaded font for its measurements.
+  // @purity semi-pure-mutable
+  const measureWidthPx = (text) => context.measureText(text).width;
+  return wrappedShapeLabel(shape, measureWidthPx);
 }
 
 // Summary: measureAnswer shall return the text Element of an Answer at a Board Point, in the look of an Answer.

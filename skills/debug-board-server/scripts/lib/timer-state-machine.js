@@ -1,16 +1,13 @@
 "use strict";
 
-// Summary: TimerStateMachine (Entity, 4.4.12) is one timer of the Board Server: it raises the event of its owner machine once its duration
-// has passed after its last start.
-// Spec: IMPS-200, IMPS-202
-// Why: R4 asks for each timer as a state machine of its own, outside the effects of its owner machine.
+const { createEventDispatcher } = require("./event-dispatcher");
 
 const SET_CLOCK = "set the clock to the duration of the timer";
 const RESET_CLOCK = "set the clock to the duration of the timer again";
 const CLEAR_CLOCK = "clear the clock";
 const RAISE_EXPIRY = "raise the event of the timer (4.4.12) to the owner machine";
 
-// Why: The table follows TimerStateMachine in docs/data/state-machines.json.
+// Spec: IMPS-200, IMPS-202
 const TIMER_STATE_MACHINE = Object.freeze({
   name: "TimerStateMachine",
   initial: "Idle",
@@ -32,7 +29,6 @@ const TIMER_STATE_MACHINE = Object.freeze({
 // Why: `setTimeout` takes at most 2^31-1 ms and ends at once for a longer time, so a longer time runs in parts of this size.
 const MAX_CLOCK_PART_MS = 2147483647;
 
-// Summary: transitionOf shall return the transition of `machine` for the state and the event, or null for a pair that the table ignores.
 // @purity pure
 function transitionOf(machine, stateName, eventName, guard = "current start") {
   return machine.transitions.find((row) => row.source === stateName && row.trigger === eventName
@@ -40,75 +36,63 @@ function transitionOf(machine, stateName, eventName, guard = "current start") {
 }
 
 // Spec: IMPS-200, IMPS-742
-// Why: `start(ms)` overrides `durationMs` for a timer whose duration comes from data.
 // @purity non-pure
-function createTimer({ clock, durationMs, onExpired, dispatcher }) {
+function createTimer({ clock, durationMs: timerDurationMs, onExpired, dispatcher: sharedDispatcher }) {
+  const dispatcher = sharedDispatcher ?? createEventDispatcher({ reportError: (error) => clock.reportError?.(error) });
+  const raiseExpiry = sharedDispatcher === undefined ? () => onExpired() : onExpired;
   let currentTimerState = TIMER_STATE_MACHINE.initial;
   let currentStart;
-  let handle = null;
 
   // @purity non-pure
-  function clearClock() {
-    currentStart = undefined;
-    const previousHandle = handle;
-    handle = null;
-    if (previousHandle !== null) clock.clearTimeout(previousHandle);
+  function reserveClockPart(timerStart, remainingMs) {
+    const partMs = Math.min(Math.max(0, remainingMs), MAX_CLOCK_PART_MS);
+    return clock.setTimeout(() => dispatcher.dispatchExternalEvent(
+      () => completeClockPart(timerStart, remainingMs, partMs),
+      { isClockCallback: true },
+    ), partMs);
   }
 
   // @purity non-pure
-  function setClockPart(start, leftMs) {
-    const partMs = Math.min(Math.max(0, leftMs), MAX_CLOCK_PART_MS);
-    handle = clock.setTimeout(
-      // @purity non-pure
-      () => {
-      // @purity non-pure
-      const completePart = (stageOutput) => {
-        if (start === currentStart && leftMs > partMs) {
-          const remainingMs = start.deadlineMs === undefined ? leftMs - partMs : start.deadlineMs - clock.monoNowMs();
-          if (remainingMs > 0) {
-            setClockPart(start, remainingMs);
-            return;
-          }
+  function completeClockPart(timerStart, remainingMs, partMs) {
+    if (timerStart === currentStart) {
+      const nextRemainingMs = timerStart.deadlineMs === undefined
+        ? remainingMs - partMs : timerStart.deadlineMs - clock.monoNowMs();
+      if (nextRemainingMs > 0) {
+        try {
+          timerStart.clockHandle = reserveClockPart(timerStart, nextRemainingMs);
+        } catch (error) {
+          dispatcher.raiseEvent(() => receiveEvent("TimerCleared"));
+          throw error;
         }
-        dispatch("DurationElapsed", { start, stageOutput });
-      };
-      if (dispatcher === undefined) completePart();
-      else {
-        dispatcher.enqueue(completePart);
-        dispatcher.drain();
+        return;
       }
-    }, partMs);
+    }
+    receiveEvent("DurationElapsed", { timerStart });
   }
 
+  // Spec: IMPS-770
   // @purity non-pure
-  function dispatch(trigger, { start, startDurationMs, stageOutput } = {}) {
-    const guard = start !== undefined && start === currentStart ? "current start" : "superseded start";
+  function receiveEvent(trigger, { timerStart, startDurationMs = timerDurationMs } = {}) {
+    const guard = timerStart !== undefined && timerStart === currentStart ? "current start" : "superseded start";
     const transition = transitionOf(TIMER_STATE_MACHINE, currentTimerState, trigger, guard);
     if (transition === null) return;
-    currentTimerState = transition.target;
-    switch (transition.effect) {
-      case SET_CLOCK:
-      case RESET_CLOCK: {
-        const duration = startDurationMs === undefined ? durationMs : startDurationMs;
-        const startedAtMs = clock.monoNowMs?.();
-        clearClock();
-        currentStart = { deadlineMs: startedAtMs === undefined ? undefined : startedAtMs + duration };
-        setClockPart(currentStart, duration);
-        break;
-      }
-      case CLEAR_CLOCK: clearClock(); break;
-      case RAISE_EXPIRY:
-        currentStart = undefined;
-        handle = null;
-        if (stageOutput === undefined) onExpired();
-        else onExpired(stageOutput);
-        break;
+    const previousStart = currentStart;
+    let nextStart;
+    if (transition.effect === SET_CLOCK || transition.effect === RESET_CLOCK) {
+      const startedAtMs = clock.monoNowMs?.();
+      nextStart = { deadlineMs: startedAtMs === undefined ? undefined : startedAtMs + startDurationMs };
+      nextStart.clockHandle = reserveClockPart(nextStart, startDurationMs);
     }
+
+    currentStart = nextStart;
+    currentTimerState = transition.target;
+    if (transition.effect === RAISE_EXPIRY) dispatcher.raiseEvent(raiseExpiry);
+    else if (previousStart !== undefined) clock.clearTimeout(previousStart.clockHandle);
   }
 
   return Object.freeze({
-    start: (startDurationMs) => dispatch("TimerStarted", { startDurationMs }),
-    clear: () => dispatch("TimerCleared"),
+    start: (startDurationMs) => dispatcher.raiseEvent(() => receiveEvent("TimerStarted", { startDurationMs })),
+    clear: () => dispatcher.raiseEvent(() => receiveEvent("TimerCleared")),
     state: () => currentTimerState,
   });
 }

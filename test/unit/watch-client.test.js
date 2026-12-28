@@ -8,6 +8,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const { boardPath, createWatchClient, parseArgs, WATCH_EVENTS } = require("../../skills/talk-on-board/scripts/client");
 const { WATCH_CLIENT_STATE_MACHINE } = require("../../skills/talk-on-board/scripts/lib/watch-client-state-machine");
+const { assertMachineCells } = require("./state-machine-cells");
 
 const SPEC_MACHINE = require("../../docs/data/state-machines.json").stateMachines.find((machine) => machine.name === "WatchClientStateMachine");
 
@@ -26,7 +27,7 @@ function lostAt(atMs) {
 }
 
 // Why: A clock that runs only when a test says so, and a stream that the test drives.
-function makeWatch({ readSends = async () => [] } = {}) {
+function makeWatch({ readSends = async () => [], openStream } = {}) {
   const printed = [];
   const exits = [];
   const warnings = [];
@@ -35,6 +36,7 @@ function makeWatch({ readSends = async () => [] } = {}) {
   let timers = [];
   const clock = {
     now: () => now,
+    monoNowMs: () => now,
     setTimeout(run, ms) {
       const timer = { run, ms, at: now + ms };
       timers.push(timer);
@@ -46,10 +48,10 @@ function makeWatch({ readSends = async () => [] } = {}) {
   };
   const client = createWatchClient({
     board: "a",
-    openStream: (board, handlers) => {
+    openStream: openStream ?? ((board, handlers) => {
       streams.push({ board, ...handlers });
       return () => undefined;
-    },
+    }),
     readSends, print: (line) => printed.push(line), exit: (code) => exits.push(code), warn: (text) => warnings.push(text), clock,
   });
   return {
@@ -195,15 +197,8 @@ test("should find a cell for every pair of a state that is not final and an even
 });
 
 // Spec: FR-219, FR-723, IMPS-305, IMPS-306, IMPS-307, IMPS-308
-test("should hold in the table of client.js the cells of state-machines.json", () => {
-  const rowsOf = (list) => list.map((each) => `${each.source} ${each.trigger} ${each.target}`).sort();
-  assert.deepEqual(rowsOf(WATCH_CLIENT_STATE_MACHINE.transitions), rowsOf(SPEC_MACHINE.transitions.filter((each) => each.source !== "initial")));
-  const unhandled = [
-    ...WATCH_CLIENT_STATE_MACHINE.ignored.map((each) => `${each.source} ${each.trigger} ignore`),
-    ...WATCH_CLIENT_STATE_MACHINE.errors.map((each) => `${each.source} ${each.trigger} error`),
-  ].sort();
-  assert.deepEqual(unhandled, SPEC_MACHINE.unhandled.map((each) => `${each.source} ${each.trigger} ${each.handling}`).sort());
-  assert.equal(WATCH_CLIENT_STATE_MACHINE.initial, SPEC_MACHINE.transitions.find((each) => each.source === "initial").target);
+test("should hold in the WatchClientStateMachine table every cell of state-machines.json", () => {
+  assertMachineCells(assert, WATCH_CLIENT_STATE_MACHINE);
 });
 
 // Section: the retry of a broken stream
@@ -216,6 +211,25 @@ test("given a broken stream, when 1 s passes, then the watch opens the stream ag
   watch.stream().onEnd();
   watch.pass(1000);
   assert.equal(watch.streams.length, 2);
+});
+
+// Spec: IMPS-306, IMPS-307, FR-723
+test("given a connection attempt that throws, the watch retries and exits with WatchLost", () => {
+  let attemptCount = 0;
+  const watch = makeWatch({
+    openStream() {
+      attemptCount += 1;
+      throw new RangeError("invalid port");
+    },
+  });
+
+  watch.client.start();
+  assert.equal(watch.client.state(), "Retrying");
+  watch.pass(WATCH_RETRY_DELAY_MS);
+  assert.equal(attemptCount, 2);
+  assert.deepEqual(watch.exits, []);
+  watch.pass(WATCH_RETRY_WINDOW_MS - WATCH_RETRY_DELAY_MS);
+  assert.deepEqual([watch.printed, watch.exits, watch.warnings], [[lostAt(WATCH_RETRY_WINDOW_MS)], [1], []]);
 });
 
 // Spec: IMPS-306, IMPS-307
@@ -305,7 +319,10 @@ test("given the Monitor list of section 5.6, then WATCH_EVENTS contains exactly 
     "BoardFileSetAside", "CaPortFailed", "WatchStarted", "BoardIdChanged", "BoardUnloaded",
     "WatchLost", "WatchReplaced", "AliveCheckRequested",
   ]);
-  assert.deepEqual(WATCH_EVENTS, monitorEvents);
+  assert.ok(Array.isArray(WATCH_EVENTS));
+  assert.ok(Object.isFrozen(WATCH_EVENTS));
+  assert.equal(WATCH_EVENTS.length, monitorEvents.size);
+  assert.deepEqual(new Set(WATCH_EVENTS), monitorEvents);
 });
 
 // Spec: FR-715, section 5.6

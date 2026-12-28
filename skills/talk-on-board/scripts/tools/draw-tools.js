@@ -68,7 +68,7 @@ function textFromFile(args, whole, pick) {
 }
 
 // @purity semi-pure-mutable
-function mermaidSource(args) {
+function readMermaidSource(args) {
   if (givenCount(args.source, args.file) !== 1) throw new ToolError("InvalidArguments", "give exactly one of source and file");
   return args.file === undefined ? args.source : textFromFile(args, ".mmd", pickMermaid);
 }
@@ -307,7 +307,7 @@ const TOOLS = Object.freeze([
       source: { type: "string", minLength: 1, maxLength: 20000 }, file: FIELDS.text, blockNumber: FIELDS.count, heading: FIELDS.text,
       stripsStyles: { type: "boolean", default: true }, drawStyle: { enum: ["clean"] }, font: { enum: ["handDrawn", "normal", "code"] }, at: FIELDS.at, board: FIELDS.board,
     }),
-    prepare: mermaidSource,
+    prepare: readMermaidSource,
     run: drawMermaid,
   },
   {

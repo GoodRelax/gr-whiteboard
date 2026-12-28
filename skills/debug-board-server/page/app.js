@@ -52,7 +52,6 @@ let paletteFacts = {
 };
 let paletteListener = () => {};
 
-// Why: `lastInputMs` records input for the layout settle check in change-sync.mjs.
 let lastInputMs = 0;
 let isPointerDown = false;
 
@@ -87,9 +86,15 @@ const viewScroller = createViewScroller({
   getApi: () => excalidrawApi,
   getCommonBounds,
   updateView: (appState) => excalidrawApi.updateScene({ appState, captureUpdate: CaptureUpdateAction.NEVER }),
-  shouldJumpToView: () => document.hidden || window.matchMedia("(prefers-reduced-motion: reduce)").matches,
-  nowMs: Date.now,
+  isViewJumpNeeded: () => document.hidden || window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+  readClockMs: Date.now,
   isEditing: () => sceneSync.isEditingText() || isPointerDown,
+  clock: {
+    monoNowMs: () => performance.now(),
+    setTimeout: (run, timerDurationMs) => window.setTimeout(run, timerDurationMs),
+    clearTimeout: (timeoutId) => window.clearTimeout(timeoutId),
+  },
+  reportError: (error) => console.error(error),
   noteDebug,
   showPalette,
   focusBoard,

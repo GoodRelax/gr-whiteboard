@@ -40,26 +40,26 @@ const MONITOR_EVENTS = Object.freeze(new Set([
   "SaveFailed", "FileRefused", "BoardFileSetAside", "BoardIdChanged",
 ]));
 
-// Summary: guardedClock shall return `clock` with timers whose callback hands an error to `onError` and never throws.
 // Spec: FR-040
-// Why: An error in a timer would end the Server with every other Board; here it stays with its own Board.
 // @purity non-pure
-function guardedClock(clock, onError) {
-  const guarded = (run) => () => {
-    // @purity non-pure
-    try {
-      run();
-    } catch (error) {
-      onError(error);
-    }
-  };
+function runClockCallback(run, reportError) {
+  try {
+    run();
+  } catch (error) {
+    reportError(error);
+  }
+}
+
+// @purity pure
+function guardedClock(clock, reportError) {
   return Object.freeze({
     now: () => clock.now(),
     monoNowMs: () => clock.monoNowMs(),
-    setTimeout: (run, ms) => clock.setTimeout(guarded(run), ms),
+    setTimeout: (run, durationMs) => clock.setTimeout(() => runClockCallback(run, reportError), durationMs),
     clearTimeout: (timer) => clock.clearTimeout(timer),
-    setInterval: (run, ms) => clock.setInterval(guarded(run), ms),
+    setInterval: (run, intervalMs) => clock.setInterval(() => runClockCallback(run, reportError), intervalMs),
     clearInterval: (timer) => clock.clearInterval(timer),
+    reportError,
   });
 }
 
@@ -71,8 +71,9 @@ function guardedClock(clock, onError) {
 // @purity non-pure
 function createRunLoadedBoard({
   id, catalog, config, events, clock: serverClock, ports, nonce, newId, networkOf, onIdle, imageRoomChars, debugLog,
-  asideNotes = createAsideNotes(), dispatcher = createEventDispatcher(),
+  asideNotes = createAsideNotes(), dispatcher: sharedDispatcher,
 }) {
+  const dispatcher = sharedDispatcher ?? createEventDispatcher({ reportError: warnOfOutputFault });
   const { store, excalidrawFormat, eventLine } = ports;
   let currentId = id;
   let isClosed = false;
@@ -131,24 +132,29 @@ function createRunLoadedBoard({
     debugLog.write({ component: machineName, board: currentId, event: eventName, errorCode: `UnexpectedIn${stateName}` });
   }
 
+  // @purity non-pure
+  function raiseToBoardSignal(event) {
+    dispatcher.raiseEvent((stageOutput) => boardSignal.receiveEvent(event, stageOutput));
+  }
+
+  // @purity non-pure
+  function raiseToAliveChecks(event) {
+    dispatcher.raiseEvent((stageOutput) => aliveChecks.receiveEvent(event, stageOutput));
+  }
+
   // Spec: IMPS-59, FR-418, ADR-54
-  // Why: The BoardSignalStateMachine is the one owner of the Signal of the Board; the sessions post activities, and the Watchers raise events.
   const boardSignal = createBoardSignal({
-    dispatcher,
+    dispatcher, raiseToAliveChecks,
     onSignalChanged: (signal) => syncPages.sendSignal(signal),
     onStateError: (eventName, stateName) => warnOfState("BoardSignalStateMachine", eventName, stateName),
-    raiseToAliveChecks: (event, stageOutput) => aliveChecks.receive(event, stageOutput),
   });
 
   // Spec: IMPS-722, IMPS-724, FR-1208, FR-1209, FR-1210, ADR-56
   const aliveChecks = createAliveChecks({
-    clock, dispatcher,
-    openSessionKeys: () => watchers.openSessionKeys(),
+    clock, dispatcher, raiseToBoardSignal,
+    readOpenSessionKeys: () => watchers.readOpenSessionKeys(),
     writeCheckToSession: (sessionKey) => watchers.writeToSession(sessionKey, aliveCheckLine()),
     writeCheckToStream: (writeLine) => writeLine(aliveCheckLine()),
-    raiseAliveReplyMissed: (session, postIdentity, disposition, stageOutput) => {
-      boardSignal.receive({ trigger: "AliveReplyMissed", session, postIdentity, disposition }, stageOutput);
-    },
   });
 
   // Spec: FR-1208, IMPS-724
@@ -162,7 +168,7 @@ function createRunLoadedBoard({
     boardIdOf,
     eventLine,
     onWatchers: (view) => syncPages.setWatchers(view),
-    raiseToBoardSignal: (trigger, session, stageOutput) => boardSignal.receive({ trigger, session }, stageOutput),
+    raiseToBoardSignal: (trigger, session) => raiseToBoardSignal({ trigger, session }),
     onStateError: (eventName, stateName) => warnOfState("WatcherPresenceStateMachine", eventName, stateName),
   });
 
@@ -358,7 +364,6 @@ function createRunLoadedBoard({
     tickTimer = clock.setInterval(tick, config.tickMs);
     saveTimer = clock.setInterval(keepBoardOnDisk.saveChanges, config.saveMs);
     idle.touch();
-    watchers.resume();
   }
 
   // @purity non-pure
@@ -366,7 +371,6 @@ function createRunLoadedBoard({
     clock.clearInterval(tickTimer);
     clock.clearInterval(saveTimer);
     idle.stop();
-    watchers.pause();
   }
 
   // Summary: beginUnload shall run the steps 1 to 4 of the order of an unload (4.5) and return `{detail, isSaved}`.
@@ -416,6 +420,7 @@ function createRunLoadedBoard({
     isClosed = true;
     aliveChecks.dropAll();
     stopTimers();
+    watchers.clearGraceTimers();
     handOutJobs.rejectJobs("ServerStopping");
     syncPages.closeStreams("stopped");
     keepBoardOnDisk.forgetToldFaults();
@@ -426,7 +431,6 @@ function createRunLoadedBoard({
 
   // Summary: markSendsShown shall note complete reads for the watch gap and for the start of later sessions.
   // Spec: FR-1102, FR-1103, FR-1104, FR-1125, FR-236
-  // Why: A note with a session key belongs to that session alone. A keyless note keeps the existing shared handling.
   // Why: Keep only the sequences still in the Send log, also when a session stays away for many Sends.
   // @purity non-pure
   function markSendsShown({ sessionKey, ...shown }) {
@@ -450,9 +454,15 @@ function createRunLoadedBoard({
       .map((record) => eventLine(record.sentContent, currentId, record.atMs));
   }
 
+  // @purity non-pure
+  function closeWatch(watcher, sessionKey, stageOutput) {
+    if (isClosed || !watcher.close(stageOutput)) return;
+    if (sessionKey !== null && watchers.nameOfSession(sessionKey) === null) {
+      watchGaps.set(sessionKey, { sendCount: sentLog.sendLogSummary().sendCount, shownSeqs: [] });
+    }
+  }
+
   // Spec: FR-223, IMPS-299, FR-1022, FR-1023, FR-1072, FR-1125, IMPS-690
-  // Why: The session writes the last line and ends the stream; `writeLine` gets a line with no line end.
-  // Why: A returning session gets its missed Sends before its pending alive check.
   // @purity non-pure
   function openWatch(stageOutput, asked, sessionKey, writeLine, endStream) {
     const name = watcherNameOf(asked);
@@ -467,33 +477,18 @@ function createRunLoadedBoard({
     // Spec: FR-855
     for (const line of asideNotes.takeLines(currentId)) stageOutput(() => writeLine(line));
     // Spec: FR-1209
-    if (sessionKey !== null) aliveChecks.receive({ trigger: "SessionWatchOpened", session: sessionKey, writeLine }, stageOutput);
+    if (sessionKey !== null) raiseToAliveChecks({ trigger: "SessionWatchOpened", session: sessionKey, writeLine });
     return Object.freeze({
       name: watcher.name,
-      // @purity non-pure
-      close() {
-        dispatcher.enqueue(
-          // @purity non-pure
-          (stageCloseOutput) => {
-          if (isClosed) return;
-          if (watcher.close(stageCloseOutput) && sessionKey !== null && watchers.nameOfSession(sessionKey) === null) {
-            watchGaps.set(sessionKey, { sendCount: sentLog.sendLogSummary().sendCount, shownSeqs: [] });
-          }
-        });
-        dispatcher.drain();
-      },
+      close: () => dispatcher.dispatchExternalEvent((stageLeaveOutput) => closeWatch(watcher, sessionKey, stageLeaveOutput)),
     });
   }
 
-  // Summary: postActivity shall give the activity of one session to the BoardSignalStateMachine and return the Signal after it.
   // Spec: FR-417, FR-418, FR-917, FR-1208, FR-1213, IMPS-722, ADR-54
-  // Why: No session writes the Signal; the machine keeps the activity and derives the Signal (4.4.11). The post is also the sign
-  // of life of the session for its AliveCheckStateMachine (4.4.13).
   // @purity non-pure
   function postActivity(stageOutput, sessionKey, activity) {
     if (!isActivity(activity)) throw new AppError("InvalidActivity", 400, "activity must be one of reading, working, waiting");
-    boardSignal.receive({ trigger: "ActivityPosted", session: sessionKey, activity }, stageOutput);
-    return { signal: boardSignal.signal() };
+    boardSignal.receiveEvent({ trigger: "ActivityPosted", session: sessionKey, activity }, stageOutput);
   }
 
   // Spec: FR-726
@@ -521,16 +516,18 @@ function createRunLoadedBoard({
   // Why: A route that waited for its body may hold a session that went away in between (11.2 of the architecture).
   // @purity pure
   function whileOpen(run) {
-    return (...args) => {
+    return (
       // @purity non-pure
-      if (isClosed) throw new AppError("BoardNotLoaded", 409, "the board is not loaded; open it first");
-      return run(...args);
-    };
+      (...args) => {
+        if (isClosed) throw new AppError("BoardNotLoaded", 409, "the board is not loaded; open it first");
+        return run(...args);
+      }
+    );
   }
 
   // @purity pure
-  function dispatchBoardRequest(receive) {
-    return (...args) => dispatchRequest(dispatcher, whileOpen((stageOutput) => receive(stageOutput, ...args)));
+  function dispatchBoardRequest(receiveEvent, replyOf) {
+    return (...args) => dispatchRequest(dispatcher, whileOpen((stageOutput) => receiveEvent(stageOutput, ...args)), replyOf);
   }
 
   // Why: The part from `relocate` on belongs to the Host; the HTTP adapters do not call it.
@@ -547,7 +544,7 @@ function createRunLoadedBoard({
     arrange: whileOpen(operations.arrange),
     importImage: whileOpen(operations.importImage),
     loadExcalidraw: whileOpen(operations.loadExcalidraw),
-    postActivity: dispatchBoardRequest(postActivity),
+    postActivity: dispatchBoardRequest(postActivity, () => ({ signal: boardSignal.signal() })),
     status,
     items: () => ({ items: toItems(elements), openPageCount: syncPages.openPageCount() }),
     excalidrawFile: () => excalidrawFormat.toExcalidrawFile(elements, files),

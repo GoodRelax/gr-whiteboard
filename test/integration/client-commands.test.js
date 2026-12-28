@@ -10,7 +10,7 @@ const http = require("http");
 const os = require("os");
 const path = require("path");
 const { spawn } = require("child_process");
-const { aliveApi, until, ALIVE_CHECK_AFTER_MS, ALIVE_REPLY_TIMEOUT_MS } = require("./alive-check-api.test");
+const { aliveApi, until, ALIVE_CHECK_AFTER_MS, ALIVE_REPLY_TIMEOUT_MS } = require("./alive-check-fixture");
 
 const CLIENT = path.join(__dirname, "..", "..", "skills", "talk-on-board", "scripts", "client.js");
 // Why: Each test waits for its child processes at most this long, so a hung child fails the test instead of the run.

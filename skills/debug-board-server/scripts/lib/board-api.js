@@ -37,7 +37,7 @@ const HOME_PATH = "/b/default/";
 const PAGE_MODULE_NAMES = Object.freeze([
   "board-api-client.mjs", "excalidraw-look.mjs", "board-path.mjs", "cert-lifetime.mjs", "change-sync.mjs",
   "claude-jobs.mjs", "connection-state.mjs", "edit-plan.mjs", "export-source.mjs", "element-author.mjs",
-  "join-dialog.mjs", "mermaid-flowchart.mjs", "mermaid-look.mjs", "palette-presenter.mjs", "palette.mjs", "region-render.mjs", "scene-import.mjs",
+  "join-dialog.mjs", "mermaid-flowchart.mjs", "mermaid-look.mjs", "palette-presenter.mjs", "palette.mjs", "region-render.mjs", "scene-import.mjs", "scroll-hold.mjs",
   "paste-drop-intake.mjs", "scene-sync.mjs", "size-limits.mjs", "stream-connection.mjs", "svg-size.mjs", "text-measure.mjs",
   "toast-presenter.mjs", "ui-text.mjs", "view-guard.mjs", "view-scroller.mjs", "excalidraw-asset-path.mjs",
 ]);
@@ -96,20 +96,40 @@ function readTextOrNull(filePath) {
   }
 }
 
+// @purity pure
+function browserModuleOf(commonJsSource, exportedName, dependencySource = "") {
+  return `${dependencySource}const module = { exports: {} };\n{\n${commonJsSource}\n}\nexport const { ${exportedName} } = module.exports;\n`;
+}
+
+// Spec: IMPS-254
+// @purity semi-pure-mutable
+function loadPageModules(pageDir) {
+  const pageModuleSources = PAGE_MODULE_NAMES.map((moduleName) =>
+    [moduleName, readTextOrNull(path.join(pageDir, "lib", moduleName))]);
+  const textWrapSource = fs.readFileSync(path.join(__dirname, "text-wrap.js"), "utf8");
+  const appErrorSource = fs.readFileSync(path.join(__dirname, "app-error.js"), "utf8");
+  const dispatcherSource = fs.readFileSync(path.join(__dirname, "event-dispatcher.js"), "utf8");
+  const timerSource = fs.readFileSync(path.join(__dirname, "timer-state-machine.js"), "utf8");
+
+  const dispatcherDependencies = `const appErrorModule = { exports: {} };\n{\nconst module = appErrorModule;\n${appErrorSource}\n}\n`
+    + 'const require = (specifier) => ({ "./app-error": appErrorModule.exports })[specifier];\n';
+  const timerDependencies = 'import * as eventDispatcherModule from "./event-dispatcher.mjs";\n'
+    + 'const require = (specifier) => ({ "./event-dispatcher": eventDispatcherModule })[specifier];\n';
+
+  const modules = new Map(pageModuleSources.filter(([, source]) => source !== null));
+  modules.set("text-wrap.mjs", browserModuleOf(textWrapSource, "wrappedShapeLabel"));
+  modules.set("event-dispatcher.mjs", browserModuleOf(dispatcherSource, "createEventDispatcher", dispatcherDependencies));
+  modules.set("timer-state-machine.mjs", browserModuleOf(timerSource, "createTimer", timerDependencies));
+  return modules;
+}
+
 // @purity semi-pure-mutable
 function loadPageFiles(pageDir) {
   const html = fs.readFileSync(path.join(pageDir, "index.html"), "utf8");
   const script = fs.readFileSync(path.join(pageDir, "app.js"), "utf8");
-  const hash = crypto.createHash("sha256").update(importMapOf(html)).digest("base64");
-  const modules = new Map();
-  for (const name of PAGE_MODULE_NAMES) {
-    const text = readTextOrNull(path.join(pageDir, "lib", name));
-    if (text !== null) modules.set(name, text);
-  }
-  // Why: The Page and the Node 20 table builder share the same wrapping rules.
-  const textWrap = fs.readFileSync(path.join(__dirname, "text-wrap.js"), "utf8");
-  modules.set("text-wrap.mjs", `const module = { exports: {} };\n${textWrap}\nexport const { wrappedShapeLabel } = module.exports;\n`);
+  const modules = loadPageModules(pageDir);
   const uiText = readTextOrNull(path.join(pageDir, UI_TEXT_NAME));
+  const hash = crypto.createHash("sha256").update(importMapOf(html)).digest("base64");
   return Object.freeze({ html, script, modules, uiText, csp: contentSecurityPolicy(hash) });
 }
 
@@ -133,22 +153,24 @@ function pageDebugEvents(list) {
   if (!Array.isArray(list)) return [];
   return list.slice(0, MAX_DEBUG_EVENTS)
     .filter((entry) => entry !== null && typeof entry === "object" && PAGE_DEBUG_EVENTS.includes(entry.event))
-    .map((entry) => {
+    .map(
       // @purity pure
-      const kept = { event: entry.event };
-      if (JOB_KINDS.includes(entry.kind)) kept.kind = entry.kind;
-      if (JOB_CODES.includes(entry.errorCode)) kept.errorCode = entry.errorCode;
-      if (PAGE_ERROR_PLACES.includes(entry.where)) kept.where = entry.where;
-      if (typeof entry.errorName === "string" && ERROR_NAME_RULE.test(entry.errorName)) kept.errorName = entry.errorName;
-      for (const name of ["durationMs", "count"]) {
-        if (Number.isFinite(entry[name])) kept[name] = entry[name];
-      }
-      // Spec: IMPS-350, IMPS-546
-      for (const name of ["isScrollDeferred", "isScrolled"]) {
-        if (typeof entry[name] === "boolean") kept[name] = entry[name];
-      }
-      return kept;
-    });
+      (entry) => {
+        const kept = { event: entry.event };
+        if (JOB_KINDS.includes(entry.kind)) kept.kind = entry.kind;
+        if (JOB_CODES.includes(entry.errorCode)) kept.errorCode = entry.errorCode;
+        if (PAGE_ERROR_PLACES.includes(entry.where)) kept.where = entry.where;
+        if (typeof entry.errorName === "string" && ERROR_NAME_RULE.test(entry.errorName)) kept.errorName = entry.errorName;
+        for (const name of ["durationMs", "count"]) {
+          if (Number.isFinite(entry[name])) kept[name] = entry[name];
+        }
+        // Spec: IMPS-350, IMPS-546
+        for (const name of ["isScrollDeferred", "isScrolled"]) {
+          if (typeof entry[name] === "boolean") kept[name] = entry[name];
+        }
+        return kept;
+      },
+    );
 }
 
 // Why: The replies of the POST routes, by route name. Each one runs with no `await`.
@@ -300,7 +322,6 @@ function createBoardApi({ host, config, clock, pageDir, pageLibraryFetcher, reda
       else if (res.writableLength > firstWaiting + MAX_WAITING_CHARS) cut();
     };
     // Summary: cut shall drop the stream with all data that waits; the Page connects again and gets the whole Board.
-    // Why: The "close" of the reply comes later and removes the Page, so no Page leaves in the middle of a broadcast.
     // @purity non-pure
     const cut = () => {
       isOpen = false;
@@ -324,12 +345,15 @@ function createBoardApi({ host, config, clock, pageDir, pageLibraryFetcher, reda
     writeHead();
     // Why: A real event, not a comment, so the Page can see that the stream is alive (IMPS-25).
     keepAlive = clock.setInterval(() => send("heartbeatSent", {}), KEEP_ALIVE_MS);
-    res.on("close", () => {
+    res.on(
+      "close",
       // @purity non-pure
-      isOpen = false;
-      clock.clearInterval(keepAlive);
-      page.remove();
-    });
+      () => {
+        isOpen = false;
+        clock.clearInterval(keepAlive);
+        page.remove();
+      },
+    );
   }
 
   // Spec: IMPS-423, FR-997
@@ -511,5 +535,5 @@ function createBoardApi({ host, config, clock, pageDir, pageLibraryFetcher, reda
 }
 
 module.exports = {
-  PAGE_DEBUG_EVENTS, PAGE_MODULE_NAMES, createBoardApi, contentSecurityPolicy, importMapOf, isSameOrigin, pageDebugEvents,
+  PAGE_DEBUG_EVENTS, PAGE_MODULE_NAMES, createBoardApi, contentSecurityPolicy, importMapOf, isSameOrigin, loadPageModules, pageDebugEvents,
 };

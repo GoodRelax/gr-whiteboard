@@ -9,7 +9,7 @@ const path = require("path");
 
 const LIB = path.join(__dirname, "..", "..", "skills", "debug-board-server", "scripts", "lib");
 const { WATCHER_GRACE_MS, WATCHER_PRESENCE_STATE_MACHINE, createTrackWatchers, presenceTransitionOf } = require(path.join(LIB, "track-watchers"));
-const { cellKeyOf, cellTitleOf, cellsOf, machineOf, pairsWithoutCellOf } = require("./state-machine-cells");
+const { assertMachineCells, cellKeyOf, cellTitleOf, cellsOf, machineOf } = require("./state-machine-cells");
 const { eventLine } = require(path.join(LIB, "event-sink"));
 
 // @purity non-pure
@@ -233,7 +233,8 @@ for (const cell of cellsOf(PRESENCE_MACHINE)) {
     if (driver.tableReason) {
       // Why: The cell of the code table is checked; the late callback is checked to change nothing.
       assert.equal(presenceTransitionOf(cell.source, cell.trigger, { openStreamCount: 0, nameCount: 0 }), null, driver.tableReason);
-      assert.ok(WATCHER_PRESENCE_STATE_MACHINE.errors.some((each) => each.source === cell.source && each.trigger === cell.trigger));
+      assert.ok(WATCHER_PRESENCE_STATE_MACHINE.unhandled.some((each) =>
+        each.source === cell.source && each.trigger === cell.trigger && each.handling === cell.handling));
       const late = setup();
       driver.arrange(late, t);
       driver.act(late);
@@ -254,36 +255,8 @@ for (const cell of cellsOf(PRESENCE_MACHINE)) {
 // Spec: IMPS-323
 test("given the drivers of the presence cells, when they are matched with state-machines.json, then each names a cell and every pair has a cell", () => {
   const keys = cellsOf(PRESENCE_MACHINE).map(cellKeyOf);
-  assert.deepEqual(Object.keys(PRESENCE_DRIVERS).filter((key) => !keys.includes(key)), []);
-  assert.deepEqual(pairsWithoutCellOf(PRESENCE_MACHINE), []);
-});
-
-// Why: The words of the guards and the effects of 4.4.6, as state-machines.json writes them.
-const GUARD_TEXTS = Object.freeze({
-  isOtherStreamOpen: "others remain", isLastStream: "last one", isOtherNameLeft: "other names remain", isLastName: "last name",
-});
-const EFFECT_TEXTS = Object.freeze({
-  sendWatchers: "send `watchersChanged`",
-  sendWatchersIfChanged: "send `watchersChanged` if the names changed",
-  sendNoWatchers: "send `watchersChanged {count: 0}`",
-  clearGraceTimer: "clear the WatcherGraceTimer of the Watcher name",
-  startGraceTimer: "start the WatcherGraceTimer of the Watcher",
-  raiseBoardWatched: "raise BoardWatched",
-  raiseWatcherDropped: "raise WatcherDropped",
-  raiseBoardUnwatched: "raise BoardUnwatched",
-});
-
-// Spec: IMPS-323, ADR-54
-test("given the presence table of the code, when it is compared with state-machines.json, then the rows, guards, effects, and error cells are the same", () => {
-  const specRows = PRESENCE_MACHINE.transitions.filter((row) => row.source !== "initial")
-    .map((row) => `${row.source} ${row.trigger} [${row.guard || ""}] ${row.target} / ${row.effect}`).sort();
-  const codeRows = WATCHER_PRESENCE_STATE_MACHINE.transitions
-    .map((row) => `${row.source} ${row.trigger} [${row.guard === null ? "" : GUARD_TEXTS[row.guard]}] ${row.target} / ${row.effects.map((effect) => EFFECT_TEXTS[effect]).join(", ")}`).sort();
-  assert.deepEqual(codeRows, specRows);
-  assert.deepEqual(WATCHER_PRESENCE_STATE_MACHINE.errors.map((cell) => `${cell.source} ${cell.trigger} error`).sort(),
-    PRESENCE_MACHINE.unhandled.map((cell) => `${cell.source} ${cell.trigger} ${cell.handling}`).sort());
-  assert.deepEqual([WATCHER_PRESENCE_STATE_MACHINE.initial, [...WATCHER_PRESENCE_STATE_MACHINE.states].sort()],
-    [PRESENCE_MACHINE.transitions.find((row) => row.source === "initial").target, [...PRESENCE_MACHINE.states].sort()]);
+  assert.deepEqual(Object.keys(PRESENCE_DRIVERS).sort(), keys.sort());
+  assertMachineCells(assert, WATCHER_PRESENCE_STATE_MACHINE);
 });
 
 // Spec: IMPS-323
@@ -489,37 +462,18 @@ test("given a Board that ended its Watchers, when a stream closes later, then no
   assert.deepEqual([told.length, timerCount()], [toldBefore, 0]);
 });
 
-// Spec: IMPS-323
-test("given two names in a paused grace, when the grace resumes after an unload that failed, then the names end and the Board ends Unwatched", () => {
+// Spec: IMPS-304, IMPS-323
+test("ending the Watchers clears every grace timer without raising a presence event", () => {
   const { registry, told, raised, join, timerCount, pass } = setup();
-  registry.resume();
-  assert.equal(timerCount(), 0, "no Watcher was there, so nothing waits");
   join("wb-a").close();
   join("wb-b").close();
-  registry.pause();
-  assert.equal(timerCount(), 0);
-  registry.resume();
-  registry.resume();
   assert.equal(timerCount(), 2);
-  pass(10000);
-  assert.deepEqual([registry.state(), told.at(-1), raised.at(-1)], ["Unwatched", [0], ["BoardUnwatched", null]]);
-});
+  const outputCounts = [told.length, raised.length];
 
-// Spec: FR-230, FR-1027, FR-742, IMPS-323
-test("given repeated failed unloads, when the original grace ends, then the last Watcher drops at its original deadline", () => {
-  const { registry, told, raised, join, pass, timerCount } = setup();
-  join("wb-a", "s1").close();
-  pass(4000);
-  registry.pause();
-  pass(1000);
-  registry.resume();
-  pass(4999);
-  registry.pause();
-  registry.resume();
-  assert.deepEqual([registry.state(), told.at(-1), timerCount()], ["GraceWaiting", [1, "wb-a"], 1]);
-  pass(1);
-  assert.deepEqual([registry.state(), told.at(-1), raised.at(-1), timerCount()],
-    ["Unwatched", [0], ["BoardUnwatched", null], 0]);
+  registry.endAll("{\"event\":\"BoardUnloaded\"}");
+  assert.equal(timerCount(), 0);
+  pass(WATCHER_GRACE_MS);
+  assert.deepEqual([told.length, raised.length], outputCounts);
 });
 
 // Spec: FR-1210, FR-1277
@@ -529,14 +483,14 @@ test("a deadline snapshot keeps distinct open session keys across replacement, g
   const secondA = join("wb-a-other", "A");
   const watcherB = join("wb-b", "B");
   join("wb-keyless");
-  const before = registry.openSessionKeys();
+  const before = registry.readOpenSessionKeys();
   const replacement = join("WB-A", "A");
   firstA.close();
   secondA.close();
   watcherB.close();
-  assert.deepEqual(registry.openSessionKeys(), new Set(["A"]));
+  assert.deepEqual(registry.readOpenSessionKeys(), new Set(["A"]));
   replacement.close();
-  assert.deepEqual(registry.openSessionKeys(), new Set());
+  assert.deepEqual(registry.readOpenSessionKeys(), new Set());
   assert.deepEqual(before, new Set(["A", "B"]));
 });
 
@@ -549,5 +503,5 @@ test("given two matching streams, when the first throws on a check, then the sec
   registry.writeToSession("A", "{\"event\":\"AliveCheckRequested\"}");
   assert.deepEqual(good.lines, [{ event: "AliveCheckRequested" }]);
   assert.deepEqual(other.lines, []);
-  assert.deepEqual(registry.openSessionKeys(), new Set(["A", "B"]));
+  assert.deepEqual(registry.readOpenSessionKeys(), new Set(["A", "B"]));
 });

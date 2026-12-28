@@ -402,6 +402,10 @@ test("given the list of Page files, when a request names a file, then only a lis
     assert.deepEqual([(await call(port, "GET", "/app.js")).text, (await call(port, "GET", "/favicon.ico")).status], ["app();", 204]);
     const module = await call(port, "GET", "/page/view-guard.mjs");
     assert.deepEqual([module.status, module.headers["content-type"], module.text], [200, "text/javascript; charset=utf-8", "export {};"]);
+    for (const name of ["text-wrap.mjs", "event-dispatcher.mjs", "timer-state-machine.mjs"]) {
+      const reply = await call(port, "GET", `/page/${name}`);
+      assert.deepEqual([reply.status, reply.headers["content-type"]], [200, "text/javascript; charset=utf-8"], name);
+    }
     for (const name of ["secret.mjs", "status-mark.mjs", "../app.js", "..%2fapp.js", "../../index.html", "lib/view-guard.mjs", "", "__proto__"]) {
       assert.equal((await call(port, "GET", `/page/${name}`)).status, 404, name);
     }

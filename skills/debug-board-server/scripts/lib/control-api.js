@@ -21,7 +21,6 @@ const CLOSE_LIMIT_MS = 2000;
 const MAX_TITLE_CHARS = 80;
 const MAX_ANSWERED_ID_CHARS = 64;
 // Spec: IMPS-719, FR-1206
-// Why: `open`, `watch`, `activity`, and `sends/shown` use the same limit to identify a session.
 const MAX_SESSION_KEY_CHARS = 64;
 // Spec: FR-869
 // Why: The reply of an error that is no AppError names no inner detail; debug.log holds its code and the route.
@@ -105,22 +104,24 @@ function countIn(query, name) {
 // Summary: within shall resolve to { isTimedOut: false, value } when `promise` resolves in `timeoutMs`, else to { isTimedOut: true }.
 // @purity non-pure
 function within(promise, timeoutMs, clock) {
-  return new Promise((resolve, reject) => {
+  return new Promise(
     // @purity non-pure
-    const timer = clock.setTimeout(() => resolve({ isTimedOut: true }), timeoutMs);
-    promise.then(
-      (value) => {
+    (resolve, reject) => {
+      const timer = clock.setTimeout(() => resolve({ isTimedOut: true }), timeoutMs);
+      promise.then(
         // @purity non-pure
-        clock.clearTimeout(timer);
-        resolve({ isTimedOut: false, value });
-      },
-      (error) => {
+        (value) => {
+          clock.clearTimeout(timer);
+          resolve({ isTimedOut: false, value });
+        },
         // @purity non-pure
-        clock.clearTimeout(timer);
-        reject(error);
-      },
-    );
-  });
+        (error) => {
+          clock.clearTimeout(timer);
+          reject(error);
+        },
+      );
+    },
+  );
 }
 
 // Summary: createControlApi shall return { listen, close, endStreams }.
@@ -281,12 +282,15 @@ function createControlApi({ host, config, clock, pageLibraryFetcher, redact, deb
     isStreamStarted = true;
     for (const line of earlyLines.splice(0, earlyLines.length)) writeLine(line);
     openStreams.add(endStream);
-    res.on("close", () => {
+    res.on(
+      "close",
       // @purity non-pure
-      isOpen = false;
-      openStreams.delete(endStream);
-      watcher.close();
-    });
+      () => {
+        isOpen = false;
+        openStreams.delete(endStream);
+        watcher.close();
+      },
+    );
     if (isEnding) endStream();
   }
 
@@ -395,21 +399,23 @@ function createControlApi({ host, config, clock, pageLibraryFetcher, redact, deb
         return;
       case "createBoard":
         refuseWhileStopping();
-        sendJson(res, 201, host.create({ id: checkedBoardId(body.id), title: checkedTitle(body.title) }));
+        sendJson(res, 201, await host.create({ id: checkedBoardId(body.id), title: checkedTitle(body.title) }));
         return;
     }
     throw new AppError("UnknownRoute", 404, "no such path or method");
   }
 
-  const server = http.createServer(async (req, res) => {
-    // @purity non-pure
+  // @purity non-pure
+  async function serveOrRefuse(req, res) {
     try {
       await serveRequest(req, res);
     } catch (error) {
       if (res.headersSent) res.end();
       else await refuse(req, res, knownErrorOf(error, "request"), { redact, clock });
     }
-  });
+  }
+
+  const server = http.createServer(serveOrRefuse);
 
   return Object.freeze({
     // Summary: listen shall resolve to the port; it takes the Control port of the config.

@@ -83,11 +83,11 @@ function aliveChecksWithLog() {
   const openSessionKeys = new Set();
   const postIdentity = Symbol();
   const checks = createAliveChecks({
-    clock,
-    openSessionKeys: () => new Set(openSessionKeys),
+    clock, dispatcher: createEventDispatcher(),
+    readOpenSessionKeys: () => new Set(openSessionKeys),
     writeCheckToSession: (session) => heard.push(`session ${session}`),
     writeCheckToStream: (writeLine) => writeLine("AliveCheckRequested"),
-    raiseAliveReplyMissed: (session, identity, disposition) => heard.push({ session, identity, disposition }),
+    raiseToBoardSignal: ({ session, postIdentity: identity, disposition }) => heard.push({ session, identity, disposition }),
   });
   return { clock, heard, checks, openSessionKeys, postIdentity };
 }
@@ -396,18 +396,16 @@ test("SCN-679: A superseded deadline and miss cannot change a newer post", () =>
   const checkTimes = [];
   const checks = createAliveChecks({
     clock, dispatcher,
-    openSessionKeys: () => new Set(["A"]),
+    readOpenSessionKeys: () => new Set(["A"]),
     writeCheckToSession: () => checkTimes.push(clock.pendingTimes().get("AliveReplyTimer")),
-    raiseAliveReplyMissed: (session, postIdentity, disposition, stageOutput) => {
-      signal.receive({ trigger: "AliveReplyMissed", session, postIdentity, disposition }, stageOutput);
-    },
+    raiseToBoardSignal: (event) => dispatcher.raiseEvent((stageOutput) => signal.receiveEvent(event, stageOutput)),
   });
   const signal = createBoardSignal({
     dispatcher, onSignalChanged: (value) => signals.push(value),
-    raiseToAliveChecks: (event, stageOutput) => {
+    raiseToAliveChecks: (event) => dispatcher.raiseEvent((stageOutput) => {
       if (event.trigger === "BusyActivityPosted") identities.push(event.postIdentity);
-      checks.receive(event, stageOutput);
-    },
+      checks.receiveEvent(event, stageOutput);
+    }),
   });
   const post = { trigger: "ActivityPosted", session: "A", activity: "working" };
   signal.dispatch({ trigger: "BoardWatched" });

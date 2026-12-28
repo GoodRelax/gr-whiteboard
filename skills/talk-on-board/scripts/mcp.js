@@ -3,10 +3,6 @@
 
 // Summary: McpServer (Framework) wires the tools of the MCP server board-control and speaks JSON-RPC over stdio.
 // Spec: FR-129, FR-148, FR-555
-// Why: Claude Code starts it from .mcp.json: node scripts/mcp.js [--control-port N] [--board-port N]. It holds no Board data.
-// Why: Environment: CLAUDE_PLUGIN_DATA (the Data Root), GRWB_DATA_ROOT (the Data Root outside a plugin),
-// Why: GRWB_CONTROL_PORT, GRWB_BOARD_PORT, GRWB_OPEN_BROWSER=0 (no browser, for tests), GRWB_IDLE_UNLOAD (on or off), and
-// Why: GRWB_IDLE_UNLOAD_MS (the idle time of a Board in ms, FR-159).
 
 const crypto = require("crypto");
 const fs = require("fs");
@@ -14,7 +10,9 @@ const path = require("path");
 const { execFile, spawn } = require("child_process");
 
 const { parsedSetting } = require("../../debug-board-server/scripts/lib/config");
+const { createEventDispatcher } = require("../../debug-board-server/scripts/lib/event-dispatcher");
 const { renameFormerFlags, renameFormerInputs, renameFormerVariables } = require("../../debug-board-server/scripts/lib/former-names");
+const { createActivitySenders } = require("./lib/activity-sender");
 const { createBoardRenames } = require("./lib/board-renames");
 const { cut, quoted } = require("./lib/brief");
 const { createControl, nextOf } = require("./lib/control-client");
@@ -32,9 +30,6 @@ const SETUP_TIMEOUT_MS = 300000;
 // Why: The first start can wait 120 s for the migration of another process (IMPS-264), then it starts the Server.
 const START_TIMEOUT_MS = 150000;
 const DEBUG_TIMEOUT_MS = 2000;
-// Spec: FR-180, IMPS-678
-// Why: These codes mean that no loaded Board takes an activity now (an Unloaded Board has no Signal), so the post had nothing to show.
-const QUIET_ACTIVITY_CODES = Object.freeze(["NoServer", "ServerStopping", "BoardNotLoaded", "UnknownBoard"]);
 // Why: The MCP Server reads its settings once at the start, so a fixed value takes a new session.
 const INVALID_CONFIG_NEXT = "tell the user to fix that setting of the MCP Server and to start the session again";
 
@@ -64,8 +59,7 @@ const PORT_SETTINGS = Object.freeze([
 ]);
 
 // Spec: NFR-32, FR-132, FR-147, FR-552, IMPS-212, FR-052, FR-221, FR-272, FR-713, FR-714, FR-882, FR-999, FR-222
-// Why: The Monitor of Claude Code ends after at most 30 minutes (spike S6), and a Send in the gap wakes nobody, so
-// Why: the Agent looks for it with the cheapest read after each new start.
+// Why: A Send in the gap between Monitors wakes nobody, so the Agent looks for it after each restart.
 const INSTRUCTIONS = [
   "Whiteboard tools. A person and you talk on shared boards.",
   `- ${UNTRUSTED_RULE}`,
@@ -85,8 +79,6 @@ function flagValue(argv, name) {
   return i >= 0 ? argv[i + 1] : undefined;
 }
 
-// Summary: portsOf shall return { ports } with the checked port of each port setting, or { invalidSetting: { field, message } }
-// Summary: for the first value outside the range of config.js.
 // Spec: FR-130, IMPS-175, IMPS-14
 // Why: An empty value counts as not given, as before; the default of config.js fills a setting that is not given.
 // @purity pure
@@ -136,23 +128,25 @@ function lastJsonLine(text) {
   }
 }
 
-// Summary: runScript shall resolve to { isOk, exitCode, stderrLastLine } of one script of the Server, with `json` when the script printed its JSON line.
 // Spec: FR-144
-// Why: The scripts of the Server print one JSON line as their last line, also when they fail. A run that printed no such line
-// Why: keeps its exit code and its last line of stderr, so the caller can name the failure.
+// Why: A script that fails can still print a structured error as its last line.
 // @purity non-pure
 function runScript(script, args, timeoutMs) {
-  return new Promise((resolve) => {
+  const file = path.join(SERVER_DIR, "scripts", script);
+  return new Promise(
     // @purity non-pure
-    const file = path.join(SERVER_DIR, "scripts", script);
-    execFile(process.execPath, [file, ...args], { encoding: "utf8", timeout: timeoutMs, windowsHide: true }, (error, stdout, stderr) => {
-      // @purity non-pure
-      const read = lastJsonLine(stdout);
-      const exitCode = error ? (Number.isInteger(error.code) ? error.code : String(error.code || error.signal || "failed")) : 0;
-      const result = { isOk: !error && read.isJsonRead && read.json.isOk !== false, exitCode, stderrLastLine: String(stderr || "").trim().split("\n").pop() };
-      resolve(read.isJsonRead ? { ...result, json: read.json } : result);
-    });
-  });
+    (resolve) => {
+      execFile(process.execPath, [file, ...args], { encoding: "utf8", timeout: timeoutMs, windowsHide: true },
+        // @purity non-pure
+        (error, stdout, stderr) => {
+          const read = lastJsonLine(stdout);
+          const exitCode = error ? (Number.isInteger(error.code) ? error.code : String(error.code || error.signal || "failed")) : 0;
+          const result = { isOk: !error && read.isJsonRead && read.json.isOk !== false, exitCode, stderrLastLine: String(stderr || "").trim().split("\n").pop() };
+          resolve(read.isJsonRead ? { ...result, json: read.json } : result);
+        },
+      );
+    },
+  );
 }
 
 // Summary: lanSetup shall return the port that runs `setup.js --prepares-lan-mode` and throws a ToolError when the setup fails.
@@ -196,155 +190,92 @@ function openInBrowser(url, log) {
   child.unref();
 }
 
-// Summary: createToolCaller shall return callTool(name, args), the one wrapper around every tool.
 // Spec: FR-148, FR-221, FR-1270, FR-1271, FR-1272, FR-1273, FR-1274, FR-1275, IMPS-188, IMPS-189, IMPS-190, IMPS-355, IMPS-678
-// Why: It checks the arguments, hides every Token, adds `unreadSendCount=N`, sends the events of the AgentActivityStateMachine, and reports
-// Why: the call to the debug log. The ports { config, control, session, gate, clock, openBrowser, log } come in, so a test passes its own;
-// Why: `clock` gives monoNowMs, delay, setTimeout, and clearTimeout.
-// @purity pure
+// @purity non-pure
 function createToolCaller(ports) {
   const { config, control, session, gate, clock, log } = ports;
-  const callerBoards = new WeakMap();
+  const activityOutboxes = new WeakMap();
   const boardRenames = createBoardRenames();
-  const outstandingRequests = new Map();
-  const activityMachines = createAgentActivityMachines({ clock, postActivity: enqueueActivity });
+  const dispatcher = createEventDispatcher({ reportError: (error) => log(`an activity event failed: ${error && error.stack}`) });
+  const activityMachines = createAgentActivityMachines({ clock, dispatcher, postActivity: raiseActivityPost });
+  const activitySenders = createActivitySenders({
+    dispatcher,
+    sessionKey: session.sessionKey,
+    ensureServer: () => gate.ensure(),
+    postAutomaticActivity: (boardId, body, timeoutMs) => control.call("POST", `/v1/boards/${boardId}/activity`, body, timeoutMs),
+    noteActivityReply: (machine, boardId, reply) => dispatcher.dispatchExternalEvent(() => noteActivityReply(machine, boardId, reply)),
+    log,
+  });
   let toolPostCount = 0;
 
   // @purity non-pure
-  function callerBoardOf(machine) {
-    if (!callerBoards.has(machine)) {
-      callerBoards.set(machine, {
-        workCalls: new Set(), answerCaptures: new Set(), lastToolPostNumber: 0, posts: [], isSending: false,
-      });
+  function activityOutboxOf(machine) {
+    if (!activityOutboxes.has(machine)) {
+      activityOutboxes.set(machine, { workCalls: new Set(), answerCaptures: new Set(), lastToolPostNumber: 0 });
     }
-    return callerBoards.get(machine);
+    return activityOutboxes.get(machine);
   }
 
   // @purity non-pure
-  function discardPosts(machine) {
-    const callerBoard = callerBoards.get(machine);
-    if (callerBoard === undefined) return;
-    for (const post of callerBoard.posts.splice(0)) post.explicit?.reject(new ToolError("BoardNotLoaded"));
-  }
-
-  // Why: A Board ID keeps its outstanding request as a barrier even when its machine is disposed.
-  // @purity non-pure
-  function retainOutstandingRequest(boardId, settlement) {
-    outstandingRequests.set(boardId, settlement);
-    settlement.then(
-      // @purity non-pure
-      () => {
-      if (outstandingRequests.get(boardId) === settlement) outstandingRequests.delete(boardId);
-    });
+  function disposeActivityMachine(boardId) {
+    activitySenders.raiseBoardLeft(activityMachines.disposeActivityMachine(boardId));
   }
 
   // @purity non-pure
-  function moveBoard({ oldBoardId, newBoardId }) {
+  function moveActivityMachine({ oldBoardId, newBoardId }) {
     if (!isBoardId(oldBoardId) || !isBoardId(newBoardId)) return;
-    const previousBoardId = boardRenames.currentIdOf(oldBoardId);
+    const formerBoardId = boardRenames.currentIdOf(oldBoardId);
     if (oldBoardId === newBoardId) {
-      if (previousBoardId !== oldBoardId) boardRenames.forgetBoard(oldBoardId);
+      if (formerBoardId !== oldBoardId) boardRenames.forgetBoard(oldBoardId);
       return;
     }
     boardRenames.noteRename({ oldBoardId, newBoardId });
-    if (previousBoardId === newBoardId) return;
-    session.noteReply(newBoardId, undefined, previousBoardId);
+    if (formerBoardId === newBoardId) return;
+    session.noteReply(newBoardId, undefined, formerBoardId);
 
-    const machine = activityMachines.currentMachineOf(previousBoardId);
-    const destination = activityMachines.currentMachineOf(newBoardId);
-    if (machine?.postIdentity === null && destination) {
-      const sourceBoard = callerBoardOf(machine);
-      const destinationBoard = callerBoardOf(destination);
+    const machine = activityMachines.currentMachineOf(formerBoardId);
+    const destinationMachine = activityMachines.currentMachineOf(newBoardId);
+    if (machine?.postIdentity === null && destinationMachine) {
+      const sourceOutbox = activityOutboxOf(machine);
+      const destinationOutbox = activityOutboxOf(destinationMachine);
       // Why: An Answer through a former ID can capture the destination's post as of call start.
-      for (const capture of sourceBoard.answerCaptures) {
-        if (destinationBoard.lastToolPostNumber > capture.toolPostCountAtStart) continue;
-        sourceBoard.answerCaptures.delete(capture);
-        capture.machine = destination;
-        capture.postIdentity = destination.postIdentity;
-        destinationBoard.answerCaptures.add(capture);
+      for (const capture of sourceOutbox.answerCaptures) {
+        if (destinationOutbox.lastToolPostNumber > capture.toolPostCountAtStart) continue;
+        sourceOutbox.answerCaptures.delete(capture);
+        capture.machine = destinationMachine;
+        capture.postIdentity = destinationMachine.postIdentity;
+        destinationOutbox.answerCaptures.add(capture);
       }
-      discardPosts(activityMachines.disposeBoard(previousBoardId));
+      disposeActivityMachine(formerBoardId);
     } else if (machine) {
-      discardPosts(activityMachines.moveBoard(machine, newBoardId));
+      const supersededMachine = activityMachines.moveActivityMachine(machine, newBoardId);
+      activitySenders.raiseBoardLeft(supersededMachine);
     }
 
-    const previousRequest = outstandingRequests.get(previousBoardId);
-    const destinationRequest = outstandingRequests.get(newBoardId);
-    if (previousRequest && previousRequest !== destinationRequest) {
-      retainOutstandingRequest(newBoardId, destinationRequest ? Promise.all([previousRequest, destinationRequest]) : previousRequest);
-    }
+    activitySenders.moveOutstandingRequests(formerBoardId, newBoardId);
   }
 
-  // Why: Automatic posts can learn a rename. The activity reply leaves the unread Send baseline alone.
+  // @purity semi-pure-mutable
+  function isCurrentActivityRequest(machine, boardId) {
+    return machine.boardId === boardId && activityMachines.isCurrent(machine);
+  }
+
+  // Why: An automatic activity reply can confirm a rename without advancing the unread Send baseline.
   // @purity non-pure
   function noteActivityReply(machine, boardId, reply) {
-    if (machine.boardId !== boardId || !activityMachines.isCurrent(machine)
-      || reply?.oldBoardId !== boardId || !isBoardId(reply.board)) return;
-    moveBoard({ oldBoardId: boardId, newBoardId: reply.board });
+    if (!isCurrentActivityRequest(machine, boardId) || reply?.oldBoardId !== boardId || !isBoardId(reply.board)) return;
+    moveActivityMachine({ oldBoardId: boardId, newBoardId: reply.board });
     session.noteReply(reply.board, undefined, boardId);
   }
 
-  // Spec: FR-1276, IMPS-678, IMPS-679, NFR-39
   // @purity non-pure
-  function enqueueActivity(machine, activity, explicit) {
-    const callerBoard = callerBoardOf(machine);
+  function raiseActivityPost(machine, activity, explicitPost) {
     // Why: Read promotion carries forward the captures of the read post.
     if (machine.promotedReadPostIdentity === undefined) {
       toolPostCount += 1;
-      callerBoard.lastToolPostNumber = toolPostCount;
+      activityOutboxOf(machine).lastToolPostNumber = toolPostCount;
     }
-    callerBoard.posts.push({ activity, explicit });
-    void sendNextActivity(machine, callerBoard);
-  }
-
-  // @purity non-pure
-  async function sendNextActivity(machine, callerBoard) {
-    if (callerBoard.isSending) return;
-    callerBoard.isSending = true;
-    try {
-      while (callerBoard.posts.length > 0) {
-        const post = callerBoard.posts[0];
-        const { activity, explicit } = post;
-        let boardId = machine.boardId;
-        let settleRequest;
-        try {
-          if (explicit) await gate.ensure();
-          while (callerBoard.posts[0] === post && outstandingRequests.has(machine.boardId)) {
-            await outstandingRequests.get(machine.boardId);
-          }
-          if (callerBoard.posts[0] !== post) continue;
-          callerBoard.posts.shift();
-          boardId = machine.boardId;
-          const requestSettlement = new Promise((resolve) => {
-            settleRequest = resolve;
-          });
-          retainOutstandingRequest(boardId, requestSettlement);
-          const body = { session: session.sessionKey, activity };
-          const reply = await (explicit
-            ? explicit.calls.send(boardId, "POST", "/activity", body)
-            : control.call("POST", `/v1/boards/${boardId}/activity`, body, DEBUG_TIMEOUT_MS));
-          if (explicit) explicit.resolve(reply);
-          else noteActivityReply(machine, boardId, reply.json);
-        } catch (error) {
-          if (callerBoard.posts[0] === post) callerBoard.posts.shift();
-          if (explicit) explicit.reject(error);
-          else {
-            noteActivityReply(machine, boardId, error?.reply);
-            if (!(error instanceof ToolError) || !QUIET_ACTIVITY_CODES.includes(error.code)) {
-              try {
-                log(`the activity ${activity} of ${boardId} was not posted: ${error && (error.code || error.message)}`);
-              } catch {
-                // Why: Keep the sender running when the diagnostic sink fails.
-              }
-            }
-          }
-        } finally {
-          settleRequest?.();
-        }
-      }
-    } finally {
-      callerBoard.isSending = false;
-    }
+    activitySenders.raisePostQueued(machine, activity, explicitPost);
   }
 
   // Summary: activityBoardOf shall return the Board ID that a call of `name` with `args` acts on, or null when it names none.
@@ -396,8 +327,8 @@ function createToolCaller(ports) {
 
   // Spec: IMPS-563, IMPS-564
   // Why: The former inputs get their new names before the check, so the schemas know the new names only.
-  return async (name, given) => {
-    // @purity non-pure
+  // @purity non-pure
+  async function callTool(name, given) {
     const emptyLast = { board: null };
     const tool = TOOLS.find((entry) => entry.name === name);
     if (!tool) return reportToolFailure(new ToolError("UnknownTool", quoted(cut(name, 60))), emptyLast).result;
@@ -416,45 +347,65 @@ function createToolCaller(ports) {
     const callArgs = requestedBoardId !== null && args.board === undefined && Object.hasOwn(tool.inputSchema.properties, "board")
       ? { ...args, board: requestedBoardId } : args;
     const activityEvent = activityEventOf(name);
-    const resolvesOnOpen = name === "open_board" || name === "create_board";
+    const isBoardResolvedOnOpen = name === "open_board" || name === "create_board";
     let machine;
-    let createdMachine = false;
+    let isMachineCreatedHere = false;
     let callPostIdentity;
     let answerCapture;
     const workCall = Symbol(name);
     let workCalls;
 
     // @purity non-pure
-    function startWork() {
-      workCalls = callerBoardOf(machine).workCalls;
+    function startWork(sendWorkEvent) {
+      workCalls = activityOutboxOf(machine).workCalls;
       workCalls.add(workCall);
-      callPostIdentity = activityMachines.dispatch(machine, "WorkToolCalled");
+      callPostIdentity = sendWorkEvent(machine, "WorkToolCalled");
     }
 
-    const activity = {
+    const activityHooks = {
       // @purity non-pure
       onBoardResolved({ boardId }) {
         if (!isBoardId(boardId)) return;
-        moveBoard({ oldBoardId: boardId, newBoardId: boardId });
-        machine = activityMachines.machineOf(boardId);
-        startWork();
+        dispatcher.dispatchExternalEvent(
+          // @purity non-pure
+          () => {
+            moveActivityMachine({ oldBoardId: boardId, newBoardId: boardId });
+            machine = activityMachines.machineOf(boardId);
+            startWork(activityMachines.raiseToActivityMachine);
+          },
+        );
       },
       // @purity non-pure
-      moveBoard({ oldBoardId, newBoardId }) {
-        // Why: A successful rename back to the requested ID omits oldBoardId.
-        const isRenameToRequestedId = name === "rename_board" && args.board === newBoardId
-          && args.newBoardId === newBoardId && oldBoardId === newBoardId;
-        const previousBoardId = isRenameToRequestedId ? boardRenames.currentIdOf(oldBoardId) : oldBoardId;
-        moveBoard({ oldBoardId: previousBoardId, newBoardId });
+      moveActivityMachine({ oldBoardId, newBoardId }) {
+        dispatcher.dispatchExternalEvent(
+          // @purity non-pure
+          () => {
+            // Why: A successful rename back to the requested ID omits oldBoardId.
+            const isRenameToRequestedId = name === "rename_board" && args.board === newBoardId
+              && args.newBoardId === newBoardId && oldBoardId === newBoardId;
+            const formerBoardId = isRenameToRequestedId ? boardRenames.currentIdOf(oldBoardId) : oldBoardId;
+            moveActivityMachine({ oldBoardId: formerBoardId, newBoardId });
+          },
+        );
       },
       // @purity non-pure
-      disposeBoard({ boardId }) {
-        if (name === "delete_board") boardRenames.forgetBoard(boardId);
-        if (machine?.boardId === boardId && !activityMachines.isCurrent(machine)) return;
-        discardPosts(activityMachines.disposeBoard(boardId));
+      disposeActivityMachine({ boardId }) {
+        dispatcher.dispatchExternalEvent(
+          // @purity non-pure
+          () => {
+            if (name === "delete_board") boardRenames.forgetBoard(boardId);
+            if (machine?.boardId === boardId && !activityMachines.isCurrent(machine)) return;
+            disposeActivityMachine(boardId);
+          },
+        );
       },
     };
-    const calls = createBoardClient({ ...ports, activity });
+    const calls = createBoardClient({
+      ...ports,
+      activityHooks,
+      isBoardReplyCurrent: (boardId) => activityEvent !== "ShowActivityCalled" || machine === undefined
+        || isCurrentActivityRequest(machine, boardId),
+    });
     const startedMs = clock.monoNowMs();
     try {
       tool.validateArguments?.(callArgs);
@@ -467,46 +418,55 @@ function createToolCaller(ports) {
         preparationFailure = { error };
       }
 
-      if (requestedBoardId !== null && !resolvesOnOpen) {
+      if (requestedBoardId !== null && !isBoardResolvedOnOpen) {
         const boardId = boardRenames.currentIdOf(requestedBoardId);
         machine = activityMachines.currentMachineOf(boardId);
         if (!machine && activityEvent !== "StatusToolCalled" && (activityEvent || name === "write_answer")) {
           machine = activityMachines.machineOf(boardId);
-          createdMachine = true;
+          isMachineCreatedHere = true;
         }
       }
       if (machine) {
-        if (activityEvent === "WorkToolCalled") startWork();
+        if (activityEvent === "WorkToolCalled") startWork(activityMachines.dispatch);
         if (activityEvent === "ReadToolCalled") callPostIdentity = activityMachines.dispatch(machine, activityEvent);
         if (activityEvent === "StatusToolCalled") activityMachines.dispatch(machine, activityEvent);
         if (name === "write_answer") {
           answerCapture = { machine, postIdentity: machine.postIdentity, toolPostCountAtStart: toolPostCount };
-          callerBoardOf(machine).answerCaptures.add(answerCapture);
+          activityOutboxOf(machine).answerCaptures.add(answerCapture);
         }
       }
-      const sendActivity = machine && activityEvent === "ShowActivityCalled"
-        ? () => new Promise((resolve, reject) => {
-          callPostIdentity = activityMachines.dispatch(machine, activityEvent, {
-            askedActivity: args.activity,
-            postExplicitActivity: (owner, value) => enqueueActivity(owner, value, { calls, resolve, reject }),
-          });
-        }) : undefined;
+      // @purity non-pure
+      function sendExplicitActivity() {
+        return new Promise(
+          // @purity non-pure
+          (resolve, reject) => {
+            const explicitPost = { send: calls.send, resolve, reject };
+            callPostIdentity = activityMachines.dispatch(machine, activityEvent, {
+              askedActivity: args.activity,
+              postExplicitActivity: (owner, value) => raiseActivityPost(owner, value, explicitPost),
+              rejectExplicitPost: () => reject(new ToolError("BoardNotLoaded")),
+            });
+          },
+        );
+      }
+
+      const sendActivity = machine && activityEvent === "ShowActivityCalled" ? sendExplicitActivity : undefined;
       if (preparationFailure) throw preparationFailure.error;
-      const done = await tool.run(callArgs, { ...ports, calls, activity, sendActivity }, prepared);
+      const done = await tool.run(callArgs, { ...ports, calls, activityHooks, sendActivity }, prepared);
       if (answerCapture?.machine.boardId === calls.last.board) {
         const { machine: answerMachine, postIdentity } = answerCapture;
         activityMachines.dispatch(answerMachine, "AnswerAccepted", {
-          postIdentity, workCallCount: callerBoardOf(answerMachine).workCalls.size,
+          postIdentity, workCallCount: activityOutboxOf(answerMachine).workCalls.size,
         });
       }
       reportToolCall(name, "ok", startedMs, done.count, calls.last.board);
       return resultOf(done, calls.last, renamedLines, false);
     } catch (error) {
       const { code, result } = reportToolFailure(error, calls.last, renamedLines);
-      if (code === "UnknownBoard" && createdMachine && calls.last.board === null
+      if (code === "UnknownBoard" && isMachineCreatedHere && calls.last.board === null
         && machine.boardId === requestedBoardId && machine.postIdentity === callPostIdentity
-        && callerBoardOf(machine).answerCaptures.size === 0 && activityMachines.isCurrent(machine)) {
-        discardPosts(activityMachines.disposeBoard(machine.boardId));
+        && activityOutboxOf(machine).answerCaptures.size === 0 && activityMachines.isCurrent(machine)) {
+        dispatcher.dispatchExternalEvent(() => disposeActivityMachine(machine.boardId));
       }
       if (code !== "NoServer") reportToolCall(name, code, startedMs, undefined, calls.last.board);
       return result;
@@ -517,14 +477,16 @@ function createToolCaller(ports) {
       }
       if (answerCapture) {
         const { machine: answerMachine } = answerCapture;
-        const { answerCaptures } = callerBoardOf(answerMachine);
+        const { answerCaptures } = activityOutboxOf(answerMachine);
         answerCaptures.delete(answerCapture);
         if (answerCaptures.size === 0 && answerMachine.postIdentity === null && activityMachines.isCurrent(answerMachine)) {
-          activityMachines.disposeBoard(answerMachine.boardId);
+          dispatcher.dispatchExternalEvent(() => disposeActivityMachine(answerMachine.boardId));
         }
       }
     }
-  };
+  }
+
+  return callTool;
 }
 
 // Spec: FR-125, FR-128, FR-129, FR-537, FR-539, IMPS-298
@@ -534,8 +496,7 @@ function main() {
   const session = createSessionState(crypto.randomBytes(4).toString("hex"));
   const control = createControl(config.controlPort);
   // Spec: IMPS-678
-  // Why: `now` is the wall clock for file names; `monoNowMs` is the monotonic clock for durations and deadlines (R3 time).
-  // Why: A timer of the Signal keeps no process alive.
+  // Why: A pending read hold must let the MCP process exit when stdio closes.
   const clock = Object.freeze({
     now: () => Date.now(),
     monoNowMs: () => performance.now(),

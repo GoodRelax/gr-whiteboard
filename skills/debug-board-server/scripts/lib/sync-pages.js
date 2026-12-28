@@ -18,19 +18,19 @@ function unloadFieldOf(unloadAtMs) {
   return typeof unloadAtMs === "number" ? { unloadAtMs } : {};
 }
 
-// Summary: quietly shall return `run` as a function that never throws.
 // Spec: FR-020
-// Why: Each Page gets its change, whatever happens to the stream of another Page.
 // @purity pure
 function quietly(run) {
-  return (...args) => {
+  return (
     // @purity non-pure
-    try {
-      run(...args);
-    } catch (error) {
-      // Why: The HTTP adapter takes a broken stream off with remove().
+    (...args) => {
+      try {
+        run(...args);
+      } catch {
+        // Why: The HTTP adapter takes a broken stream off with remove().
+      }
     }
-  };
+  );
 }
 
 // Summary: createSyncPages shall return the Pages of one Loaded Board.
@@ -79,6 +79,7 @@ function createSyncPages({
     if (page) page.send(type, data);
   }
 
+  // Why: A sender can replace or remove a later Page, so each turn checks that the stream is still the current one.
   // @purity non-pure
   function broadcast(type, data, exceptId) {
     for (const [pageId, page] of [...pages]) {

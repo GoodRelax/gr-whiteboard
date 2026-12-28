@@ -1,7 +1,6 @@
-// Summary: ViewGuard (Entity) shall decide whether the Page may scroll, and where to.
-// Spec: FR-250, FR-317, FR-975, FR-809, FR-976
+// Summary: ViewGuard (Entity) shall calculate how the Page can show a box.
+// Spec: FR-317, FR-975, FR-809, FR-976
 
-const HOLD_MS = 5000;
 const PADDING_PX = 40;
 const MIN_ZOOM = 0.5;
 // Why: A zoom of 0 would show nothing at all.
@@ -12,12 +11,6 @@ const MAX_FOLLOW_SIDE_PX = 200;
 const TOUCH_PX = 2;
 // Why: Without it, a rounding of the last digit could count the fitting box as too large.
 const FLOAT_ROOM = 1e-9;
-
-// Spec: FR-250, FR-1268
-// @purity pure
-export function isScrollHeld({ isEditing, nowMs, lastInputMs }) {
-  return isEditing || nowMs - lastInputMs < HOLD_MS;
-}
 
 // Summary: isInView shall be true when the whole box lies in the visible part of the Board.
 // Why: `view` is `{scrollX, scrollY, zoom, width, height}` as Excalidraw keeps it: a Board Point p shows at (p + scroll) * zoom.
@@ -91,13 +84,13 @@ export function viewOfAnswer(answer, followed, view) {
 // @purity pure
 export function followedTextOf(answer, personTexts) {
   let best = null;
-  let bestGap = MAX_FOLLOW_GAP_PX;
+  let bestGapPx = MAX_FOLLOW_GAP_PX;
   for (const text of personTexts) {
-    const gap = answer.y - (text.y + text.height);
-    const side = Math.max(text.x - (answer.x + answer.width), answer.x - (text.x + text.width), 0);
-    if (gap >= -TOUCH_PX && gap < bestGap && side <= MAX_FOLLOW_SIDE_PX) {
+    const gapPx = answer.y - (text.y + text.height);
+    const sideDistancePx = Math.max(text.x - (answer.x + answer.width), answer.x - (text.x + text.width), 0);
+    if (gapPx >= -TOUCH_PX && gapPx < bestGapPx && sideDistancePx <= MAX_FOLLOW_SIDE_PX) {
       best = text;
-      bestGap = gap;
+      bestGapPx = gapPx;
     }
   }
   return best;

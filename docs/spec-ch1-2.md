@@ -784,6 +784,8 @@ The source of the glossary is `docs/data/glossary.json`. A tool generates the ta
 | TRM-629 | servedSha256 | `servedSha256` | The SHA-256 of the bytes of one file of `servedFiles` as the Board Server serves the file, against which the fetch checks the file. | — | sha256 (20261226T162850Z) | R-337 |
 | TRM-630 | filePaths | `filePaths` | The paths of the files in one package of `npmFiles` (after `package/`): a file path, or a folder path that ends in `/`. | — | files (20261226T162850Z) | R-337 |
 | TRM-631 | postIdentity | post identity | The local identity of one activity post for one session on one Board. Two posts have distinct identities even when their activities are equal. Each component assigns its own identities. An identity stays inside the component and lasts only for the instance which assigned it. The current post is the latest accepted post of that session on that Board. Every earlier post is a superseded post. | activity identity, busy post identity | — | G-1 round 2, owner instruction on post identity |
+| TRM-632 | automaticPost | automatic post | An activity post that the MCP Server queues in response to tool activity or a read hold expiry and whose request outcome does not supply the reply of a tool. | — | — | Task decision |
+| TRM-633 | scrollHold | scroll hold | The timed hold on scrolling a Page after Person input or receipt of a `scroll_view` request (FR-250, FR-1268). | — | — | Task decision |
 <!-- generated:glossary:end -->
 
 ### 1.12 Notation

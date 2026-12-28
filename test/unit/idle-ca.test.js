@@ -11,6 +11,7 @@ const path = require("path");
 const LIB = path.join(__dirname, "..", "..", "skills", "debug-board-server", "scripts", "lib");
 const { BOARD_IDLE_STATE_MACHINE, createIdleTimer, warnTimeOf } = require(path.join(LIB, "idle-timer"));
 const { MAX_CLOCK_PART_MS, TIMER_STATE_MACHINE, createTimer } = require(path.join(LIB, "timer-state-machine"));
+const { createEventDispatcher } = require(path.join(LIB, "event-dispatcher"));
 const { toExcalidrawFile, exportFileName } = require(path.join(LIB, "excalidraw-file-codec"));
 const { createBoardCa, createServerCert, isCaValidAt, isCertUsable, serverCertNotAfter } = require(path.join(LIB, "cert"));
 const { CA_NOT_AFTER_MS, CERT_DEPRECATED_FROM_MS, isCertDeprecatedAt, isLanModeEndedAt } = require(path.join(LIB, "cert-lifetime"));
@@ -271,6 +272,23 @@ for (const cell of cellsOf(TIMER_MACHINE)) {
   });
 }
 
+// Spec: IMPS-200
+test("given a 3000 ms timer, when the callback runs at 2999 ms, then the timer reserves the last millisecond", () => {
+  const clock = fakeClock();
+  let expiredCount = 0;
+  const timer = createTimer({ clock, durationMs: 3000, onExpired: () => { expiredCount += 1; } });
+  timer.start();
+  const [clockHandle] = clock.timers.keys();
+  clock.advance(2999);
+  clock.clearTimeout(clockHandle);
+  clock.scheduled[0]();
+
+  assert.deepEqual([timer.state(), expiredCount], ["Running", 0]);
+  assert.deepEqual([...clock.timers.values()].map(({ atMs }) => atMs - clock.now()), [1]);
+  clock.advance(1);
+  assert.deepEqual([timer.state(), expiredCount, clock.timers.size], ["Idle", 1, 0]);
+});
+
 // Spec: IMPS-742, FR-1238
 test("given a start with a time above 2^31-1 ms, when the time passes, then the clock of the runtime runs in parts that fit setTimeout and the timer ends once at the end", () => {
   const clock = fakeClock();
@@ -301,6 +319,49 @@ test("given a replaced split timer, when its old callback runs before and after 
   supersededPart();
   clock.scheduled[1]();
   assert.deepEqual([timer.state(), clock.timers.size, expiredCount], ["Idle", 0, 0]);
+});
+
+// Spec: IMPS-200, IMPS-770
+test("a failed clock reservation reports the error and preserves Idle or the original Running timer", () => {
+  const clock = fakeClock();
+  const reserveClock = clock.setTimeout;
+  const errors = [];
+  const failure = new Error("clock reservation failed");
+  let canReserveClock = false;
+  clock.setTimeout = (callback, durationMs) => {
+    if (!canReserveClock) throw failure;
+    return reserveClock(callback, durationMs);
+  };
+  const dispatcher = createEventDispatcher({ reportError: (error) => errors.push(error) });
+  let expiredCount = 0;
+  const timer = createTimer({ clock, dispatcher, durationMs: TIMER_MS, onExpired: () => { expiredCount += 1; } });
+
+  timer.start();
+  assert.deepEqual([timer.state(), clock.timers.size, errors], ["Idle", 0, [failure]]);
+  canReserveClock = true;
+  timer.start();
+  clock.advance(TIMER_MS - 1);
+
+  canReserveClock = false;
+  timer.start(2 * TIMER_MS);
+  assert.deepEqual([timer.state(), clock.timers.size, errors], ["Running", 1, [failure, failure]]);
+  clock.advance(1);
+  assert.deepEqual([timer.state(), expiredCount], ["Idle", 1]);
+});
+
+// Spec: IMPS-742
+test("a failed reservation for a later clock part clears the timer and reports the fault without expiring", () => {
+  const clock = fakeClock();
+  const errors = [];
+  const failure = new Error("clock reservation failed");
+  const dispatcher = createEventDispatcher({ reportError: (error) => errors.push(error) });
+  let expiredCount = 0;
+  const timer = createTimer({ clock, dispatcher, durationMs: MAX_CLOCK_PART_MS + TIMER_MS, onExpired: () => { expiredCount += 1; } });
+
+  timer.start();
+  clock.setTimeout = () => { throw failure; };
+  clock.advance(MAX_CLOCK_PART_MS);
+  assert.deepEqual([timer.state(), clock.timers.size, expiredCount, errors], ["Idle", 0, 0, [failure]]);
 });
 
 // Summary: codeTableOf shall return the transitions and the ignore and error pairs of a table of the code as sorted texts.

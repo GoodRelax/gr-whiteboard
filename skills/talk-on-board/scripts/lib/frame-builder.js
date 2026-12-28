@@ -7,7 +7,7 @@
 // pure: it returns new Skeletons and slots and changes none of its arguments.
 
 const {
-  CELL_FONT_SIZE_PX, CELL_PAD_PX, cellLineWidthPx, wrapCellText: wrapTableText,
+  CELL_FONT_SIZE_PX, CELL_PAD_PX, cellLineWidthPx, wrapCellText,
 } = require("../../../debug-board-server/scripts/lib/table-grid");
 
 // Spec: IMPS-178
@@ -284,7 +284,7 @@ function buildTableFrame(input) {
     const raw = row[column] === undefined || isMergedCell(rowIndex, column) ? "" : String(row[column]);
     if (isMerged && rowIndex === 0) return raw;
     const roomPx = columnLimitPx(column) - 2 * style.padPx;
-    return wrapTableText(raw, roomPx, fontSizeOf(rowIndex, column));
+    return wrapCellText(raw, roomPx, fontSizeOf(rowIndex, column));
   }));
   const columnWidths = Array.from({ length: columnCount }, (_, column) => {
     // @purity pure
@@ -296,7 +296,7 @@ function buildTableFrame(input) {
   });
   const xs = edgesOf(columnWidths);
   const widthPx = xs[columnCount];
-  if (isMerged) texts[0][0] = wrapTableText(texts[0][0], widthPx - 2 * style.padPx, fontSizeOf(0, 0));
+  if (isMerged) texts[0][0] = wrapCellText(texts[0][0], widthPx - 2 * style.padPx, fontSizeOf(0, 0));
   const rowHeights = texts.map((row, rowIndex) => {
     // @purity pure
     const given = givenSizePx(input.rowHeightsPx, rowIndex);
@@ -1047,5 +1047,5 @@ module.exports = {
   labelText,
   nearestSlotOf,
   textSizePx,
-  wrapTableText,
+  wrapCellText,
 };

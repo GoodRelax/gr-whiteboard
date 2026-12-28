@@ -23,18 +23,23 @@ function hasEastAsianText(text) {
 }
 
 // @purity pure
-function protectsBoundary(before, after) {
+function isBoundaryProtected(before, after) {
   return OPENING_PUNCTUATION.test(before) || CLOSING_PUNCTUATION.test(after)
     || (HAN_CHARACTER.test(before) && HAN_CHARACTER.test(after))
     || (KATAKANA_CHARACTER.test(before) && KATAKANA_CHARACTER.test(after))
     || (LATIN_WORD_CHARACTER.test(before) && LATIN_WORD_CHARACTER.test(after));
 }
 
-// Summary: wrappedEastAsianLines shall choose breaks for one source line and return its display lines.
-// Why: Plans for the rest of the line let a break move earlier when filling the current line would
-// leave a single character. Among plans with the same number of single-character lines, prefer fitting
-// lines and keeping runs together. Word boundaries and spaces near the right edge guide the remaining breaks.
 // @purity pure
+function boundaryOf(character, next, wordStarts) {
+  const endOffset = character.index + character.segment.length;
+  if (!next) return { endOffset, kind: "end" };
+  if (endOffset < next.index) return { endOffset, kind: "space" };
+  if (isBoundaryProtected(character.segment, next.segment)) return { endOffset, kind: "protected" };
+  return { endOffset, kind: wordStarts.has(next.index) ? "word" : "character" };
+}
+
+// @purity semi-pure-mutable
 function wrappedEastAsianLines(line, roomPx, measureWidthPx, expandsWidth = false) {
   if (measureWidthPx(line) <= roomPx) return [line];
 
@@ -45,43 +50,40 @@ function wrappedEastAsianLines(line, roomPx, measureWidthPx, expandsWidth = fals
     widthPx += measureWidthPx(segment);
     if (segment.trim()) characters.push({ segment, index, startWidthPx, endWidthPx: widthPx });
   }
-  const characterCount = characters.length;
-  if (characterCount < 2) return [line];
+  if (characters.length < 2) return [line];
+  return eastAsianLinesOf(line, characters, roomPx, expandsWidth);
+}
 
+// Why: Planning the remaining lines lets a break move earlier to avoid leaving a single character on its own.
+// @purity pure
+function eastAsianLinesOf(line, characters, roomPx, expandsWidth) {
+  const characterCount = characters.length;
   const wordStarts = new Set(Array.from(WORD_SEGMENTER.segment(line), ({ index }) => index));
-  const boundaries = characters.map((character, index) => {
-    // @purity pure
-    const endOffset = character.index + character.segment.length;
-    const next = characters[index + 1];
-    if (!next) return { endOffset, kind: "end" };
-    if (endOffset < next.index) return { endOffset, kind: "space" };
-    if (protectsBoundary(character.segment, next.segment)) return { endOffset, kind: "protected" };
-    return { endOffset, kind: wordStarts.has(next.index) ? "word" : "character" };
-  });
+  const boundaries = characters.map((character, index) => boundaryOf(character, characters[index + 1], wordStarts));
 
   const protectedBreakCost = 4 * characterCount + 1;
   const widthGrowthCost = protectedBreakCost ** 2;
   const plans = new Array(characterCount + 1);
-  plans[characterCount] = { singleCharacterLines: 0, cost: 0 };
+  plans[characterCount] = { singleCharacterLineCount: 0, cost: 0 };
 
   for (let start = characterCount - 1; start >= 0; start -= 1) {
     const startWidthPx = characters[start].startWidthPx;
     if (characters[characterCount - 1].endWidthPx - startWidthPx <= roomPx) {
-      plans[start] = { end: characterCount, singleCharacterLines: Number(start === characterCount - 1), cost: 1 };
+      plans[start] = { end: characterCount, singleCharacterLineCount: Number(start === characterCount - 1), cost: 1 };
       continue;
     }
 
     for (let end = start + 1; end <= characterCount; end += 1) {
       const lineWidthPx = characters[end - 1].endWidthPx - startWidthPx;
-      const exceedsRoom = lineWidthPx > roomPx;
-      if (exceedsRoom && end - start > (expandsWidth ? 3 : 1)) break;
+      const isOverWidth = lineWidthPx > roomPx;
+      if (isOverWidth && end - start > (expandsWidth ? 3 : 1)) break;
 
       const isSingleCharacterLine = end === start + 1;
       const remainder = plans[end];
-      const singleCharacterLines = remainder.singleCharacterLines + Number(isSingleCharacterLine);
+      const singleCharacterLineCount = remainder.singleCharacterLineCount + Number(isSingleCharacterLine);
       const { kind } = boundaries[end - 1];
       let cost = remainder.cost + 1;
-      if (exceedsRoom) cost += widthGrowthCost;
+      if (isOverWidth) cost += widthGrowthCost;
       if (isSingleCharacterLine && end < characterCount) cost += 2 * protectedBreakCost;
       if (kind === "protected") cost += protectedBreakCost;
       if (kind === "character") cost += 2;
@@ -89,9 +91,9 @@ function wrappedEastAsianLines(line, roomPx, measureWidthPx, expandsWidth = fals
       if (kind === "space" && lineWidthPx < roomPx * (1 - SPACE_BREAK_TAIL_SHARE)) cost += 2;
 
       const chosen = plans[start];
-      if (!chosen || singleCharacterLines < chosen.singleCharacterLines
-        || (singleCharacterLines === chosen.singleCharacterLines && cost <= chosen.cost)) {
-        plans[start] = { end, singleCharacterLines, cost };
+      if (!chosen || singleCharacterLineCount < chosen.singleCharacterLineCount
+        || (singleCharacterLineCount === chosen.singleCharacterLineCount && cost <= chosen.cost)) {
+        plans[start] = { end, singleCharacterLineCount, cost };
       }
     }
   }
@@ -104,8 +106,7 @@ function wrappedEastAsianLines(line, roomPx, measureWidthPx, expandsWidth = fals
   return lines;
 }
 
-// Summary: wrappedSpacedLines shall return the display lines of a shape label with space-separated words.
-// @purity pure
+// @purity semi-pure-mutable
 function wrappedSpacedLines(line, roomPx, measureWidthPx) {
   if (measureWidthPx(line) <= roomPx) return [line];
 
@@ -127,9 +128,8 @@ function wrappedSpacedLines(line, roomPx, measureWidthPx) {
   return lines;
 }
 
-// Summary: wrappedShapeLabel shall return a shape Skeleton with its label wrapped to the shape's text width.
-// Why: Excalidraw receives the chosen lines and enough width to keep them intact when it binds the label.
-// @purity pure
+// Why: Excalidraw can wrap a bound label again if a chosen line is wider than the shape's text area.
+// @purity semi-pure-mutable
 function wrappedShapeLabel(skeleton, measureWidthPx) {
   const widthShare = LABEL_WIDTH_SHARES[skeleton.type];
   const roomPx = Math.max(0, Math.round(skeleton.width * widthShare) - LABEL_HORIZONTAL_PADDING_PX);

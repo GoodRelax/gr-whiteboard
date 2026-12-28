@@ -8,7 +8,6 @@
 // Why: The MCP Server cannot speak to the Agent before the next tool call, so the Board Server asks the Agent through the watch
 // stream of the session (ADR-56).
 
-const { createEventDispatcher } = require("./event-dispatcher");
 const { createTimer } = require("./timer-state-machine");
 
 // Spec: FR-417
@@ -26,7 +25,7 @@ const SIGNAL_PRIORITY = Object.freeze([UNRESPONSIVE, "working", "reading", "wait
 
 // @purity pure
 function transitionRow(source, trigger, target, guard, effects) {
-  return Object.freeze({ source, trigger, target, guard, effect: effects.join(", "), effects: Object.freeze(effects) });
+  return Object.freeze({ source, trigger, target, guard, effect: effects.join(", "), effects: Object.freeze([...effects]) });
 }
 
 // @purity pure
@@ -36,10 +35,10 @@ function unhandledRow(source, trigger, handling, guard = null) {
 
 // @purity pure
 function guardedRows(source, trigger, effects, guardPrefix = "") {
-  return WATCHED_STATES.map((target) => transitionRow(
+  return Object.freeze(WATCHED_STATES.map((target) => transitionRow(
     source, trigger, target, `${guardPrefix}highest priority is ${signalOf(target)}`,
     target === source ? effects : [...effects, "publish signal"],
-  ));
+  )));
 }
 
 // Spec: 4.4.11, ADR-54, FR-917, FR-1277, FR-1278
@@ -69,74 +68,71 @@ const BOARD_SIGNAL_STATE_MACHINE = Object.freeze({
   ]),
 });
 
-// Summary: isActivity shall be true for `reading`, `working`, and `waiting`.
 // Spec: FR-417
 // @purity pure
 function isActivity(value) {
   return ACTIVITIES.includes(value);
 }
 
-// Summary: signalOf shall return the Signal of a state: the state is the Signal (`unwatched`, `waiting`, `reading`, `working`,
-// `unresponsive`).
 // @purity pure
 function signalOf(stateName) {
   return stateName.toLowerCase();
 }
 
 // @purity pure
-function highestPriorityOf(entries) {
-  const activities = new Set([...entries.values()].map((entry) => entry.activity));
+function highestPriorityActivityOf(sessionStates) {
+  const activities = new Set([...sessionStates.values()].map((sessionState) => sessionState.activity));
   return SIGNAL_PRIORITY.find((activity) => activities.has(activity)) ?? "waiting";
 }
 
 // @purity pure
-function applyMissedReply(entries, { session, disposition }) {
-  if (disposition === "remove") entries.delete(session);
-  else entries.set(session, { activity: UNRESPONSIVE });
+function applyMissedReply(sessionStates, { session, disposition }) {
+  const nextSessionStates = new Map(sessionStates);
+  if (disposition === "remove") nextSessionStates.delete(session);
+  else nextSessionStates.set(session, { activity: UNRESPONSIVE });
+  return nextSessionStates;
 }
 
 // @purity pure
-function sessionStatesAfter(entries, event) {
-  const next = new Map(entries);
-  if (event.trigger === "ActivityPosted") next.set(event.session, { activity: event.activity });
-  if (event.trigger === "AliveReplyMissed") applyMissedReply(next, event);
-  if (event.trigger === "WatcherDropped") next.delete(event.session);
-  return next;
+function sessionStatesAfter(sessionStates, event) {
+  if (event.trigger === "AliveReplyMissed") return applyMissedReply(sessionStates, event);
+  const nextSessionStates = new Map(sessionStates);
+  if (event.trigger === "ActivityPosted") nextSessionStates.set(event.session, { activity: event.activity });
+  if (event.trigger === "WatcherDropped") nextSessionStates.delete(event.session);
+  return nextSessionStates;
 }
 
 // @purity pure
-function boardSignalCellOf(stateName, event, entries) {
+function boardSignalCellOf(stateName, event, sessionStates) {
   let guard;
   if (event.trigger === "AliveReplyMissed") {
-    const isCurrentPost = event.postIdentity !== undefined && event.postIdentity === entries.get(event.session)?.postIdentity;
+    const isCurrentPost = event.postIdentity !== undefined && event.postIdentity === sessionStates.get(event.session)?.postIdentity;
     if (isCurrentPost) {
       guard = stateName === "Unwatched"
         ? "current post"
-        : `current post and highest priority is ${highestPriorityOf(sessionStatesAfter(entries, event))}`;
+        : `current post and highest priority is ${highestPriorityActivityOf(sessionStatesAfter(sessionStates, event))}`;
     } else {
       guard = "superseded post";
     }
   } else if (["BoardWatched", "ActivityPosted", "WatcherDropped"].includes(event.trigger)) {
-    guard = `highest priority is ${highestPriorityOf(sessionStatesAfter(entries, event))}`;
+    guard = `highest priority is ${highestPriorityActivityOf(sessionStatesAfter(sessionStates, event))}`;
   }
-  const matches = (row) => row.source === stateName && row.trigger === event.trigger
+  const isMatchingRow = (row) => row.source === stateName && row.trigger === event.trigger
     && (row.guard === null || row.guard === guard);
-  return BOARD_SIGNAL_STATE_MACHINE.transitions.find(matches) ?? BOARD_SIGNAL_STATE_MACHINE.unhandled.find(matches);
+  return BOARD_SIGNAL_STATE_MACHINE.transitions.find(isMatchingRow) ?? BOARD_SIGNAL_STATE_MACHINE.unhandled.find(isMatchingRow);
 }
 
 // @purity pure
-function transitionOf(stateName, event, entries) {
-  const cell = boardSignalCellOf(stateName, event, entries);
+function transitionOf(stateName, event, sessionStates) {
+  const cell = boardSignalCellOf(stateName, event, sessionStates);
   return cell?.target ? cell : null;
 }
 
 // Spec: IMPS-59, FR-418, FR-917, FR-1210, FR-1213, FR-1278
 // @purity non-pure
-function createBoardSignal({
-  onSignalChanged, onStateError = () => {}, raiseToAliveChecks = () => {}, dispatcher = createEventDispatcher(),
-}) {
+function createBoardSignal({ dispatcher, onSignalChanged, onStateError = () => {}, raiseToAliveChecks = () => {} }) {
   let currentBoardSignalState = BOARD_SIGNAL_STATE_MACHINE.initial;
-  const entries = new Map();
+  let sessionStates = new Map();
 
   // @purity non-pure
   function runEffect(effect, event, stageOutput) {
@@ -144,25 +140,24 @@ function createBoardSignal({
     switch (effect) {
       case "keep post": {
         const postIdentity = Symbol();
-        entries.set(session, { activity, postIdentity });
+        sessionStates.set(session, { activity, postIdentity });
         const trigger = aliveCheckEventOf(activity);
-        const raised = trigger === "BusyActivityPosted" ? { trigger, session, postIdentity } : { trigger, session };
-        raiseToAliveChecks(raised, stageOutput);
+        raiseToAliveChecks(trigger === "BusyActivityPosted" ? { trigger, session, postIdentity } : { trigger, session });
         break;
       }
       case "apply missed reply":
-        applyMissedReply(entries, event);
+        sessionStates = applyMissedReply(sessionStates, event);
         break;
       case "drop session":
         if (session != null) {
-          entries.delete(session);
-          raiseToAliveChecks({ trigger: "SessionDropped", session }, stageOutput);
+          sessionStates.delete(session);
+          raiseToAliveChecks({ trigger: "SessionDropped", session });
         }
         break;
       case "drop all sessions": {
-        const sessions = [...entries.keys()];
-        entries.clear();
-        for (const dropped of sessions) raiseToAliveChecks({ trigger: "SessionDropped", session: dropped }, stageOutput);
+        const sessions = [...sessionStates.keys()];
+        sessionStates.clear();
+        for (const dropped of sessions) raiseToAliveChecks({ trigger: "SessionDropped", session: dropped });
         break;
       }
       case "publish signal": {
@@ -174,11 +169,10 @@ function createBoardSignal({
     }
   }
 
-  // Why: Raised events use the same output staging as the event that raised them.
   // @purity non-pure
-  function receive(event, stageOutput) {
+  function receiveEvent(event, stageOutput) {
     const source = currentBoardSignalState;
-    const cell = boardSignalCellOf(source, event, entries);
+    const cell = boardSignalCellOf(source, event, sessionStates);
     if (cell?.handling === "ignore") return;
     if (cell === undefined || cell.handling === "error") {
       stageOutput(() => onStateError(event.trigger, source));
@@ -189,12 +183,8 @@ function createBoardSignal({
   }
 
   return Object.freeze({
-    // @purity non-pure
-    dispatch(event) {
-      dispatcher.enqueue((stageOutput) => receive(event, stageOutput));
-      dispatcher.drain();
-    },
-    receive,
+    dispatch: (event) => dispatcher.dispatchExternalEvent((stageOutput) => receiveEvent(event, stageOutput)),
+    receiveEvent,
     signal: () => signalOf(currentBoardSignalState),
     state: () => currentBoardSignalState,
   });
@@ -246,7 +236,6 @@ function aliveCheckTransitionOf(stateName, trigger, openSessionKeys, session) {
     && (row.guard === null || row.guard === guard)) ?? null;
 }
 
-// Summary: aliveCheckEventOf shall return the event of the AliveCheckStateMachine for a posted activity.
 // Spec: 4.4.13, FR-1208, FR-1213
 // @purity pure
 function aliveCheckEventOf(activity) {
@@ -256,8 +245,8 @@ function aliveCheckEventOf(activity) {
 // Spec: IMPS-722, IMPS-724, FR-1208, FR-1209, FR-1210, FR-1277
 // @purity non-pure
 function createAliveChecks({
-  clock, writeCheckToSession, writeCheckToStream, raiseAliveReplyMissed,
-  openSessionKeys = () => new Set(), dispatcher = createEventDispatcher(),
+  clock, dispatcher, writeCheckToSession, writeCheckToStream, raiseToBoardSignal,
+  readOpenSessionKeys = () => new Set(),
   aliveCheckAfterMs = ALIVE_CHECK_AFTER_MS, aliveReplyTimeoutMs = ALIVE_REPLY_TIMEOUT_MS,
 }) {
   const machines = new Map();
@@ -269,12 +258,12 @@ function createAliveChecks({
     const machine = { currentAliveCheckState: ALIVE_CHECK_STATE_MACHINE.initial };
     machine.aliveCheckTimer = createTimer({
       clock, dispatcher, durationMs: aliveCheckAfterMs,
-      onExpired: (stageOutput) => receive({ trigger: "AliveCheckTimerExpired", session }, stageOutput),
+      onExpired: (stageOutput) => receiveEvent({ trigger: "AliveCheckTimerExpired", session }, stageOutput),
     });
     machine.aliveReplyTimer = createTimer({
       clock, dispatcher, durationMs: aliveReplyTimeoutMs,
-      onExpired: (stageOutput) => receive({
-        trigger: "AliveReplyTimerExpired", session, openSessionKeys: openSessionKeys(),
+      onExpired: (stageOutput) => receiveEvent({
+        trigger: "AliveReplyTimerExpired", session, openSessionKeys: readOpenSessionKeys(),
       }, stageOutput),
     });
     machines.set(session, machine);
@@ -282,7 +271,7 @@ function createAliveChecks({
   }
 
   // @purity non-pure
-  function receive(event, stageOutput) {
+  function receiveEvent(event, stageOutput) {
     const { session, trigger } = event;
     const machine = machineFor(session, trigger);
     if (machine === null) return;
@@ -305,23 +294,25 @@ function createAliveChecks({
         case "clear the AliveReplyTimer": machine.aliveReplyTimer.clear(); break;
         case WRITE_CHECK_ON_SESSION_STREAMS: stageOutput(() => writeCheckToSession(session)); break;
         case WRITE_CHECK_ON_NEW_STREAM: stageOutput(() => writeCheckToStream(event.writeLine)); break;
-        case "raise AliveReplyMissed with retain": raiseAliveReplyMissed(session, postIdentity, "retain", stageOutput); break;
-        case "raise AliveReplyMissed with remove": raiseAliveReplyMissed(session, postIdentity, "remove", stageOutput); break;
+        case "raise AliveReplyMissed with retain":
+          raiseToBoardSignal({ trigger: "AliveReplyMissed", session, postIdentity, disposition: "retain" });
+          break;
+        case "raise AliveReplyMissed with remove":
+          raiseToBoardSignal({ trigger: "AliveReplyMissed", session, postIdentity, disposition: "remove" });
+          break;
         default: throw new Error(`unknown effect ${effect}`);
       }
     }
   }
 
   return Object.freeze({
-    // @purity non-pure
-    dispatch(event) {
-      dispatcher.enqueue((stageOutput) => receive(event, stageOutput));
-      dispatcher.drain();
-    },
-    receive,
+    dispatch: (event) => dispatcher.dispatchExternalEvent((stageOutput) => receiveEvent(event, stageOutput)),
+    receiveEvent,
     // @purity non-pure
     dropAll() {
-      for (const session of machines.keys()) receive({ trigger: "SessionDropped", session });
+      for (const session of [...machines.keys()]) {
+        dispatcher.raiseEvent((stageOutput) => receiveEvent({ trigger: "SessionDropped", session }, stageOutput));
+      }
     },
     stateOf: (session) => machines.get(session)?.currentAliveCheckState ?? "Ended",
   });

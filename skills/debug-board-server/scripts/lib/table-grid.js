@@ -241,7 +241,6 @@ function wrappedLine(line, widthPx, fontSizePx) {
 }
 
 // Spec: IMPS-216, IMPS-696, FR-1255
-// Why: Each sentence wraps independently within the column limit minus the padding on both sides.
 // @purity pure
 function wrapCellText(text, widthPx, fontSizePx = CELL_FONT_SIZE_PX) {
   const sentences = String(text).split("\n").flatMap((line) => line.split(SENTENCE_BREAK));

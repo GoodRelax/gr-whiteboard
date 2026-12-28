@@ -23,9 +23,105 @@ const { ToolError } = require(path.join(LIB, "tool-error"));
 const { TOOLS, settings, createToolCaller } = require(path.join(LIB, "..", "mcp.js"));
 const { createSessionState } = require(path.join(LIB, "session-state"));
 const { createBoardRenames } = require(path.join(LIB, "board-renames"));
+const { ACTIVITY_QUEUE_MAX_COUNT, ACTIVITY_SENDER_STATE_MACHINE, createActivitySender } = require(path.join(LIB, "activity-sender"));
 const { editBody } = require(path.join(LIB, "..", "tools", "draw-tools"));
+const { createEventDispatcher } = require("../../skills/debug-board-server/scripts/lib/event-dispatcher");
+const { assertMachineCells, cellsOf, cellTitleOf, machineOf } = require("./state-machine-cells");
 
 const ACTIVITY_TEST_OPTIONS = { timeout: 2000 };
+const SPEC_ACTIVITY_SENDER = machineOf("ActivitySenderStateMachine");
+
+function activitySenderFixture() {
+  const sentPosts = [];
+  const rejectedPosts = [];
+  const reportedErrors = [];
+  const dispatcher = createEventDispatcher({ reportError: (error) => reportedErrors.push(error.code) });
+  const sender = createActivitySender({
+    sendPost(post, queueHead) {
+      assert.equal(queueHead.isOldestPost(), true);
+      queueHead.removeOldestPost();
+      sentPosts.push(post.activity);
+    },
+  });
+  const receive = (trigger, post) => dispatcher.dispatchExternalEvent((stageOutput) => sender.receiveEvent(trigger, post, stageOutput));
+  const explicitPostOf = (activity) => ({ reject: (error) => rejectedPosts.push([activity, error.code]) });
+  const enqueue = (activity, isExplicit = false) => receive("PostQueued", {
+    activity, ...(isExplicit ? { explicitPost: explicitPostOf(activity) } : {}),
+  });
+  return { sender, receive, enqueue, sentPosts, rejectedPosts, reportedErrors };
+}
+
+// Spec: FR-1276, IMPS-678, IMPS-679
+test("ActivitySenderStateMachine has every cell of the JSON master", () => {
+  assertMachineCells(assert, ACTIVITY_SENDER_STATE_MACHINE);
+  assert.equal(activitySenderFixture().sender.state(), SPEC_ACTIVITY_SENDER.transitions.find((row) => row.source === "initial").target);
+});
+
+for (const cell of cellsOf(SPEC_ACTIVITY_SENDER)) {
+  // Spec: IMPS-771
+  test(cellTitleOf(SPEC_ACTIVITY_SENDER.name, cell), () => {
+    const { sender, receive, enqueue, sentPosts, rejectedPosts, reportedErrors } = activitySenderFixture();
+    if (cell.source === "Sending") enqueue("outstanding");
+
+    const isOverflowCell = cell.effect === "drop the oldest automatic post when the queue is over its limit";
+    const laterPosts = [];
+    if (isOverflowCell) {
+      enqueue("explicit", true);
+      enqueue("oldest automatic");
+      for (let index = 0; index < ACTIVITY_QUEUE_MAX_COUNT - 2; index += 1) {
+        const activity = `automatic ${index}`;
+        enqueue(activity);
+        laterPosts.push(activity);
+      }
+    }
+    if (cell.guard === "a queued post remains") enqueue("oldest queued");
+    if (cell.effect === "reject and drop all queued posts") {
+      enqueue("automatic");
+      enqueue("explicit", true);
+    }
+
+    assert.equal(sender.state(), cell.source);
+    const sentBefore = [...sentPosts];
+    if (cell.trigger === "PostQueued") enqueue("new post");
+    else receive(cell.trigger);
+
+    assert.equal(sender.state(), cell.target);
+    assert.deepEqual(reportedErrors, cell.handling === "error" ? ["Internal"] : []);
+    const expectedPosts = [...sentBefore];
+    if (cell.effect === "send the oldest queued post") {
+      expectedPosts.push(cell.trigger === "PostQueued" ? "new post" : "oldest queued");
+    }
+    assert.deepEqual(sentPosts, expectedPosts);
+    assert.deepEqual(rejectedPosts, cell.effect === "reject and drop all queued posts" ? [["explicit", "BoardNotLoaded"]] : []);
+
+    if (isOverflowCell) {
+      for (let index = 0; index < ACTIVITY_QUEUE_MAX_COUNT; index += 1) receive("PostSettled");
+      assert.deepEqual(sentPosts, [...sentBefore, "explicit", ...laterPosts, "new post"]);
+    }
+    if (cell.effect === "reject and drop all queued posts") {
+      receive("PostSettled");
+      assert.deepEqual(sentPosts, sentBefore);
+      assert.equal(sender.state(), "Idle");
+    }
+  });
+}
+
+test("given a queue of explicit activity posts, excess explicit posts keep their place and a new automatic post is dropped", () => {
+  const { sender, receive, enqueue, sentPosts, rejectedPosts, reportedErrors } = activitySenderFixture();
+  enqueue("outstanding");
+  const explicitActivities = Array.from({ length: ACTIVITY_QUEUE_MAX_COUNT + 1 }, (_, index) => `explicit ${index}`);
+  for (const activity of explicitActivities) enqueue(activity, true);
+  enqueue("automatic");
+  for (const activity of explicitActivities) {
+    receive("PostSettled");
+    assert.equal(sentPosts.at(-1), activity);
+  }
+  receive("PostSettled");
+  assert.equal(sender.state(), "Idle");
+  assert.deepEqual(sentPosts, ["outstanding", ...explicitActivities]);
+  assert.deepEqual(rejectedPosts, []);
+  assert.deepEqual(reportedErrors, []);
+});
 
 function deferredPromise() {
   let resolve;

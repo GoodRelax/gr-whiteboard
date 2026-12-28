@@ -27,8 +27,9 @@ const { OPERATION_TIMEOUT_MS, openLineStream, request, requestJson } = require("
 const { renameFormerFlags } = require("../../debug-board-server/scripts/lib/former-names");
 const { OUTPUT_FORMAT_VERSION } = require("../../debug-board-server/scripts/lib/output-format-version");
 const { eventLevelOf } = require("../../debug-board-server/scripts/lib/event-sink");
+const { createEventDispatcher } = require("../../debug-board-server/scripts/lib/event-dispatcher");
 const { createTimer } = require("../../debug-board-server/scripts/lib/timer-state-machine");
-const { WATCH_CLIENT_STATE_MACHINE, missedSendsOf, watchClientStateCellOf } = require("./lib/watch-client-state-machine");
+const { WATCH_CLIENT_STATE_MACHINE, missedSendsOf, replayedSendOf, watchClientStateCellOf } = require("./lib/watch-client-state-machine");
 const { briefSent, pickFields } = require("./lib/brief");
 
 const DEFAULT_PORT = 47831;
@@ -46,11 +47,11 @@ const WATCH_RETRY_DELAY_MS = 1000;
 const BYTE_ORDER_MARK = new RegExp("^" + String.fromCharCode(0xfeff));
 // Spec: FR-715
 // Why: The Monitor list of 5.6 of the spec; the stream can carry other Events too.
-const WATCH_EVENTS = Object.freeze(new Set([
+const WATCH_EVENTS = Object.freeze([
   "ServerStarted", "MessagesSent", "MessageReceived", "MessageEdited", "DrawingAdded", "PageJoined", "PageLeft",
   "AnswerFailed", "SaveFailed", "BoardFileSetAside", "CaPortFailed", "FileRefused", "ServerStopped", "ServerFailed",
   "WatchStarted", "BoardIdChanged", "BoardUnloaded", "WatchLost", "WatchReplaced", "AliveCheckRequested",
-]));
+]);
 // Spec: FR-299, IMPS-74
 // Why: With auto send, one kept Send goes to the stream as one Event for each Message, with the same `atMs`.
 const SEND_EVENTS = Object.freeze(new Set(["MessagesSent", "MessageReceived", "MessageEdited"]));
@@ -220,62 +221,75 @@ function refusalLine(refusal) {
   }
 }
 
-// Summary: createWatchClient shall run one watch by WATCH_CLIENT_STATE_MACHINE and return { start, dispatch, state }.
 // Spec: FR-715, FR-716, FR-219, FR-723, FR-940, IMPS-305, IMPS-306, IMPS-307, IMPS-308
-// Why: `openStream(handlers)` returns a close function; `print`, `exit`, and `clock` are ports, so a test needs no
-// Board Server and no time. The Board Server writes the line WatchStarted, because only it knows the name that it gave,
-// and the client prints it as it comes (`takeLine`); after a retry the same watch goes on, so a second WatchStarted stays out.
-// Why: `readSends(board)` resolves to the kept Sends of the Board. The new stream can replay the same Sends,
-// so each retry matches the copies from the two sources in either order.
-// Why: The WatchRetryTimer and the RetryDelayTimer are TimerStateMachines (4.4.12) that raise their events here.
 // @purity non-pure
 function createWatchClient({ board, openStream, readSends, print, exit, warn, clock }) {
+  const dispatcher = createEventDispatcher({ reportError: (error) => warn(error.message) });
   let currentWatchClientState = WATCH_CLIENT_STATE_MACHINE.initial;
   let boardId = board;
   let isStarted = false;
-  // Why: The time of the last line of a Send, or of the start, by the clock of the Board Server; a later kept Send was never printed.
+  // Why: The gap starts at the last Send or WatchStarted time reported by the Board Server.
   let coveredMs = 0;
   let recovery = null;
   let closeStream = () => undefined;
-  const watchRetryTimer = createTimer({ clock, durationMs: WATCH_RETRY_WINDOW_MS, onExpired: () => dispatch("WatchRetryTimerExpired") });
-  const retryDelayTimer = createTimer({ clock, durationMs: WATCH_RETRY_DELAY_MS, onExpired: () => dispatch("RetryDelayExpired") });
+  const watchRetryTimer = createTimer({
+    clock, dispatcher, durationMs: WATCH_RETRY_WINDOW_MS,
+    onExpired: () => dispatcher.raiseEvent((stageOutput) => receiveEvent("WatchRetryTimerExpired", undefined, stageOutput)),
+  });
+  const retryDelayTimer = createTimer({
+    clock, dispatcher, durationMs: WATCH_RETRY_DELAY_MS,
+    onExpired: () => dispatcher.raiseEvent((stageOutput) => receiveEvent("RetryDelayExpired", undefined, stageOutput)),
+  });
 
   // @purity non-pure
-  function end(line, code) {
-    watchRetryTimer.clear();
-    retryDelayTimer.clear();
-    closeStream();
-    if (line !== null) print(line);
-    exit(code);
+  function endWatch(line, code, stageOutput) {
+    dispatcher.raiseEvent(() => watchRetryTimer.clear());
+    dispatcher.raiseEvent(() => retryDelayTimer.clear());
+    stageOutput(
+      // @purity non-pure
+      () => {
+        closeStream();
+        print(line);
+        exit(code);
+      },
+    );
   }
 
   const effects = Object.freeze({
-    printWatchStartedLine: () => undefined,
-    clearRetryTimer: () => watchRetryTimer.clear(),
+    // Why: The stream carries the WatchStarted line with the name assigned by the Board Server.
+    "print WatchStarted": () => undefined,
+    "clear the WatchRetryTimer": () => dispatcher.raiseEvent(() => watchRetryTimer.clear()),
     // @purity non-pure
-    startBothTimers() {
-      watchRetryTimer.start();
-      retryDelayTimer.start();
+    "start the WatchRetryTimer and the RetryDelayTimer"() {
+      dispatcher.raiseEvent(() => watchRetryTimer.start());
+      dispatcher.raiseEvent(() => retryDelayTimer.start());
     },
-    startDelayTimer: () => retryDelayTimer.start(),
-    openStreamAgain: () => connect(),
-    exitOk: (line) => end(line, 0),
-    printRefusal: (refusal) => end(refusalLine(refusal), 1),
+    "start the RetryDelayTimer": () => dispatcher.raiseEvent(() => retryDelayTimer.start()),
+    "open the stream again": (_detail, stageOutput) => stageOutput(connect),
+    "print the last line, exit 0": (line, stageOutput) => endWatch(line, 0, stageOutput),
+    "print the error line, exit 1": (refusal, stageOutput) => endWatch(refusalLine(refusal), 1, stageOutput),
     // @purity non-pure
-    printLost() {
+    "print WatchLost, exit 1"(_detail, stageOutput) {
       const lost = { formatVersion: OUTPUT_FORMAT_VERSION, event: "WatchLost", board: boardId, atMs: clock.now(), level: eventLevelOf("WatchLost") };
-      end(JSON.stringify(lost), 1);
+      endWatch(JSON.stringify(lost), 1, stageOutput);
     },
   });
 
-  // Summary: dispatch shall move the watch by the table and run the effect of the transition after the state changed.
   // @purity non-pure
-  function dispatch(eventName, detail) {
+  function receiveEvent(eventName, detail, stageOutput) {
     const cell = watchClientStateCellOf(currentWatchClientState, eventName);
-    if (cell === "error") warn(`${eventName} in the state ${currentWatchClientState}`);
+    if (cell === "error") {
+      const warning = `${eventName} in the state ${currentWatchClientState}`;
+      stageOutput(() => warn(warning));
+    }
     if (typeof cell !== "object") return;
     currentWatchClientState = cell.target;
-    effects[cell.effect](detail);
+    effects[cell.effect](detail, stageOutput);
+  }
+
+  // @purity non-pure
+  function dispatch(eventName, detail) {
+    dispatcher.dispatchExternalEvent((stageOutput) => receiveEvent(eventName, detail, stageOutput));
   }
 
   // @purity non-pure
@@ -283,26 +297,18 @@ function createWatchClient({ board, openStream, readSends, print, exit, warn, cl
     print(event.event === "MessagesSent" ? shortSent(event, boardId) : line);
   }
 
-  // Summary: printRecoveredSend shall print the first copy of a Send and consume its matching copy from the other source.
-  // Spec: FR-1030, FR-1125, IMPS-579
-  // Why: The stream carries no sequence number. Match the shared time and content before shortening the line.
-  // Why: Each match consumes one copy, so two Sends with identical time and content still count twice.
   // @purity non-pure
-  function printRecoveredSend(event, line, sourceSends, otherSends) {
-    const identity = JSON.stringify([event.atMs, event.messages, event.boardChanges]);
-    const match = otherSends.indexOf(identity);
-    if (match >= 0) {
-      otherSends.splice(match, 1);
-      return;
-    }
-    sourceSends.push(identity);
-    printEvent(event, line);
+  function printRecoveredSend(event, line, recoveryAtOpen, comesFromStream) {
+    const { streamSendKeys, keptSendKeys, isFirstCopy } = replayedSendOf(event, recoveryAtOpen, comesFromStream);
+    recoveryAtOpen.streamSendKeys = streamSendKeys;
+    recoveryAtOpen.keptSendKeys = keptSendKeys;
+    if (isFirstCopy) printEvent(event, line);
   }
 
-  // Summary: printMissedSends shall print the Sends after `fromMs` up to `untilMs`, the time at which the stream opened again.
   // Spec: FR-715, FR-1030, IMPS-579
   // @purity non-pure
-  async function printMissedSends({ fromMs, untilMs, streamSends, keptSends }) {
+  async function printMissedSends(recoveryAtOpen) {
+    const { fromMs, untilMs } = recoveryAtOpen;
     let records = [];
     try {
       records = await readSends(boardId);
@@ -312,46 +318,53 @@ function createWatchClient({ board, openStream, readSends, print, exit, warn, cl
     if (currentWatchClientState === "Ended") return;
     for (const { atMs, sentContent } of missedSendsOf(records, fromMs, untilMs)) {
       const event = { formatVersion: OUTPUT_FORMAT_VERSION, ...sentContent, atMs };
-      printRecoveredSend(event, JSON.stringify(event), keptSends, streamSends);
+      printRecoveredSend(event, JSON.stringify(event), recoveryAtOpen, false);
     }
-    streamSends.length = 0;
+    recoveryAtOpen.streamSendKeys = [];
   }
 
   // Spec: IMPS-580
   // @purity non-pure
   function takeLine(line) {
     const event = parseEventLine(line);
-    if (!event || !WATCH_EVENTS.has(event.event)) return;
+    if (!event || !WATCH_EVENTS.includes(event.event)) return;
     if (LAST_LINES.has(event.event)) return void dispatch("LastLineReceived", line);
     if (event.event === "WatchStarted") {
       const fromMs = coveredMs;
       coveredMs = Math.max(coveredMs, Number(event.atMs) || 0);
       if (isStarted) {
-        recovery = { fromMs, untilMs: coveredMs, streamSends: [], keptSends: [] };
+        recovery = { fromMs, untilMs: coveredMs, streamSendKeys: [], keptSendKeys: [] };
         return void printMissedSends(recovery);
       }
       isStarted = true;
     }
     if (SEND_EVENTS.has(event.event)) coveredMs = Math.max(coveredMs, Number(event.atMs) || 0);
     if (event.event === "MessagesSent" && recovery && event.atMs > recovery.fromMs && event.atMs <= recovery.untilMs) {
-      return printRecoveredSend(event, line, recovery.streamSends, recovery.keptSends);
+      return printRecoveredSend(event, line, recovery, true);
     }
     if (event.event === "BoardIdChanged" && typeof event.board === "string") boardId = event.board;
     printEvent(event, line);
   }
 
-  // Why: A 5xx, also 503 ServerStopping, is a broken stream, so the client tries again for a while.
   // @purity non-pure
   function connect() {
-    closeStream = openStream(boardId, {
-      onOpen: () => dispatch("StreamOpened"),
-      onLine: takeLine,
-      onRefused: (refusal) => dispatch(refusal.status >= 400 && refusal.status < 500 ? "ConnectRefused" : "StreamBroken", refusal),
-      onEnd: () => dispatch("StreamBroken"),
-    });
+    try {
+      closeStream = openStream(boardId, {
+        onOpen: () => dispatch("StreamOpened"),
+        onLine: takeLine,
+        onRefused: (refusal) => dispatch(refusal.status >= 400 && refusal.status < 500 ? "ConnectRefused" : "StreamBroken", refusal),
+        onEnd: () => dispatch("StreamBroken"),
+      });
+    } catch {
+      dispatch("StreamBroken");
+    }
   }
 
-  return Object.freeze({ start: connect, dispatch, state: () => currentWatchClientState });
+  return Object.freeze({
+    start: () => dispatcher.dispatchExternalEvent((stageOutput) => stageOutput(connect)),
+    dispatch,
+    state: () => currentWatchClientState,
+  });
 }
 
 // Spec: IMPS-297
@@ -370,7 +383,7 @@ function watchBoard(args) {
     // Why: A pipe can be slow on Windows, so the exit waits until the last line is out.
     exit: (code) => process.stdout.write("", () => process.exit(code)),
     warn: (text) => process.stderr.write(`${text}\n`),
-    clock: { now: Date.now, setTimeout, clearTimeout },
+    clock: { now: Date.now, monoNowMs: () => performance.now(), setTimeout, clearTimeout },
   }).start();
 }
 

@@ -78,8 +78,8 @@ Seven components, one SUB each (R-221). Responsibility sentences follow the SRP 
 | STORE | FileBoardStorage | Keep Board data and logs on disk. | Adapter (15), Entity (1) | 4.2.2 | UC-4, UC-5, UC-6, UC-7, UC-17, FR-040, FR-653, FR-287 |
 | HOST | BoardHosting | Run Boards in one process. | Use Case (13), Entity (9), Framework (2) | 4.2.3 | UC-1, UC-2, UC-3, UC-4, UC-5, UC-6, UC-7, UC-8, FR-200, FR-211 |
 | API | ServerApis | Carry requests between HTTP and the Host. | Adapter (6), Entity (2), Framework (2) | 4.2.4; the paths of 5.2 and 5.3 | UC-9, UC-10, FR-857, FR-048, FR-864 |
-| MCP | McpTools | Give the Agent the tools and the watch of the Agent. | Entity (11), Adapter (10), Framework (2), Use Case (1) | 4.2.5; the tools of 5.11.2 | UC-1, UC-12, UC-13, UC-14, UC-21, UC-22, UC-23, UC-24, FR-140 |
-| PAGE | PageUi | Show a Board in a browser and run the Jobs of the Board. | Entity (12), Framework (11), Adapter (5) | 4.2.6; the Page at `/b/<id>/` | UC-10, UC-11, UC-19, UC-20, UC-23, FR-171 |
+| MCP | McpTools | Give the Agent the tools and the watch of the Agent. | Entity (11), Adapter (11), Framework (2), Use Case (1) | 4.2.5; the tools of 5.11.2 | UC-1, UC-12, UC-13, UC-14, UC-21, UC-22, UC-23, UC-24, FR-140 |
+| PAGE | PageUi | Show a Board in a browser and run the Jobs of the Board. | Entity (13), Framework (11), Adapter (5) | 4.2.6; the Page at `/b/<id>/` | UC-10, UC-11, UC-19, UC-20, UC-23, FR-171 |
 | SKILL | SkillsDocs | Tell the Agent and the reader how to use the gr-whiteboard plugin. | text, and Adapter (1: `frame.js`) | The six Skills and the README | UC-25, UC-26, UC-27, UC-28, FR-054, FR-179 |
 
 Each use case of Chapter 2 has one UseCase with the same name. A UseCase runs through the components of the column "Components"; the public interface is the tool, the command, or the part of the Page which starts the UseCase.
@@ -216,7 +216,7 @@ The table lists every module of the component with its layer; the layer is the o
 | `scripts/server.js` | server.js | Framework | starts the Board Server: it reads the settings, migrates the Data Root, and wires the Host to the two HTTP APIs. |
 | `scripts/lib/board-server-ports.js` | BoardServerPorts | Framework | assembles the ports that the Use Cases of the Board Server get: the files of the Board Folders, the `.excalidraw` file format, the line of an Event, the check of an imported file id, the random sources, and the version. |
 | `scripts/lib/host-boards.js` | HostBoards | Use Case | holds the set of Boards: it loads, unloads, moves, and limits them, and tells when none is loaded. It creates the shared event dispatcher and passes it to each Loaded Board. |
-| `scripts/lib/event-dispatcher.js` | Event dispatcher | Use Case | appends Board Server events to one growing array and drains them in order (4.4 rule 3). |
+| `scripts/lib/event-dispatcher.js` | Event dispatcher | Entity | drains the external and raised event queues and stages the outputs of each drain step (4.4 rules 1 to 3). |
 | `scripts/lib/server-state-machine.js` | ServerStateMachine | Entity | runs the ServerStateMachine (4.4.1) of the Board Server: the table, one cell per event and state, and one generic dispatcher over the table. |
 | `scripts/lib/board-lifecycle.js` | BoardLifecycle | Entity | runs the BoardLifecycleStateMachine (4.4.5) of one stored Board: one generic dispatcher over the table, with a queue of events, the deferred requests of the in-between states, and run-to-completion. |
 | `scripts/lib/lan-mode.js` | LanMode | Entity | runs the LanModeStateMachine (4.4.14) of the Board Server: one generic dispatcher over the table, with a queue of events, the deferred requests of `Starting`, and run-to-completion. |
@@ -317,6 +317,7 @@ The table lists every module of the component with its layer; the layer is the o
 | `scripts/tools/framework-tools.js` | FrameworkTools | Adapter | hold the tool `draw_framework`, which draws the frame of one framework of frameworks.json. |
 | `scripts/tools/read-tools.js` | ReadTools | Adapter | holds the tools that read a Board: its state, its Sends, its Items, one table cell, and a picture. |
 | `scripts/tools/talk-tools.js` | TalkTools | Adapter | holds the tools that answer on a Board and show what Claude does. |
+| `scripts/lib/activity-sender.js` | ActivitySender | Adapter | runs one ActivitySenderStateMachine per Board instance to send the activity posts in order (4.4.16). |
 | `scripts/lib/brief.js` | Brief | Adapter | chooses the few fields that the Agent needs and writes them as JSON (the CLI) or as short text lines (the MCP Server). |
 | `scripts/lib/control-client.js` | ControlClient | Adapter | calls the Control API of the Board Server on 127.0.0.1 and turns its errors into tool errors. |
 | `scripts/lib/ensure-server.js` | EnsureServer | Use Case | is the one step before every tool call: a running Server of the right version and state, and LAN mode when the tool asks for it. |
@@ -328,7 +329,7 @@ The table lists every module of the component with its layer; the layer is the o
 | `scripts/lib/reply-word.js` | ReplyWord | Entity | holds the rule that a value from the Board never breaks a line of a reply of a tool. |
 | `scripts/lib/sent-messages.js` | SentMessages | Entity | reads the Messages of a kept Send and chooses the Sends that a read of the Agent shows. |
 | `scripts/lib/session-state.js` | SessionState | Entity | keeps what one Claude Code session knows: the Current Board, the seen Sends, and the Tokens to hide. |
-| `scripts/lib/signal-timer.js` | SignalTimer | Entity | holds the AgentActivityStateMachine of 4.4.10 as a table, and runs one machine per Board. |
+| `scripts/lib/signal-timer.js` | SignalTimer | Entity | defines the AgentActivityStateMachine table (4.4.10) and runs one instance per Board. |
 | `scripts/lib/board-renames.js` | BoardRenames | Entity | leads each former Board ID that a rename or a redirect taught to the current Board ID, and forgets a deleted Board. |
 | `scripts/lib/svg-swap.js` | SvgSwap | Entity | checks the SVG that a Leader made and puts original SVG files in the place of their PNG pictures. |
 | `scripts/lib/table.js` | TableBuilder | Entity | make the Skeletons of a `draw_table` table with the one table builder of frame-builder.js. |
@@ -345,7 +346,7 @@ The table lists every module of the component with its layer; the layer is the o
 
 #### 4.2.6 PageUi (PAGE)
 
-Files: `page/app.js`, `page/index.html`, the UI text `page/ui-text.json` (IMPS-373, 5.14), the libraries of the Page from `<Data Root>/vendor/` (APR-8, IMPS-749; the plugin holds only the list, R-332), and 27 modules in `page/lib/` (R-302, R-325: `app.js` keeps the wiring, and each module holds one responsibility, R2 SRP). The column Layer comes from the `Summary:` line of each file; no Entity module imports an Adapter or a Framework module (R2 CA).
+Files: `page/app.js`, `page/index.html`, the UI text `page/ui-text.json` (IMPS-373, 5.14), the libraries of the Page from `<Data Root>/vendor/` (APR-8, IMPS-749; the plugin holds only the list, R-332), and 28 modules in `page/lib/` (R-302, R-325: `app.js` keeps the wiring, and each module holds one responsibility, R2 SRP). The column Layer comes from the `Summary:` line of each file; no Entity module imports an Adapter or a Framework module (R2 CA).
 
 | Module | Layer | Public face |
 |:---|:---|:---|
@@ -369,13 +370,14 @@ Files: `page/app.js`, `page/index.html`, the UI text `page/ui-text.json` (IMPS-3
 | `scene-import.mjs` | Entity | (R-240, R-248) `pasteKindOf(text)` tells a figure (FR-303), an Excalidraw JSON, a plain text, and a refused text apart. `sceneOfSvg(svgText)`, `sceneOfFile(file)`, `isPossibleSceneFile(file)`, `cleanScene(scene, refusedTypes)`: FR-986, FR-1011, FR-1012, FR-1080, FR-1081. |
 | `paste-drop-intake.mjs` | Framework | `createPasteDropIntake(ports)` returns `{notePlainPasteKey, noteMousePoint, onPaste, onDrop}`: takes a pasted or dropped drawing before Excalidraw (FR-303, FR-791, FR-985, FR-1010). |
 | `scene-sync.mjs` | Framework | `createSceneSync(ports)`: keeps the scene of Excalidraw and the Board of the Board Server in step: changes (`collectChanges` keeps the last copy of each known Element for IMPS-363), refusals, images, Server changes, Job results (FR-020, FR-793, FR-1045, IMPS-23, IMPS-682). |
+| `scroll-hold.mjs` | Entity | The ScrollHoldStateMachine table for the two scroll holds of the Page (4.4.17). |
 | `size-limits.mjs` | Entity | The limits of 5.1 and 5.2 which the Page checks. |
 | `stream-connection.mjs` | Framework | `createStreamConnection(ports)` returns `{isConnected, connectionState, closedReason, onConnectionEvent, openStream, checkStream, connect}`: keeps the event stream open by the PageConnectionStateMachine (FR-745, FR-748, IMPS-25). |
 | `svg-size.mjs` | Entity | `svgSizeOf(text, windowWidth)`: FR-278, R-257. |
 | `text-measure.mjs` | Framework | `loadFonts()`, `measureText(...)`, `measureAnswer(...)`, `layoutLabel(...)`: FR-416. |
 | `toast-presenter.mjs` | Adapter | `nextToasts(...)`, `openToastsOf(toasts, nowMs)`, `toastViewOf(toasts, nowMs)`: joins the notices which are open at the same time, because Excalidraw shows one notice at a time. |
 | `ui-text.mjs` | Entity | `textsOf(json)`, `textOf(texts, id, values)`: the lookup of a wording ID of 5.14. |
-| `view-guard.mjs` | Entity | `isScrollHeld({isEditing, nowMs, lastInputMs})` (FR-250, FR-1268). `isInView(box, view)`, `viewOfDrawing(box, view)`, `viewOfAnswer(answer, followed, view)`, `followedTextOf(answer, personTexts)`, and `viewOfWhole(box, view)` (FR-022, IMPS-644). `viewAfterMoveOf(view, moveTarget)` (IMPS-763). |
+| `view-guard.mjs` | Entity | `isInView(box, view)`, `viewOfDrawing(box, view)`, `viewOfAnswer(answer, followed, view)`, `followedTextOf(answer, personTexts)`, and `viewOfWhole(box, view)` (FR-022, IMPS-644). `viewAfterMoveOf(view, moveTarget)` (IMPS-763). |
 | `view-scroller.mjs` | Framework | `createViewScroller(ports)` returns `{hasHeldTarget, notePersonInput, showNew, onScrollRequested, showHeldItem, fitWhenSized}`. It holds or moves the view for new Items and requested Regions, and fits the whole Board at the start (FR-022, FR-107, FR-250, FR-1143, FR-1268). |
 
 `app.js` joins React, Excalidraw, the stream (`stream-connection.mjs`), the sync (`scene-sync.mjs`), the view (`view-scroller.mjs`), paste and drop (`paste-drop-intake.mjs`), and the Jobs. New Job runners: `export`, `import`. The `screenshot` runner and the `export` runner share one renderer (IMPS-356). The Page holds no table logic (ADR-015). The `import` runner never uses `loadFromBlob`; the `import` runner draws an `Image` on a canvas (FR-278). `collectChanges` of `scene-sync.mjs` keeps the last copy of each known Element for IMPS-363.
@@ -424,6 +426,8 @@ The files of each component are in 4.2.
 | TimerStateMachine | One timer which raises one event to the owner machine. | FR-159, FR-230, FR-237, FR-415, FR-723, FR-748, FR-1113, FR-1208, FR-1210, FR-1238, FR-1272 |
 | AliveCheckStateMachine | The alive check of one session on one Loaded Board, in the Board Server. | UC-19, FR-1207, FR-1208, FR-1209, FR-1210, FR-1213, FR-1277 |
 | LanModeStateMachine | LAN mode of the Board Server, beside the local address. | UC-9, FR-1222, FR-1226, FR-1227, FR-1229, FR-1238 |
+| ActivitySenderStateMachine | The ordered activity requests of one Board instance in the MCP Server. | FR-1276, IMPS-771 |
+| ScrollHoldStateMachine | One timed hold on scrolling a Page. | FR-250, FR-1268, IMPS-772 |
 | PageLibraryFetchStateMachine | The fetch of the libraries of the Page into the Data Root, in the Board Server. | UC-10, FR-1248, FR-1249, FR-1250, FR-1251 |
 
 Element: an Excalidraw element as the Page sends the element. The Board Server reads only `id`, `type`, `version`, `versionNonce`, `isDeleted`, `x`, `y`, `width`, `height`, `text`, `containerId`, `updated`, `points`, `startBinding`, `endBinding`, the style fields of 5.9, and `customData.grwbKind`, `customData.grwbFigure`, and `customData.grwbMermaidKind`. The Board Server stores the other fields unchanged.
@@ -453,15 +457,15 @@ Job: `jobId` (integer, from 1), `jobKind` (`answer`, `screenshot`, from 0.5.0 `d
 
 Operation (0.5.0): `opId` (integer, from 1, kept across restarts), `opKind` (`draw`, `mermaid`, `edit`, `delete`, and from 0.8.0 `import`, `load`), `atMs`, `changedElements` (list of `{id, version}`: each Element that the Operation added, changed, or deleted, with the `version` of the Element after the Operation), and the Snapshot file. OperationLog keeps a list of at most `undoDepth` Operations; `undo` takes the last one.
 
-The source of the state transition tables and of the state diagrams is `docs/data/state-machines.json` (R-286, APR-7). The tables and the diagrams of 4.4.1 to 4.4.15 come from the JSON by one generator, so each diagram and the table beside the diagram hold the same states, events, and transitions. A cell holds the next state, the guard in `[ ]`, and the effect after `/`. Legend: `-` keeps the state, `ignore` drops the event, `error` marks an event which the state never expects (in the Board Server, the state stays, and the debug log gets one line, FR-1054), and `final` marks a final state, which takes no event. A diagram shows each transition by the trigger and the guard; the table holds the effects. A diagram shows the deferred events of a state in a note (UML deferred event): a deferred event waits in the queue of the event dispatcher until the state ends, and the event dispatcher then takes the deferred event first.
+The source of the state transition tables and of the state diagrams is `docs/data/state-machines.json` (R-286, APR-7). The tables and the diagrams of 4.4.1 to 4.4.17 come from the JSON by one generator, so each diagram and the table beside the diagram hold the same states, events, and transitions. A cell holds the next state, the guard in `[ ]`, and the effect after `/`. Legend: `-` keeps the state, `ignore` drops the event, `error` marks an event which the state never expects (in the Board Server, the state stays, and the debug log gets one line, FR-1054), and `final` marks a final state, which takes no event. A diagram shows each transition by the trigger and the guard; the table holds the effects. A diagram shows the deferred events of a state in a note (UML deferred event): a deferred event waits in the queue of the event dispatcher until the state ends, and the event dispatcher then takes the deferred event first.
 
 Each component has one event dispatcher (UML run-to-completion): the Board Server, each MCP Server, each Page, and each `client.js watch`. An effect which raises an event puts the event into the queue of the same event dispatcher. Each timer is a separate TimerStateMachine (4.4.12), so no effect of another machine waits for time.
 
 For 4.4.10 to 4.4.13 and the cooperating Watcher presence, the following rules apply.
 
-1. Take external events in arrival order. Give each event one receiver and take at most one transition for it. Drain raised events in order before taking the next external event. An event arriving during a transition or its output enters the queue. A clock callback is an external event of its timer. The event raised by that timer is internal. A component communicates with another component through asynchronous requests and Events only.
-2. Select the row and commit the change synchronously. The session entries, Signal, check instances, ownership of timers and stream registrations form one change for observers. Complete the raised events before publishing the change or replying to the request. Stage output in transition order. Protect each output separately. A failing output leaves the committed change intact. A Page receives only the final `signalChanged` for a change of Signal.
-3. Each dispatcher uses one plain growing array. The Board Server shares one dispatcher from `event-dispatcher.js` across its Loaded Boards. `enqueue(runEvent)` appends the function. `drain()` runs queued functions in order until the array is empty and returns immediately if a drain is already running. If a function throws, the dispatcher calls `reportError` and continues the drain. Transitions run synchronously without acquiring resource locks or performing database transactions.
+1. The Board Server shares one dispatcher from `scripts/lib/event-dispatcher.js` across its Loaded Boards. `createEventDispatcher({ reportError })` returns `dispatchExternalEvent(run)` for requests and clock callbacks and `raiseEvent(run)` for events raised by transitions. Each operation appends to its own queue, in arrival order. `dispatchExternalEvent` starts the drain at once when no drain is running. Take one external event, commit its transition synchronously, and drain every event it raises, including events raised by those events. Stage all their outputs in transition order, then run the outputs before taking the next external event. A thrown event or output goes to `reportError` and the drain continues. `dispatchRequest(dispatcher, receive)` returns the reply or throws the request error when the request runs immediately and returns a Promise when it must wait. Compute a reply that states the Signal after the request's raised events finish. A Page receives only the final `signalChanged` for a change of Signal.
+2. At most `eventQueueMaxCount` external requests may wait. Refuse the next request with `Internal`, leaving the queued requests in place (IMPS-769). Clock callbacks also use the external queue and are exempt from the request limit. Each timer has at most one clock callback outstanding. The transition tables bound the raised events of a drain step.
+3. Give each event one receiver and at most one transition. Every `raiseTo...` port queues delivery through `dispatcher.raiseEvent(...)`, including events to Watcher presence, BoardSignal and AliveCheck, `SessionWatchOpened`, timer expiries, and disposal via `dropAll`. A receiver runs after the transition that raised its event has finished. The callback of a timer enters through `dispatchExternalEvent`; the timer raises its expiry to its owner through `raiseEvent`. Components communicate with each other through asynchronous requests and Events. Transitions run synchronously without acquiring resource locks or performing database transactions.
 4. The JSON name is the type name. The state types are `AgentActivityState`, `BoardSignalState`, `TimerState`, and `AliveCheckState`. The corresponding current values are `currentAgentActivityState`, `currentBoardSignalState`, `currentTimerState`, and `currentAliveCheckState`. A restart creates the initial states shown in the diagrams. None of these machines restores history. A self-transition runs its effects even when the visible mark stays the same.
 
 #### 4.4.1 ServerStateMachine (`currentServerState`)
@@ -884,7 +888,7 @@ The MCP Server starts one instance in `Waiting` for each Board of its session. T
 
 Resolve the Board once for the call. Use `board` when given, `id` for `create_board`, otherwise the Current Board, including for `list_boards`. A call with no resolved Board supplies no event. For `open_board` and `create_board`, deliver `WorkToolCalled` as soon as the successful open supplies the Loaded Board ID, before waiting for a Page. For the remaining Board management tools deliver it before the tool runs. An Unloaded Board has no Signal. A failed activity request cannot load a Board, undo a lifecycle change or prevent the tool from running.
 
-Use one ordered sender for each Board and session (FR-1276). Assign a fresh local post identity when enqueuing each post, including an equal value. An automatic post returns control immediately. Start the next request after the preceding request settles or reaches its existing timeout. A failed automatic request uses the existing diagnostic path and releases the sender. The caller of `show_activity` gets the outcome of its own request. A sender failure never rolls back the local state, starts a retry of a tool or cancels a later post.
+Use the ActivitySenderStateMachine of 4.4.16 for the ordered requests of FR-1276. Assign a fresh local post identity when enqueuing each post, including an equal value. An automatic post returns control immediately. A failed automatic request uses the existing diagnostic path. The caller of `show_activity` gets the outcome of its own request. A sender failure never rolls back the local state, starts a retry of a tool or cancels a later post.
 
 The MCP Server decides the guards from the facts of the call. A `ReadReplySent` belongs to the current post exactly when its identity is that of the latest `reading` post and that post is still current. Every other read reply belongs to a superseded post. A second read cancels the first timer at call start. Its reply starts a full new interval. A work call, an accepted Answer which posts `waiting`, or `show_activity` supersedes the read and clears its timer. `read_status` leaves the timer alone. The only promotion is `ReadHoldExpired` from the separate ReadHoldTimer of 4.4.12. The activity machine never reads the clock.
 
@@ -1006,7 +1010,7 @@ stateDiagram-v2
 
 "Start the X" in an effect of another machine raises `TimerStarted` to the timer X, and "clear the X" raises `TimerCleared`. Each row below instantiates this table independently. Only the timer measures the duration. The owner reacts to its expiry event. There is no clock comparison, delay or polling inside an owner state.
 
-Each instance starts in `Idle` and uses its injected clock. Each start assigns a fresh local identity and a monotonic deadline, cancels the previous timeout and enters `Running`. The callback captures that instance and start. `current start` means the identity of the outstanding start on that instance. `superseded start` covers every other identity. Clear, expiry, replacement and disposal invalidate the former start, including callbacks already queued. Consume a current start before raising its single expiry event. The owner handles that event in the same drain.
+Each instance starts in `Idle` and uses its injected clock. `createTimer` creates a dispatcher when it receives none. Each start prepares a fresh local identity and a monotonic deadline and reserves the callback before committing `Running` (IMPS-770). A failed reservation leaves the former state and start in place and reaches `reportError`. A successful reservation replaces any former timeout. The callback captures the instance and start and enters through `dispatchExternalEvent`. `current start` means the identity of the outstanding start on that instance. `superseded start` covers every other identity. Clear, expiry, replacement and disposal invalidate the former start, including callbacks already queued. Consume a current start before raising its single expiry event through `raiseEvent`. The owner handles that event in the same drain.
 
 The clock adapter splits a duration above the runtime limit into parts of at most 2147483647 ms. Each part belongs to the same start and checks its identity before scheduling another part on the injected clock. Only the end of the full duration delivers `DurationElapsed`.
 
@@ -1018,11 +1022,13 @@ The timers:
 | JobTimer (one per running Job) | JobStateMachine | `--job-timeout-ms`; 2 x `--job-timeout-ms` for `mermaid`, `import`, `export` | `JobTimedOut` | FR-033, FR-415 |
 | NoPageTimer (one per Loaded Board) | JobStateMachine | `--job-timeout-ms` | `NoPageTimerExpired` | FR-415 |
 | FolderMoveRetryTimer (one per stored Board) | BoardLifecycleStateMachine | `folderMoveRetryMs` | `FolderMoveRetryTimerExpired` | FR-675, FR-676 |
-| WatcherGraceTimer (one per Watcher name) | WatcherPresenceStateMachine | `watcherGraceMs` | `WatcherGraceTimerExpired` | FR-230 |
+| WatcherGraceTimer (one per Watcher name, including during the synchronous save of an unload) | WatcherPresenceStateMachine | `watcherGraceMs` | `WatcherGraceTimerExpired` | FR-230, IMPS-323 |
 | WarnTimer (one per Loaded Board) | BoardIdleStateMachine | `--idle-unload-ms` minus the warning time of FR-160 | `WarnTimerExpired` | FR-160 |
 | IdleTimer (one per Loaded Board) | BoardIdleStateMachine | `--idle-unload-ms` | `IdleTimerExpired` | FR-159 |
 | StallTimer (one per Page) | PageConnectionStateMachine | `streamStallMs` | `StreamStalled` | FR-748 |
 | RetryTimer (one per Page) | PageConnectionStateMachine | `pageRetryMs` | `RetryTimerExpired` | FR-748 |
+| ScrollHoldTimer (Person input, one per Page) | ScrollHoldStateMachine for Person input | `scrollHoldAfterInputMs` | `ScrollHoldTimerExpired` | FR-250, IMPS-772 |
+| ScrollHoldTimer (`scroll_view`, one per Page) | ScrollHoldStateMachine for `scroll_view` | `scrollHoldAfterInputMs` | `ScrollHoldTimerExpired` | FR-1268, IMPS-772 |
 | WatchRetryTimer (one per `client.js watch`) | WatchClientStateMachine | `watchRetryWindowMs` | `WatchRetryTimerExpired` | FR-723 |
 | RetryDelayTimer (one per `client.js watch`) | WatchClientStateMachine | `watchRetryDelayMs` | `RetryDelayExpired` | FR-723 |
 | ReadHoldTimer (one per Board in each MCP Server) | AgentActivityStateMachine | `readingSignalHoldMs` (3000 ms from the current read reply) | `ReadHoldExpired` | FR-1113, FR-1272, FR-1273 |
@@ -1170,6 +1176,51 @@ stateDiagram-v2
 
 The machine holds the state of the libraries of the Page for the list of the plugin (`vendor-manifest.json`, manifest ID of IMPS-754): `NotFetched` (no checked libraries, and no fetch runs yet), `Fetching` (one fetch of IMPS-755 runs), `Ready` (the folder `<Data Root>/vendor/<manifest ID>/` holds every checked file), and `Unavailable` (the last fetch failed; the machine keeps the cause). The Board Server enters `Ready` at its creation when the folder exists, and `NotFetched` otherwise; `ListenCompleted` then starts the fetch at once (FR-1248). At most one fetch runs, because only `NotFetched` and `Unavailable` start one. The fetch ends in one event, `FetchSucceeded` or `FetchFailed`, and no effect waits for the fetch (R4 Processing and Timers). An open in `Fetching` waits behind its own OpenWaitTimer (4.4.12): the fetch that ends first answers the open, and an open whose timer ends gets 503 `PageLibrariesUnavailable` while the fetch goes on (IMPS-759). An open in `Unavailable` starts a new fetch, so a computer that comes back on the internet needs no restart. The Board API reads the state for `GET /b/<id>/` and `GET /vendor/<path>` and changes nothing: `Ready` serves the checked file, `Unavailable` replies 503 `PageLibrariesUnavailable` with the kept cause, and `NotFetched` and `Fetching` reply 503 `PageLibrariesUnavailable` with the cause that the fetch still runs (IMPS-760). The cells of the table count the tests of the machine: 20.
 
+#### 4.4.16 ActivitySenderStateMachine (`currentActivitySenderState`), one per Board instance in the MCP Server
+
+<!-- generated:ActivitySenderStateMachineDiagram:begin -->
+```mermaid
+stateDiagram-v2
+    [*] --> Idle
+    Idle --> Sending : PostQueued
+    Sending --> Sending : PostQueued
+    Sending --> Sending : PostSettled [a queued post remains]
+    Sending --> Idle : PostSettled [the queue is empty]
+    Sending --> Sending : BoardLeft
+```
+<!-- generated:ActivitySenderStateMachineDiagram:end -->
+
+<!-- generated:ActivitySenderStateMachine:begin -->
+| Event \ State | Idle | Sending |
+| --- | --- | --- |
+| PostQueued (an activity post enters the queue of the Board) | Sending / send the oldest queued post | - / drop the oldest automatic post when the queue is over its limit |
+| PostSettled (the outstanding request ends with a reply, a refusal or its timeout) | error | - [a queued post remains] / send the oldest queued post; Idle [the queue is empty] |
+| BoardLeft (the Board is closed or deleted) | ignore | - / reject and drop all queued posts |
+<!-- generated:ActivitySenderStateMachine:end -->
+
+The sender raises `PostQueued` when it enqueues an automatic post or the post for `show_activity`. The request adapter raises `PostSettled` when the outstanding request ends. The MCP Server raises `BoardLeft` when it disposes of the Board instance. A request already sent receives its own result. The queue limit is `activityQueueMaxCount` (100 waiting posts per instance, IMPS-771). On overflow, drop the oldest automatic post and preserve the order of the remaining posts. The table has seven cases when the two `PostSettled` guards in `Sending` count separately.
+
+#### 4.4.17 ScrollHoldStateMachine (`currentScrollHoldState`), two per Page
+
+<!-- generated:ScrollHoldStateMachineDiagram:begin -->
+```mermaid
+stateDiagram-v2
+    [*] --> Following
+    Following --> Holding : HoldRequested
+    Holding --> Holding : HoldRequested
+    Holding --> Following : ScrollHoldTimerExpired
+```
+<!-- generated:ScrollHoldStateMachineDiagram:end -->
+
+<!-- generated:ScrollHoldStateMachine:begin -->
+| Event \ State | Following | Holding |
+| --- | --- | --- |
+| HoldRequested (an input of the Person, or a `scroll_view` request, one for each instance) | Holding / start the ScrollHoldTimer | - / start the ScrollHoldTimer again |
+| ScrollHoldTimerExpired (raised by the ScrollHoldTimer, `scrollHoldAfterInputMs`) | ignore | Following |
+<!-- generated:ScrollHoldStateMachine:end -->
+
+The Page raises `HoldRequested` to the Person-input instance on an input of FR-250 and to the `scroll_view` instance on receipt of `scrollRequested` (FR-1268, IMPS-700). Each ScrollHoldTimer raises `ScrollHoldTimerExpired` to its own instance. The Page checks both holds for the automatic scroll to a new Answer or drawing. For the scroll requested by `scroll_view` itself, the Page checks the Person-input hold. An open text editor still holds back scrolling under FR-250 and FR-1145. Each instance uses the same four table cells.
+
 ### 4.5 Behavior
 
 #### Message and Answer flow
@@ -1238,10 +1289,10 @@ traces: UC-5, UC-7, UC-8, FR-570, FR-1002
 
 The transition into `Unloading` (4.4.5) runs steps 1 to 4 (`session.beginUnload(reason)`), and `SaveSucceeded` in `Unloading` runs steps 5 to 8 (`session.finishUnload(detail)` runs steps 5 to 7):
 
-1. Clear the WarnTimer, the IdleTimer, each WatcherGraceTimer, and the save and tick intervals of the session.
+1. Clear the WarnTimer, the IdleTimer, and the save and tick intervals of the session.
 2. Reject queued and running Jobs with `BoardNotLoaded`, and send `AnswerFailed` for each Answer Job.
 3. For `idle`: delete the copies older than 14 days, and write the copy of FR-161 into `unload-copies/` (FR-1252, IMPS-761, IMPS-762).
-4. Save `sends.json`, `board.json`, `baseline.json` (IMPS-661), and `meta.json`. The save raises `SaveSucceeded` or `SaveFailed`; `SaveFailed` takes the Board back to `Loaded` and starts the WarnTimer and the IdleTimer again (4.4.5).
+4. Save `sends.json`, `board.json`, `baseline.json` (IMPS-661), and `meta.json` synchronously while the WatcherGraceTimers keep running (IMPS-323). The save raises `SaveSucceeded` or `SaveFailed`. On `SaveFailed`, return the Board to `Loaded` and start the WarnTimer and the IdleTimer again (4.4.5). On `SaveSucceeded`, dispose of the WatcherGraceTimers with the session during the remaining unload steps.
 5. Send `streamCloseAnnounced {reason}` to each Page, and end the stream of each Page.
 6. Write the last line to each Watcher, and end the stream of each Watcher.
 7. Send the Event `BoardUnloaded`.
@@ -1760,6 +1811,13 @@ Limits of a paste and of a drop on the Page (no flag):
 | Plain Text Paste Limit | 50000 | characters | One paste of a plain text (R-296) | FR-1008 |
 | Figure Paste Limit | 5000000 | characters | One paste of a Markdown image of FR-303, or the text of one dropped file | FR-795, FR-987 |
 | Inflated Scene Limit | 64 | MB | The scene of FR-303 or of a dropped file after the Page inflated the scene | FR-796, FR-988 |
+
+Event and activity queue limits (fixed values, no flag):
+
+| Name | Value | Unit | What the limit counts | traces |
+| ---- | ----- | ---- | --------------------- | ------ |
+| `eventQueueMaxCount` | 10000 | requests | External requests waiting in one event dispatcher (4.4 rule 2) | IMPS-769 |
+| `activityQueueMaxCount` | 100 | posts | Activity posts waiting to be sent for one Board instance in the MCP Server (4.4.16) | IMPS-771 |
 
 Times of the Signal (fixed values of the MCP Server, no flag; 4.4.10):
 
@@ -2482,6 +2540,9 @@ Each sentence names a component of 4.2 as the subject. The table has a fourth co
 | IMPS-680 | The MCP Server shall pass `answeredId` of `write_answer` to the Board Server in the body of `POST /v1/boards/<id>/answer` (`answeredId`, 1 to 64 characters). | FR-1117, FR-1118 | R-302 |
 | IMPS-681 | The placement function shall take the box of a framework frame from the Elements of one figure with `customData.grwbKind` `framework`, which the Board Server stamps on the Elements of a `draw` with `isFramework: true` (IMPS-711). | FR-1116 | R-188, R-302 |
 | IMPS-768 | The Board Server shall share one dispatcher from `event-dispatcher.js` across its Loaded Boards for the event ordering of 4.4 rules 1 to 3. | FR-1207 to FR-1210, FR-1277, FR-1278 | G-1 Board Signal decisions |
+| IMPS-769 | When `eventQueueMaxCount` external requests are waiting, the dispatcher shall refuse the next external request with `Internal` as specified in 4.4 rule 2. | FR-1278 | Task decision |
+| IMPS-770 | The TimerStateMachine shall reserve its clock callback before committing `Running` and report a failed reservation as specified in 4.4.12. | FR-230, FR-250, FR-1208, FR-1268, FR-1272 | Task decision |
+| IMPS-771 | The MCP Server shall use one ActivitySenderStateMachine per Board instance and bound its waiting queue as specified in 4.4.16. | FR-1276 | Task decision |
 
 #### 5.12.5 Send
 
@@ -2712,6 +2773,7 @@ Each sentence names a component of 4.2 as the subject. The table has a fourth co
 | IMPS-698 | The MCP tool `arrange_figures` shall call `POST /v1/boards/<id>/arrange` with `{aspectRatio, figures?, gapPx?}`. The Board Server shall run one `edit` Operation: a block is a figure, or a run of free texts and Answers whose boxes lie within 600 px of each other; the blocks keep the reading order (top to bottom, then left to right); a row takes blocks from left to right and ends when the row would pass the width which `aspectRatio` gives for the total area of the blocks. | FR-1127, FR-1128 | R-302 |
 | IMPS-699 | The check of an `edit` shall accept the bound text of a shape when the same `edit` moves the shape by the same `deltaXPx` and `deltaYPx`, and shall then drop the Change of the bound text before the Operation. | FR-1129 | R-302 |
 | IMPS-700 | The MCP tool `scroll_view` shall call `POST /v1/boards/<id>/scroll` with `{focusId?, figure?, region?}`. The Board Server shall resolve the area as IMPS-43 does and send `scrollRequested {region}` to every Page of the Board. Each Page records receipt for FR-1268 and handles the requested scroll by FR-1143 and FR-1145. | FR-1143, FR-1144, FR-1145, FR-1268 | R-302 |
+| IMPS-772 | The Page shall run one ScrollHoldStateMachine and ScrollHoldTimer for Person input and one for receipt of `scrollRequested` as specified in 4.4.17. | FR-250, FR-1145, FR-1268 | Task decision |
 | IMPS-763 | While a move of the view of FR-107, FR-317, or FR-1143 runs on a Page, the Page shall check a new Answer, drawing, or Region against the view at the end of the move, and shall compute the next move from that view. | FR-107, FR-250, FR-1143 | SCN-599 (WebKit, run of 2026-12-26) |
 | IMPS-766 | When the Leader Page has converted the Mermaid Skeletons, the Leader Page shall apply the Mermaid stroke roughness of 5.1 before placing the Elements. | FR-264, FR-1259 | Task decision |
 | IMPS-767 | For a `flowchart` or `graph` with `drawStyle` omitted, the Leader Page shall route edges after fitting the node labels and place the offset label of each edge in the same group as the edge. | FR-1260 to FR-1262 | Task decision |
@@ -2837,7 +2899,7 @@ Each sentence names a component of 4.2 as the subject. The table has a fourth co
 | IMPS-320 | The Skill shall hold the rule of FR-740 in `SKILL.md`. | FR-740 | — |
 | IMPS-321 | The Skill shall hold the rule of FR-741 in `SKILL.md`. | FR-741 | — |
 | IMPS-322 | PageUi shall choose the Status mark with the pure function `statusMarkOf`. | FR-226 | — |
-| IMPS-323 | The Board Server shall run one WatcherGraceTimer with the time of FR-230 for each Watcher which has left. After a failed unload the timer keeps its original deadline, including the time spent saving. | FR-230, FR-1027 | — |
+| IMPS-323 | The Board Server shall run one WatcherGraceTimer with the time of FR-230 for each Watcher which has left. The timer shall keep running through the synchronous save of an unload and shall be disposed of when the unload succeeds. After a failed save, its original deadline still applies. | FR-230, FR-1027 | — |
 | IMPS-324 | The Board Server shall send `streamCloseAnnounced {reason}` to the Pages of a Board that the Board Server unloads, or stops with. `reason` is one of `stopped`, `idle`, `lru`, `request`, `archived`, `deleted`. | FR-226, FR-745 | — |
 | IMPS-325 | The Page shall go on retrying once per 5 s on a Stopped Board. | FR-748 | R-254 |
 | IMPS-326 | When the Page has got `streamCloseAnnounced` with `archived` or `deleted`, the Page shall show the notice of FR-745. | FR-745 | R-254 |

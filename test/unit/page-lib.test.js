@@ -5,23 +5,31 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
+const os = require("node:os");
 const path = require("node:path");
 const zlib = require("node:zlib");
 const { pathToFileURL } = require("node:url");
 const { cleanElements } = require("../../skills/debug-board-server/scripts/lib/element-shape");
 const { overlapIdsOf } = require("../../skills/debug-board-server/scripts/lib/run-operations");
 const { parsedImageFile } = require("../../skills/debug-board-server/scripts/lib/board-files");
-const { PAGE_MODULE_NAMES, contentSecurityPolicy } = require("../../skills/debug-board-server/scripts/lib/board-api");
+const { PAGE_MODULE_NAMES, contentSecurityPolicy, loadPageModules } = require("../../skills/debug-board-server/scripts/lib/board-api");
 const stateMachines = require("../../docs/data/state-machines.json");
+const { assertMachineCells, cellsOf, cellTitleOf, machineOf } = require("./state-machine-cells");
 
 const PAGE = path.join(__dirname, "..", "..", "skills", "debug-board-server", "page");
 const PNG_URL = "data:image/png;base64,iVBORw0KGgo=";
 const SCENE_MIME = "application/vnd.excalidraw+json";
 
 const TEXTS_DOCUMENT = JSON.parse(fs.readFileSync(path.join(PAGE, "ui-text.json"), "utf8"));
+const PAGE_MODULES = loadPageModules(PAGE);
+const PAGE_MODULE_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "grwb-page-modules-"));
+test.after(() => fs.rmSync(PAGE_MODULE_DIR, { recursive: true, force: true }));
+for (const [name, source] of PAGE_MODULES) {
+  fs.writeFileSync(path.join(PAGE_MODULE_DIR, name), source);
+}
 
 function loadPageModule(name) {
-  return import(pathToFileURL(path.join(PAGE, "lib", name)).href);
+  return import(pathToFileURL(path.join(PAGE_MODULE_DIR, name)).href);
 }
 
 function elementOf(id, extra = {}) {
@@ -312,13 +320,131 @@ test("should find a cell for every pair of a state and an event of the PageConne
 
 // Section: the view
 
-// Spec: FR-250
-test("should hold a scroll while a text editor is open or for 5 s after the last scroll hold input", async () => {
-  const { isScrollHeld } = await loadPageModule("view-guard.mjs");
-  assert.equal(isScrollHeld({ isEditing: true, nowMs: 100000, lastInputMs: 0 }), true);
-  assert.equal(isScrollHeld({ isEditing: false, nowMs: 10000, lastInputMs: 5001 }), true);
-  assert.equal(isScrollHeld({ isEditing: false, nowMs: 10000, lastInputMs: 5000 }), false);
-  assert.equal(isScrollHeld({ isEditing: false, nowMs: 10000, lastInputMs: -Infinity }), false);
+const SCROLL_HOLD_SPEC = machineOf("ScrollHoldStateMachine");
+
+function fakeScrollClock() {
+  let nowMs = 0;
+  const timers = new Set();
+  return {
+    monoNowMs: () => nowMs,
+    pendingTimers: () => [...timers],
+    setTimeout(run, durationMs) {
+      const timer = { run, deadlineMs: nowMs + durationMs };
+      timers.add(timer);
+      return timer;
+    },
+    clearTimeout(timer) {
+      timers.delete(timer);
+    },
+    advance(durationMs) {
+      const deadlineMs = nowMs + durationMs;
+      for (;;) {
+        const timer = [...timers].sort((first, second) => first.deadlineMs - second.deadlineMs)[0];
+        if (!timer || timer.deadlineMs > deadlineMs) break;
+        nowMs = timer.deadlineMs;
+        timers.delete(timer);
+        timer.run();
+      }
+      nowMs = deadlineMs;
+    },
+  };
+}
+
+// Spec: FR-250, FR-1268, IMPS-772
+test("the scroll hold table matches the JSON master", async () => {
+  const { SCROLL_HOLD_STATE_MACHINE } = await loadPageModule("scroll-hold.mjs");
+  assertMachineCells(assert, SCROLL_HOLD_STATE_MACHINE);
+});
+
+// Spec: FR-250, FR-1268, IMPS-772
+for (const cell of cellsOf(SCROLL_HOLD_SPEC)) {
+  test(cellTitleOf(SCROLL_HOLD_SPEC.name, cell), async () => {
+    const { createEventDispatcher } = await loadPageModule("event-dispatcher.mjs");
+    const { createScrollHold } = await loadPageModule("scroll-hold.mjs");
+    const clock = fakeScrollClock();
+    const errors = [];
+    const dispatcher = createEventDispatcher({ reportError: (error) => errors.push(error) });
+    const hold = createScrollHold({ clock, dispatcher });
+    const send = (trigger) => dispatcher.dispatchExternalEvent(() => hold.receiveEvent(trigger));
+    assert.equal(hold.isHolding(), false);
+    if (cell.source === "Holding") send("HoldRequested");
+    assert.equal(hold.isHolding(), cell.source === "Holding");
+    const [formerTimer] = clock.pendingTimers();
+
+    if (cell.trigger === "ScrollHoldTimerExpired" && formerTimer) clock.advance(5000);
+    else send(cell.trigger);
+
+    assert.equal(hold.isHolding(), cell.target === "Holding");
+    const pendingTimers = clock.pendingTimers();
+    if (cell.effect) {
+      assert.equal(pendingTimers.length, 1);
+      assert.notEqual(pendingTimers[0], formerTimer);
+      assert.equal(pendingTimers[0].deadlineMs, 5000);
+    } else {
+      assert.deepEqual(pendingTimers, []);
+    }
+    assert.deepEqual(errors, []);
+  });
+}
+
+// Spec: IMPS-772
+test("a hold request changes the state before its timer is started", async () => {
+  const { createEventDispatcher } = await loadPageModule("event-dispatcher.mjs");
+  const { createScrollHold } = await loadPageModule("scroll-hold.mjs");
+  const clock = fakeScrollClock();
+  const dispatcher = createEventDispatcher();
+  const hold = createScrollHold({ clock, dispatcher });
+  let isHoldingDuringRequest;
+  let timerCountDuringRequest;
+
+  dispatcher.dispatchExternalEvent(() => {
+    hold.receiveEvent("HoldRequested");
+    isHoldingDuringRequest = hold.isHolding();
+    timerCountDuringRequest = clock.pendingTimers().length;
+  });
+
+  assert.equal(isHoldingDuringRequest, true);
+  assert.equal(timerCountDuringRequest, 0);
+  assert.equal(clock.pendingTimers().length, 1);
+});
+
+// Spec: IMPS-770, IMPS-772
+test("a failed clock reservation leaves the hold committed and preserves any previous expiry", async () => {
+  const { createEventDispatcher } = await loadPageModule("event-dispatcher.mjs");
+  const { createScrollHold } = await loadPageModule("scroll-hold.mjs");
+  const clock = fakeScrollClock();
+  const failure = new Error("clock reservation failed");
+  const errors = [];
+  let canReserve = false;
+  const dispatcher = createEventDispatcher({ reportError: (error) => errors.push(error) });
+  const hold = createScrollHold({
+    dispatcher,
+    clock: {
+      monoNowMs: clock.monoNowMs,
+      clearTimeout: clock.clearTimeout,
+      setTimeout(run, durationMs) {
+        if (!canReserve) throw failure;
+        return clock.setTimeout(run, durationMs);
+      },
+    },
+  });
+  const requestHold = () => dispatcher.dispatchExternalEvent(() => hold.receiveEvent("HoldRequested"));
+
+  requestHold();
+  assert.equal(hold.isHolding(), true);
+  assert.deepEqual(clock.pendingTimers(), []);
+
+  canReserve = true;
+  requestHold();
+  const [reservation] = clock.pendingTimers();
+  clock.advance(1000);
+  canReserve = false;
+  requestHold();
+  assert.equal(hold.isHolding(), true);
+  assert.deepEqual(clock.pendingTimers(), [reservation]);
+  clock.advance(4000);
+  assert.equal(hold.isHolding(), false);
+  assert.deepEqual(errors, [failure, failure]);
 });
 
 function screenBoxOf(box, view) {
@@ -333,15 +459,18 @@ const VIEW = Object.freeze({ scrollX: 0, scrollY: 0, zoom: 1, width: 1000, heigh
 async function scrollerPageOf(elements) {
   const { createViewScroller } = await loadPageModule("view-scroller.mjs");
   const { paletteViewOf } = await loadPageModule("palette-presenter.mjs");
-  const page = { nowMs: 10000, appState: { ...VIEW, zoom: { value: VIEW.zoom } }, paletteViews: [] };
+  const clock = fakeScrollClock();
+  const page = { clock, appState: { ...VIEW, zoom: { value: VIEW.zoom } }, paletteViews: [], errors: [], isEditingText: false, isPointerDown: false };
   const api = { getAppState: () => page.appState, getSceneElements: () => elements };
   page.scroller = createViewScroller({
     getApi: () => api,
     getCommonBounds: boundsOfBoxes,
     updateView: (nextView) => { page.appState = { ...page.appState, ...nextView }; },
-    shouldJumpToView: () => true,
-    nowMs: () => page.nowMs,
-    isEditing: () => false,
+    isViewJumpNeeded: () => true,
+    readClockMs: clock.monoNowMs,
+    isEditing: () => page.isEditingText || page.isPointerDown,
+    clock,
+    reportError: (error) => page.errors.push(error),
     noteDebug: () => {},
     showPalette: () => {
       page.paletteViews.push(paletteViewOf({ connectionState: "Connected", facts: PALETTE_FACTS, hasHeldTarget: page.scroller.hasHeldTarget() }));
@@ -350,6 +479,101 @@ async function scrollerPageOf(elements) {
   });
   return page;
 }
+
+// Spec: FR-250, FR-251, FR-1145
+test("should hold a scroll while a text editor is open or for 5 s after the last scroll hold input", async () => {
+  const drawing = elementOf("drawing", { y: 3000 });
+  const page = await scrollerPageOf([drawing]);
+  const originalView = page.appState;
+
+  page.scroller.showNew("drawing", [drawing]);
+  assert.equal(page.scroller.hasHeldTarget(), false);
+  page.appState = originalView;
+
+  page.isEditingText = true;
+  page.clock.advance(100000);
+  page.scroller.showNew("drawing", [drawing]);
+  assert.equal(page.scroller.hasHeldTarget(), true);
+  page.scroller.onScrollRequested({ region: { x: 6000, y: 3000, width: 100, height: 100 } });
+  assert.equal(page.scroller.hasHeldTarget(), true);
+  assert.deepEqual(page.appState, originalView);
+  page.isEditingText = false;
+  page.clock.advance(5000);
+
+  page.scroller.notePersonInput("keydown");
+  page.clock.advance(4999);
+  page.scroller.showNew("drawing", [drawing]);
+  assert.equal(page.scroller.hasHeldTarget(), true);
+
+  page.clock.advance(1);
+  page.scroller.showNew("drawing", [drawing]);
+  assert.equal(page.scroller.hasHeldTarget(), false);
+  assert.notDeepEqual(page.appState, originalView);
+  assert.deepEqual(page.errors, []);
+});
+
+// Spec: FR-250, FR-251, FR-1145
+test("given a pointer held down for six seconds, when scrolling is requested, then the Page holds the view", async () => {
+  const drawing = elementOf("drawing", { y: 3000 });
+  const region = { x: 6000, y: 3000, width: 100, height: 100 };
+  const page = await scrollerPageOf([drawing]);
+  const originalView = page.appState;
+
+  page.isPointerDown = true;
+  page.scroller.notePersonInput("pointerdown");
+  page.clock.advance(6000);
+  assert.deepEqual(page.clock.pendingTimers(), []);
+  page.scroller.showNew("drawing", [drawing]);
+  assert.equal(page.scroller.hasHeldTarget(), true);
+  assert.deepEqual(page.appState, originalView);
+
+  page.scroller.onScrollRequested({ region });
+  assert.equal(page.scroller.hasHeldTarget(), true);
+  assert.deepEqual(page.appState, originalView);
+
+  page.isPointerDown = false;
+  page.scroller.notePersonInput("pointerup");
+  page.clock.advance(4999);
+  page.scroller.showNew("drawing", [drawing]);
+  assert.deepEqual(page.appState, originalView);
+
+  page.clock.advance(1);
+  page.scroller.showNew("drawing", [drawing]);
+  assert.equal(page.scroller.hasHeldTarget(), false);
+  assert.notDeepEqual(page.appState, originalView);
+  assert.deepEqual(page.errors, []);
+});
+
+// Spec: FR-250, FR-1143, FR-1145, FR-1268, IMPS-772
+test("a scroll request can move after the Person hold expires while the request hold still defers an automatic scroll", async () => {
+  const drawing = elementOf("drawing", { y: 5000 });
+  const region = { x: 4000, y: 1000, width: 200, height: 100 };
+  const page = await scrollerPageOf([drawing]);
+  const originalView = page.appState;
+
+  page.scroller.notePersonInput("wheel");
+  page.clock.advance(1000);
+  page.scroller.onScrollRequested({ region });
+  assert.equal(page.scroller.hasHeldTarget(), true);
+  assert.deepEqual(page.appState, originalView);
+
+  page.clock.advance(4000);
+  page.scroller.onScrollRequested({ region });
+  const requestedView = page.appState;
+  assert.equal(page.scroller.hasHeldTarget(), false);
+  assert.notDeepEqual(requestedView, originalView);
+
+  page.clock.advance(1000);
+  page.scroller.showNew("drawing", [drawing]);
+  assert.equal(page.scroller.hasHeldTarget(), true);
+  assert.deepEqual(page.appState, requestedView);
+
+  page.clock.advance(4000);
+  page.scroller.showNew("drawing", [drawing]);
+  assert.equal(page.scroller.hasHeldTarget(), false);
+  assert.notDeepEqual(page.appState, requestedView);
+  assert.deepEqual(page.errors, []);
+});
 
 // Spec: FR-035, FR-251, FR-1143, FR-1268
 test("given scroll_view to a figure, when an Answer arrives one second later, then the figure stays in view and the New answer button appears", async () => {
@@ -364,12 +588,12 @@ test("given scroll_view to a figure, when an Answer arrives one second later, th
   assert.equal(isInView(region, { ...figureView, zoom: figureView.zoom.value }), true);
   assert.equal(page.paletteViews.at(-1).hasHeldItem, false);
 
-  page.nowMs += 1000;
+  page.clock.advance(1000);
   page.scroller.showNew("answer", [answer]);
   assert.deepEqual(page.appState, figureView);
   assert.equal(page.paletteViews.at(-1).hasHeldItem, true);
 
-  page.nowMs += 4000;
+  page.clock.advance(4000);
   page.scroller.showNew("answer", [laterAnswer]);
   assert.equal(page.paletteViews.at(-1).hasHeldItem, false);
   assert.equal(isInView(laterAnswer, { ...page.appState, zoom: page.appState.zoom.value }), true);
@@ -389,13 +613,13 @@ test("given wheel, hand-tool, zoom, key or click input, when a drawing arrives d
   for (const { name, events, view } of actions) {
     const page = await scrollerPageOf([drawing]);
     for (const event of events) {
-      page.nowMs += 6000;
+      page.clock.advance(6000);
       page.scroller.notePersonInput(event);
     }
     page.appState = { ...page.appState, ...view };
     const personView = page.appState;
 
-    page.nowMs += 1000;
+    page.clock.advance(1000);
     page.scroller.showNew("drawing", [drawing]);
     assert.deepEqual(page.appState, personView, name);
     assert.equal(page.paletteViews.at(-1).hasHeldItem, true, name);
@@ -1288,7 +1512,11 @@ test("given a sequence diagram, when Mermaid uses the default style, then its sh
 
 // Spec: IMPS-254
 test("should list every module of the Page in the Board API", () => {
-  assert.deepEqual([...PAGE_MODULE_NAMES].sort(), fs.readdirSync(path.join(PAGE, "lib")).sort());
+  const pageFileNames = fs.readdirSync(path.join(PAGE, "lib")).sort();
+  assert.deepEqual([...PAGE_MODULE_NAMES].sort(), pageFileNames);
+  assert.deepEqual([...PAGE_MODULES.keys()].sort(), [
+    ...pageFileNames, "event-dispatcher.mjs", "text-wrap.mjs", "timer-state-machine.mjs",
+  ].sort());
 });
 
 // Spec: FR-1246, NFR-009, NFR-011, IMPS-749, IMPS-751

@@ -13298,6 +13298,34 @@
         "specText"
       ],
       "checkedBasis": "G-1 round 2, owner instruction on post identity"
+    },
+    {
+      "id": "TRM-632",
+      "key": "automaticPost",
+      "label": {
+        "en": "automatic post"
+      },
+      "definition": {
+        "en": "An activity post that the MCP Server queues in response to tool activity or a read hold expiry and whose request outcome does not supply the reply of a tool."
+      },
+      "xKinds": [
+        "specText"
+      ],
+      "checkedBasis": "Task decision"
+    },
+    {
+      "id": "TRM-633",
+      "key": "scrollHold",
+      "label": {
+        "en": "scroll hold"
+      },
+      "definition": {
+        "en": "The timed hold on scrolling a Page after Person input or receipt of a `scroll_view` request (FR-250, FR-1268)."
+      },
+      "xKinds": [
+        "specText"
+      ],
+      "checkedBasis": "Task decision"
     }
   ]
 }

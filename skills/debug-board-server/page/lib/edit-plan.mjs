@@ -327,7 +327,7 @@ export function freeSpaceShiftOf(box, obstacles) {
 }
 
 // Why: For rotated Elements, clear both the drawn bounds and the bounds the Server uses in its overlap reply.
-// @purity pure
+// @purity semi-pure-mutable
 function placementBoxOf(elements, boundsOf, measuredBounds = boundsOf(elements)) {
   let [left, top, right, bottom] = measuredBounds;
   const rotatedElements = elements.filter((element) => element.angle);
@@ -341,11 +341,9 @@ function placementBoxOf(elements, boundsOf, measuredBounds = boundsOf(elements))
   return { x: left, y: top, width: right - left, height: bottom - top };
 }
 
-// Summary: freeSpacePlacementOf shall move a drawing that would cover a Person's text down to the first place clear of all existing Items.
 // Spec: FR-1135, FR-1136, IMPS-695
-// Why: Only a drawing with a point that the Agent asked moves; the Server chose the place of any other drawing in free space.
-// Why: `boundsOf` is the port that returns `[minX, minY, maxX, maxY]` of Elements as Excalidraw measures them (getCommonBounds).
-// @purity pure
+// Why: The Server already chose free space for drawings without a requested point.
+// @purity semi-pure-mutable
 export function freeSpacePlacementOf(job, fresh, scene, boundsOf) {
   if (!job.requestedPoint || fresh.length === 0) return { elements: fresh, shift: { isShifted: false } };
   const freshIds = new Set(fresh.map((element) => element.id));
@@ -353,8 +351,8 @@ export function freeSpacePlacementOf(job, fresh, scene, boundsOf) {
   const drawingBounds = boundsOf(fresh);
   const [minX, minY, maxX, maxY] = drawingBounds;
   const drawingBox = { x: minX, y: minY, width: maxX - minX, height: maxY - minY };
-  const coversPersonText = existingElements.some((element) => isPersonText(element) && isOverlapping(drawingBox, boxOf(element), FREE_SPACE_MARGIN_PX));
-  if (!coversPersonText) return { elements: fresh, shift: { isShifted: false } };
+  const isPersonTextCovered = existingElements.some((element) => isPersonText(element) && isOverlapping(drawingBox, boxOf(element), FREE_SPACE_MARGIN_PX));
+  if (!isPersonTextCovered) return { elements: fresh, shift: { isShifted: false } };
   const obstacles = existingElements.map((element) => placementBoxOf([element], boundsOf));
   const shiftY = freeSpaceShiftOf(placementBoxOf(fresh, boundsOf, drawingBounds), obstacles);
   if (shiftY <= 0) return { elements: fresh, shift: { isShifted: false } };

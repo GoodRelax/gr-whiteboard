@@ -161,18 +161,22 @@ export function createJobRunners(ports) {
       type: SHAPE_TYPES.includes(shape.type) ? shape.type : "rectangle",
       id: shape.id, x: shape.x, y: shape.y, width: shape.width, height: shape.height,
     }));
-    const originalLabels = new Map();
-    const wrappedSkeletons = skeletons.map((skeleton) => {
+    const originalLabelTextById = new Map();
+    const wrappedSkeletons = skeletons.map(
       // @purity non-pure
-      const wrapped = wrapSkeletonLabel(skeleton);
-      if (wrapped.label?.text !== skeleton.label?.text) originalLabels.set(skeleton.id, skeleton.label.text);
-      return wrapped;
-    });
-    const made = convertToExcalidrawElements([...copies, ...wrappedSkeletons], { regenerateIds: false }).map((element) => {
-      // @purity pure
-      const originalText = originalLabels.get(element.containerId);
-      return element.type === "text" && originalText !== undefined ? { ...element, originalText } : element;
-    });
+      (skeleton) => {
+        const wrapped = wrapSkeletonLabel(skeleton);
+        if (wrapped.label?.text !== skeleton.label?.text) originalLabelTextById.set(skeleton.id, skeleton.label.text);
+        return wrapped;
+      },
+    );
+    const made = convertToExcalidrawElements([...copies, ...wrappedSkeletons], { regenerateIds: false }).map(
+      // @purity semi-pure-mutable
+      (element) => {
+        const originalText = originalLabelTextById.get(element.containerId);
+        return element.type === "text" && originalText !== undefined ? { ...element, originalText } : element;
+      },
+    );
     const madeById = new Map(made.map((element) => [element.id, element]));
     const targetIds = new Set(targets.map((shape) => shape.id));
     const reused = job.reusedElementVersions || {};

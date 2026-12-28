@@ -11,6 +11,7 @@ const path = require("path");
 
 const LIB = path.join(__dirname, "..", "..", "skills", "debug-board-server", "scripts", "lib");
 const { ALIVE_CHECK_AFTER_MS, ALIVE_REPLY_TIMEOUT_MS } = require(path.join(LIB, "board-signal"));
+const { WATCHER_GRACE_MS } = require(path.join(LIB, "track-watchers"));
 const { createBoardCatalog } = require(path.join(LIB, "board-folder"));
 const { createHostBoards } = require(path.join(LIB, "host-boards"));
 const { BOARD_SERVER_PORTS } = require(path.join(LIB, "board-server-ports"));
@@ -1544,6 +1545,23 @@ test("a Board does not close while an image of it is not on the disk and its ali
   assert.equal(session.status().signal, "unresponsive");
 });
 
+// Spec: FR-230, FR-571, FR-742, FR-1027, IMPS-323
+test("given repeated failed unloads, when the original grace ends, then the last Watcher drops at its original deadline", async (t) => {
+  const { host, session, clock } = imageWriteFailing(t);
+  const page = join(session, "page-grace");
+  const watcher = session.openWatch("wb-a", "A", () => {}, () => {});
+  session.postActivity("A", "working");
+  watcher.close();
+
+  clock.advance(4000);
+  await assert.rejects(host.close("plan"), { code: "SaveFailed" });
+  clock.advance(WATCHER_GRACE_MS - 4001);
+  await assert.rejects(host.close("plan"), { code: "SaveFailed" });
+  assert.deepEqual([session.status().signal, page.last("watchersChanged")], ["working", { count: 1, names: ["wb-a"] }]);
+  clock.advance(1);
+  assert.deepEqual([session.status().signal, page.last("watchersChanged")], ["unwatched", { count: 0, names: [] }]);
+});
+
 // Spec: IMPS-82, FR-571
 test("an image whose write failed is written again, and then the Board closes", async (t) => {
   const { host, clock, paths, restore } = imageWriteFailing(t);
@@ -1923,6 +1941,27 @@ test("given a pending alive reply, when the Board is renamed and then unloaded, 
   assert.deepEqual(eventsOf("AliveCheckRequested").map((event) => event.board), ["plan"]);
   assert.equal(reopened.status().signal, "unwatched");
 });
+
+// Spec: IMPS-304, IMPS-722
+for (const action of ["close", "stop"]) {
+  test(`Host ${action} clears AliveCheck and Watcher grace timers before returning`, async (t) => {
+    const { host, session, clock } = setup(t);
+    session.openWatch("active", "A", () => {}, () => {});
+    const leaving = session.openWatch("leaving", "B", () => {}, () => {});
+    session.postActivity("A", "working");
+    leaving.close();
+
+    const timerHandles = [ALIVE_CHECK_AFTER_MS, WATCHER_GRACE_MS].map((durationMs) =>
+      [...clock.timers].find(([, timer]) => timer.everyMs === null && timer.atMs === clock.now() + durationMs)?.[0]);
+    assert.ok(timerHandles.every((handle) => handle !== undefined));
+
+    const reply = action === "close" ? host.close("plan") : host.stopAll("request");
+    assert.equal(session.isClosed, true);
+    assert.deepEqual(timerHandles.map((handle) => clock.timers.has(handle)), [false, false]);
+    if (action === "close") assert.equal((await reply).isLoadedBeforeClose, true);
+    else assert.equal(reply, undefined);
+  });
+}
 
 // @purity semi-pure-mutable
 function debugLines(folder) {

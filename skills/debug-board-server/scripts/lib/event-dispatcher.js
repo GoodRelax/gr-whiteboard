@@ -1,8 +1,14 @@
 "use strict";
 
+const { AppError } = require("./app-error");
+
+const EVENT_QUEUE_MAX_COUNT = 10000;
+
 // @purity non-pure
 function createEventDispatcher({ reportError = () => {} } = {}) {
-  const queue = [];
+  const externalEvents = [];
+  const raisedEvents = [];
+  let waitingRequestCount = 0;
   let isDraining = false;
 
   // @purity non-pure
@@ -23,50 +29,91 @@ function createEventDispatcher({ reportError = () => {} } = {}) {
     if (isDraining) return;
     isDraining = true;
     try {
-      for (let index = 0; index < queue.length; index += 1) {
-        const runEvent = queue[index];
+      while (externalEvents.length > 0 || raisedEvents.length > 0) {
         const outputs = [];
-        runSafely(() => runEvent((output) => outputs.push(output)));
+        const stageOutput = (output) => outputs.push(output);
+
+        if (raisedEvents.length === 0) {
+          const { run, isClockCallback } = externalEvents.shift();
+          if (!isClockCallback) waitingRequestCount -= 1;
+          runSafely(() => run(stageOutput));
+        }
+        while (raisedEvents.length > 0) {
+          const run = raisedEvents.shift();
+          runSafely(() => run(stageOutput));
+        }
         for (const output of outputs) runSafely(output);
       }
     } finally {
-      queue.length = 0;
       isDraining = false;
     }
   }
 
-  return Object.freeze({ enqueue: (runEvent) => { queue.push(runEvent); }, drain });
+  // Spec: IMPS-769
+  // @purity non-pure
+  function dispatchExternalEvent(run, { isClockCallback = false } = {}) {
+    if (!isClockCallback) {
+      if (waitingRequestCount === EVENT_QUEUE_MAX_COUNT) throw new AppError("Internal", 500);
+      waitingRequestCount += 1;
+    }
+    externalEvents.push({ run, isClockCallback });
+    drain();
+  }
+
+  // @purity non-pure
+  function raiseEvent(run) {
+    raisedEvents.push(run);
+    drain();
+  }
+
+  return Object.freeze({ dispatchExternalEvent, raiseEvent });
 }
 
-// Summary: A request made by an output callback receives its reply when its queued event runs.
 // @purity non-pure
-function dispatchRequest(dispatcher, receive) {
+function dispatchRequest(dispatcher, receiveEvent, replyOf = (value) => value) {
   let outcome;
   let resolveReply;
   let rejectReply;
-  dispatcher.enqueue(
-    // @purity non-pure
-    (stageOutput) => {
+
+  // @purity non-pure
+  function refuseReply(error) {
+    outcome = { error };
+    rejectReply?.(error);
+  }
+
+  // @purity non-pure
+  function prepareReply(requestValue) {
     try {
-      const value = receive(stageOutput);
+      const value = replyOf(requestValue);
       outcome = { value };
       resolveReply?.(value);
     } catch (error) {
-      outcome = { error };
-      rejectReply?.(error);
+      refuseReply(error);
     }
-  });
-  dispatcher.drain();
+  }
+
+  // @purity non-pure
+  function receiveRequest(stageOutput) {
+    try {
+      const requestValue = receiveEvent(stageOutput);
+      stageOutput(() => prepareReply(requestValue));
+    } catch (error) {
+      refuseReply(error);
+    }
+  }
+
+  dispatcher.dispatchExternalEvent(receiveRequest);
   if (outcome === undefined) {
     return new Promise(
       // @purity non-pure
       (resolve, reject) => {
-      resolveReply = resolve;
-      rejectReply = reject;
-    });
+        resolveReply = resolve;
+        rejectReply = reject;
+      },
+    );
   }
   if (Object.hasOwn(outcome, "error")) throw outcome.error;
   return outcome.value;
 }
 
-module.exports = { createEventDispatcher, dispatchRequest };
+module.exports = { EVENT_QUEUE_MAX_COUNT, createEventDispatcher, dispatchRequest };
