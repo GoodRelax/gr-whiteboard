@@ -12725,7 +12725,7 @@
         "en": "manifest ID"
       },
       "definition": {
-        "en": "The first 16 hex digits of the SHA-256 of the bytes of `vendor-manifest.json`; the name of the folder of the checked libraries of one list in `<Data Root>/vendor/`."
+        "en": "The first 16 hex digits of the SHA-256 of the bytes of `vendor-manifest.json`, with each CRLF changed to LF first; the name of the folder of the checked libraries of one list in `<Data Root>/vendor/`."
       },
       "checkedBasis": "R-337"
     },

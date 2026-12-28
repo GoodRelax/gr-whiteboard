@@ -1098,6 +1098,8 @@ Chapter 3 holds the behavior which a person, the Agent, or another program sees 
 | -- | -------------------- | ------ | ----- |
 | NFR-008 | The system shall run on Windows 11, macOS 14, and Ubuntu 22.04 with Node.js 20 or later. | G-2 | — |
 | NFR-23 | The system shall run the Page in the stable release of Chrome, Edge, Firefox, and Safari on the day of the release; the test record names the versions. | G-2 | R-302 |
+| NFR-40 | The system shall hold each text file of the repository of gr-whiteboard in UTF-8 without a byte order mark and with LF line ends. | G-2 | R-339 |
+| NFR-41 | The repository of gr-whiteboard shall enforce LF line ends at each checkout with the file `.gitattributes`. | G-2 | R-339 |
 
 #### Supply chain
 

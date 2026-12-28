@@ -398,6 +398,15 @@ test("given the folder of the manifest ID in the Data Root, when the copies star
   assert.match(manifestIdOf(manifestBytes), /^[0-9a-f]{16}$/);
 });
 
+// Spec: IMPS-754
+test("given the same list with LF and with CRLF line ends, when the manifest ID is computed, then both give the same ID", () => {
+  const lfText = `${JSON.stringify(sourcesOf().manifest, null, 2)}\n`;
+  const crlfText = lfText.replace(/\n/g, "\r\n");
+  assert.notEqual(crlfText, lfText);
+  assert.equal(manifestIdOf(Buffer.from(crlfText)), manifestIdOf(Buffer.from(lfText)));
+  assert.equal(manifestIdOf(Buffer.from(lfText)), sha256Of(lfText).slice(0, 16));
+});
+
 // Spec: IMPS-764
 test("given a list that is missing, broken, or holds no files, when it is read, then the error is Internal and names vendor-manifest.json and the install of the plugin", (t) => {
   const folder = tempFolder(t);

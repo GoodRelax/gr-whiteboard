@@ -38,11 +38,12 @@ function unavailableError(cause) {
   return new AppError(PAGE_LIBRARIES_UNAVAILABLE_CODE, PAGE_LIBRARIES_UNAVAILABLE_STATUS, `the libraries of the page are not ready: ${cause}`);
 }
 
-// Summary: manifestIdOf shall return the manifest ID of the bytes of `vendor-manifest.json`.
+// Summary: manifestIdOf shall return the manifest ID of the bytes of `vendor-manifest.json`, with each CRLF changed to LF first.
 // Spec: IMPS-754
 // @purity pure
 function manifestIdOf(manifestBytes) {
-  return crypto.createHash("sha256").update(manifestBytes).digest("hex").slice(0, MANIFEST_ID_DIGITS);
+  const lfBytes = Buffer.from(Buffer.from(manifestBytes).toString("latin1").replace(/\r\n/g, "\n"), "latin1");
+  return crypto.createHash("sha256").update(lfBytes).digest("hex").slice(0, MANIFEST_ID_DIGITS);
 }
 
 // Summary: readVendorManifest shall return the bytes and the list of `vendor-manifest.json` at `manifestPath`, or throw the AppError
