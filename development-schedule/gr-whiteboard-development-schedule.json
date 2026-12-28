@@ -2,9 +2,9 @@
   "$schema": "https://goodrelax.github.io/gr-scheduler/spec/_source/grs-document.schema.json",
   "schemaVersionUtc": "2026-11-29T06:07:34Z",
   "documentStamp": {
-    "scheduleDataUpdatedAt": "2026-12-28T10:36:00Z",
+    "scheduleDataUpdatedAt": "2026-12-28T10:46:00Z",
     "documentUpdatedAt": "2026-10-30T19:40:00Z",
-    "fileSavedAt": "2026-12-28T10:36:00Z",
+    "fileSavedAt": "2026-12-28T10:46:00Z",
     "lastEditedBy": {
       "type": "agent",
       "name": "pmo-claude"
@@ -79,7 +79,7 @@
       "title": "ホワイトボードの計画",
       "subject": "ホワイトボード（excalidraw-room-chat → whiteboard-chat-for-claude）の、済み・今・次・その後",
       "creationDate": "2026-10-31T04:40:00",
-      "revision": 218,
+      "revision": 220,
       "startDate": "2026-10-29T22:44:00",
       "calendarUid": 1,
       "defaultStartTime": "00:00:00",
@@ -88,7 +88,7 @@
       "minutesPerWeek": 10080,
       "daysPerMonth": 30,
       "weekStartDay": 1,
-      "statusDate": "2026-12-28T19:36:00"
+      "statusDate": "2026-12-28T19:46:00"
     },
     "calendars": [
       {
@@ -7106,7 +7106,7 @@
         "finish": "2026-12-31T21:30:00",
         "milestone": false,
         "percentComplete": 0,
-        "notes": "【12-28 PMO】GRS の希望（BOSS 経由）: GRWB は 12-30 終日、GRS の凍結の後の 4 回目の全体試験の間、1-3（GRS のβ公開）に試験と UAT を置かない。 オーナーの UAT は GRS の全体試験と重ならない所に置く。\n【12-28 PMO】次のオーナーの UAT は、直しと Playwright などの確かめの後、GRS の UAT（12-30 夕方〜1-2）の合間。候補は 12-31 夜か 1-1（オーナーの言葉で始める、GRS が先）。目安を 12-31 20:00 に置いた。\n【12-28 PMO】R-348: 見つかった不具合を直してから次の UAT（直しの確かめと変化点だけ。ほかは GRWB が Playwright・Chrome 拡張で試す）。直しの案は BOSS の plan.md（uat-080b-fix）。12-30 19:00 の使用量の戻りの後に始める案。日時は BOSSBOSS・GRS と協議中（目安）。\n【12-28 PMO】12-28 の 3 部をここへ送った。始まりはオーナーが BOSSBOSS と決める。\n【12-28 PMO】オーナーの決め（11:0x）: UAT はプラグインの形でやり直す（写しを使わず、本物の Claude Code に develop から 0.8.0 を入れる。古い GRWB は 11:58 に外した）。1 部は 11:06 に V-00・V-24 だけで止めた。目安は改行の直しの push の後から。\n【12-28 PMO】08:32 の時点で UAT はまだ始まっていない（オーナーの都合待ち）。目安の時刻を今からの並びに置き直した（休みの長さは同じ）。\n【12-27 PMO】18:42 の時点で UAT はまだ始まっていない（オーナーの都合待ち）。目安の時刻を今からの並びに置き直した（休みの長さは同じ）。\n【12-27 PMO】オーナーの命令（08:4x）「各UATは俺の都合で始める。 UATを始める時は、BOSSBOSSと調整して決める。」: 時刻は目安。実際の始まりはナビの START の知らせで入れる。\n【12-27 PMO】オーナーの命令（08:4x）「UATって4hもかかるの？  少なくとも2回に分けろ。」: UAT を 3 部に分けた（手の合計 約 3.5 時間、BOSS の割り）。\n【12-26 PMO】R-329（問 102 の a）: 12-27 14:00 から。\n【12-25 PMO】日時はオーナーが決めた（R-316、CGQA 問 93 の a）。\n【12-25 PMO】1 部の後に 30 分の休みを置いた。合否はこの後に記録する。",
+        "notes": "【12-28 PMO】GRS のオーナー UAT は 12-31（時間帯は未定）、GRS の 4 回目の全体試験は 12-30 19:00 から夜（BOSS 14 の知らせ）。244 はこれと重なるかもしれない。GRS の UAT の時間が決まったら 244 を動かす。\n【12-28 PMO】GRS の希望（BOSS 経由）: GRWB は 12-30 終日、GRS の凍結の後の 4 回目の全体試験の間、1-3（GRS のβ公開）に試験と UAT を置かない。 オーナーの UAT は GRS の全体試験と重ならない所に置く。\n【12-28 PMO】次のオーナーの UAT は、直しと Playwright などの確かめの後、GRS の UAT（12-30 夕方〜1-2）の合間。候補は 12-31 夜か 1-1（オーナーの言葉で始める、GRS が先）。目安を 12-31 20:00 に置いた。\n【12-28 PMO】R-348: 見つかった不具合を直してから次の UAT（直しの確かめと変化点だけ。ほかは GRWB が Playwright・Chrome 拡張で試す）。直しの案は BOSS の plan.md（uat-080b-fix）。12-30 19:00 の使用量の戻りの後に始める案。日時は BOSSBOSS・GRS と協議中（目安）。\n【12-28 PMO】12-28 の 3 部をここへ送った。始まりはオーナーが BOSSBOSS と決める。\n【12-28 PMO】オーナーの決め（11:0x）: UAT はプラグインの形でやり直す（写しを使わず、本物の Claude Code に develop から 0.8.0 を入れる。古い GRWB は 11:58 に外した）。1 部は 11:06 に V-00・V-24 だけで止めた。目安は改行の直しの push の後から。\n【12-28 PMO】08:32 の時点で UAT はまだ始まっていない（オーナーの都合待ち）。目安の時刻を今からの並びに置き直した（休みの長さは同じ）。\n【12-27 PMO】18:42 の時点で UAT はまだ始まっていない（オーナーの都合待ち）。目安の時刻を今からの並びに置き直した（休みの長さは同じ）。\n【12-27 PMO】オーナーの命令（08:4x）「各UATは俺の都合で始める。 UATを始める時は、BOSSBOSSと調整して決める。」: 時刻は目安。実際の始まりはナビの START の知らせで入れる。\n【12-27 PMO】オーナーの命令（08:4x）「UATって4hもかかるの？  少なくとも2回に分けろ。」: UAT を 3 部に分けた（手の合計 約 3.5 時間、BOSS の割り）。\n【12-26 PMO】R-329（問 102 の a）: 12-27 14:00 から。\n【12-25 PMO】日時はオーナーが決めた（R-316、CGQA 問 93 の a）。\n【12-25 PMO】1 部の後に 30 分の休みを置いた。合否はこの後に記録する。",
         "grs": {
           "style": {
             "taskShape": "rectangle",
@@ -8066,13 +8066,13 @@
         "actualFinish": "2026-12-28T19:35:00"
       },
       {
-        "uid": 310,
-        "name": "🌑 直し G1 信号（F2-7・F2-11・F2-13、F2-9 は R-349、ステートマシンの設計の検証を含む、2 時間）",
-        "start": "2026-12-28T19:36:00",
-        "finish": "2026-12-28T21:36:00",
+        "uid": 312,
+        "name": "🌒 直し G3 スキルの文と名（F2-2・F2-4・F2-6・F2-10、0.5 時間）",
+        "start": "2026-12-28T19:40:00",
+        "finish": "2026-12-28T20:10:00",
         "milestone": false,
         "percentComplete": 0,
-        "notes": "【12-28 PMO】R-353（19:34、問 117 = a）: 直し G1〜G3 は Codex で今から始める（Claude の上限は 12-30 19:00 まで約 10 ドル）。試験は 12-29、12-30 には置かない。\n【12-28 PMO】R-349: 信号のステートマシンの設計を NDD 基準 R4 で検証する段を足した。見積もりは BOSS が 1.5 から 2 時間にした。\n【12-28 PMO】GRS の希望（BOSS 経由）: GRWB は 12-30 終日、GRS の凍結の後の 4 回目の全体試験の間、1-3（GRS のβ公開）に試験と UAT を置かない。 12-30 19:00 からはコードを書くだけ。\n【12-28 PMO】BOSS と BOSSBOSS 11 代目の合わせ（16:1x）: 直しと試験は 12-30 19:00 から（2 人まで、枠は仮に週の 3 % 約 50 ドル、確かな数は 12-29 19:00）。それまで GRWB の作業者は 0。\n【12-28 PMO】R-348: 見つかった不具合を直してから次の UAT（直しの確かめと変化点だけ。ほかは GRWB が Playwright・Chrome 拡張で試す）。直しの案は BOSS の plan.md（uat-080b-fix）。12-30 19:00 の使用量の戻りの後に始める案。日時は BOSSBOSS・GRS と協議中（目安）。",
+        "notes": "【12-28 PMO】19:40 に Codex で始まった（G1〜G3 を同時に、BOSS 14 の知らせ）。\n【12-28 PMO】R-353（19:34、問 117 = a）: 直し G1〜G3 は Codex で今から始める（Claude の上限は 12-30 19:00 まで約 10 ドル）。試験は 12-29、12-30 には置かない。\n【12-28 PMO】GRS の希望（BOSS 経由）: GRWB は 12-30 終日、GRS の凍結の後の 4 回目の全体試験の間、1-3（GRS のβ公開）に試験と UAT を置かない。 12-30 19:00 からはコードを書くだけ。\n【12-28 PMO】BOSS と BOSSBOSS 11 代目の合わせ（16:1x）: 直しと試験は 12-30 19:00 から（2 人まで、枠は仮に週の 3 % 約 50 ドル、確かな数は 12-29 19:00）。それまで GRWB の作業者は 0。\n【12-28 PMO】R-348: 見つかった不具合を直してから次の UAT（直しの確かめと変化点だけ。ほかは GRWB が Playwright・Chrome 拡張で試す）。直しの案は BOSS の plan.md（uat-080b-fix）。12-30 19:00 の使用量の戻りの後に始める案。日時は BOSSBOSS・GRS と協議中（目安）。\n【12-28 PMO】G1 の作業者が続けて行う（2 人まで）。",
         "grs": {
           "style": {
             "taskShape": "rectangle",
@@ -8095,33 +8095,22 @@
         "siblingIndex": 195,
         "predecessorLinks": [
           {
-            "predecessorUid": 306,
-            "type": 1,
-            "linkLag": 0,
-            "lagFormat": 7
-          },
-          {
-            "predecessorUid": 309,
-            "type": 1,
-            "linkLag": 0,
-            "lagFormat": 7
-          },
-          {
-            "predecessorUid": 314,
+            "predecessorUid": 310,
             "type": 1,
             "linkLag": 0,
             "lagFormat": 7
           }
-        ]
+        ],
+        "actualStart": "2026-12-28T19:40:00"
       },
       {
-        "uid": 311,
-        "name": "🌑 直し G2 図（F2-3・F2-5・F2-12・F2-14・F2-15・F2-18、R-342・R-343・R-347・R-350、3 時間）",
-        "start": "2026-12-28T19:36:00",
-        "finish": "2026-12-28T22:36:00",
+        "uid": 310,
+        "name": "🌒 直し G1 信号（F2-7・F2-11・F2-13、F2-9 は R-349、ステートマシンの設計の検証を含む、2 時間）",
+        "start": "2026-12-28T19:40:00",
+        "finish": "2026-12-28T21:40:00",
         "milestone": false,
         "percentComplete": 0,
-        "notes": "【12-28 PMO】R-353（19:34、問 117 = a）: 直し G1〜G3 は Codex で今から始める（Claude の上限は 12-30 19:00 まで約 10 ドル）。試験は 12-29、12-30 には置かない。\n【12-28 PMO】R-350: FR-250 に画面を動かした後の 5 秒を足す（G2 の中）。\n【12-28 PMO】GRS の希望（BOSS 経由）: GRWB は 12-30 終日、GRS の凍結の後の 4 回目の全体試験の間、1-3（GRS のβ公開）に試験と UAT を置かない。 12-30 19:00 からはコードを書くだけ。\n【12-28 PMO】BOSS と BOSSBOSS 11 代目の合わせ（16:1x）: 直しと試験は 12-30 19:00 から（2 人まで、枠は仮に週の 3 % 約 50 ドル、確かな数は 12-29 19:00）。それまで GRWB の作業者は 0。\n【12-28 PMO】R-348: 見つかった不具合を直してから次の UAT（直しの確かめと変化点だけ。ほかは GRWB が Playwright・Chrome 拡張で試す）。直しの案は BOSS の plan.md（uat-080b-fix）。12-30 19:00 の使用量の戻りの後に始める案。日時は BOSSBOSS・GRS と協議中（目安）。\n【12-28 PMO】同時の作業者は 2 人まで: G1 と G2 を並べる。",
+        "notes": "【12-28 PMO】19:40 に Codex で始まった（G1〜G3 を同時に、BOSS 14 の知らせ）。\n【12-28 PMO】R-353（19:34、問 117 = a）: 直し G1〜G3 は Codex で今から始める（Claude の上限は 12-30 19:00 まで約 10 ドル）。試験は 12-29、12-30 には置かない。\n【12-28 PMO】R-349: 信号のステートマシンの設計を NDD 基準 R4 で検証する段を足した。見積もりは BOSS が 1.5 から 2 時間にした。\n【12-28 PMO】GRS の希望（BOSS 経由）: GRWB は 12-30 終日、GRS の凍結の後の 4 回目の全体試験の間、1-3（GRS のβ公開）に試験と UAT を置かない。 12-30 19:00 からはコードを書くだけ。\n【12-28 PMO】BOSS と BOSSBOSS 11 代目の合わせ（16:1x）: 直しと試験は 12-30 19:00 から（2 人まで、枠は仮に週の 3 % 約 50 ドル、確かな数は 12-29 19:00）。それまで GRWB の作業者は 0。\n【12-28 PMO】R-348: 見つかった不具合を直してから次の UAT（直しの確かめと変化点だけ。ほかは GRWB が Playwright・Chrome 拡張で試す）。直しの案は BOSS の plan.md（uat-080b-fix）。12-30 19:00 の使用量の戻りの後に始める案。日時は BOSSBOSS・GRS と協議中（目安）。",
         "grs": {
           "style": {
             "taskShape": "rectangle",
@@ -8150,21 +8139,28 @@
             "lagFormat": 7
           },
           {
+            "predecessorUid": 309,
+            "type": 1,
+            "linkLag": 0,
+            "lagFormat": 7
+          },
+          {
             "predecessorUid": 314,
             "type": 1,
             "linkLag": 0,
             "lagFormat": 7
           }
-        ]
+        ],
+        "actualStart": "2026-12-28T19:40:00"
       },
       {
-        "uid": 312,
-        "name": "🌑 直し G3 スキルの文と名（F2-2・F2-4・F2-6・F2-10、0.5 時間）",
-        "start": "2026-12-28T21:36:00",
-        "finish": "2026-12-28T22:06:00",
+        "uid": 311,
+        "name": "🌒 直し G2 図（F2-3・F2-5・F2-12・F2-14・F2-15・F2-18、R-342・R-343・R-347・R-350、3 時間）",
+        "start": "2026-12-28T19:40:00",
+        "finish": "2026-12-28T22:40:00",
         "milestone": false,
         "percentComplete": 0,
-        "notes": "【12-28 PMO】R-353（19:34、問 117 = a）: 直し G1〜G3 は Codex で今から始める（Claude の上限は 12-30 19:00 まで約 10 ドル）。試験は 12-29、12-30 には置かない。\n【12-28 PMO】GRS の希望（BOSS 経由）: GRWB は 12-30 終日、GRS の凍結の後の 4 回目の全体試験の間、1-3（GRS のβ公開）に試験と UAT を置かない。 12-30 19:00 からはコードを書くだけ。\n【12-28 PMO】BOSS と BOSSBOSS 11 代目の合わせ（16:1x）: 直しと試験は 12-30 19:00 から（2 人まで、枠は仮に週の 3 % 約 50 ドル、確かな数は 12-29 19:00）。それまで GRWB の作業者は 0。\n【12-28 PMO】R-348: 見つかった不具合を直してから次の UAT（直しの確かめと変化点だけ。ほかは GRWB が Playwright・Chrome 拡張で試す）。直しの案は BOSS の plan.md（uat-080b-fix）。12-30 19:00 の使用量の戻りの後に始める案。日時は BOSSBOSS・GRS と協議中（目安）。\n【12-28 PMO】G1 の作業者が続けて行う（2 人まで）。",
+        "notes": "【12-28 PMO】19:40 に Codex で始まった（G1〜G3 を同時に、BOSS 14 の知らせ）。\n【12-28 PMO】R-353（19:34、問 117 = a）: 直し G1〜G3 は Codex で今から始める（Claude の上限は 12-30 19:00 まで約 10 ドル）。試験は 12-29、12-30 には置かない。\n【12-28 PMO】R-350: FR-250 に画面を動かした後の 5 秒を足す（G2 の中）。\n【12-28 PMO】GRS の希望（BOSS 経由）: GRWB は 12-30 終日、GRS の凍結の後の 4 回目の全体試験の間、1-3（GRS のβ公開）に試験と UAT を置かない。 12-30 19:00 からはコードを書くだけ。\n【12-28 PMO】BOSS と BOSSBOSS 11 代目の合わせ（16:1x）: 直しと試験は 12-30 19:00 から（2 人まで、枠は仮に週の 3 % 約 50 ドル、確かな数は 12-29 19:00）。それまで GRWB の作業者は 0。\n【12-28 PMO】R-348: 見つかった不具合を直してから次の UAT（直しの確かめと変化点だけ。ほかは GRWB が Playwright・Chrome 拡張で試す）。直しの案は BOSS の plan.md（uat-080b-fix）。12-30 19:00 の使用量の戻りの後に始める案。日時は BOSSBOSS・GRS と協議中（目安）。\n【12-28 PMO】同時の作業者は 2 人まで: G1 と G2 を並べる。",
         "grs": {
           "style": {
             "taskShape": "rectangle",
@@ -8187,12 +8183,19 @@
         "siblingIndex": 197,
         "predecessorLinks": [
           {
-            "predecessorUid": 310,
+            "predecessorUid": 306,
+            "type": 1,
+            "linkLag": 0,
+            "lagFormat": 7
+          },
+          {
+            "predecessorUid": 314,
             "type": 1,
             "linkLag": 0,
             "lagFormat": 7
           }
-        ]
+        ],
+        "actualStart": "2026-12-28T19:40:00"
       },
       {
         "uid": 313,
@@ -14662,6 +14665,22 @@
         "name": "pmo-claude"
       },
       "changeDescription": "Saved the plan of revision 217 as the baseline before this change. The GRWB BOSS handover (task 314) finished at 19:35. Owner ruling R-353: fix groups G1-G3 (tasks 310-312) start now with Codex; their tests (task 313) move to 2026-12-29 (guide 10:00). The next UAT and the release stay where they are."
+    },
+    {
+      "changedAt": "2026-12-28T10:41:00Z",
+      "changedBy": {
+        "editorType": "agent",
+        "name": "pmo-claude"
+      },
+      "changeDescription": "Fix groups G1-G3 (tasks 310-312) started at 19:40 with Codex, in parallel. Task 312 now runs beside 310 instead of after it."
+    },
+    {
+      "changedAt": "2026-12-28T10:46:00Z",
+      "changedBy": {
+        "editorType": "agent",
+        "name": "pmo-claude"
+      },
+      "changeDescription": "Note on the next UAT (task 244): the GRS owner UAT is on 2026-12-31 (time not fixed) and GRS full test 4 runs from 2026-12-30 19:00. Task 244 moves once the GRS UAT time is fixed. No date changed."
     }
   ]
 }
