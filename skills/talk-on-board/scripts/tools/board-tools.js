@@ -124,9 +124,10 @@ async function openLoaded(context, id, args, { isNew }) {
   session.learnLinks([json.url, ...(Array.isArray(json.lanUrls) ? json.lanUrls : [])]);
   const boardId = json.board || json.id || calls.last.board;
   session.bind(boardId);
+  // Spec: FR-1270, FR-1281
+  context.activityHooks?.onBoardResolved({ boardId });
   const name = session.takeWatcherName(args.watcherName);
   const watch = json.watcherName ? undefined : watchLine(config, boardId, name, session.sessionKey);
-  context.activityHooks?.onBoardResolved({ boardId });
   let openPageCount = json.openPageCount || 0;
   let browser = "skipped";
   if (config.opensBrowser && openPageCount === 0 && json.url) {

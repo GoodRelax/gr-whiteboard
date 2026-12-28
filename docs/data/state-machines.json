@@ -2070,6 +2070,27 @@
         },
         {
           "source": "Waiting",
+          "target": "Waiting",
+          "trigger": "OpenToolFinished",
+          "guard": "current post and work calls settled",
+          "effect": "post the activity `waiting`"
+        },
+        {
+          "source": "Reading",
+          "target": "Waiting",
+          "trigger": "OpenToolFinished",
+          "guard": "current post and work calls settled",
+          "effect": "clear the ReadHoldTimer, post the activity `waiting`"
+        },
+        {
+          "source": "Working",
+          "target": "Waiting",
+          "trigger": "OpenToolFinished",
+          "guard": "current post and work calls settled",
+          "effect": "post the activity `waiting`"
+        },
+        {
+          "source": "Waiting",
           "target": "Working",
           "trigger": "ShowActivityCalled",
           "guard": "the asked activity is `working`",
@@ -2197,6 +2218,42 @@
         },
         {
           "source": "Waiting",
+          "trigger": "OpenToolFinished",
+          "guard": "current post and work call running",
+          "handling": "ignore"
+        },
+        {
+          "source": "Reading",
+          "trigger": "OpenToolFinished",
+          "guard": "current post and work call running",
+          "handling": "ignore"
+        },
+        {
+          "source": "Working",
+          "trigger": "OpenToolFinished",
+          "guard": "current post and work call running",
+          "handling": "ignore"
+        },
+        {
+          "source": "Waiting",
+          "trigger": "OpenToolFinished",
+          "guard": "superseded post",
+          "handling": "ignore"
+        },
+        {
+          "source": "Reading",
+          "trigger": "OpenToolFinished",
+          "guard": "superseded post",
+          "handling": "ignore"
+        },
+        {
+          "source": "Working",
+          "trigger": "OpenToolFinished",
+          "guard": "superseded post",
+          "handling": "ignore"
+        },
+        {
+          "source": "Waiting",
           "trigger": "StatusToolCalled",
           "handling": "ignore"
         },
@@ -2278,6 +2335,10 @@
         { "source": "Unresponsive", "target": "Working", "trigger": "WatcherDropped", "guard": "highest priority is working", "effect": "drop session, publish signal" },
         { "source": "Unresponsive", "target": "Reading", "trigger": "WatcherDropped", "guard": "highest priority is reading", "effect": "drop session, publish signal" },
         { "source": "Unresponsive", "target": "Waiting", "trigger": "WatcherDropped", "guard": "highest priority is waiting", "effect": "drop session, publish signal" },
+        { "source": "Unresponsive", "target": "Unresponsive", "trigger": "UnresponsiveSessionDropped", "guard": "highest priority is unresponsive", "effect": "drop session" },
+        { "source": "Unresponsive", "target": "Working", "trigger": "UnresponsiveSessionDropped", "guard": "highest priority is working", "effect": "drop session, publish signal" },
+        { "source": "Unresponsive", "target": "Reading", "trigger": "UnresponsiveSessionDropped", "guard": "highest priority is reading", "effect": "drop session, publish signal" },
+        { "source": "Unresponsive", "target": "Waiting", "trigger": "UnresponsiveSessionDropped", "guard": "highest priority is waiting", "effect": "drop session, publish signal" },
         { "source": "Unresponsive", "target": "Unresponsive", "trigger": "AliveReplyMissed", "guard": "current post and highest priority is unresponsive", "effect": "apply missed reply" },
         { "source": "Unresponsive", "target": "Working", "trigger": "AliveReplyMissed", "guard": "current post and highest priority is working", "effect": "apply missed reply, publish signal" },
         { "source": "Unresponsive", "target": "Reading", "trigger": "AliveReplyMissed", "guard": "current post and highest priority is reading", "effect": "apply missed reply, publish signal" },
@@ -2315,6 +2376,10 @@
           "trigger": "BoardWatched",
           "handling": "error"
         },
+        { "source": "Unwatched", "trigger": "UnresponsiveSessionDropped", "handling": "ignore" },
+        { "source": "Waiting", "trigger": "UnresponsiveSessionDropped", "handling": "error" },
+        { "source": "Reading", "trigger": "UnresponsiveSessionDropped", "handling": "error" },
+        { "source": "Working", "trigger": "UnresponsiveSessionDropped", "handling": "error" },
         { "source": "Unwatched", "trigger": "AliveReplyMissed", "guard": "superseded post", "handling": "ignore" },
         { "source": "Waiting", "trigger": "AliveReplyMissed", "handling": "ignore" },
         { "source": "Reading", "trigger": "AliveReplyMissed", "guard": "superseded post", "handling": "ignore" },
@@ -2325,6 +2390,7 @@
         "BoardWatched": "raised by the WatcherPresenceStateMachine",
         "BoardUnwatched": "raised by the WatcherPresenceStateMachine",
         "WatcherDropped": "raised by the WatcherPresenceStateMachine, with the session of the Watcher name",
+        "UnresponsiveSessionDropped": "raised by the AliveCheckStateMachine of the removed session",
         "ActivityPosted": "`POST /v1/boards/<id>/activity`, with the session and the activity",
         "AliveReplyMissed": "raised by the AliveCheckStateMachine of the session, 4.4.13"
       }
@@ -2474,6 +2540,13 @@
           "effect": "write `AliveCheckRequested` on the new stream after `WatchStarted` and the lines of FR-1125"
         },
         {
+          "source": "Unresponsive",
+          "target": "Ended",
+          "trigger": "OtherSessionWatchOpened",
+          "guard": "the checked session lacks an open stream",
+          "effect": "raise UnresponsiveSessionDropped"
+        },
+        {
           "source": "Idle",
           "target": "Ended",
           "trigger": "SessionDropped"
@@ -2541,7 +2614,11 @@
           "source": "Scheduled",
           "trigger": "SessionWatchOpened",
           "handling": "ignore"
-        }
+        },
+        { "source": "Idle", "trigger": "OtherSessionWatchOpened", "handling": "ignore" },
+        { "source": "Scheduled", "trigger": "OtherSessionWatchOpened", "handling": "ignore" },
+        { "source": "Asking", "trigger": "OtherSessionWatchOpened", "handling": "ignore" },
+        { "source": "Unresponsive", "trigger": "OtherSessionWatchOpened", "guard": "the checked session has an open stream", "handling": "ignore" }
       ],
       "xTriggerNotes": {
         "BusyActivityPosted": "a post of `reading` or `working` by the session",
@@ -2549,6 +2626,7 @@
         "AliveCheckTimerExpired": "raised by the AliveCheckTimer, `aliveCheckAfterMs`",
         "AliveReplyTimerExpired": "raised by the AliveReplyTimer, `aliveReplyTimeoutMs`",
         "SessionWatchOpened": "a watch stream with the session key of the session opens on the Board",
+        "OtherSessionWatchOpened": "after a stream with another session key is registered on the Board",
         "SessionDropped": "the `WatcherDropped` of the session, or the `BoardUnwatched` of the Board"
       }
     },

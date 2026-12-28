@@ -415,7 +415,7 @@ test("given Sends 2 and 3 unread, when read_messages runs, then it posts reading
   await readEverySend(fake, 3);
   await fake.requestArrived((request) => isActivityRequest(request) && request.body.activity === "reading"
     && fake.requests.filter((entry) => isActivityRequest(entry) && entry.body.activity === "reading").length === 2);
-  assert.deepEqual(fake.requests.filter(isActivityRequest).map(({ body }) => body.activity), ["working", "reading", "reading"]);
+  assert.deepEqual(fake.requests.filter(isActivityRequest).map(({ body }) => body.activity), ["working", "waiting", "reading", "reading"]);
   assert.deepEqual(fake.toolRequests().slice(-2).map(({ path: requestPath }) => requestPath), ["/v1/boards/sales/sends", "/v1/boards/sales/sends/shown"]);
   assert.deepEqual(fake.last().body, { seqs: [2, 3], session: fake.session.sessionKey });
 });
@@ -853,7 +853,7 @@ function deferredPromise() {
 }
 
 // Why: The injected Control client uses the same clock as the caller so a test can hold and settle individual requests.
-function activityCaller(routes = {}, { toolClock = fakeToolClock(0), boardRequest, opensBrowser = true, log } = {}) {
+function activityCaller(routes = {}, { toolClock = fakeToolClock(0), boardRequest, opensBrowser = true, openBrowser = () => {}, log } = {}) {
   const { clock, advance, pendingTimeouts } = toolClock;
   const requests = [];
   const logged = [];
@@ -871,7 +871,7 @@ function activityCaller(routes = {}, { toolClock = fakeToolClock(0), boardReques
     },
   };
   const config = { opensBrowser, version: server.version, clientPath: "/plugin/client.js", controlPort: 47831, dataRoot: FOLDER };
-  const callTool = createToolCaller({ config, session, control, gate, clock, log: log ?? ((line) => logged.push(line)), openBrowser: () => {} });
+  const callTool = createToolCaller({ config, session, control, gate, clock, log: log ?? ((line) => logged.push(line)), openBrowser });
   const call = (name, args = {}) => callTool(name, args);
   const activities = () => requests.filter(isActivityRequest).map(({ body }) => body.activity);
   return { call, requests, session, activities, advance, pendingTimeouts, logged };
@@ -973,7 +973,7 @@ test("given Node.js 20 Promise methods, reads and explicit activity both reach a
   assert.equal((await fake.call("read_board")).isError, undefined);
   assert.equal(watch.signal(), "reading");
   assert.equal((await fake.call("show_activity", { activity: "waiting" })).content[0].text, "ok activity=waiting signal=waiting");
-  assert.deepEqual(fake.activities(), ["working", "reading", "waiting"]);
+  assert.deepEqual(fake.activities(), ["working", "waiting", "reading", "waiting"]);
   assert.equal(watch.signal(), "waiting");
 });
 
@@ -1184,8 +1184,8 @@ for (const [tool, method, route, format] of [
 
 // Spec: SCN-675, FR-1270
 for (const [tool, args, board, paths, lifecycle] of [
-  ["open_board", { board: "alias" }, "other", ["/v1/boards/alias/open", "/v1/boards/other/activity"]],
-  ["create_board", { id: "other", title: "Other" }, "other", ["/v1/boards", "/v1/boards/other/open", "/v1/boards/other/activity"]],
+  ["open_board", { board: "alias" }, "other", ["/v1/boards/alias/open", "/v1/boards/other/activity", "/v1/boards/other/activity"]],
+  ["create_board", { id: "other", title: "Other" }, "other", ["/v1/boards", "/v1/boards/other/open", "/v1/boards/other/activity", "/v1/boards/other/activity"]],
   ["list_boards", {}, "sales", ["/v1/boards/sales/activity", "/v1/boards"]],
   ["rename_board", { board: "other", newBoardId: "renamed" }, "renamed", ["/v1/boards/other/activity", "/v1/boards/other/rename"]],
   ["archive_board", { board: "other" }, "other", ["/v1/boards/other/activity", "/v1/boards/other/archive"], "Archived"],
@@ -1212,9 +1212,14 @@ for (const [tool, args, board, paths, lifecycle] of [
 
     const result = await fake.call(tool, args);
     assert.equal(result.isError, undefined, result.content[0].text);
+    await drainMicrotasks();
     assert.deepEqual(fake.requests.filter((request) => request.path !== "/v1/debug-log").map((request) => request.path), paths);
-    assert.deepEqual(fake.activities(), ["working"]);
-    if (lifecycle === undefined) {
+    const isOpenTool = tool === "open_board" || tool === "create_board";
+    assert.deepEqual(fake.activities(), isOpenTool ? ["working", "waiting"] : ["working"]);
+    if (isOpenTool) {
+      assert.equal(fake.watch(board).signal(), "waiting");
+      assert.deepEqual(fake.pendingTimeouts(), []);
+    } else if (lifecycle === undefined) {
       watch ??= fake.watch(board);
       assert.equal(watch.signal(), "working");
       await answerAliveCheck(fake, watch, board);
@@ -1227,6 +1232,77 @@ for (const [tool, args, board, paths, lifecycle] of [
     }
   });
 }
+
+// Spec: SCN-687, FR-1270, FR-1281
+for (const [tool, args] of [
+  ["open_board", { board: "sales" }],
+  ["create_board", { id: "sales", title: "Sales" }],
+]) {
+  for (const outcome of ["succeeds", "fails"]) {
+    test(`SCN-687: ${tool} posts waiting when it ${outcome}`, async () => {
+      let activitiesAtBrowserOpen;
+      const fake = activityCaller({
+        "POST /v1/boards/sales/open": () => ({ status: 200, json: openReply({ openPageCount: 0 }) }),
+      }, {
+        openBrowser() {
+          activitiesAtBrowserOpen = fake.activities();
+          if (outcome === "fails") throw new ToolError("Internal");
+        },
+      });
+
+      const result = await fake.call(tool, args);
+      await drainMicrotasks();
+      assert.equal(result.isError === true, outcome === "fails");
+      assert.deepEqual(activitiesAtBrowserOpen, ["working"]);
+      assert.deepEqual(fake.activities(), ["working", "waiting"]);
+    });
+  }
+}
+
+// Spec: FR-1281
+test("given show_activity supersedes the working post of open_board, when the open settles, then it sends no waiting post", async () => {
+  const pageStatus = deferredPromise();
+  const fake = activityCaller({
+    "POST /v1/boards/sales/open": () => ({ status: 200, json: openReply({ openPageCount: 0, isLoadedBeforeOpen: false }) }),
+    "GET /v1/boards/sales/status": () => pageStatus.promise,
+  });
+  const opened = fake.call("open_board", { board: "sales" });
+  await drainMicrotasks();
+  assert.deepEqual(fake.activities(), ["working"]);
+
+  const activity = await fake.call("show_activity", { board: "sales", activity: "reading" });
+  assert.match(activity.content[0].text, /^ok activity=reading signal=reading/);
+  pageStatus.resolve({ status: 200, json: { openPageCount: 1 } });
+  assert.match((await opened).content[0].text, /^ok open /);
+  await drainMicrotasks();
+  assert.deepEqual(fake.activities(), ["working", "reading"]);
+});
+
+// Spec: FR-1281
+test("given an edit is still running when open_board settles with the current working post, then the open sends no waiting post", async () => {
+  const editReply = deferredPromise();
+  const pageStatus = deferredPromise();
+  const fake = activityCaller({
+    "POST /v1/boards/sales/edit": () => editReply.promise,
+    "POST /v1/boards/sales/open": () => ({ status: 200, json: openReply({ openPageCount: 0, isLoadedBeforeOpen: false }) }),
+    "GET /v1/boards/sales/status": () => pageStatus.promise,
+  });
+
+  const edited = fake.call("edit_items", { board: "sales", ids: "a", deltaXPx: 1 });
+  await drainMicrotasks();
+  assert.deepEqual(fake.activities(), ["working"]);
+
+  const opened = fake.call("open_board", { board: "sales" });
+  await drainMicrotasks();
+  assert.deepEqual(fake.activities(), ["working", "working"]);
+  pageStatus.resolve({ status: 200, json: { openPageCount: 1 } });
+  assert.match((await opened).content[0].text, /^ok open /);
+  await drainMicrotasks();
+  assert.deepEqual(fake.activities(), ["working", "working"]);
+
+  editReply.resolve({ status: 200, json: DRAWN });
+  assert.match((await edited).content[0].text, /^ok opId=/);
+});
 
 // Spec: SCN-675, FR-1271
 test("SCN-675: read_status leaves the activity and its deadlines alone", async (t) => {
@@ -1363,6 +1439,7 @@ test("given a known redirect, creating a Board with its former ID makes the ID i
   assert.deepEqual(fake.requests.filter(isActivityRequest).slice(1).map(({ path: requestPath, body }) => [requestPath, body.activity]), [
     ["/v1/boards/renamed/activity", "reading"],
     ["/v1/boards/sales/activity", "working"],
+    ["/v1/boards/sales/activity", "waiting"],
     ["/v1/boards/sales/activity", "working"],
     ["/v1/boards/renamed/activity", "working"],
   ]);
@@ -1478,8 +1555,8 @@ test("given a drawing on the renamed Board, a queued Answer through its former I
   await answerAliveCheck(fake, watch, "renamed");
 });
 
-// Spec: FR-1270
-test("given a close during an open, the successful open posts working on the reloaded Board", async (t) => {
+// Spec: FR-1270, FR-1281
+test("given a close during an open, the successful open posts working then waiting on the reloaded Board", async (t) => {
   const opening = deferredPromise();
   const openArrived = deferredPromise();
   const fake = await watchedActivityCaller(t, {
@@ -1498,9 +1575,9 @@ test("given a close during an open, the successful open posts working on the rel
   opening.resolve();
   assert.match((await opened).content[0].text, /^ok open /);
   assert.notEqual(fake.host.sessionFor("sales"), original);
-  const watch = fake.watch();
-  assert.equal(watch.signal(), "working");
-  await answerAliveCheck(fake, watch, "sales");
+  await drainMicrotasks();
+  assert.deepEqual(fake.activities().slice(-2), ["working", "waiting"]);
+  assert.equal(fake.watch().signal(), "waiting");
 });
 
 // Spec: FR-1276
@@ -1528,7 +1605,7 @@ test("given a pending activity when a Board closes, its next sender waits and qu
   assert.deepEqual(fake.activities(), ["waiting"]);
   outstanding.resolve(waitingReply);
   assert.equal((await working).content[0].text, "ok activity=working signal=working");
-  assert.deepEqual(fake.activities(), ["waiting", "working", "working"]);
+  assert.deepEqual(fake.activities(), ["waiting", "working", "waiting", "working"]);
 });
 
 // Spec: FR-1276
@@ -2644,6 +2721,11 @@ test("SCN-450: A plugin folder with a sign of a shell", async (t) => {
     const fake = await startFake(t, { "POST /v1/boards/sales/open": openReply() }, { config: { clientPath: `${folder}/client.js` } });
     const { text, isError } = await fake.call("open_board", { board: "sales" });
     assert.deepEqual([isError, text.includes("watch:")], [true, false], folder);
+    await fake.requestArrived((request) => isActivityRequest(request) && request.body.activity === "waiting");
+    assert.deepEqual(fake.requests.filter(isActivityRequest).map(({ path, body }) => [path, body.activity]), [
+      ["/v1/boards/sales/activity", "working"],
+      ["/v1/boards/sales/activity", "waiting"],
+    ], folder);
   }
 });
 

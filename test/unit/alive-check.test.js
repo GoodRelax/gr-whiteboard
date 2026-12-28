@@ -87,7 +87,9 @@ function aliveChecksWithLog() {
     readOpenSessionKeys: () => new Set(openSessionKeys),
     writeCheckToSession: (session) => heard.push(`session ${session}`),
     writeCheckToStream: (writeLine) => writeLine("AliveCheckRequested"),
-    raiseToBoardSignal: ({ session, postIdentity: identity, disposition }) => heard.push({ session, identity, disposition }),
+    raiseToBoardSignal: ({ trigger, session, postIdentity: identity, disposition }) => heard.push(
+      trigger === "AliveReplyMissed" ? { session, identity, disposition } : { trigger, session },
+    ),
   });
   return { clock, heard, checks, openSessionKeys, postIdentity };
 }
@@ -130,6 +132,7 @@ function actOn(fixture, trigger, streamLines) {
   }
   const event = { trigger, session: "s1" };
   if (trigger === "SessionWatchOpened") event.writeLine = (line) => streamLines.push(line);
+  if (trigger === "OtherSessionWatchOpened") event.openSessionKeys = new Set(fixture.openSessionKeys);
   fixture.checks.dispatch(event);
 }
 
@@ -143,7 +146,10 @@ for (const cell of cellsOf(SPEC_MACHINE)) {
     fixture.heard.splice(0);
     const timersBefore = fixture.clock.pendingTimes();
     const streamLines = [];
-    if (cell.guard === "open streams belong to other sessions only") fixture.openSessionKeys.add("s2");
+    if (cell.guard === "open streams belong to other sessions only" || cell.trigger === "OtherSessionWatchOpened") {
+      fixture.openSessionKeys.add("s2");
+    }
+    if (cell.guard === "the checked session has an open stream") fixture.openSessionKeys.add("s1");
     actOn(fixture, cell.trigger, streamLines);
     assert.equal(fixture.checks.stateOf("s1"), cell.target);
     const parts = cell.effect === "" ? [] : cell.effect.split(", ");
@@ -160,6 +166,8 @@ for (const cell of cellsOf(SPEC_MACHINE)) {
       else if (part === EFFECT_TEXTS.writeCheckOnNewStream) expectedStream.push("AliveCheckRequested");
       else if (part.startsWith("raise AliveReplyMissed with ")) {
         expectedHeard.push({ session: "s1", identity: fixture.postIdentity, disposition: part.split(" ").at(-1) });
+      } else if (part === "raise UnresponsiveSessionDropped") {
+        expectedHeard.push({ trigger: "UnresponsiveSessionDropped", session: "s1" });
       } else assert.fail(`no check for the effect part "${part}"`);
     }
     assert.deepEqual(fixture.heard, expectedHeard);
@@ -170,7 +178,7 @@ for (const cell of cellsOf(SPEC_MACHINE)) {
 
 // Spec: IMPS-722
 for (const [trigger, target] of Object.entries({
-  SessionWatchOpened: "Ended", AliveCheckTimerExpired: "Ended", AliveReplyTimerExpired: "Ended",
+  SessionWatchOpened: "Ended", OtherSessionWatchOpened: "Ended", AliveCheckTimerExpired: "Ended", AliveReplyTimerExpired: "Ended",
   SessionDropped: "Ended", WaitingActivityPosted: "Idle", BusyActivityPosted: "Scheduled",
 })) {
   test(`AliveCheckStateMachine: given a disposed session, when ${trigger} comes, then the session is ${target}`, () => {
@@ -349,6 +357,37 @@ test("SCN-676: The set of sessions with open streams is empty at the deadline", 
   assert.equal(session.status().signal, "unresponsive");
   session.postActivity("A", "waiting");
   assert.deepEqual(signals, ["waiting", "working", "unresponsive", "waiting"]);
+});
+
+// Spec: SCN-685, FR-1277, FR-917, FR-1278
+test("SCN-685: A new Watcher reveals the active session", (t) => {
+  const { session, clock, signals } = loadedBoard(t);
+  session.postActivity("A", "working");
+  session.postActivity("C", "working");
+  clock.advance(ALIVE_CHECK_AFTER_MS + ALIVE_REPLY_TIMEOUT_MS);
+  session.postActivity("B", "reading");
+
+  const signalCountBeforeWatch = signals.length;
+  watch(session, "wb-b", "B");
+  assert.equal(session.status().signal, "reading");
+  assert.deepEqual(signals.slice(signalCountBeforeWatch), ["reading"]);
+  assert.deepEqual(watch(session, "wb-a", "A").lines, []);
+  assert.deepEqual(watch(session, "wb-c", "C").lines, []);
+});
+
+// Spec: SCN-686, FR-1277, FR-1210
+test("SCN-686: An unresponsive session keeps its open stream", (t) => {
+  const { session, clock, signals } = loadedBoard(t);
+  watch(session, "wb-a", "A");
+  session.postActivity("A", "working");
+  clock.advance(ALIVE_CHECK_AFTER_MS + ALIVE_REPLY_TIMEOUT_MS);
+  session.postActivity("B", "reading");
+
+  watch(session, "wb-b", "B");
+  assert.equal(session.status().signal, "unresponsive");
+  assert.deepEqual(signals, ["waiting", "working", "unresponsive"]);
+  assert.deepEqual(session.postActivity("A", "waiting"), { signal: "reading" });
+  assert.equal(signals.at(-1), "reading");
 });
 
 // Spec: SCN-677, FR-1209, FR-1210, FR-1277

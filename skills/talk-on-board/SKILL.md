@@ -34,7 +34,7 @@ Each Monitor line is one event.
 
 A reply that ends with `unreadSendCount=N`: N Sends are still unread in this session. Call `read_messages` without `sentAtMs`; it shows only those.
 
-Read tools show `reading` automatically. Three seconds after the current read reply, the board shows `working` if another read or activity has not superseded it. Drawing, editing, deleting, arranging, undoing, importing, loading, exporting, Board management and `scroll_view` show `working` automatically. An accepted `write_answer` sets `waiting` when it still belongs to the current post and all work calls have settled. `read_status` leaves the mark alone. These automatic changes need no extra `show_activity` call.
+Read tools show `reading` automatically. Three seconds after the current read reply, the board shows `working` if another read or activity has not superseded it. Drawing, editing, deleting, arranging, undoing, importing, loading, exporting, Board management and `scroll_view` show `working` automatically. An accepted `write_answer` sets `waiting` when it still belongs to the current post and all work calls have settled. A finished `open_board` or `create_board`, also a failed one, sets `waiting` under the same condition. `read_status` leaves the mark alone. These automatic changes need no extra `show_activity` call.
 
 How to answer: use the person's language. Keep the lines at about 40 characters. When the person writes on the board, answer on the board, also when the answer is long. Use the chat only for a permission, for a command that the user runs, or when the person asks for the chat. Write `!=` for "not equal", never the sign itself. <!-- Spec: FR-1154, FR-124 -->
 

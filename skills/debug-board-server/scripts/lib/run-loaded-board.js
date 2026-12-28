@@ -229,7 +229,7 @@ function createRunLoadedBoard({
 
   let tickTimer = null;
   let saveTimer = null;
-  let idle = newIdleTimer();
+  let idle;
   // Spec: FR-1125, FR-236, IMPS-690
   // Why: The Send count at the end of the last stream orders Sends even when the clock gives them the same time.
   const watchGaps = new Map();
@@ -254,7 +254,7 @@ function createRunLoadedBoard({
     elements,
     files,
     events: { emit },
-    unloadAtMs: () => idle.warnedUnloadAtMs(),
+    unloadAtMs: () => idle?.warnedUnloadAtMs() ?? null,
     lanLinks: lanLinksNow,
     // Spec: IMPS-206, IMPS-743
     isLanMode: () => networkOf().isLanMode,
@@ -289,12 +289,10 @@ function createRunLoadedBoard({
   const receivePageChanges = createReceivePageChanges({ elements, syncPages, limits, sendPersonChanges, emit, clock, nonce, imageRoomChars });
   const showArea = createShowArea({ elements, syncPages, handOutJobs, svgLinks, store, config, clock, boardIdOf });
 
-  // Summary: newIdleTimer shall make the IdleTimer of the Board, or an inert one when `--idle-unload` is off.
   // Spec: FR-159
   // @purity non-pure
   function newIdleTimer() {
-    // Why: With `--idle-unload off`, the Board Server makes no BoardIdleStateMachine (4.4), so touches change nothing.
-    if (!config.isIdleUnloadOn) return Object.freeze({ touch: () => {}, stop: () => {}, warnedUnloadAtMs: () => null });
+    if (!config.isIdleUnloadOn) return;
     return createIdleTimer({
       clock,
       idleMs,
@@ -359,18 +357,19 @@ function createRunLoadedBoard({
     sendPersonChanges.tick();
   }
 
+  // Spec: IMPS-773
   // @purity non-pure
   function startTimers() {
     tickTimer = clock.setInterval(tick, config.tickMs);
     saveTimer = clock.setInterval(keepBoardOnDisk.saveChanges, config.saveMs);
-    idle.touch();
+    idle = newIdleTimer();
   }
 
   // @purity non-pure
   function stopTimers() {
     clock.clearInterval(tickTimer);
     clock.clearInterval(saveTimer);
-    idle.stop();
+    idle?.stop();
   }
 
   // Summary: beginUnload shall run the steps 1 to 4 of the order of an unload (4.5) and return `{detail, isSaved}`.
@@ -395,7 +394,6 @@ function createRunLoadedBoard({
   // Why: A stopped IdleTimer is final, so a Board that stays loaded gets a new one, and its Pages lose an old warning.
   // @purity non-pure
   function resumeAfterSaveFailed() {
-    idle = newIdleTimer();
     syncPages.setIdleWarning(null);
     startTimers();
   }
@@ -476,8 +474,12 @@ function createRunLoadedBoard({
     }
     // Spec: FR-855
     for (const line of asideNotes.takeLines(currentId)) stageOutput(() => writeLine(line));
-    // Spec: FR-1209
-    if (sessionKey !== null) raiseToAliveChecks({ trigger: "SessionWatchOpened", session: sessionKey, writeLine });
+    // Spec: FR-1209, FR-1277
+    if (sessionKey !== null) {
+      const openSessionKeys = watchers.readOpenSessionKeys();
+      raiseToAliveChecks({ trigger: "SessionWatchOpened", session: sessionKey, writeLine });
+      aliveChecks.raiseOtherSessionWatchOpened(sessionKey, openSessionKeys);
+    }
     return Object.freeze({
       name: watcher.name,
       close: () => dispatcher.dispatchExternalEvent((stageLeaveOutput) => closeWatch(watcher, sessionKey, stageLeaveOutput)),
@@ -563,7 +565,7 @@ function createRunLoadedBoard({
     touch() {
       if (isClosed) return;
       lastTouchMs = clock.now();
-      idle.touch();
+      idle?.touch();
     },
     openWatch: dispatchBoardRequest(openWatch),
     // @purity semi-pure-mutable

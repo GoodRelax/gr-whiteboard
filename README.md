@@ -42,6 +42,8 @@ If you installed Claude Code with the PowerShell installer (`install.ps1`), it m
 
 ## Install
 
+Use a current version of Claude Code. Version 2.1.81 refuses the plugin's `displayName` key. Version 2.1.358 accepts it.
+
 Ask Claude Code: "Make https://github.com/GoodRelax/gr-whiteboard usable." Claude asks you for a yes, then runs:
 
 ```bash

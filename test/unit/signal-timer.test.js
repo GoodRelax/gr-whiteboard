@@ -71,6 +71,7 @@ test("AgentActivityStateMachine has every cell of the JSON master", () => {
   assert.deepEqual(sorted(AGENT_ACTIVITY_STATE_MACHINE), sorted(SPEC_ACTIVITY));
 });
 
+// Spec: FR-039, FR-1281
 for (const cell of cellsOf(SPEC_ACTIVITY)) {
   test(cellTitleOf(SPEC_ACTIVITY.name, cell), () => {
     const { clock, posts, machine, send, read, reply, show } = machineWithPosts();

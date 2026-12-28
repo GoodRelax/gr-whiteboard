@@ -97,8 +97,6 @@ test("SCN-676: No open streams remain at the reply deadline", async (t) => {
   await until(async () => (await context.status()).json.watchers.count === 0, "the server closing A's watch");
   context.clock.advance(1);
   assert.equal((await context.status()).json.signal, "unresponsive");
-  await context.watch("wb-b", "B");
-  assert.equal((await context.status()).json.signal, "unresponsive", "B opens after the decision");
   const reopened = await context.watch("wb-a", "A");
   await until(() => reopened.events.includes("AliveCheckRequested"), "the check on A's new stream");
   assert.equal((await context.post("A", "waiting")).json.signal, "waiting");

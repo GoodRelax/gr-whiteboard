@@ -32,6 +32,7 @@ function ignoreRow(source, trigger, guard) {
 }
 
 const ACTIVITY_STATES = Object.freeze(["Waiting", "Reading", "Working"]);
+const ACTIVITY_COMPLETION_TRIGGERS = Object.freeze(["AnswerAccepted", "OpenToolFinished"]);
 const START_READ_HOLD = "start the ReadHoldTimer";
 const CLEAR_READ_HOLD = "clear the ReadHoldTimer";
 const POST_READING = "post the activity `reading`";
@@ -65,8 +66,8 @@ const AGENT_ACTIVITY_STATE_MACHINE = Object.freeze({
     transitionRow("Waiting", "WorkToolCalled", "Working", POST_WORKING),
     transitionRow("Reading", "WorkToolCalled", "Working", `${CLEAR_READ_HOLD}, ${POST_WORKING}`),
     transitionRow("Working", "WorkToolCalled", "Working", POST_WORKING),
-    ...ACTIVITY_STATES.map((source) => transitionRow(source, "AnswerAccepted", "Waiting",
-      source === "Reading" ? `${CLEAR_READ_HOLD}, ${POST_WAITING}` : POST_WAITING, "current post and work calls settled")),
+    ...ACTIVITY_COMPLETION_TRIGGERS.flatMap((trigger) => ACTIVITY_STATES.map((source) => transitionRow(source, trigger, "Waiting",
+      source === "Reading" ? `${CLEAR_READ_HOLD}, ${POST_WAITING}` : POST_WAITING, "current post and work calls settled"))),
     ...ACTIVITY_STATES.flatMap(showActivityRows),
   ]),
   unhandled: Object.freeze([
@@ -75,8 +76,10 @@ const AGENT_ACTIVITY_STATE_MACHINE = Object.freeze({
     ignoreRow("Waiting", "ReadHoldExpired"),
     ignoreRow("Working", "ReadHoldExpired"),
     ignoreRow("Reading", "ReadReplySent", "superseded post"),
-    ...ACTIVITY_STATES.map((source) => ignoreRow(source, "AnswerAccepted", "current post and work call running")),
-    ...ACTIVITY_STATES.map((source) => ignoreRow(source, "AnswerAccepted", "superseded post")),
+    ...ACTIVITY_COMPLETION_TRIGGERS.flatMap((trigger) => [
+      ...ACTIVITY_STATES.map((source) => ignoreRow(source, trigger, "current post and work call running")),
+      ...ACTIVITY_STATES.map((source) => ignoreRow(source, trigger, "superseded post")),
+    ]),
     ...ACTIVITY_STATES.map((source) => ignoreRow(source, "StatusToolCalled")),
   ]),
 });

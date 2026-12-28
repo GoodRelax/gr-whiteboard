@@ -1338,8 +1338,10 @@ Feature: Talk with Claude Code on a local whiteboard
 
     @UC-11.OK @IMPS-311
     Scenario: SC-126 The plugin files
+      Given a current Claude Code that accepts displayName
       When the tests run "claude plugin validate ." and "claude plugin validate .claude-plugin/plugin.json"
       Then both pass
+      And the plugin manifest and the marketplace entry name the plugin gr-whiteboard with displayName "GR Whiteboard"
       And hooks/hooks.json has a PostToolUse hook on open_board and on create_board of the MCP Server board-control
 
     @GL-2 @FR-151 @manual
@@ -5383,8 +5385,6 @@ Feature: Talk with Claude Code on a local whiteboard
       And its last stream closes 1 ms before the reply deadline and its name is in grace
       When the deadline passes with zero open streams on the Board
       Then the Signal is unresponsive and the Status mark shows the error mark
-      When B opens a watch stream
-      Then the error mark stays
       When A opens a matching stream within grace
       Then it receives AliveCheckRequested again and the error mark stays
       When A answers waiting
@@ -5461,6 +5461,46 @@ Feature: Talk with Claude Code on a local whiteboard
       Then the Person-input hold still applies to that requested scroll
       And the scroll_view hold still applies to new Answers and drawings after the Person-input hold expires
       And a further scroll_view request follows FR-1143 while only the scroll_view hold is active
+
+    @UC-19.OK @FR-1277 @FR-917
+    Scenario: SCN-685 A new Watcher reveals the active session
+      Given sessions A and C missed their alive replies while no watch stream was open
+      And session B has posted reading
+      When B opens a watch stream
+      Then the Signal is reading
+      And A and C receive no check from the missed reply when they open their own streams
+
+    @UC-19.OK @FR-1277 @FR-1210
+    Scenario: SCN-686 An unresponsive session keeps its open stream
+      Given session A missed its alive reply while its stream remained open
+      And session B has posted reading
+      When B opens a watch stream
+      Then the Signal is unresponsive
+      When A posts waiting
+      Then the Signal is reading
+
+    @UC-19.OK @FR-1270 @FR-1281
+    Scenario Outline: SCN-687 Open and create post waiting on settlement
+      Given <tool> has resolved the Loaded Board and posted working
+      And its post is current and no other work call is running on that Board in the session
+      When the tool <outcome>
+      Then the session posts waiting for the resolved Board
+
+      Examples:
+        | tool         | outcome                           |
+        | open_board   | succeeds                          |
+        | open_board   | fails after resolving the Board   |
+        | create_board | succeeds                          |
+        | create_board | fails after resolving the Board   |
+
+    @GL-4 @FR-159 @FR-689 @IMPS-773 @IMPS-774
+    Scenario: SCN-688 A refused load leaves no idle timers
+      Given all Loaded Boards fail to save when the Host tries to make room
+      When an attempt to open another Board fails
+      Then the failed load has started no idle timers
+      When a save is repaired and a later attempt opens that Board
+      Then the Board stays loaded through the idle deadline the failed attempt would have used
+      And the Board unloads at the idle deadline of the successful load
 
     @UC-8.OK @FR-298 @FR-1003 @IMPS-435
     Scenario: SCN-631 A stop while an archive waits for the folder

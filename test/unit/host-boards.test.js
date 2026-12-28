@@ -1205,6 +1205,56 @@ test("given eight Loaded Boards none of which can be saved, when another loads, 
   assert.deepEqual([host.status().loadedCount, host.resolve("tenth").isLoaded, eventsOf("BoardUnloaded").length], [8, false, 0]);
 });
 
+// Spec: SCN-688, FR-159, FR-689, IMPS-773, IMPS-774
+test("SCN-688: A refused load leaves no idle timers", async (t) => {
+  const { host, clock, loadBoards, breakSave, eventsOf } = setup(t);
+  const loadedIds = Array.from({ length: MAX_LOADED_BOARDS }, (_, index) => `b-${index}`);
+  loadBoards(...loadedIds);
+  const repairs = loadedIds.map(breakSave);
+  host.create({ id: "tenth", title: "T" });
+
+  const timerHandlesBefore = [...clock.timers.keys()];
+  assert.equal(await codeOf(() => host.open("tenth", {})), "SaveFailed");
+  assert.deepEqual([...clock.timers.keys()], timerHandlesBefore);
+  assert.equal(host.resolve("tenth").isLoaded, false);
+
+  const retryDelayMs = 1000;
+  clock.advance(retryDelayMs);
+  repairs[0]();
+  await host.open("tenth", {});
+  const currentSession = host.sessionFor("tenth");
+  clock.advance(IDLE_MS - retryDelayMs);
+  assert.equal(host.sessionFor("tenth"), currentSession);
+  assert.equal(eventsOf("BoardUnloadScheduled").filter(({ board }) => board === "tenth").length, 1);
+  assert.equal(eventsOf("BoardUnloaded").some(({ board }) => board === "tenth"), false);
+
+  clock.advance(retryDelayMs);
+  assert.equal(host.resolve("tenth").isLoaded, false);
+  assert.deepEqual(eventsOf("BoardUnloaded").filter(({ board }) => board === "tenth").map(({ reason }) => reason), ["idle"]);
+});
+
+// Spec: IMPS-774
+test("given a replacement session at the same Board ID, when the obsolete session requests an idle unload, then the replacement stays loaded", async (t) => {
+  const { host, clock, loadBoards, eventsOf } = setup(t);
+  loadBoards("other", "plan");
+  const obsoleteSession = host.sessionFor("plan");
+  await host.close("plan");
+  const unloadEventsBeforeExpiry = eventsOf("BoardUnloaded");
+
+  // Why: Closing the Board cancels its timers, so restart them to deliver an idle request from the obsolete session.
+  obsoleteSession.start();
+  const replacementDelayMs = 1000;
+  clock.advance(replacementDelayMs);
+  await host.open("other");
+  await host.open("plan");
+  const replacementSession = host.sessionFor("plan");
+  assert.notEqual(replacementSession, obsoleteSession);
+
+  clock.advance(IDLE_MS - replacementDelayMs);
+  assert.deepEqual(eventsOf("BoardUnloaded"), unloadEventsBeforeExpiry);
+  assert.equal(host.sessionFor("plan"), replacementSession);
+});
+
 // Spec: FR-161, FR-162, FR-570, FR-571, IMPS-304, IMPS-324
 test("given an idle Board with a Page, a Watcher, and a waiting Answer, when the idle time ends, then it fails the Answer, saves, tells the Page, unloads, and ends the watch, in this order", async (t) => {
   const { host, clock, loadBoards, log, emptied, catalog } = setup(t);

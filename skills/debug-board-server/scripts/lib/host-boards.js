@@ -793,15 +793,19 @@ function createHostBoards({
     return isFitting() ? chosen : null;
   }
 
-  // Spec: IMPS-200, FR-161, FR-571
+  // Spec: IMPS-200, IMPS-774, FR-161, FR-571
   // Why: A save that fails was told with SaveFailed already, and the new IdleTimer tries again later.
   // @purity non-pure
   function unloadIdle(session) {
-    runStep(() => {
+    const boardId = session.id;
+    if (sessions.get(boardId) !== session) return;
+    runStep(
       // @purity non-pure
-      const entry = catalog.get(session.id);
-      if (entry) lifecycleOf(entry).machine.dispatch({ trigger: "UnloadRequested", reason: "idle" });
-    });
+      () => {
+        const entry = catalog.get(boardId);
+        if (entry) lifecycleOf(entry).machine.dispatch({ trigger: "UnloadRequested", reason: "idle" });
+      },
+    );
   }
 
   // Summary: imageRoomChars shall return how many characters of image text the Loaded Boards may still get.

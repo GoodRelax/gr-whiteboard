@@ -22,6 +22,7 @@ const ALIVE_REPLY_TIMEOUT_MS = 60000;
 
 const WATCHED_STATES = Object.freeze(["Waiting", "Reading", "Working", "Unresponsive"]);
 const SIGNAL_PRIORITY = Object.freeze([UNRESPONSIVE, "working", "reading", "waiting"]);
+const SESSION_DROP_TRIGGERS = Object.freeze(["WatcherDropped", "UnresponsiveSessionDropped"]);
 
 // @purity pure
 function transitionRow(source, trigger, target, guard, effects) {
@@ -56,10 +57,13 @@ const BOARD_SIGNAL_STATE_MACHINE = Object.freeze({
       ...(source === "Waiting" ? [] : guardedRows(source, "AliveReplyMissed", ["apply missed reply"], "current post and ")),
       transitionRow(source, "BoardUnwatched", "Unwatched", null, ["drop all sessions", "publish signal"]),
     ]),
+    ...guardedRows("Unresponsive", "UnresponsiveSessionDropped", ["drop session"]),
   ]),
   unhandled: Object.freeze([
     unhandledRow("Unwatched", "BoardUnwatched", "error"),
     unhandledRow("Unwatched", "WatcherDropped", "error"),
+    unhandledRow("Unwatched", "UnresponsiveSessionDropped", "ignore"),
+    ...["Waiting", "Reading", "Working"].map((source) => unhandledRow(source, "UnresponsiveSessionDropped", "error")),
     ...WATCHED_STATES.map((source) => unhandledRow(source, "BoardWatched", "error")),
     unhandledRow("Waiting", "AliveReplyMissed", "ignore"),
     ...["Unwatched", "Reading", "Working", "Unresponsive"].map(
@@ -98,7 +102,7 @@ function sessionStatesAfter(sessionStates, event) {
   if (event.trigger === "AliveReplyMissed") return applyMissedReply(sessionStates, event);
   const nextSessionStates = new Map(sessionStates);
   if (event.trigger === "ActivityPosted") nextSessionStates.set(event.session, { activity: event.activity });
-  if (event.trigger === "WatcherDropped") nextSessionStates.delete(event.session);
+  if (SESSION_DROP_TRIGGERS.includes(event.trigger)) nextSessionStates.delete(event.session);
   return nextSessionStates;
 }
 
@@ -114,7 +118,7 @@ function boardSignalCellOf(stateName, event, sessionStates) {
     } else {
       guard = "superseded post";
     }
-  } else if (["BoardWatched", "ActivityPosted", "WatcherDropped"].includes(event.trigger)) {
+  } else if (["BoardWatched", "ActivityPosted", ...SESSION_DROP_TRIGGERS].includes(event.trigger)) {
     guard = `highest priority is ${highestPriorityActivityOf(sessionStatesAfter(sessionStates, event))}`;
   }
   const isMatchingRow = (row) => row.source === stateName && row.trigger === event.trigger
@@ -132,7 +136,16 @@ function transitionOf(stateName, event, sessionStates) {
 // @purity non-pure
 function createBoardSignal({ dispatcher, onSignalChanged, onStateError = () => {}, raiseToAliveChecks = () => {} }) {
   let currentBoardSignalState = BOARD_SIGNAL_STATE_MACHINE.initial;
+  let lastPublishedSignal = signalOf(currentBoardSignalState);
   let sessionStates = new Map();
+
+  // @purity non-pure
+  function publishSignalIfChanged() {
+    const signal = signalOf(currentBoardSignalState);
+    if (signal === lastPublishedSignal) return;
+    lastPublishedSignal = signal;
+    onSignalChanged(signal);
+  }
 
   // @purity non-pure
   function runEffect(effect, event, stageOutput) {
@@ -151,7 +164,7 @@ function createBoardSignal({ dispatcher, onSignalChanged, onStateError = () => {
       case "drop session":
         if (session != null) {
           sessionStates.delete(session);
-          raiseToAliveChecks({ trigger: "SessionDropped", session });
+          if (event.trigger === "WatcherDropped") raiseToAliveChecks({ trigger: "SessionDropped", session });
         }
         break;
       case "drop all sessions": {
@@ -160,11 +173,9 @@ function createBoardSignal({ dispatcher, onSignalChanged, onStateError = () => {
         for (const dropped of sessions) raiseToAliveChecks({ trigger: "SessionDropped", session: dropped });
         break;
       }
-      case "publish signal": {
-        const signal = signalOf(currentBoardSignalState);
-        stageOutput(() => onSignalChanged(signal));
+      case "publish signal":
+        stageOutput(publishSignalIfChanged);
         break;
-      }
       default: throw new Error(`unknown effect ${effect}`);
     }
   }
@@ -194,6 +205,8 @@ function createBoardSignal({ dispatcher, onSignalChanged, onStateError = () => {
 
 const RETAIN_SESSION_GUARD = "open streams include the checked session or are empty";
 const REMOVE_SESSION_GUARD = "open streams belong to other sessions only";
+const HAS_OPEN_STREAM_GUARD = "the checked session has an open stream";
+const LACKS_OPEN_STREAM_GUARD = "the checked session lacks an open stream";
 const WRITE_CHECK_ON_SESSION_STREAMS = "write `AliveCheckRequested` on each open watch stream of the session";
 const WRITE_CHECK_ON_NEW_STREAM = "write `AliveCheckRequested` on the new stream after `WatchStarted` and the lines of FR-1125";
 
@@ -216,6 +229,7 @@ const ALIVE_CHECK_STATE_MACHINE = Object.freeze({
     transitionRow("Asking", "AliveReplyTimerExpired", "Ended", REMOVE_SESSION_GUARD, ["raise AliveReplyMissed with remove"]),
     transitionRow("Asking", "SessionWatchOpened", "Asking", null, [WRITE_CHECK_ON_NEW_STREAM]),
     transitionRow("Unresponsive", "SessionWatchOpened", "Unresponsive", null, [WRITE_CHECK_ON_NEW_STREAM]),
+    transitionRow("Unresponsive", "OtherSessionWatchOpened", "Ended", LACKS_OPEN_STREAM_GUARD, ["raise UnresponsiveSessionDropped"]),
     transitionRow("Idle", "SessionDropped", "Ended", null, []),
     transitionRow("Scheduled", "SessionDropped", "Ended", null, ["clear the AliveCheckTimer"]),
     transitionRow("Asking", "SessionDropped", "Ended", null, ["clear the AliveReplyTimer"]),
@@ -226,12 +240,19 @@ const ALIVE_CHECK_STATE_MACHINE = Object.freeze({
     ...["Idle", "Asking", "Unresponsive"].map((source) => unhandledRow(source, "AliveCheckTimerExpired", "ignore")),
     ...["Idle", "Scheduled", "Unresponsive"].map((source) => unhandledRow(source, "AliveReplyTimerExpired", "ignore")),
     ...["Idle", "Scheduled"].map((source) => unhandledRow(source, "SessionWatchOpened", "ignore")),
+    ...["Idle", "Scheduled", "Asking"].map((source) => unhandledRow(source, "OtherSessionWatchOpened", "ignore")),
+    unhandledRow("Unresponsive", "OtherSessionWatchOpened", "ignore", HAS_OPEN_STREAM_GUARD),
   ]),
 });
 
 // @purity pure
 function aliveCheckTransitionOf(stateName, trigger, openSessionKeys, session) {
-  const guard = openSessionKeys?.size > 0 && !openSessionKeys.has(session) ? REMOVE_SESSION_GUARD : RETAIN_SESSION_GUARD;
+  let guard;
+  if (trigger === "AliveReplyTimerExpired") {
+    guard = openSessionKeys?.size > 0 && !openSessionKeys.has(session) ? REMOVE_SESSION_GUARD : RETAIN_SESSION_GUARD;
+  } else if (trigger === "OtherSessionWatchOpened") {
+    guard = openSessionKeys?.has(session) ? HAS_OPEN_STREAM_GUARD : LACKS_OPEN_STREAM_GUARD;
+  }
   return ALIVE_CHECK_STATE_MACHINE.transitions.find((row) => row.source === stateName && row.trigger === trigger
     && (row.guard === null || row.guard === guard)) ?? null;
 }
@@ -300,6 +321,9 @@ function createAliveChecks({
         case "raise AliveReplyMissed with remove":
           raiseToBoardSignal({ trigger: "AliveReplyMissed", session, postIdentity, disposition: "remove" });
           break;
+        case "raise UnresponsiveSessionDropped":
+          raiseToBoardSignal({ trigger: "UnresponsiveSessionDropped", session });
+          break;
         default: throw new Error(`unknown effect ${effect}`);
       }
     }
@@ -308,6 +332,15 @@ function createAliveChecks({
   return Object.freeze({
     dispatch: (event) => dispatcher.dispatchExternalEvent((stageOutput) => receiveEvent(event, stageOutput)),
     receiveEvent,
+    // Spec: FR-1277
+    // @purity non-pure
+    raiseOtherSessionWatchOpened(openedSession, openSessionKeys) {
+      for (const session of [...machines.keys()]) {
+        if (session === openedSession) continue;
+        const event = { trigger: "OtherSessionWatchOpened", session, openSessionKeys };
+        dispatcher.raiseEvent((stageOutput) => receiveEvent(event, stageOutput));
+      }
+    },
     // @purity non-pure
     dropAll() {
       for (const session of [...machines.keys()]) {

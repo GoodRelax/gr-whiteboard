@@ -312,7 +312,7 @@ for (const outcome of ["fails", "succeeds"]) {
       readHold.run();
       fake.advance(2999);
       await drainMicrotasks();
-      assert.deepEqual(fake.posts, [["sales", "working"], ["sales", "reading"], ["sales", "working"], ["sales", "reading"]]);
+      assert.deepEqual(fake.posts, [["sales", "working"], ["sales", "reading"], ["sales", "working"], ["sales", "waiting"], ["sales", "reading"]]);
       fake.advance(1);
       await drainMicrotasks();
       assert.deepEqual(fake.posts.at(-1), ["sales", "working"]);
@@ -812,12 +812,14 @@ test("given a port outside 1024 to 65535 or no integer, when the settings are re
 });
 
 // Spec: UC-11.OK, FR-127
-test("given the plugin files of 5.11.6, when they are read, then they name gr-whiteboard, the version of package.json, and the MCP Server board-control", () => {
+test("given the plugin files of 5.11.6, when they are read, then they name gr-whiteboard, display GR Whiteboard, and identify the version and MCP Server", () => {
   const plugin = JSON.parse(fs.readFileSync(path.join(ROOT, ".claude-plugin", "plugin.json"), "utf8"));
   const market = JSON.parse(fs.readFileSync(path.join(ROOT, ".claude-plugin", "marketplace.json"), "utf8"));
   const mcpConfig = JSON.parse(fs.readFileSync(path.join(ROOT, ".mcp.json"), "utf8"));
   const serverPackage = JSON.parse(fs.readFileSync(path.join(ROOT, "skills", "debug-board-server", "package.json"), "utf8"));
   assert.equal(plugin.name, "gr-whiteboard");
+  assert.equal(plugin.displayName, "GR Whiteboard");
+  assert.equal(market.plugins[0].displayName, plugin.displayName);
   assert.equal(plugin.version, serverPackage.version);
   assert.deepEqual([market.name, market.plugins[0].name, market.plugins[0].source, market.plugins[0].version], ["goodrelax", "gr-whiteboard", "./", serverPackage.version]);
   assert.deepEqual(mcpConfig.mcpServers["board-control"], { command: "node", args: ["${CLAUDE_PLUGIN_ROOT}/skills/talk-on-board/scripts/mcp.js"] });

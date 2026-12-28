@@ -1,5 +1,6 @@
 {
   "name": "gr-whiteboard",
+  "displayName": "GR Whiteboard",
   "version": "0.8.0",
   "description": "Talk and draw with Claude on a local whiteboard (Excalidraw component).",
   "author": {

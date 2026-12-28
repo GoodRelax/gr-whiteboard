@@ -472,6 +472,12 @@ function createToolCaller(ports) {
       return result;
     } finally {
       workCalls?.delete(workCall);
+      // Spec: FR-1281
+      if (isBoardResolvedOnOpen && workCalls !== undefined) {
+        activityMachines.dispatch(machine, "OpenToolFinished", {
+          postIdentity: callPostIdentity, workCallCount: workCalls.size,
+        });
+      }
       if (activityEvent === "ReadToolCalled" && callPostIdentity !== undefined) {
         activityMachines.dispatch(machine, "ReadReplySent", { postIdentity: callPostIdentity });
       }

@@ -50,6 +50,7 @@ function boardSignalCellSetupOf(cell) {
       if (event.disposition === "remove") entries.set("s2", { activity: priority });
       break;
     case "WatcherDropped":
+    case "UnresponsiveSessionDropped":
       entries.set("s1", { activity: signalOf(cell.source), postIdentity });
       if (priority) entries.set("s2", { activity: priority });
       break;
@@ -160,6 +161,29 @@ test("given the error cells, when their events come, then onStateError gets each
 });
 
 // Section: the state unresponsive
+
+// Spec: FR-1277, FR-1054
+test("UnresponsiveSessionDropped is ignored when unwatched and reports an error in each responsive state", () => {
+  const { machine, sent, errors } = boardSignal();
+  const event = { trigger: "UnresponsiveSessionDropped", session: "s1" };
+  machine.dispatch(event);
+  assert.deepEqual([machine.state(), sent, errors], ["Unwatched", [], []]);
+
+  machine.dispatch({ trigger: "BoardWatched" });
+  for (const activity of ["waiting", "reading", "working"]) {
+    machine.dispatch({ trigger: "ActivityPosted", session: "s1", activity });
+    const state = machine.state();
+    const signalCount = sent.length;
+    machine.dispatch(event);
+    assert.equal(machine.state(), state);
+    assert.equal(sent.length, signalCount);
+  }
+  assert.deepEqual(errors, [
+    "UnresponsiveSessionDropped Waiting",
+    "UnresponsiveSessionDropped Reading",
+    "UnresponsiveSessionDropped Working",
+  ]);
+});
 
 // Spec: SCN-630, FR-917
 test("SCN-630: A fault before the work of another session", () => {
