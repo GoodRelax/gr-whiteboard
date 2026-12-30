@@ -2430,8 +2430,8 @@ Every error is a tool result with `isError: true` and two lines: `CODE key=value
 
 | File | Content |
 | ---- | ------- |
-| `.claude-plugin/plugin.json` | `name` `gr-whiteboard`, `displayName` `GR Whiteboard`, `version` (= `debug-board-server/package.json`), description, author, repository, license, keywords. |
-| `.claude-plugin/marketplace.json` | Marketplace `goodrelax` with the one plugin `gr-whiteboard`, `displayName` `GR Whiteboard`, `source` `./`. |
+| `.claude-plugin/plugin.json` | `name` `gr-whiteboard`, `displayName` `GoodRelax Whiteboard`, `version` (= `debug-board-server/package.json`), description, author, repository, license, keywords. |
+| `.claude-plugin/marketplace.json` | Marketplace `goodrelax` with the one plugin `gr-whiteboard`, `displayName` `GoodRelax Whiteboard`, `source` `./`. |
 | `.mcp.json` | The MCP Server `board-control`: `node ${CLAUDE_PLUGIN_ROOT}/skills/talk-on-board/scripts/mcp.js`. |
 | `hooks/hooks.json` | The PostToolUse hook of FR-222. |
 

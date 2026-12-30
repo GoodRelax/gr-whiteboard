@@ -1341,7 +1341,7 @@ Feature: Talk with Claude Code on a local whiteboard
       Given a current Claude Code that accepts displayName
       When the tests run "claude plugin validate ." and "claude plugin validate .claude-plugin/plugin.json"
       Then both pass
-      And the plugin manifest and the marketplace entry name the plugin gr-whiteboard with displayName "GR Whiteboard"
+      And the plugin manifest and the marketplace entry name the plugin gr-whiteboard with displayName "GoodRelax Whiteboard"
       And hooks/hooks.json has a PostToolUse hook on open_board and on create_board of the MCP Server board-control
 
     @GL-2 @FR-151 @manual

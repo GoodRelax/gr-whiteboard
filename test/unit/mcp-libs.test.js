@@ -812,13 +812,13 @@ test("given a port outside 1024 to 65535 or no integer, when the settings are re
 });
 
 // Spec: UC-11.OK, FR-127
-test("given the plugin files of 5.11.6, when they are read, then they name gr-whiteboard, display GR Whiteboard, and identify the version and MCP Server", () => {
+test("given the plugin files of 5.11.6, when they are read, then they name gr-whiteboard, display GoodRelax Whiteboard, and identify the version and MCP Server", () => {
   const plugin = JSON.parse(fs.readFileSync(path.join(ROOT, ".claude-plugin", "plugin.json"), "utf8"));
   const market = JSON.parse(fs.readFileSync(path.join(ROOT, ".claude-plugin", "marketplace.json"), "utf8"));
   const mcpConfig = JSON.parse(fs.readFileSync(path.join(ROOT, ".mcp.json"), "utf8"));
   const serverPackage = JSON.parse(fs.readFileSync(path.join(ROOT, "skills", "debug-board-server", "package.json"), "utf8"));
   assert.equal(plugin.name, "gr-whiteboard");
-  assert.equal(plugin.displayName, "GR Whiteboard");
+  assert.equal(plugin.displayName, "GoodRelax Whiteboard");
   assert.equal(market.plugins[0].displayName, plugin.displayName);
   assert.equal(plugin.version, serverPackage.version);
   assert.deepEqual([market.name, market.plugins[0].name, market.plugins[0].source, market.plugins[0].version], ["goodrelax", "gr-whiteboard", "./", serverPackage.version]);

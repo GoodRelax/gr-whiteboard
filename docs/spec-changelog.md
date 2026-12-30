@@ -100,3 +100,4 @@
 | 20261229T000001Z | Removed unresponsive sessions without open streams when another session opens a watch stream. | changed FR-1277, 4.4.11, 4.4.13, OPI-26, SCN-676, added SCN-685 and SCN-686 | Owner decision |
 | 20261229T000002Z | Posted waiting when an eligible open or create call finishes, including on failure. | changed FR-1270, FR-227, 4.4.10, 4.4.13, added FR-1281 and SCN-687 | Owner decision |
 | 20261229T000003Z | Started idle timers when the Loaded Board session starts and ignored idle unload requests from stale sessions. | changed 4.4.7, added IMPS-773, IMPS-774 and SCN-688 | Owner decision |
+| 20261230T000000Z | Changed the plugin display name to GoodRelax Whiteboard. | changed 5.11.6, SC-126 | Owner decision |
