@@ -89,13 +89,15 @@ const TALK_DRAW_FRAMEWORK_SCENE = Object.freeze({
 const DRAW_DIAGRAM_SCENE = Object.freeze({
   skill: "talk-on-board",
   sequence: [
-    { holds: "draw_mermaid with the source of a new diagram", pattern: /A new diagram that is in no file: `draw_mermaid` with `source`/, calls: { draw_mermaid: ["source"] }, cites: ["FR-642"] },
+    { holds: "draw_mermaid with source for new Mermaid diagrams, including after a correction", pattern: /A new flowchart, state, class, ER, or sequence diagram that is in no file: always use `draw_mermaid` with `source`, even if an earlier drawing needed a correction\./, calls: { draw_mermaid: ["source"] }, cites: ["FR-642"] },
     { holds: "one Screenshot after the drawing", pattern: /After a drawing, call `take_screenshot` exactly once with `focusId` on the drawing and look/, calls: { take_screenshot: ["focusId"] }, cites: ["FR-643"] },
     { holds: "the own mistakes fixed with edit_items or undo_operation", pattern: /Fix your own mistakes with `edit_items` or `undo_operation`/, calls: { edit_items: [], undo_operation: [] }, cites: ["FR-113"] },
     { holds: "the answer after the Screenshot", pattern: /Then write the answer/, calls: {}, cites: ["FR-644"] },
   ],
   rules: [
     { holds: "draw_mermaid with the file and the block of a spec diagram", pattern: /`draw_mermaid` with `file` \(the absolute path\) and `blockNumber`, or `file` and `heading`/, calls: { draw_mermaid: ["file", "blockNumber", "heading"] }, cites: [] },
+    { holds: "draw_skeletons for shapes Mermaid cannot express, with bound box arrows", pattern: /Use `draw_skeletons` only for shapes Mermaid cannot express.*Bind arrows that join boxes with `start: \{id\}` and `end: \{id\}` using the box IDs\./, calls: { draw_skeletons: [] }, cites: ["FR-110", "FR-460"] },
+    { holds: "meaningful color in a new drawing only on request", pattern: /In any new drawing, use a color with a meaning only when the person asks\./, calls: {}, cites: ["FR-1285"] },
   ],
 });
 
@@ -209,7 +211,7 @@ test("given the talk-on-board prompt, when a framework or a table is drawn, then
   assert.deepEqual(uncitedIdsOf(TALK_DRAW_FRAMEWORK_SCENE), []);
 });
 
-// Spec: UC-13.OK, FR-642, FR-643, FR-113, FR-644, IMPS-240, IMPS-241, IMPS-242, IMPS-248
+// Spec: SCN-694, UC-13.OK, FR-110, FR-460, FR-642, FR-643, FR-113, FR-644, FR-1285, IMPS-240, IMPS-241, IMPS-242, IMPS-248
 test("given the talk-on-board prompt, when a diagram is drawn, then the prompt holds draw_mermaid, one take_screenshot, the own fixes and the answer in this order", () => {
   assertSceneHolds(DRAW_DIAGRAM_SCENE);
   assert.deepEqual(uncitedIdsOf(DRAW_DIAGRAM_SCENE), []);
@@ -224,10 +226,10 @@ for (const skill of THINKING_SKILLS) {
   });
 }
 
-// Spec: FR-1263, FR-1264, FR-1265, FR-1266, FR-1267
+// Spec: SCN-694, FR-1263, FR-1264, FR-1265, FR-1266, FR-1267, FR-1285
 test("given the talk-on-board prompt, when diagrams and answers are changed or shown, then the prompt holds the instructions for each action", () => {
   const prompt = promptTextOf("talk-on-board");
-  assert.match(prompt, /When tidying a diagram, keep its nodes, edges, labels, and conditions\./);
+  assert.match(prompt, /When tidying a diagram, keep its nodes, edges, labels, conditions, and colors\. Add a color or emphasis only when the person asks\./);
   assert.match(prompt, /If a content change seems needed, say so in the answer and ask first\./);
   assert.match(prompt, /`delete_items` removes items the person names/);
   assert.match(prompt, /To show the person a figure or an answer that is out of view: write the answer first, then call `scroll_view`/);

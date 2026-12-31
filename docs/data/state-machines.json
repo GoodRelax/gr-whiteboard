@@ -2090,6 +2090,20 @@
           "effect": "post the activity `waiting`"
         },
         {
+          "source": "Reading",
+          "target": "Waiting",
+          "trigger": "TurnEnded",
+          "guard": "work calls settled",
+          "effect": "clear the ReadHoldTimer, post the activity `waiting`"
+        },
+        {
+          "source": "Working",
+          "target": "Waiting",
+          "trigger": "TurnEnded",
+          "guard": "work calls settled",
+          "effect": "post the activity `waiting`"
+        },
+        {
           "source": "Waiting",
           "target": "Working",
           "trigger": "ShowActivityCalled",
@@ -2250,6 +2264,23 @@
           "source": "Working",
           "trigger": "OpenToolFinished",
           "guard": "superseded post",
+          "handling": "ignore"
+        },
+        {
+          "source": "Waiting",
+          "trigger": "TurnEnded",
+          "handling": "ignore"
+        },
+        {
+          "source": "Reading",
+          "trigger": "TurnEnded",
+          "guard": "work call running",
+          "handling": "ignore"
+        },
+        {
+          "source": "Working",
+          "trigger": "TurnEnded",
+          "guard": "work call running",
           "handling": "ignore"
         },
         {

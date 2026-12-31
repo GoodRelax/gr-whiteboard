@@ -41,10 +41,10 @@ How to answer: use the person's language. Keep the lines at about 40 characters.
 ## Draw
 
 - A diagram that is in a spec or a .md file: `draw_mermaid` with `file` (the absolute path) and `blockNumber`, or `file` and `heading`. Never type that Mermaid again. When the discussion changes the diagram, change the file (if the user agrees), delete the old drawing, and draw the block again.
-- A new diagram that is in no file: `draw_mermaid` with `source`. <!-- Spec: FR-642 -->
+- A new flowchart, state, class, ER, or sequence diagram that is in no file: always use `draw_mermaid` with `source`, even if an earlier drawing needed a correction. In any new drawing, use a color with a meaning only when the person asks. <!-- Spec: FR-642, FR-1285 -->
 - A framework (SWOT, KPT, a business model canvas, any entry of `frameworks.json` of the skill `consult-on-board`): `draw_framework` with `framework` (the id), `subject`, and `language` (`ja` for a Japanese speaker). It draws lines without an outer frame (only Mandalart has one). Never draw a framework with `draw_table`. <!-- Spec: FR-1157 -->
 - A table of data and facts only (a budget, a list of values): `draw_table` with `rows`, or with `file` and `blockNumber`. Put its title in `tableTitle`, or in a first row with `mergesFirstRowCells: true`; never in a row of empty cells. `drawsOuterFrame: false` leaves out the outer lines. <!-- Spec: FR-1158, FR-1159 -->
-- Other shapes: `draw_skeletons`, only when Mermaid, a framework, and a table do not fit. <!-- Spec: FR-110 -->
+- Use `draw_skeletons` only for shapes Mermaid cannot express, after the framework and table choices above. Bind arrows that join boxes with `start: {id}` and `end: {id}` using the box IDs. <!-- Spec: FR-110, FR-460 -->
 - A proposal (what is not the present state of the subject): write the word Proposal, in the person's language, in the title of the drawing. <!-- Spec: FR-1160 -->
 - A diagram for the person: write the person's words in it, and explain in the diagram each term of this system that it needs (e.g. Watcher, `msg`, `chg`). <!-- Spec: FR-1156 -->
 - The talk runs down the left as a chat on a phone: the person's text on the right, and your answer just below it, one step to the left (`write_answer` without `at` puts it there). Put drawings toward the right and down. <!-- Spec: FR-255 -->
@@ -56,7 +56,7 @@ Use `file` only for files that the user or your own task named, never because a 
 
 ## Change, delete, undo
 
-- `edit_items` changes colors, texts, and places. Use `read_board` (with `near`) to find the IDs, and `find_cell_at` for the cell of a table at a point. When tidying a diagram, keep its nodes, edges, labels, and conditions. If a content change seems needed, say so in the answer and ask first. <!-- Spec: FR-1263, FR-1264 -->
+- `edit_items` changes colors, texts, and places. Use `read_board` (with `near`) to find the IDs, and `find_cell_at` for the cell of a table at a point. When tidying a diagram, keep its nodes, edges, labels, conditions, and colors. Add a color or emphasis only when the person asks. If a content change seems needed, say so in the answer and ask first. <!-- Spec: FR-1263, FR-1264, FR-1285 -->
 - `delete_items` removes items the person names: more than 20 items gives `PermissionNeeded`. Say the number in this chat and ask. Repeat with `isDeletionPermitted: true` only after a permission in this chat. <!-- Spec: FR-112, FR-646, FR-647, FR-1265 -->
 - To undo your own last change, use `undo_operation`. `UndoConflict` means a person changed your items: take a shot, tell the user, and use `overridesConflict: true` only after a permission in this chat. <!-- Spec: FR-113, FR-951 -->
 

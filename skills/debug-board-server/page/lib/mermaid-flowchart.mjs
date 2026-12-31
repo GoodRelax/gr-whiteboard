@@ -1,4 +1,4 @@
-// Spec: FR-1260, FR-1261, FR-1262, IMPS-767
+// Spec: FR-1260, FR-1261, FR-1262, FR-1283, FR-1284, IMPS-767, IMPS-776, IMPS-777
 
 import { SHAPE_TYPES, sizeFromPoints } from "./edit-plan.mjs";
 
@@ -6,10 +6,17 @@ const NODE_CLEARANCE_PX = 16;
 const TIGHT_NODE_CLEARANCE_PX = 1;
 const ARROW_BINDING_GAP_PX = 6;
 const LABEL_CLEARANCE_PX = 6;
+const OUTER_CHANNEL_OFFSET_PX = 1;
+const ARROW_HEAD_SIZE_PX = 25;
+const DEFAULT_HEAD_SIZE_PX = 15;
+const DIAMOND_HEAD_SIZE_PX = 12;
+const HEAD_SEGMENT_SIZE_RATIO = 2;
+const DIAMOND_HEAD_SEGMENT_SIZE_RATIO = 4;
 const SIDES = Object.freeze([
   Object.freeze([0.5, 0, 0, -1]), Object.freeze([1, 0.5, 1, 0]),
   Object.freeze([0.5, 1, 0, 1]), Object.freeze([0, 0.5, -1, 0]),
 ]);
+const [TOP_SIDE, RIGHT_SIDE, BOTTOM_SIDE, LEFT_SIDE] = SIDES;
 const GRID_STEPS = Object.freeze([
   Object.freeze([1, 0]), Object.freeze([-1, 0]), Object.freeze([0, 1]), Object.freeze([0, -1]),
 ]);
@@ -80,30 +87,107 @@ function nodeObstaclesOf(elements, labelsByContainer) {
 }
 
 // @purity pure
-function isSegmentClear(start, end, obstacles) {
-  const bounds = segmentBoundsOf(start, end);
-  return obstacles.every(({ box }) => !isOverlapping(bounds, box));
+function hasSharedStretch(first, second) {
+  return (first.left === first.right && second.left === second.right && first.left === second.left
+    && Math.max(first.top, second.top) < Math.min(first.bottom, second.bottom))
+    || (first.top === first.bottom && second.top === second.bottom && first.top === second.top
+    && Math.max(first.left, second.left) < Math.min(first.right, second.right));
 }
 
 // @purity pure
-function portsOf(shape, point, obstacles, clearancePx) {
-  if (!shape) return [{ point, gate: point }];
-  const gapPx = Math.min(ARROW_BINDING_GAP_PX, clearancePx / 2);
-  const { x, y, width, height } = shape;
-  const otherObstacles = obstacles.filter(({ id }) => id !== shape.id);
-  return SIDES.map(
-    // @purity pure
-    ([widthPart, heightPart, directionX, directionY]) => {
-      const sideX = x + width * widthPart;
-      const sideY = y + height * heightPart;
-      return {
-        point: [sideX + gapPx * directionX, sideY + gapPx * directionY],
-        gate: [sideX + clearancePx * directionX, sideY + clearancePx * directionY],
-        gapPx,
-        fixedPoint: [widthPart + gapPx * directionX / (width || 1), heightPart + gapPx * directionY / (height || 1)],
-      };
-    },
-  ).filter((port) => isSegmentClear(port.point, port.gate, otherObstacles));
+function isSegmentClear(start, end, obstacles, occupiedSegments = []) {
+  const bounds = segmentBoundsOf(start, end);
+  return obstacles.every(({ box }) => !isOverlapping(bounds, box))
+    && occupiedSegments.every((segment) => !hasSharedStretch(bounds, segment));
+}
+
+// Spec: IMPS-777
+// Why: Excalidraw 0.18.1 caps the head size at a fraction of its adjacent segment.
+// @purity pure
+function headSegmentLengthPx(arrowhead) {
+  if (!arrowhead) return 0;
+  if (arrowhead === "diamond" || arrowhead === "diamond_outline") {
+    return DIAMOND_HEAD_SIZE_PX * DIAMOND_HEAD_SEGMENT_SIZE_RATIO;
+  }
+  return (arrowhead === "arrow" ? ARROW_HEAD_SIZE_PX : DEFAULT_HEAD_SIZE_PX) * HEAD_SEGMENT_SIZE_RATIO;
+}
+
+// @purity pure
+function portAtSide({ x, y, width, height }, side, gapPx) {
+  const [widthPart, heightPart, directionX, directionY] = side;
+  return {
+    side,
+    point: [x + width * widthPart + gapPx * directionX, y + height * heightPart + gapPx * directionY],
+    gapPx,
+    fixedPoint: [widthPart + gapPx * directionX / (width || 1), heightPart + gapPx * directionY / (height || 1)],
+  };
+}
+
+// @purity pure
+function isPortAvailable(port, reservedPorts) {
+  return reservedPorts.every((reserved) => reserved.side ? reserved.side !== port.side : !isSamePoint(reserved.point, port.point));
+}
+
+// @purity pure
+function straightRouteOf(edge, startShape, endShape, obstacles) {
+  if (!startShape || !endShape || startShape === endShape) return undefined;
+  const deltaX = endShape.x + endShape.width / 2 - (startShape.x + startShape.width / 2);
+  const deltaY = endShape.y + endShape.height / 2 - (startShape.y + startShape.height / 2);
+  const startSide = deltaX === 0 && deltaY !== 0 ? (deltaY > 0 ? BOTTOM_SIDE : TOP_SIDE)
+    : deltaY === 0 && deltaX !== 0 ? (deltaX > 0 ? RIGHT_SIDE : LEFT_SIDE) : undefined;
+  if (!startSide) return undefined;
+  const endSide = SIDES[(SIDES.indexOf(startSide) + SIDES.length / 2) % SIDES.length];
+  const startAtShape = portAtSide(startShape, startSide, 0).point;
+  const endAtShape = portAtSide(endShape, endSide, 0).point;
+  const [, , directionX, directionY] = startSide;
+  const spanPx = (endAtShape[0] - startAtShape[0]) * directionX + (endAtShape[1] - startAtShape[1]) * directionY;
+  if (spanPx <= 0) return undefined;
+  const headRunPx = Math.max(headSegmentLengthPx(edge.startArrowhead), headSegmentLengthPx(edge.endArrowhead));
+  const gapPx = Math.max(0, Math.min(ARROW_BINDING_GAP_PX, (spanPx - Math.max(headRunPx, TIGHT_NODE_CLEARANCE_PX)) / 2));
+  const start = portAtSide(startShape, startSide, gapPx);
+  const end = portAtSide(endShape, endSide, gapPx);
+  const otherObstacles = obstacles.filter(({ id }) => id !== startShape.id && id !== endShape.id);
+  if (!isSegmentClear(start.point, end.point, otherObstacles)) return undefined;
+  return { start, end, points: [start.point, end.point] };
+}
+
+// @purity pure
+function reachablePortOf(port, minimumRunPx, headRunPx, obstacles, occupiedSegments) {
+  const { point, side: [, , directionX, directionY] } = port;
+  const [x, y] = point;
+  const desiredRunPx = Math.max(minimumRunPx, headRunPx);
+  const desiredGate = [x + desiredRunPx * directionX, y + desiredRunPx * directionY];
+  const desiredBounds = segmentBoundsOf(point, desiredGate);
+  const blockers = obstacles.filter(({ box }) => isOverlapping(desiredBounds, box)).map(({ box }) => box)
+    .concat(occupiedSegments.filter((segment) => hasSharedStretch(desiredBounds, segment)));
+  let runPx = desiredRunPx;
+  for (const { left, right, top, bottom } of blockers) {
+    const distancePx = directionX > 0 ? left - x : directionX < 0 ? x - right
+      : directionY > 0 ? top - y : y - bottom;
+    runPx = Math.min(runPx, distancePx);
+  }
+  if (runPx < minimumRunPx) return undefined;
+  return {
+    ...port,
+    gate: [x + runPx * directionX, y + runPx * directionY],
+    headShortfallPx: Math.max(0, headRunPx - runPx),
+  };
+}
+
+// @purity pure
+function portsOf(shape, point, obstacles, clearancePx, headRunPx, occupiedSegments, reservedPorts) {
+  if (!shape && headRunPx === 0) return [{ point, gate: point, headShortfallPx: 0 }];
+  const gapPx = shape ? Math.min(ARROW_BINDING_GAP_PX, clearancePx / 2) : 0;
+  const minimumRunPx = shape ? clearancePx - gapPx : 0;
+  const otherObstacles = obstacles.filter(({ id }) => id !== shape?.id);
+  const ports = [];
+  for (const side of SIDES) {
+    const port = shape ? portAtSide(shape, side, gapPx) : { point, side };
+    if (!isPortAvailable(port, reservedPorts)) continue;
+    const reachable = reachablePortOf(port, minimumRunPx, headRunPx, otherObstacles, occupiedSegments);
+    if (reachable) ports.push(reachable);
+  }
+  return ports;
 }
 
 // @purity pure
@@ -123,23 +207,21 @@ function routeWithPorts(start, channel, end) {
 }
 
 // @purity pure
-function cornerRouteOf(starts, ends, obstacles, isLoop) {
+function cornerRouteOf(pairs) {
   let best;
   let bestCostPx = Infinity;
-  for (const start of starts) {
-    for (const end of ends) {
-      if (isLoop && isSamePoint(start.gate, end.gate)) continue;
-      const corners = [[start.gate[0], end.gate[1]], [end.gate[0], start.gate[1]]];
-      for (const corner of corners) {
-        if (!isSegmentClear(start.gate, corner, obstacles) || !isSegmentClear(corner, end.gate, obstacles)) continue;
-        const route = routeWithPorts(start, [start.gate, corner, end.gate], end);
-        if (route.points.length < 2) continue;
-        const costPx = manhattanDistancePx(start.point, start.gate) + manhattanDistancePx(start.gate, end.gate)
-          + manhattanDistancePx(end.gate, end.point) + NODE_CLEARANCE_PX * (route.points.length - 2);
-        if (costPx < bestCostPx) {
-          best = route;
-          bestCostPx = costPx;
-        }
+  for (const { start, end, obstacles, blockedSegments } of pairs) {
+    const corners = [[start.gate[0], end.gate[1]], [end.gate[0], start.gate[1]]];
+    for (const corner of corners) {
+      if (!isSegmentClear(start.gate, corner, obstacles, blockedSegments)
+        || !isSegmentClear(corner, end.gate, obstacles, blockedSegments)) continue;
+      const route = routeWithPorts(start, [start.gate, corner, end.gate], end);
+      if (route.points.length < 2) continue;
+      const costPx = manhattanDistancePx(start.point, start.gate) + manhattanDistancePx(start.gate, end.gate)
+        + manhattanDistancePx(end.gate, end.point) + NODE_CLEARANCE_PX * (route.points.length - 2);
+      if (costPx < bestCostPx) {
+        best = route;
+        bestCostPx = costPx;
       }
     }
   }
@@ -147,33 +229,38 @@ function cornerRouteOf(starts, ends, obstacles, isLoop) {
 }
 
 // @purity pure
-function orderedCoordinatesOf(values) {
-  return [...new Set(values)].sort((first, second) => first - second);
+function channelCoordinatesOf(values) {
+  const boundaries = [...new Set(values)].sort((first, second) => first - second);
+  const channels = [boundaries[0] - OUTER_CHANNEL_OFFSET_PX, boundaries[0]];
+  for (let index = 1; index < boundaries.length; index += 1) {
+    channels.push((boundaries[index - 1] + boundaries[index]) / 2, boundaries[index]);
+  }
+  channels.push(boundaries.at(-1) + OUTER_CHANNEL_OFFSET_PX);
+  return channels;
 }
 
 // @purity pure
-function channelRouteOf(starts, ends, obstacles) {
-  if (starts.length === 0 || ends.length === 0) return undefined;
-  const ports = [...starts, ...ends];
-  const columns = orderedCoordinatesOf([...ports.map(({ gate }) => gate[0]), ...obstacles.flatMap(({ box }) => [box.left, box.right])]);
-  const rows = orderedCoordinatesOf([...ports.map(({ gate }) => gate[1]), ...obstacles.flatMap(({ box }) => [box.top, box.bottom])]);
+function channelRouteOf({ start, end, obstacles, blockedSegments }) {
+  const boxes = obstacles.map(({ box }) => box).concat(blockedSegments);
+  const columns = channelCoordinatesOf([start.gate[0], end.gate[0], ...boxes.flatMap(({ left, right }) => [left, right])]);
+  const rows = channelCoordinatesOf([start.gate[1], end.gate[1], ...boxes.flatMap(({ top, bottom }) => [top, bottom])]);
   const keyOf = (column, row) => row * columns.length + column;
   const portKeyOf = ({ gate }) => keyOf(columns.indexOf(gate[0]), rows.indexOf(gate[1]));
   const pointOf = (key) => [columns[key % columns.length], rows[Math.floor(key / columns.length)]];
-  const startsByKey = new Map(starts.map((port) => [portKeyOf(port), port]));
-  const endsByKey = new Map(ends.map((port) => [portKeyOf(port), port]));
-  const queue = [...startsByKey.keys()];
-  const previousByKey = new Map(queue.map((key) => [key, null]));
+  const startKey = portKeyOf(start);
+  const endKey = portKeyOf(end);
+  const queue = [startKey];
+  const previousByKey = new Map([[startKey, null]]);
   for (let index = 0; index < queue.length; index += 1) {
     const key = queue[index];
-    if (endsByKey.has(key)) {
+    if (key === endKey) {
       const channel = [pointOf(key)];
       let firstKey = key;
       while (previousByKey.get(firstKey) !== null) {
         firstKey = previousByKey.get(firstKey);
         channel.push(pointOf(firstKey));
       }
-      return routeWithPorts(startsByKey.get(firstKey), channel.reverse(), endsByKey.get(key));
+      return routeWithPorts(start, channel.reverse(), end);
     }
     const column = key % columns.length;
     const row = Math.floor(key / columns.length);
@@ -183,7 +270,7 @@ function channelRouteOf(starts, ends, obstacles) {
       const nextRow = row + rowStep;
       if (nextColumn < 0 || nextColumn >= columns.length || nextRow < 0 || nextRow >= rows.length) continue;
       const nextKey = keyOf(nextColumn, nextRow);
-      if (previousByKey.has(nextKey) || !isSegmentClear(point, pointOf(nextKey), obstacles)) continue;
+      if (previousByKey.has(nextKey) || !isSegmentClear(point, pointOf(nextKey), obstacles, blockedSegments)) continue;
       previousByKey.set(nextKey, key);
       queue.push(nextKey);
     }
@@ -192,26 +279,49 @@ function channelRouteOf(starts, ends, obstacles) {
 }
 
 // @purity pure
-function routeOf(edge, elementsById, nodeObstacles) {
-  const startShape = elementsById.get(edge.startBinding?.elementId);
-  const endShape = elementsById.get(edge.endBinding?.elementId);
+function detourPairsOf({ edge, startShape, endShape }, obstacleSets, occupiedSegments, reservedStarts, reservedEnds) {
   const isLoop = Boolean(startShape && startShape === endShape);
   const points = absolutePointsOf(edge);
-  for (const clearancePx of [NODE_CLEARANCE_PX, TIGHT_NODE_CLEARANCE_PX]) {
-    const obstacles = nodeObstacles.map(({ id, box }) => ({ id, box: withClearance(box, clearancePx) }));
-    const starts = portsOf(startShape, points[0], obstacles, clearancePx);
-    const ends = portsOf(endShape, points.at(-1), obstacles, clearancePx);
-    const cornerRoute = cornerRouteOf(starts, ends, obstacles, isLoop);
-    if (cornerRoute) return cornerRoute;
-    if (isLoop) {
-      for (const start of starts) {
-        const route = channelRouteOf([start], ends.filter((end) => !isSamePoint(start.gate, end.gate)), obstacles);
-        if (route) return route;
+  const pairs = [];
+  for (const { clearancePx, obstacles } of obstacleSets) {
+    const starts = portsOf(startShape, points[0], obstacles, clearancePx, headSegmentLengthPx(edge.startArrowhead),
+      occupiedSegments, reservedStarts);
+    const ends = portsOf(endShape, points.at(-1), obstacles, clearancePx, headSegmentLengthPx(edge.endArrowhead),
+      occupiedSegments, reservedEnds);
+    for (const start of starts) {
+      for (const end of ends) {
+        if (isLoop && start.side === end.side) continue;
+        const startRun = segmentBoundsOf(start.point, start.gate);
+        const endRun = segmentBoundsOf(end.point, end.gate);
+        if (hasSharedStretch(startRun, endRun)) continue;
+        // Why: Turning back at a gate would shorten its head segment and approach the binding from the wrong side.
+        const blockedSegments = occupiedSegments.concat(startRun, endRun);
+        pairs.push({ start, end, obstacles, clearancePx, blockedSegments,
+          headShortfallPx: start.headShortfallPx + end.headShortfallPx });
       }
-    } else {
-      const route = channelRouteOf(starts, ends, obstacles);
+    }
+  }
+  return pairs.sort((first, second) => first.headShortfallPx - second.headShortfallPx || second.clearancePx - first.clearancePx);
+}
+
+// @purity pure
+function routeOf(routingEdge, obstacleSets, occupiedSegments, reservedStarts, reservedEnds) {
+  const { straight } = routingEdge;
+  if (straight && isPortAvailable(straight.start, reservedStarts) && isPortAvailable(straight.end, reservedEnds)
+    && isSegmentClear(straight.start.point, straight.end.point, [], occupiedSegments)) return straight;
+  const pairs = detourPairsOf(routingEdge, obstacleSets, occupiedSegments, reservedStarts, reservedEnds);
+  for (let first = 0; first < pairs.length;) {
+    const { headShortfallPx, clearancePx } = pairs[first];
+    let last = first + 1;
+    while (last < pairs.length && pairs[last].headShortfallPx === headShortfallPx && pairs[last].clearancePx === clearancePx) last += 1;
+    const choices = pairs.slice(first, last);
+    const cornerRoute = cornerRouteOf(choices);
+    if (cornerRoute) return cornerRoute;
+    for (const pair of choices) {
+      const route = channelRouteOf(pair);
       if (route?.points.length >= 2) return route;
     }
+    first = last;
   }
   return undefined;
 }
@@ -261,28 +371,55 @@ function labelPositionOf(label, points, occupiedBoxes) {
 }
 
 // @purity pure
+function segmentBoxesOf(points) {
+  return points.slice(1).map((point, index) => segmentBoundsOf(points[index], point));
+}
+
+// @purity pure
+function isUnboundLine(edge) {
+  return edge.type === "line" && !(edge.startBinding && edge.endBinding);
+}
+
+// @purity pure
 export function flowchartElementsOf(elements) {
   const elementsById = new Map(elements.map((element) => [element.id, element]));
   const labelsByContainer = new Map(elements.filter((element) => element.type === "text" && element.containerId)
     .map((label) => [label.containerId, label]));
   const obstacles = nodeObstaclesOf(elements, labelsByContainer);
-  const edges = elements.filter(isEdge).map(
-    // @purity pure
-    (edge) => {
-      if (edge.type === "line" && !(edge.startBinding && edge.endBinding)) return edge;
-      return routedEdgeOf(edge, routeOf(edge, elementsById, obstacles));
-    },
-  );
-  const occupiedBoxes = obstacles.map(({ box }) => box);
+  const obstacleSets = [NODE_CLEARANCE_PX, TIGHT_NODE_CLEARANCE_PX].map((clearancePx) => ({
+    clearancePx, obstacles: obstacles.map(({ id, box }) => ({ id, box: withClearance(box, clearancePx) })),
+  }));
+  const edges = elements.filter(isEdge);
+  const occupiedSegments = edges.filter(isUnboundLine).flatMap((edge) => segmentBoxesOf(absolutePointsOf(edge)));
+  const routingEdges = [];
   for (const edge of edges) {
-    const points = absolutePointsOf(edge);
-    for (let index = 1; index < points.length; index += 1) {
-      occupiedBoxes.push(withClearance(segmentBoundsOf(points[index - 1], points[index]), LABEL_CLEARANCE_PX));
-    }
+    if (isUnboundLine(edge)) continue;
+    const startShape = elementsById.get(edge.startBinding?.elementId);
+    const endShape = elementsById.get(edge.endBinding?.elementId);
+    const straight = straightRouteOf(edge, startShape, endShape, obstacleSets.at(-1).obstacles);
+    const isForward = straight?.start.side === BOTTOM_SIDE || straight?.start.side === RIGHT_SIDE;
+    routingEdges.push({ edge, startShape, endShape, straight, isForward });
   }
-  for (const edge of edges) {
-    const label = labelsByContainer.get(edge.id);
-    elementsById.set(edge.id, edge);
+  routingEdges.sort((first, second) => Number(second.isForward) - Number(first.isForward));
+  const routedEdges = [];
+  for (const routingEdge of routingEdges) {
+    const { edge, startShape, endShape } = routingEdge;
+    const opposing = startShape && endShape
+      ? routedEdges.filter((previous) => previous.startShape === endShape && previous.endShape === startShape)
+      : [];
+    const route = routeOf(routingEdge, obstacleSets, occupiedSegments, opposing.map(({ end }) => end), opposing.map(({ start }) => start))
+      ?? (occupiedSegments.length > 0 ? routeOf(routingEdge, obstacleSets, [], [], []) : undefined);
+    const arrow = routedEdgeOf(edge, route);
+    const points = absolutePointsOf(arrow);
+    occupiedSegments.push(...segmentBoxesOf(points));
+    routedEdges.push({ startShape, endShape, start: route?.start ?? { point: points[0] }, end: route?.end ?? { point: points.at(-1) } });
+    elementsById.set(arrow.id, arrow);
+  }
+  const occupiedBoxes = obstacles.map(({ box }) => box)
+    .concat(occupiedSegments.map((segment) => withClearance(segment, LABEL_CLEARANCE_PX)));
+  for (const { id } of edges) {
+    const edge = elementsById.get(id);
+    const label = labelsByContainer.get(id);
     if (!label) continue;
     // Why: Grouping keeps the detached label with its edge without Excalidraw centering it on the path.
     const groupIds = [`${edge.id}-label`, ...(edge.groupIds || [])];

@@ -68,6 +68,9 @@ const AGENT_ACTIVITY_STATE_MACHINE = Object.freeze({
     transitionRow("Working", "WorkToolCalled", "Working", POST_WORKING),
     ...ACTIVITY_COMPLETION_TRIGGERS.flatMap((trigger) => ACTIVITY_STATES.map((source) => transitionRow(source, trigger, "Waiting",
       source === "Reading" ? `${CLEAR_READ_HOLD}, ${POST_WAITING}` : POST_WAITING, "current post and work calls settled"))),
+    // Spec: FR-1282
+    transitionRow("Reading", "TurnEnded", "Waiting", `${CLEAR_READ_HOLD}, ${POST_WAITING}`, "work calls settled"),
+    transitionRow("Working", "TurnEnded", "Waiting", POST_WAITING, "work calls settled"),
     ...ACTIVITY_STATES.flatMap(showActivityRows),
   ]),
   unhandled: Object.freeze([
@@ -80,6 +83,9 @@ const AGENT_ACTIVITY_STATE_MACHINE = Object.freeze({
       ...ACTIVITY_STATES.map((source) => ignoreRow(source, trigger, "current post and work call running")),
       ...ACTIVITY_STATES.map((source) => ignoreRow(source, trigger, "superseded post")),
     ]),
+    ignoreRow("Waiting", "TurnEnded"),
+    ignoreRow("Reading", "TurnEnded", "work call running"),
+    ignoreRow("Working", "TurnEnded", "work call running"),
     ...ACTIVITY_STATES.map((source) => ignoreRow(source, "StatusToolCalled")),
   ]),
 });
@@ -92,6 +98,8 @@ function activityCellOf(currentAgentActivityState, trigger, { isCurrentPost, wor
     "superseded post": !isCurrentPost,
     "current post and work calls settled": isCurrentPost && isEveryWorkCallSettled,
     "current post and work call running": isCurrentPost && workCallCount > 0,
+    "work calls settled": isEveryWorkCallSettled,
+    "work call running": workCallCount > 0,
     [`the asked activity is \`${askedActivity}\``]: true,
   };
   const isMatchingRow = (row) => row.source === currentAgentActivityState && row.trigger === trigger
@@ -109,6 +117,11 @@ function createAgentActivityMachines({ clock, dispatcher, postActivity, readingS
   // @purity semi-pure-mutable
   function isCurrent(machine) {
     return machines.get(machine.boardId) === machine;
+  }
+
+  // @purity semi-pure-mutable
+  function currentActivityMachines() {
+    return [...machines.values()];
   }
 
   // @purity non-pure
@@ -190,6 +203,7 @@ function createAgentActivityMachines({ clock, dispatcher, postActivity, readingS
   return Object.freeze({
     machineOf,
     currentMachineOf: (boardId) => machines.get(boardId),
+    currentActivityMachines,
     isCurrent,
     moveActivityMachine,
     disposeActivityMachine,

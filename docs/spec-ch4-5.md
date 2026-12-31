@@ -27,7 +27,7 @@ graph TB
     MCPA["McpTools: tools/*.js, control-client, brief (Adapter)"]
     MCPU["McpTools: EnsureServer (Use Case)"]
     MCPE["McpTools: SessionState, WatchClientStateMachine, SentMessages (Entity)"]
-    HOOK["hooks/arm-watch.js"]
+    HOOK["hooks/hooks.json"]
   end
   subgraph Server["Board Server process"]
     WIRE["BoardHosting: server.js, BoardServerPorts (Framework)"]
@@ -40,7 +40,7 @@ graph TB
   PAGEF -->|"SSE + POST /b/id/..."| API
   MCPA -->|"HTTP 127.0.0.1 /v1/..."| API
   MCPF -->|"stream /v1/boards/id/watch"| API
-  HOOK -.->|"additionalContext"| MCPF
+  HOOK -.->|"Stop and StopFailure: end_turn"| MCPF
   PAGEF --> PAGEA
   PAGEF --> PAGEE
   PAGEA --> PAGEE
@@ -303,13 +303,14 @@ The table lists every module of the component with its layer; the layer is the o
 
 #### 4.2.5 McpTools (MCP)
 
-Files in `skills/talk-on-board/scripts/`, and `hooks/hooks.json` and `hooks/arm-watch.js` at the plugin root. `mcp.js` holds the wiring (target under 200 lines).
+Files in `skills/talk-on-board/scripts/`, with `hooks/hooks.json` at the plugin root. `mcp.js` holds the wiring (target under 200 lines).
 
 The table lists every module of the component with its layer; the layer is the one that the `Summary:` line of the file names (R-325).
 
 | File | Name | Layer | Responsibility |
 |:---|:---|:---|:---|
 | `scripts/mcp.js` | McpServer | Framework | wires the tools of the MCP server board-control and speaks JSON-RPC over stdio. |
+| `hooks/hooks.json` | Claude Code Hooks | Framework | calls the internal `end_turn` tool of the session on `Stop` and `StopFailure` (IMPS-775). |
 | `scripts/client.js` | BoardClient | Framework | is the command line of the Control API: for debugging, for tests, and for the watch that the Monitor tool runs. |
 | `scripts/tools/board-tools.js` | BoardTools | Adapter | holds the tools that open, list, rename, archive, and delete Boards. |
 | `scripts/tools/draw-tools.js` | DrawTools | Adapter | holds the tools that draw, change, and delete Items, and take that back. |
@@ -363,7 +364,7 @@ Files: `page/app.js`, `page/index.html`, the UI text `page/ui-text.json` (IMPS-3
 | `element-author.mjs` | Entity | `ANSWER_MARK`, `CLAUDE_MARK`, `FRAMEWORK_MARK`, `isAnswer(element)`, `isByClaude(element)` (answer, claudeItem, framework), `isPersonText(element)`, `markedAsClaude(element)`, `markedAsAnswer(element)`, `newElementsToShowOf(remoteElements, knownIds)` returns `{answerElements, drawingElements}`: who made an Element (IMPS-37, IMPS-101, IMPS-711). |
 | `join-dialog.mjs` | Framework | The Join dialog and the Copy button (FR-576, FR-164 to FR-167). |
 | `mermaid-look.mjs` | Adapter | `mermaidOptionsOf(fontFamilyCss)`, `mermaidFontFamilyOf({font, drawStyle})`, `mermaidLookOf(job)`, `boardSkeleton(skeleton, look)`, `mermaidElementsOf(elements, job, measure)` (FR-1141, FR-1142, FR-1259). |
-| `mermaid-flowchart.mjs` | Entity | `flowchartElementsOf(elements)` routes flowchart edges and places their labels (FR-1260 to FR-1262). |
+| `mermaid-flowchart.mjs` | Entity | `flowchartElementsOf(elements)` routes flowchart edges with shared-stretch and arrowhead clearance checks and places their labels (FR-1260 to FR-1262, FR-1283, FR-1284). |
 | `palette-presenter.mjs` | Adapter | `paletteViewOf(facts)` and `statusMarkOf({isConnected, signal})` apply FR-226, including `unresponsive`. `statusTipOf`, `sendTipOf`, `autoSendTipOf`, `connectionTipOf` take the texts of 5.14. The dates of LAN mode come from `cert-lifetime.mjs`. |
 | `palette.mjs` | Framework | `createPalette(ports)`: the palette of FR-171 to FR-176. |
 | `region-render.mjs` | Entity | `exportOptionsOf(job, appState)`: the frame object for one Region; `elementsOfJob(job, elements)`, `pictureSizeOf(job, width, height)`. |
@@ -421,7 +422,7 @@ The files of each component are in 4.2.
 | BoardIdleStateMachine | The time without a touch of one Loaded Board. | FR-159, FR-160, FR-569 |
 | PageConnectionStateMachine | The connection of one Page. | UC-10, UC-19, FR-232, FR-748 |
 | WatchClientStateMachine | The connection of one `client.js watch`. | UC-11, FR-219, FR-723 |
-| AgentActivityStateMachine | The activity of one session of the Agent on one Board, in the MCP Server. | UC-19, FR-039, FR-180, FR-1113, FR-1114, FR-1269 to FR-1276 |
+| AgentActivityStateMachine | The activity of one session of the Agent on one Board, in the MCP Server. | UC-19, FR-039, FR-180, FR-1113, FR-1114, FR-1269 to FR-1276, FR-1282 |
 | BoardSignalStateMachine | The Signal of one Loaded Board, from the activities of the sessions, the alive checks, and the Watchers. | UC-19, FR-418, FR-917, FR-1210, FR-1277, FR-1278 |
 | TimerStateMachine | One timer which raises one event to the owner machine. | FR-159, FR-230, FR-237, FR-415, FR-723, FR-748, FR-1113, FR-1208, FR-1210, FR-1238, FR-1272 |
 | AliveCheckStateMachine | The alive check of one session on one Loaded Board, in the Board Server. | UC-19, FR-1207, FR-1208, FR-1209, FR-1210, FR-1213, FR-1277 |
@@ -853,6 +854,8 @@ stateDiagram-v2
     Waiting --> Waiting : OpenToolFinished [current post and work calls settled]
     Reading --> Waiting : OpenToolFinished [current post and work calls settled]
     Working --> Waiting : OpenToolFinished [current post and work calls settled]
+    Reading --> Waiting : TurnEnded [work calls settled]
+    Working --> Waiting : TurnEnded [work calls settled]
     Waiting --> Working : ShowActivityCalled [the asked activity is working]
     Waiting --> Reading : ShowActivityCalled [the asked activity is reading]
     Waiting --> Waiting : ShowActivityCalled [the asked activity is waiting]
@@ -874,11 +877,12 @@ stateDiagram-v2
 | WorkToolCalled | Working / post the activity `working` | Working / clear the ReadHoldTimer, post the activity `working` | - / post the activity `working` |
 | AnswerAccepted | - [current post and work calls settled] / post the activity `waiting`; ignore [current post and work call running]; ignore [superseded post] | Waiting [current post and work calls settled] / clear the ReadHoldTimer, post the activity `waiting`; ignore [current post and work call running]; ignore [superseded post] | Waiting [current post and work calls settled] / post the activity `waiting`; ignore [current post and work call running]; ignore [superseded post] |
 | OpenToolFinished | - [current post and work calls settled] / post the activity `waiting`; ignore [current post and work call running]; ignore [superseded post] | Waiting [current post and work calls settled] / clear the ReadHoldTimer, post the activity `waiting`; ignore [current post and work call running]; ignore [superseded post] | Waiting [current post and work calls settled] / post the activity `waiting`; ignore [current post and work call running]; ignore [superseded post] |
+| TurnEnded | ignore | Waiting [work calls settled] / clear the ReadHoldTimer, post the activity `waiting`; ignore [work call running] | Waiting [work calls settled] / post the activity `waiting`; ignore [work call running] |
 | ShowActivityCalled | Working [the asked activity is `working`] / the tool posts `working`; Reading [the asked activity is `reading`] / the tool posts `reading`; - [the asked activity is `waiting`] / the tool posts `waiting` | Working [the asked activity is `working`] / clear the ReadHoldTimer, the tool posts `working`; - [the asked activity is `reading`] / clear the ReadHoldTimer, the tool posts `reading`; Waiting [the asked activity is `waiting`] / clear the ReadHoldTimer, the tool posts `waiting` | - [the asked activity is `working`] / the tool posts `working`; Reading [the asked activity is `reading`] / the tool posts `reading`; Waiting [the asked activity is `waiting`] / the tool posts `waiting` |
 | StatusToolCalled | ignore | ignore | ignore |
 <!-- generated:AgentActivityStateMachine:end -->
 
-The MCP Server starts one instance in `Waiting` for each Board of its session. The Board Server owns the Signal (4.4.11). The source of a request, including a Send or the Claude Code chat, makes no difference to the following classification. Classify a known call after argument and configuration validation.
+The MCP Server starts one instance in `Waiting` for each Board of its session. The Board Server owns the Signal (4.4.11). The source of a request, including a Send or the Claude Code chat, makes no difference to the following classification. Classify a known call after argument and configuration validation; the internal `end_turn` call skips the validation (IMPS-775).
 
 | Tools | Event and point of delivery |
 | --- | --- |
@@ -890,16 +894,17 @@ The MCP Server starts one instance in `Waiting` for each Board of its session. T
 | `read_status` | `StatusToolCalled` (FR-1271). The call observes the Board even when the Agent uses it to re-arm the Monitor. |
 | `write_answer` | Capture the post identity at call start. Deliver `AnswerAccepted` only on a successful Board Server reply, including the queued reply of FR-397. A rejection, a timeout or a failed call supplies no completion event (FR-039, FR-1275). |
 | `show_activity` | `ShowActivityCalled` with the validated activity. The tool issues the single post named by the effect and returns its own reply (IMPS-723). |
+| `end_turn` (internal hook tool) | `TurnEnded` for every existing Board instance of the session, with its own work call count, before the normal tool path (FR-1282, IMPS-775). |
 
-Resolve the Board once for the call. Use `board` when given, `id` for `create_board`, otherwise the Current Board, including for `list_boards`. A call with no resolved Board supplies no event. For `open_board` and `create_board`, deliver `WorkToolCalled` as soon as the successful open supplies the Loaded Board ID, before waiting for a Page. For the remaining Board management tools deliver it before the tool runs. An Unloaded Board has no Signal. A failed activity request cannot load a Board, undo a lifecycle change or prevent the tool from running.
+Resolve the Board once for the call. Use `board` when given, `id` for `create_board`, otherwise the Current Board, including for `list_boards`. A call with no resolved Board supplies no event, except `end_turn`, which acts on every existing instance. For `open_board` and `create_board`, deliver `WorkToolCalled` as soon as the successful open supplies the Loaded Board ID, before waiting for a Page. For the remaining Board management tools deliver it before the tool runs. An Unloaded Board has no Signal. A failed activity request cannot load a Board, undo a lifecycle change or prevent the tool from running.
 
 Use the ActivitySenderStateMachine of 4.4.16 for the ordered requests of FR-1276. Assign a fresh local post identity when enqueuing each post, including an equal value. An automatic post returns control immediately. A failed automatic request uses the existing diagnostic path. The caller of `show_activity` gets the outcome of its own request. A sender failure never rolls back the local state, starts a retry of a tool or cancels a later post.
 
-The MCP Server decides the guards from the facts of the call. A `ReadReplySent` belongs to the current post exactly when its identity is that of the latest `reading` post and that post is still current. Every other read reply belongs to a superseded post. A second read cancels the first timer at call start. Its reply starts a full new interval. A work call, an accepted Answer which posts `waiting`, or `show_activity` supersedes the read and clears its timer. `read_status` leaves the timer alone. The only promotion is `ReadHoldExpired` from the separate ReadHoldTimer of 4.4.12. The activity machine never reads the clock.
+The MCP Server decides the guards from the facts of the call. A `ReadReplySent` belongs to the current post exactly when its identity is that of the latest `reading` post and that post is still current. Every other read reply belongs to a superseded post. A second read cancels the first timer at call start. Its reply starts a full new interval. A work call, an accepted Answer or turn end which posts `waiting`, or `show_activity` supersedes the read and clears its timer. `read_status` leaves the timer alone. The only promotion is `ReadHoldExpired` from the separate ReadHoldTimer of 4.4.12. The activity machine never reads the clock.
 
 For an Answer, capture the identity of the latest post, or the fact that the instance has yet to post. A call begun before the first post remains current until the first post. A new tool post supersedes every earlier Answer capture. The automatic promotion of a read carries forward the captures for that read to the identity of its `working` post. Thus a slow `write_answer` which overlaps only the promotion can still end the work. A capture equal to the resulting current post is current. Every other capture is superseded.
 
-Keep a set of running work calls in the MCP tool caller for each Board and session. Add the call before delivering `WorkToolCalled` and remove it exactly once on settlement, including failure. Supply the set size with `AnswerAccepted` and with `OpenToolFinished`. Zero means work calls settled and a positive size means work call running. An `open_board` or `create_board` keeps its `working` post during the call while that post is current. On settlement, remove the call before delivering `OpenToolFinished`. Deliver it only if the call supplied `WorkToolCalled`. Its post is current when its identity equals that of the latest post. An accepted Answer during a drawing leaves the mark alone (FR-1274). Finishing the drawing supplies no delayed `waiting` post. For work calls other than `open_board` and `create_board`, the next eligible Answer or the answer to the next alive check ends the work, including after failure. An explicit `show_activity` always reports the asked activity.
+Keep a set of running work calls in the MCP tool caller for each Board and session. Add the call before delivering `WorkToolCalled` and remove it exactly once on settlement, including failure. Supply the set size with `AnswerAccepted`, `OpenToolFinished`, and `TurnEnded`. Zero means work calls settled and a positive size means work call running. `TurnEnded` applies to the session and carries no post identity. An `open_board` or `create_board` keeps its `working` post during the call while that post is current. On settlement, remove the call before delivering `OpenToolFinished`. Deliver it only if the call supplied `WorkToolCalled`. Its post is current when its identity equals that of the latest post. An accepted Answer or turn end during a drawing leaves the mark alone (FR-1274, FR-1282). Finishing the drawing supplies no delayed `waiting` post. For other work calls, including failures, an eligible Answer, an eligible turn end, or a reply of `waiting` to the alive check ends the work. An explicit `show_activity` always reports the asked activity.
 
 A successful rename moves the existing instance, sender, pending calls and timers together to the new Board ID. Follow the same move on learning `oldBoardId` from a reply. Resolve pending sends through the instance's current ID. When both IDs already have local entries, keep the instance of the renamed Board, discard the superseded destination instance and its unsent automatic posts, and settle its pending explicit requests with the existing Board error. A request already sent receives its own result. A confirmed unload or deletion disposes of the instance and its timer. A later load starts in `Waiting`. An MCP Server restart also starts fresh. A Page reload changes none of these facts.
 
@@ -1115,9 +1120,9 @@ After registering a watch stream with a session key, the Board Server snapshots 
 
 Any accepted post of the checked session answers the outstanding check. `reading` and `working` enter `Scheduled` with a full new check interval. `waiting` returns to `Idle`. A post of another session leaves the check intact. `SessionDropped` from 4.4.11 ends the named check. Successful unload or stop ends all its checks. A failed unload preserves their deadlines.
 
-The `waiting` post at the end of `open_board` or `create_board` under FR-1281 clears the alive check for that call's `working` post and contributes `waiting` to the Signal (FR-227).
+A `waiting` post under FR-1281 or FR-1282 clears the session's alive check and contributes `waiting` to the Signal (FR-917).
 
-The Agent answers at the time it reads the Event, silently, for the named Board in the same session (FR-1211). It answers `waiting` while waiting for the Person's reply, after finishing in chat or after finishing on the Board. It answers `working` only while work continues. If a turn ends just after an answer of `working`, the next check gives the Agent another opportunity to answer `waiting`. A chat reply alone produces no post.
+The Agent answers at the time it reads the Event, silently, for the named Board in the same session (FR-1211). It answers `waiting` while waiting for the Person's reply, after finishing in chat or after finishing on the Board. It answers `working` only while work continues. When a chat reply ends the turn, the `Stop` hook posts `waiting` for each eligible Board under FR-1282. `StopFailure` does the same when an API error ends the turn. The alive check covers a turn that the Person interrupts.
 
 A permission prompt, `AskUserQuestion`, a long tool call or a long generation can keep the Agent from reading a Monitor line before the deadline. A false `unresponsive` mark can then hide another session's activity under FR-917. The next accepted post of the affected session recovers the mark (FR-1213). Opening a stream for the affected session leaves its check in place. A missed reply triggers no retry of a drawing, deletion or Answer and changes no Board content.
 
@@ -1723,7 +1728,7 @@ Cost: one more reading round for the owner before step 2. R-005 (no build) needs
 
 - R-302 established the eye at read start and automatic promotion after a quiet interval following the reply. G-1 owner decision 2 changes that interval from 1 s to 3 s. The MCP Server observes the reply. Its separate ReadHoldTimer raises `ReadHoldExpired` (4.4.12). The Agent makes no extra call for the promotion.
 - G-1 owner decisions 1 and 4 establish the tool classes in 4.4.10, including calls originating in chat. A work call posts `working` even from `Waiting`. `read_status` leaves the mark and the timers alone.
-- The MCP Server posts activities in order through `POST /v1/boards/<id>/activity`. The BoardSignalStateMachine of the Board Server owns the Signal (ADR-54). The MCP Server suppresses a superseded Answer completion and an Answer accepted during a work call. The next alive check covers completion without a qualifying Answer (ADR-56).
+- The MCP Server posts activities in order through `POST /v1/boards/<id>/activity`. The BoardSignalStateMachine of the Board Server owns the Signal (ADR-54). The MCP Server suppresses a superseded Answer completion and an Answer accepted during a work call. The turn end hook covers eligible activity without a qualifying Answer (FR-1282). The next alive check covers a turn that the Person interrupts (ADR-56).
 - The successful queued reply of FR-397 counts as acceptance. The Job can finish later. Its existing failure reporting remains in force. A failed request supplies no `AnswerAccepted`.
 - The owner decided the visible behavior and the interval. The design places the timer with the observer of the reply and uses local identities to preserve call order without a protocol change.
 
@@ -1972,7 +1977,7 @@ Every reply has `formatVersion`. In the state `Stopping`, every route under `/v1
 | `POST /v1/boards/<id>/sends/shown` | `{seqs, expiredSendCount?, session?}` | `{formatVersion}`, or 400 `InvalidQuery` or `InvalidSession` (IMPS-658). Notes each whole Send shown and the told loss. The note applies to the watch gap of the supplied `session`, or to all watch gaps when `session` is omitted. | FR-1102, FR-1103, FR-1125, FR-236 |
 | `GET /v1/boards/<id>/excalidraw` | - | `{formatVersion, scene}` (FR-273) | FR-273, FR-775 |
 | `POST /v1/boards/<id>/draw` | `{elements, at?, isTable?, isFramework?}` (`isTable` true keeps the line height 1.25, FR-426; `isFramework` true stamps `customData.grwbKind` `framework`, IMPS-711) | `{formatVersion, opId, jobId, figure, ids, elementCount, x, y, width, height, overlappedIds?, requestedPoint?, isShiftedToFreeSpace?}` (FR-1136); `overlappedIds` stands when there are any (FR-309) | FR-088, FR-454, FR-089, FR-426, FR-625 |
-| `POST /v1/boards/<id>/mermaid` | `{source, at?, drawStyle?, font?}`. The value of `drawStyle` is `clean` when supplied. The Page applies FR-1259 to FR-1262 when the key is omitted. | `{formatVersion, opId, jobId, figure, ids, elementCount, x, y, width, height, isImage, overlappedIds?}` | FR-093a, FR-479, FR-089, FR-095, FR-264, FR-625, FR-1141, FR-1142, FR-1259 to FR-1262 |
+| `POST /v1/boards/<id>/mermaid` | `{source, at?, drawStyle?, font?}`. The value of `drawStyle` is `clean` when supplied. The Page applies FR-1259 to FR-1262, FR-1283, and FR-1284 when the key is omitted. | `{formatVersion, opId, jobId, figure, ids, elementCount, x, y, width, height, isImage, overlappedIds?}` | FR-093a, FR-479, FR-089, FR-095, FR-264, FR-625, FR-1141, FR-1142, FR-1259 to FR-1262, FR-1283, FR-1284 |
 | `POST /v1/boards/<id>/edit` | `{changes}`, `{figure, change}`, or the short form `{ids, color?, backgroundColor?, text?, deltaXPx?, deltaYPx?}` (FR-1129, FR-1130) | `{formatVersion, opId, jobId, ids, tableResizeSkipReason?}`; `tableResizeSkipReason` stands when a table did not grow (FR-614) | FR-261, FR-484, FR-614 |
 | `POST /v1/boards/<id>/delete-items` | `{ids}`, `{figure}`, or `{deletesAllItems: true}`, with `{isDeletionPermitted?}` | `{formatVersion, opId, ids, deletedCount}` | FR-100, FR-101, FR-261, FR-498 |
 | `POST /v1/boards/<id>/undo` | `{overridesConflict?}` | `{formatVersion, opId, opKind, restoredCount, ids, unlistedItemCount?, labelCount}` (FR-1131, FR-1132) | FR-103, FR-104, FR-512, FR-509 |
@@ -2381,7 +2386,7 @@ The schema of the inputs is [mcp-tools.schema.json](schema/mcp-tools.schema.json
 | `find_cell_at` | `{x, y, board?}` | `ok cell=PREFIX-rRcC table=PREFIX row=R column=C hasTextItem=B box=X,Y,W,H`; `ok cell=PREFIX-r1 row=1 isMergedCell=true ...` in a merged first row (FR-1140); or `ok isInTable=false` | FR-185, FR-603, FR-605, FR-1140 |
 | `write_answer` | `{text 1-2000, at?, answeredId? (1-64 characters), board?}` | `ok answer ids=ID[,ID] at=X,Y [isShiftedToFreeSpace=true requestedPoint=X,Y] [convertedSignCount=N]` or `queued answer openPageCount=0` | FR-120, FR-133, FR-1117, FR-1118 |
 | `show_activity` | `{activity, board?}`; `activity` is `reading`, `working`, or `waiting` | `ok activity=ACTIVITY signal=SIGNAL` | FR-418, FR-1211 |
-| `draw_mermaid` | `{source?, or file? with blockNumber? or heading?; stripsStyles? (default true), drawStyle? ("clean"), font? (`handDrawn`, `normal`, `code`), at?, board?}`. With `drawStyle` omitted, Mermaid strokes are steady and flowchart arrows use the routing of FR-1260 to FR-1262. | `ok opId=N opKind=mermaid figure=fig-N elementCount=N box=X,Y,W,H [isShiftedToFreeSpace=true requestedPoint=X,Y] [isImage=true] ids=... [strippedStyleCount=N] [droppedCount=N] [convertedSignCount=N]` | FR-137, FR-138, FR-139, FR-264, FR-1141, FR-1142, FR-1136, FR-1259 to FR-1262 |
+| `draw_mermaid` | `{source?, or file? with blockNumber? or heading?; stripsStyles? (default true), drawStyle? ("clean"), font? (`handDrawn`, `normal`, `code`), at?, board?}`. With `drawStyle` omitted, Mermaid strokes are steady and flowchart arrows use the routing of FR-1260 to FR-1262, FR-1283, and FR-1284. | `ok opId=N opKind=mermaid figure=fig-N elementCount=N box=X,Y,W,H [isShiftedToFreeSpace=true requestedPoint=X,Y] [isImage=true] ids=... [strippedStyleCount=N] [droppedCount=N] [convertedSignCount=N]` | FR-137, FR-138, FR-139, FR-264, FR-1141, FR-1142, FR-1136, FR-1259 to FR-1262, FR-1283, FR-1284 |
 | `draw_table` | `{rows? (1-40 x 1-10), or file? with blockNumber; usesHeaderRow?, tableTitle?, columnWidthsPx?, drawsOuterFrame? (default true), mergesFirstRowCells?, color?, idPrefix?, at?, board?}` | `ok opId=N opKind=table figure=fig-N elementCount=N box=... idPrefix=P [isShiftedToFreeSpace=true requestedPoint=X,Y] [convertedSignCount=N]` | FR-134, FR-135, FR-137, FR-1133, FR-1139, FR-1136 |
 | `draw_framework` | `{framework, subject? (1-200 characters), language? (`en` or `ja`, default `en`), at?, examples? ([{slotNumber, text}], FR-1200), idPrefix? (default `frameN`, FR-1201), board?}` | `ok opId=N opKind=draw figure=fig-N elementCount=N box=... idPrefix=P shape=S [isShiftedToFreeSpace=true requestedPoint=X,Y]` | FR-1161 to FR-1166 |
 | `draw_skeletons` | `{elements 1-500, or file? with blockNumber? or heading?; at?, board?}` | `ok opId=N opKind=draw figure=fig-N elementCount=N box=... ids=... [isShiftedToFreeSpace=true requestedPoint=X,Y]` | FR-262, FR-1135, FR-1136 |
@@ -2411,7 +2416,7 @@ Every tool reply of one Board ends with the line `unreadSendCount=N` when N > 0 
 #### 5.11.3 Mermaid from files
 
 - `file` must end in `.md`, `.markdown`, or `.mmd`, and be at most 2 MB. `file` must be an absolute path, and a link counts by the real file of the link (FR-137). A `.mmd` file is the whole source. In a `.md` file, `blockNumber` picks the Nth fenced block with the info string `mermaid`; `heading` picks the first such block after the first heading that contains the text, before the next heading of the same or a higher level (FR-139).
-- `stripsStyles` (default true) takes out `%%{...}%%`, `:::name`, and the statements that start with `classDef`, `class`, `cssClass`, `style`, `linkStyle`, or `click`; a class block `class Name { members }` becomes `Name : member` lines (FR-138). The Board Server still checks the result with FR-093a.
+- `stripsStyles` (default true) takes out `%%{...}%%`, `:::name`, and the statements that start with `classDef`, `class`, `cssClass`, `style`, `linkStyle`, or `click`. In a class diagram, a member block becomes `Name : member` lines. Class names can contain Unicode letters, marks, and digits, underscores, or hyphens, or be enclosed in backquotes. A generic suffix such as `~T~` is omitted from the member lines. A display label such as `["text"]` is removed with the declaration, with or without a block, because FR-093a refuses `class` statements. Classes that disappear after removing their declarations count toward `droppedCount` (FR-138, FR-550).
 - `draw_table` with `file` reads the Nth Markdown pipe table (a header row, a separator row, then rows) outside fenced blocks; `\|` is a literal bar; the tool removes backticks and `**`; `<br>` is a line break.
 - The not-equal sign (U+2260) becomes `!=` in every text that goes to the Board (FR-133).
 
@@ -2433,12 +2438,12 @@ Every error is a tool result with `isError: true` and two lines: `CODE key=value
 | `.claude-plugin/plugin.json` | `name` `gr-whiteboard`, `displayName` `GoodRelax Whiteboard`, `version` (= `debug-board-server/package.json`), description, author, repository, license, keywords. |
 | `.claude-plugin/marketplace.json` | Marketplace `goodrelax` with the one plugin `gr-whiteboard`, `displayName` `GoodRelax Whiteboard`, `source` `./`. |
 | `.mcp.json` | The MCP Server `board-control`: `node ${CLAUDE_PLUGIN_ROOT}/skills/talk-on-board/scripts/mcp.js`. |
-| `hooks/hooks.json` | The PostToolUse hook of FR-222. |
+| `hooks/hooks.json` | `Stop` and `StopFailure` hooks that call `end_turn` in the same session (IMPS-775). The PostToolUse hook of IMPS-311 is planned. |
 
 - Install (after a Permission of the user): `claude plugin marketplace add GoodRelax/gr-whiteboard`, then `claude plugin install gr-whiteboard@goodrelax --scope user`, then `/reload-plugins`. Update: `claude plugin marketplace update goodrelax`, `claude plugin update gr-whiteboard@goodrelax`. Remove: `claude plugin uninstall gr-whiteboard@goodrelax --keep-data` (without `--keep-data`, the removal deletes the Board).
 - The Board watch: the skill starts the `watch:` line of the `open_board` reply with the Monitor tool.
 - On `AliveCheckRequested`, silently call `show_activity` in the same session for the Board of the Event. Answer `working` while work for that Board continues. Answer `waiting` while you wait for the Person's reply or when work has ended, including after a reply in the Claude Code chat. Report the work at answer time (FR-1211).
-- Read tools show `reading` automatically. After the current read reply, 3 seconds with no further read or superseding activity bring `working`. The work tools of 4.4.10 show `working` automatically. An eligible accepted Answer or a finished `open_board` or `create_board` under FR-1281 posts `waiting`. Use `show_activity` to answer the check. These automatic changes need no extra tool call.
+- Read tools show `reading` automatically. After the current read reply, 3 seconds with no further read or superseding activity bring `working`. The work tools of 4.4.10 show `working` automatically. An eligible accepted Answer, a finished `open_board` or `create_board` under FR-1281, or an eligible turn end under FR-1282 posts `waiting`. Use `show_activity` to answer the check. The Agent makes no extra tool call for the automatic changes.
 - In LAN mode, `streamOpened` (5.2) has `lanLinks` (one entry per LAN address with the Board URL, IMPS-206), a start and an end of LAN mode send `lanModeChanged` to the open Pages (IMPS-731), and the Page on the computer shows "Join from another device" with a QR code of each URL (FR-154; `qrcode-generator` 2.0.4 from the Board Server, MIT).
 
 ### 5.12 Natural Language Implementation Specification
@@ -2546,6 +2551,7 @@ Each sentence names a component of 4.2 as the subject. The table has a fourth co
 | IMPS-63 | The Board Server shall store the `lineHeight` of FR-424 in `meta.json` of the Board. In the case of FR-919, `open_board` replies `InvalidArguments`. | FR-424, FR-919 | R-269, R-271 |
 | IMPS-64 | The placement function shall estimate the height of an Answer with the line height of the Board. | FR-254, FR-426 | R-269, R-271 |
 | IMPS-678 | The MCP Server shall run one AgentActivityStateMachine (4.4.10) and one ReadHoldTimer on its injected clock (4.4.12) for each Board of its session, using the ordered sender of 4.4.10 for `POST /v1/boards/<id>/activity`. | FR-039, FR-180, FR-1113, FR-1114, FR-1269 to FR-1276 | ADR-53 |
+| IMPS-775 | The plugin shall register one `mcp_tool` hook in `hooks/hooks.json` for each of `Stop` and `StopFailure`, with server `plugin:gr-whiteboard:board-control`, tool `end_turn`, empty input and a five-second timeout. The MCP Server shall accept `end_turn` before ordinary tool dispatch, deliver `TurnEnded` to every existing activity instance, and return `{"content":[]}` even with an invalid setting. The tool has no entry in `tools/list` or the Agent's tool documentation, creates no activity instance, starts no Board Server, and does not wait for a post. | FR-1282 | Owner decision |
 | IMPS-722 | The Board Server shall run one AliveCheckStateMachine (4.4.13) with two independent timers on its injected clock (4.4.12) for each session on a Loaded Board from its first accepted activity post and again from the next accepted post after disposal. | FR-1207, FR-1208, FR-1210, FR-1213, FR-1277 | ADR-56 |
 | IMPS-723 | When the Agent calls `show_activity`, the MCP Server shall post the asked activity and move the AgentActivityStateMachine of the Board to the state of the asked activity (4.4.10). | FR-418, FR-1207, FR-1211 | ADR-56 |
 | IMPS-724 | The Board Server shall write `AliveCheckRequested` only on the watch streams whose session key (IMPS-297) is the key of the checked session, and into `server.log`; the watch streams of other sessions get no line. | FR-1208, FR-1209 | ADR-56 |
@@ -2709,7 +2715,7 @@ Each sentence names a component of 4.2 as the subject. The table has a fourth co
 | IMPS-182 | In the case of FR-135, the MCP Server shall post nothing. | FR-135 | — |
 | IMPS-183 | The table builder (`table.js`) and the table grid (`table-grid.js`) shall be pure: the same input gives the same output. | FR-134 | — |
 | IMPS-184 | When the `file` of FR-137 is not an absolute path, the MCP Server shall return `InvalidArguments` with `next: pass the absolute path of the file`. | FR-137 | ADR-44 |
-| IMPS-185 | The MCP Server shall meet FR-138 before the MCP Server sends the source. | FR-138 | — |
+| IMPS-185 | The MCP Server shall apply FR-138 with `stripStyles` before sending the source. `stripStyles` shall count a removed class once by its literal identifier when no reference to that identifier survives. | FR-138, FR-549, FR-550 | Owner decision |
 | IMPS-186 | In the case of FR-139, the MCP Server shall return `InvalidSource`. | FR-139 | — |
 | IMPS-187 | In the case of FR-139, the MCP Server shall post nothing. | FR-139 | — |
 | IMPS-188 | When the Control API replies with an error (5.7), the MCP Server shall return the tool result of FR-140 with `isError: true` and the error code. | FR-140 | — |
@@ -2792,7 +2798,9 @@ Each sentence names a component of 4.2 as the subject. The table has a fourth co
 | IMPS-772 | The Page shall run one ScrollHoldStateMachine and ScrollHoldTimer for Person input and one for receipt of `scrollRequested` as specified in 4.4.17. | FR-250, FR-1145, FR-1268 | Task decision |
 | IMPS-763 | While a move of the view of FR-107, FR-317, or FR-1143 runs on a Page, the Page shall check a new Answer, drawing, or Region against the view at the end of the move, and shall compute the next move from that view. | FR-107, FR-250, FR-1143 | SCN-599 (WebKit, run of 2026-12-26) |
 | IMPS-766 | When the Leader Page has converted the Mermaid Skeletons, the Leader Page shall apply the Mermaid stroke roughness of 5.1 before placing the Elements. | FR-264, FR-1259 | Task decision |
-| IMPS-767 | For a `flowchart` or `graph` with `drawStyle` omitted, the Leader Page shall route edges after fitting the node labels and place the offset label of each edge in the same group as the edge. | FR-1260 to FR-1262 | Task decision |
+| IMPS-767 | For a `flowchart` or `graph` with `drawStyle` omitted, the Leader Page shall route edges with `flowchartElementsOf` after fitting the node labels, and place the offset label of each edge in the same group as the edge. | FR-1260 to FR-1262, FR-1283, FR-1284 | Owner decision |
+| IMPS-776 | The Leader Page shall route clear straight downward or rightward edges first, then the remaining edges, in source conversion order within each group. It shall test candidate routes through side midpoint ports and orthogonal channels against the stretches of routed edges and the opposing bindings of the same pair. If those reservations leave no route, it shall retry without the reservations and keep the converted edge if routing still fails. | FR-1261, FR-1283 | Owner decision |
+| IMPS-777 | The Leader Page shall reserve an endpoint segment of 50 px for `arrow`, 48 px for diamonds, or 30 px for the other heads at each applicable end, as permitted by the route. For a facing straight route it shall reduce the binding gaps when necessary to use the available span. It shall derive each binding's fixed point and gap from the endpoint at the center of the chosen side, with zero focus. | FR-1284 | Owner decision |
 
 #### 5.12.8 Many Boards (0.8.0)
 

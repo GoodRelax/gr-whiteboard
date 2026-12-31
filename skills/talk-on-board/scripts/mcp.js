@@ -325,10 +325,32 @@ function createToolCaller(ports) {
     return { code: shown.code, result: resultOf({ text: `${first}\nnext: ${nextOf(shown)}` }, last, renamedLines, true) };
   }
 
-  // Spec: IMPS-563, IMPS-564
+  // Spec: FR-1282, IMPS-775
+  // @purity non-pure
+  function dispatchTurnEnded() {
+    try {
+      dispatcher.dispatchExternalEvent(
+        // @purity non-pure
+        () => {
+          for (const machine of activityMachines.currentActivityMachines()) {
+            const workCallCount = activityOutboxes.get(machine)?.workCalls.size ?? 0;
+            activityMachines.raiseToActivityMachine(machine, "TurnEnded", { workCallCount });
+          }
+        },
+      );
+    } catch {
+      // Why: A full event queue must still leave the hook reply empty and successful.
+    }
+  }
+
+  // Spec: IMPS-563, IMPS-564, IMPS-775
   // Why: The former inputs get their new names before the check, so the schemas know the new names only.
   // @purity non-pure
   async function callTool(name, given) {
+    if (name === "end_turn") {
+      dispatchTurnEnded();
+      return { content: [] };
+    }
     const emptyLast = { board: null };
     const tool = TOOLS.find((entry) => entry.name === name);
     if (!tool) return reportToolFailure(new ToolError("UnknownTool", quoted(cut(name, 60))), emptyLast).result;

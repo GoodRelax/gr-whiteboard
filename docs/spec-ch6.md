@@ -2661,6 +2661,47 @@ Feature: Talk with Claude Code on a local whiteboard
       Then every line of server.log holds "formatVersion": 2
       And the replies of POST /b/default/api/send and of GET /v1/status hold "formatVersion": 2
 
+  Rule: The first drawing keeps diagram content and routes its arrows
+
+    @UC-13.OK @FR-138 @FR-550 @IMPS-185
+    Scenario: SCN-691 Style stripping keeps members of Japanese classes
+      Given a class diagram uses Japanese identifiers in plain, generic, backquoted, and labeled declarations
+      When draw_mermaid strips styles
+      Then the member blocks become member lines with their literal class names
+      And the reply counts each class that disappears once
+      And a flowchart class assignment is still stripped as a style
+
+    @UC-13.OK @FR-1261 @FR-1262 @FR-1283 @IMPS-767 @IMPS-776
+    Scenario Outline: SCN-692 Approval flow return arrows have separate routes
+      Given an approval flow with 50 px between ranks in <direction> order
+      And Manager returns to Applicant and Director returns to Applicant
+      When the Leader Page routes the first drawing with drawStyle omitted
+      Then the main arrow from Applicant to Manager is straight
+      And the opposing arrows between Applicant and Manager use different sides
+      And no two edges share a stretch
+      And the edges clear other nodes and the labels clear all edges
+
+      Examples:
+        | direction |
+        | TD        |
+        | LR        |
+
+    @UC-13.OK @FR-1284 @IMPS-777
+    Scenario: SCN-693 Endpoint segments have room for arrowheads
+      Given an approval flow in TD or LR order, a self loop, or neighbors with less than 50 px between them
+      When the Leader Page routes the first drawing with drawStyle omitted
+      Then each start or end head has its full length where space permits
+      And a straight edge uses the available gap when the full head cannot fit
+      And the bindings match the points on the chosen sides
+
+    @UC-13.OK @UC-14.OK @FR-110 @FR-460 @FR-642 @FR-1263 @FR-1285
+    Scenario: SCN-694 The Skill chooses the drawing tool and preserves colors
+      Given the Agent reads the talk-on-board Skill
+      Then the Skill requires draw_mermaid with source for a new flowchart, state, class, ER, or sequence diagram in no file, including after a correction
+      And it reserves draw_skeletons for shapes Mermaid cannot express and binds arrows joining boxes with start and end
+      And it says to keep nodes, edges, labels, conditions, and colors when tidying
+      And it says to add color or emphasis when tidying, or meaningful color in a new drawing, only on request
+
   Rule: What the Skill tells the Agent (0.5.0; checked by inspection and in the UAT)
 
     @UC-13.OK @FR-110 @manual
@@ -5278,11 +5319,12 @@ Feature: Talk with Claude Code on a local whiteboard
       Then the Status mark shows the error mark
 
     @UC-19.OK @FR-180 @FR-1113 @FR-1211 @FR-1271
-    Scenario: SCN-669 A Screenshot and a reply in chat
+    Scenario: SCN-669 A Screenshot before the Person interrupts the turn
       Given A watches the Board and calls take_screenshot from the Claude Code chat
       When the read replies and 3000 ms pass
       Then the eye gives way to the turning arc
-      When A finishes in chat and answers the next AliveCheckRequested with show_activity waiting
+      When the Person interrupts the turn
+      And A answers the next AliveCheckRequested with show_activity waiting
       And A calls read_status to re-arm the watch
       Then the Status mark stays the coffee cup and both alive check timers are idle
 
@@ -5292,7 +5334,8 @@ Feature: Talk with Claude Code on a local whiteboard
       When A calls <tool> from the Claude Code chat
       Then A posts working before the tool runs
       And the turning arc stays after the tool replies
-      When A finishes in chat and answers the next check with waiting
+      When the Person interrupts the turn
+      And A answers the next check with waiting
       Then the Status mark shows the coffee cup
 
       Examples:
@@ -5501,6 +5544,26 @@ Feature: Talk with Claude Code on a local whiteboard
       When a save is repaired and a later attempt opens that Board
       Then the Board stays loaded through the idle deadline the failed attempt would have used
       And the Board unloads at the idle deadline of the successful load
+
+    @UC-19.OK @FR-1282 @IMPS-775
+    Scenario: SCN-689 A chat reply after a drawing posts waiting at turn end
+      Given the Agent is watching a Board
+      And the Agent has drawn on it and all work calls on it have settled
+      And the Signal shows working
+      When the Agent ends the turn with a reply in the Claude Code chat
+      Then the MCP Server posts waiting for that session and Board at turn end
+      And the Signal shows waiting before the alive check
+
+    @UC-19.OK @FR-1282 @IMPS-775
+    Scenario Outline: SCN-690 A turn end with no eligible Board posts nothing
+      Given <session state>
+      When the Agent's turn ends
+      Then the MCP Server posts no activity
+
+      Examples:
+        | session state                                                       |
+        | the MCP Server has no Board instance for the session                |
+        | the session has one Board instance with a work call still running   |
 
     @UC-8.OK @FR-298 @FR-1003 @IMPS-435
     Scenario: SCN-631 A stop while an archive waits for the folder

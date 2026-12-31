@@ -12,7 +12,7 @@ const os = require("os");
 const path = require("path");
 const { setImmediate: drainMicrotasks } = require("node:timers/promises");
 const SCRIPTS = path.join(__dirname, "..", "..", "skills", "talk-on-board", "scripts");
-const { TOOLS, createToolCaller, lanSetup, serverStarter } = require(path.join(SCRIPTS, "mcp"));
+const { LISTED_TOOLS, TOOLS, createToolCaller, lanSetup, serverStarter } = require(path.join(SCRIPTS, "mcp"));
 const { createControl } = require(path.join(SCRIPTS, "lib", "control-client"));
 const { createServerGate } = require(path.join(SCRIPTS, "lib", "ensure-server"));
 const { createSessionState } = require(path.join(SCRIPTS, "lib", "session-state"));
@@ -978,7 +978,7 @@ test("given Node.js 20 Promise methods, reads and explicit activity both reach a
 });
 
 // Spec: SCN-669, FR-180, FR-1113, FR-1211, FR-1271
-test("SCN-669: A Screenshot and a reply in chat", async (t) => {
+test("SCN-669: A Screenshot before the Person interrupts the turn", async (t) => {
   const fake = await watchedActivityCaller(t, {
     "POST /v1/boards/sales/screenshot": () => ({ status: 200, json: { path: "picture.png" } }),
   });
@@ -1027,6 +1027,163 @@ for (const [tool, route, args] of [
     assert.deepEqual(watch.signals, ["working", "waiting"]);
   });
 }
+
+// Spec: SCN-689, FR-1282, IMPS-775
+test("SCN-689: A chat reply after a drawing posts waiting at turn end", async (t) => {
+  const fake = await watchedActivityCaller(t, {
+    "POST /v1/boards/sales/draw": () => ({ status: 200, json: DRAWN }),
+  });
+  const watch = fake.watch();
+  assert.equal((await fake.call("draw_table", { rows: [["a"]], idPrefix: "table" })).isError, undefined);
+  assert.equal(watch.signal(), "working");
+  assert.deepEqual(await fake.call("end_turn"), { content: [] });
+  assert.equal(watch.signal(), "waiting");
+  fake.advance(ALIVE_CHECK_AFTER_MS + ALIVE_REPLY_TIMEOUT_MS);
+  assert.deepEqual(watch.checks, []);
+  assert.deepEqual(fake.activities(), ["working", "waiting"]);
+});
+
+// Spec: FR-1282
+test("a turn end clears the pending read hold", async () => {
+  const fake = activityCaller({
+    "GET /v1/boards/sales/board": () => ({ status: 200, json: { items: [] } }),
+  });
+  assert.equal((await fake.call("read_board", { board: "sales" })).isError, undefined);
+  assert.deepEqual(fake.pendingTimeouts(), [3000]);
+  await fake.call("end_turn");
+  assert.deepEqual(fake.pendingTimeouts(), []);
+  fake.advance(3000);
+  await drainMicrotasks();
+  assert.deepEqual(fake.activities(), ["reading", "waiting"]);
+});
+
+// Spec: FR-1282, FR-1273, FR-1275
+test("a late read reply and accepted Answer leave the turn-end post current", ACTIVITY_TEST_OPTIONS, async (t) => {
+  const readReply = deferredPromise();
+  const answerReply = deferredPromise();
+  const board = { status: 200, json: { board: "sales", items: [] } };
+  const answer = { status: 202, json: { board: "sales", openPageCount: 0 } };
+  t.after(() => {
+    readReply.resolve(board);
+    answerReply.resolve(answer);
+  });
+  const fake = activityCaller({
+    "GET /v1/boards/sales/board": () => readReply.promise,
+    "POST /v1/boards/sales/answer": () => answerReply.promise,
+  });
+  const reads = fake.call("read_board", { board: "sales" });
+  const answers = fake.call("write_answer", { board: "sales", text: "a" });
+  await fake.call("end_turn");
+  await drainMicrotasks();
+  assert.deepEqual(fake.activities(), ["reading", "waiting"]);
+  readReply.resolve(board);
+  assert.equal((await reads).isError, undefined);
+  assert.deepEqual(fake.pendingTimeouts(), []);
+  answerReply.resolve(answer);
+  assert.match((await answers).content[0].text, /^queued answer /);
+  fake.advance(3000);
+  await drainMicrotasks();
+  assert.deepEqual(fake.pendingTimeouts(), []);
+  assert.deepEqual(fake.activities(), ["reading", "waiting"]);
+});
+
+// Spec: SCN-690, FR-1282, IMPS-775
+test("SCN-690: A turn end with no Board instance makes no request", async () => {
+  const fake = activityCaller();
+  assert.deepEqual(await fake.call("end_turn", { board: "sales" }), { content: [] });
+  assert.deepEqual(fake.requests, []);
+});
+
+// Spec: SCN-690, FR-1282
+test("SCN-690: A turn end during a drawing posts nothing, including when the drawing settles", ACTIVITY_TEST_OPTIONS, async (t) => {
+  const drawing = deferredPromise();
+  const drawingReply = { status: 200, json: DRAWN };
+  t.after(() => drawing.resolve(drawingReply));
+  const fake = activityCaller({ "POST /v1/boards/sales/draw": () => drawing.promise });
+  const drawn = fake.call("draw_table", { board: "sales", rows: [["a"]], idPrefix: "table" });
+  await drainMicrotasks();
+  assert.ok(fake.requests.some(({ path }) => path === "/v1/boards/sales/draw"));
+  assert.deepEqual(fake.activities(), ["working"]);
+  assert.deepEqual(await fake.call("end_turn"), { content: [] });
+  assert.deepEqual(fake.activities(), ["working"]);
+  drawing.resolve(drawingReply);
+  assert.equal((await drawn).isError, undefined);
+  await drainMicrotasks();
+  assert.deepEqual(fake.activities(), ["working"]);
+});
+
+// Spec: FR-1282
+test("a turn end during a drawing on one Board posts waiting on another Board", ACTIVITY_TEST_OPTIONS, async (t) => {
+  const drawing = deferredPromise();
+  const drawingReply = { status: 200, json: DRAWN };
+  t.after(() => drawing.resolve(drawingReply));
+  const fake = activityCaller({
+    "POST /v1/boards/sales/draw": () => drawing.promise,
+    "GET /v1/boards/hiring/board": () => ({ status: 200, json: { items: [] } }),
+  });
+  const drawn = fake.call("draw_table", { board: "sales", rows: [["a"]], idPrefix: "table" });
+  assert.equal((await fake.call("read_board", { board: "hiring" })).isError, undefined);
+  await fake.call("end_turn");
+  assert.deepEqual(fake.pendingTimeouts(), []);
+  const waitingPaths = fake.requests.filter((request) => isActivityRequest(request) && request.body.activity === "waiting")
+    .map((request) => request.path);
+  assert.deepEqual(waitingPaths, ["/v1/boards/hiring/activity"]);
+  drawing.resolve(drawingReply);
+  assert.equal((await drawn).isError, undefined);
+});
+
+// Spec: FR-1282, IMPS-775
+test("a turn end posts waiting for both active Boards before either reply is needed", ACTIVITY_TEST_OPTIONS, async (t) => {
+  const waitingReply = deferredPromise();
+  const confirmedRename = { status: 200, json: { board: "renamed", oldBoardId: "sales" } };
+  t.after(() => waitingReply.resolve(confirmedRename));
+  const fake = activityCaller({
+    "POST /v1/boards/sales/draw": () => ({ status: 200, json: DRAWN }),
+    "POST /v1/boards/sales/activity": ({ body }) => body.activity === "waiting" ? waitingReply.promise : { status: 200, json: {} },
+    "GET /v1/boards/hiring/board": () => ({ status: 200, json: { items: [] } }),
+    "POST /v1/boards/hiring/activity": async ({ body }) => {
+      if (body.activity === "waiting") throw new ToolError("NetworkFailed");
+      return { status: 200, json: {} };
+    },
+  });
+  fake.session.bind("sales");
+  assert.equal((await fake.call("draw_table", { rows: [["a"]], idPrefix: "table" })).isError, undefined);
+  assert.equal((await fake.call("read_board", { board: "hiring" })).isError, undefined);
+  assert.deepEqual(await fake.call("end_turn"), { content: [] });
+  const waitingBoards = () => fake.requests.filter((request) => isActivityRequest(request) && request.body.activity === "waiting");
+  assert.deepEqual(waitingBoards().map(({ path }) => path).sort(), [
+    "/v1/boards/hiring/activity", "/v1/boards/sales/activity",
+  ]);
+  waitingReply.resolve(confirmedRename);
+  await drainMicrotasks();
+  assert.deepEqual(fake.logged, ["the activity waiting of hiring was not posted: NetworkFailed"]);
+  assert.equal(fake.session.currentBoardId(), "renamed");
+  await fake.call("end_turn");
+  assert.equal(waitingBoards().length, 2);
+});
+
+// Spec: IMPS-775
+test("the configured Stop hooks call the same internal MCP tool with empty input", async () => {
+  const root = path.join(__dirname, "..", "..");
+  const { hooks } = JSON.parse(fs.readFileSync(path.join(root, "hooks", "hooks.json"), "utf8"));
+  const { name: pluginName } = require("../../.claude-plugin/plugin.json");
+  const { mcpServers } = require("../../.mcp.json");
+  const serverName = "board-control";
+  assert.ok(Object.hasOwn(mcpServers, serverName));
+  assert.deepEqual(Object.keys(hooks).sort(), ["Stop", "StopFailure"]);
+  const fake = activityCaller();
+  for (const event of ["Stop", "StopFailure"]) {
+    const [hookGroup] = hooks[event];
+    const [hook] = hookGroup.hooks;
+    assert.deepEqual(hooks[event], [{ hooks: [{
+      type: "mcp_tool", server: `plugin:${pluginName}:${serverName}`, tool: "end_turn", input: {}, timeout: 5,
+    }] }]);
+    assert.equal(LISTED_TOOLS.some(({ name }) => name === hook.tool), false);
+    assert.equal(TOOLS.some(({ name }) => name === hook.tool), false);
+    assert.deepEqual(await fake.call(hook.tool, hook.input), { content: [] });
+  }
+  assert.deepEqual(fake.requests, []);
+});
 
 // Spec: SCN-672, FR-1113, FR-1273
 test("SCN-672: A later find_cell_at reply owns the read hold even if read_board replies last", ACTIVITY_TEST_OPTIONS, async (t) => {

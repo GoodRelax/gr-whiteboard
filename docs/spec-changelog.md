@@ -101,3 +101,5 @@
 | 20261229T000002Z | Posted waiting when an eligible open or create call finishes, including on failure. | changed FR-1270, FR-227, 4.4.10, 4.4.13, added FR-1281 and SCN-687 | Owner decision |
 | 20261229T000003Z | Started idle timers when the Loaded Board session starts and ignored idle unload requests from stale sessions. | changed 4.4.7, added IMPS-773, IMPS-774 and SCN-688 | Owner decision |
 | 20261230T000000Z | Changed the plugin display name to GoodRelax Whiteboard. | changed 5.11.6, SC-126 | Owner decision |
+| 20261231T140001Z | Preserved Japanese class members, separated flowchart routes, gave arrowheads room, and clarified drawing tool and color instructions. | changed FR-110, FR-138, FR-642, FR-1263, IMPS-185, IMPS-767, 4.2.6, 5.3 and 5.11, added FR-1283 to FR-1285, IMPS-776, IMPS-777 and SCN-691 to SCN-694 | Owner decision |
+| 20261231T140000Z | Posted waiting on eligible Boards when the Agent turn ends, including on an API error. | added FR-1282, IMPS-775, SCN-689 and SCN-690; changed 4.4.10, 4.4.13, SCN-669 and SCN-670 | Owner decision |

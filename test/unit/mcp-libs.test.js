@@ -714,7 +714,7 @@ test("given a Markdown file with two Mermaid blocks, when pickMermaid runs, then
 test("given a flowchart with init, classDef, style, click, and class lines, when stripStyles runs, then only the drawable lines stay", () => {
   const styled = [
     "%%{init: {\"theme\": \"dark\"}}%%", "graph LR", "  A:::hot --> B", "  classDef hot fill:#f00", "  style B fill:#0f0; click A call x()",
-    "  class A hot", "  B --> C",
+    "  class A,B hot", "  B --> C",
   ].join("\n");
   assert.deepEqual(stripStyles(styled), { source: "graph LR\n  A --> B\n  B --> C", stripped: 6, dropped: 0 });
 });
@@ -724,6 +724,73 @@ test("given a class diagram with member blocks, when stripStyles runs, then each
   const classes = "classDiagram\n  class Animal {\n    +name\n    +eat()\n  }\n  Animal <|-- Dog";
   assert.deepEqual(stripStyles(classes), { source: "classDiagram\n  Animal : +name\n  Animal : +eat()\n  Animal <|-- Dog", stripped: 1, dropped: 0 });
   assert.deepEqual(stripStyles("classDiagram\n  class A { +x }"), { source: "classDiagram\n  A : +x", stripped: 1, dropped: 0 });
+});
+
+// Spec: FR-138, IMPS-185
+test("a node text that begins with a style keyword stays in the source", () => {
+  const source = "flowchart TD\n  A --> B{style ok?}\n  B --> C{{class x}}";
+  assert.deepEqual(stripStyles(source), { source, stripped: 0, dropped: 0 });
+});
+
+// Spec: SCN-691, FR-138, FR-550, IMPS-185
+for (const [form, name, declaration] of [
+  ["plain", "\u9867\u5BA2", "\u9867\u5BA2"],
+  ["with a hyphen and digits", "\u9867_\u5BA2-\u0662", "\u9867_\u5BA2-\u0662"],
+  ["generic", "\u9867\u5BA2", "\u9867\u5BA2~\u500B~"],
+  ["backquoted", "`\u9867.[\u5BA2]+~T~`", "`\u9867.[\u5BA2]+~T~`"],
+  ["labeled", "\u9867\u5BA2", '\u9867\u5BA2["company; \\"name\\""]'],
+]) {
+  test(`SCN-691: a ${form} Japanese class keeps its member lines`, () => {
+    const source = `classDiagram\n  class ${declaration} {\n    +name\n    +buy()\n  }`;
+    assert.deepEqual(stripStyles(source), {
+      source: `classDiagram\n  ${name} : +name\n  ${name} : +buy()`, stripped: 1, dropped: 0,
+    });
+  });
+
+  test(`SCN-691: a ${form} Japanese empty class after another declaration counts as dropped`, () => {
+    const source = `classDiagram\n  class X; class ${declaration} {}`;
+    assert.deepEqual(stripStyles(source), { source: "classDiagram", stripped: 2, dropped: 2 });
+  });
+}
+
+// Spec: FR-138, FR-550, IMPS-185
+test("duplicate declarations of a dropped class count once", () => {
+  const source = "classDiagram\n  class \u9867\u5BA2; class \u9867\u5BA2 {}";
+  assert.deepEqual(stripStyles(source), { source: "classDiagram", stripped: 2, dropped: 1 });
+});
+
+// Spec: SCN-691, FR-138, FR-550, IMPS-185
+test("class blocks convert after a semicolon and preserve statements after their closing braces", () => {
+  const source = [
+    "classDiagram",
+    '  class A; class \u9867\u5BA2["label; }"] { +name } \u9867\u5BA2 <|-- B',
+    "  class `C;D` {",
+    '    +format("};")',
+    "  }; class E { +value }",
+  ].join("\n");
+  assert.deepEqual(stripStyles(source), {
+    source: 'classDiagram\n \u9867\u5BA2 : +name\n \u9867\u5BA2 <|-- B\n  `C;D` : +format("};")\n E : +value',
+    stripped: 4,
+    dropped: 1,
+  });
+});
+
+// Spec: FR-093a, FR-138
+test("class relationships keep identifiers that begin with style keywords", () => {
+  const drawable = "classDiagram\n  style-\u9867 <|-- B; class\u5BA4 <|-- B\n  click_\u9867 <|-- B";
+  const source = `${drawable}\n  STYLE B fill:red; cssClass B hot; click`;
+  assert.deepEqual(stripStyles(source), { source: drawable, stripped: 3, dropped: 0 });
+});
+
+// Spec: SCN-691, FR-138, FR-550, IMPS-185
+test("SCN-691: style assignments are stripped and class references use whole literal names", () => {
+  const source = [
+    "classDiagram", "  class \u5BA2", "  class `\u9867.[\u5BA2]+`:::hot",
+    '  cssClass "\u9867.[\u5BA2]+" hot', "  `\u9867.[\u5BA2]+` <|-- \u9867\u5BA2",
+  ].join("\n");
+  assert.deepEqual(stripStyles(source), {
+    source: "classDiagram\n  `\u9867.[\u5BA2]+` <|-- \u9867\u5BA2", stripped: 4, dropped: 1,
+  });
 });
 
 const JSON_BLOCKS = "# A\n```json\n[1]\n```\n```mermaid\ngraph LR\n```\n# B\n```json\n[2]\n```";

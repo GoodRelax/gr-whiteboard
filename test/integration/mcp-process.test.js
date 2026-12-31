@@ -124,6 +124,21 @@ test("given the end of standard input, when the MCP Server process ends, then th
   assert.equal(fake.requests.some((request) => request.path === "/v1/stop"), false, "the Board Server goes on");
 });
 
+// Spec: IMPS-775
+test("stdio accepts the unlisted end_turn tool with an invalid configuration", async (t) => {
+  const { code, replies } = await runMcpProcess(makeFolder(t), 0, [
+    ["initialize", { protocolVersion: "2025-06-18" }],
+    ["tools/list", {}],
+    ["tools/call", { name: "end_turn", arguments: {} }],
+    ["tools/call", { name: "read_status", arguments: { board: "sales" } }],
+  ]);
+  assert.equal(code, 0);
+  assert.equal(replies[0].serverInfo.name, "board-control");
+  assert.equal(replies[1].tools.some(({ name }) => name === "end_turn"), false);
+  assert.deepEqual(replies[2], { content: [] });
+  assert.match(replies[3].content[0].text, /^InvalidConfig /);
+});
+
 // Spec: FR-129, IMPS-174, IMPS-716
 // Why: A port that was free a moment ago stands for a port where nothing listens; a port below 1024 is InvalidConfig (FR-130).
 test("given no Board Server, when the MCP Server process starts, then it answers initialize, tools/list, and a tool call with NoServer", async (t) => {

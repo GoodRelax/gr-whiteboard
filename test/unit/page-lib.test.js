@@ -1456,6 +1456,132 @@ for (const { name, source, nodes, edges } of MERMAID_LOOP_FIXTURES) {
   });
 }
 
+async function approvalFlowchartOf(direction) {
+  const { boardSkeleton, mermaidElementsOf, mermaidLookOf } = await loadPageModule("mermaid-look.mjs");
+  const job = { source: [
+    `flowchart ${direction}`, "Manager -->|revise| Applicant", "Applicant --> Manager --> Amount{Amount}",
+    "Amount -->|yes| Director --> Accounting", "Amount -->|no| Accounting", "Director -->|return| Applicant",
+  ].join("\n") };
+  const nodes = ["Applicant", "Manager", "Amount", "Director", "Accounting"].map((id, rank) => ({
+    id, type: id === "Amount" ? "diamond" : "rectangle",
+    x: direction === "LR" ? rank * 120 : 0, y: direction === "TD" ? rank * 90 : 0,
+  }));
+  const edges = [
+    ["revise", "Manager", "Applicant", "revise"], ["submit", "Applicant", "Manager"],
+    ["check", "Manager", "Amount"], ["approve", "Amount", "Director", "yes"],
+    ["record", "Director", "Accounting"], ["skip", "Amount", "Accounting", "no"],
+    ["return", "Director", "Applicant", "return"],
+  ];
+  const converted = mermaidFixtureOf(mermaidLookOf(job), boardSkeleton, nodes, edges);
+  converted.find(({ id }) => id === "submit").startArrowhead = "triangle";
+  converted.find(({ id }) => id === "revise").startArrowhead = "diamond_outline";
+  converted.find(({ id }) => id === "return").endArrowhead = "triangle";
+  return mermaidElementsOf(converted, job, FAKE_MEASURE);
+}
+
+function hasSharedStretch([start, end], [otherStart, otherEnd]) {
+  const axis = start[0] === end[0] ? 1 : 0;
+  const perpendicularAxis = 1 - axis;
+  return start[perpendicularAxis] === otherStart[perpendicularAxis] && start[perpendicularAxis] === otherEnd[perpendicularAxis]
+    && Math.max(Math.min(start[axis], end[axis]), Math.min(otherStart[axis], otherEnd[axis]))
+      < Math.min(Math.max(start[axis], end[axis]), Math.max(otherStart[axis], otherEnd[axis]));
+}
+
+function segmentLengthPx([[startX, startY], [endX, endY]]) {
+  return Math.hypot(endX - startX, endY - startY);
+}
+
+function assertBindingMatchesPoint(binding, shape, [x, y]) {
+  const [widthPart, heightPart] = binding.fixedPoint;
+  assert.ok(Math.abs(x - (shape.x + shape.width * widthPart)) < 1e-9);
+  assert.ok(Math.abs(y - (shape.y + shape.height * heightPart)) < 1e-9);
+  const gapPx = Math.max(shape.x - x, x - shape.x - shape.width, shape.y - y, y - shape.y - shape.height);
+  assert.ok(Math.abs(binding.gap - gapPx) < 1e-9);
+  assert.equal(binding.focus, 0);
+}
+
+// Spec: SCN-692, SCN-693, FR-1261, FR-1262, FR-1283, FR-1284, IMPS-776, IMPS-777
+for (const direction of ["TD", "LR"]) {
+  test(`SCN-692: ${direction} approval arrows take separate routes and keep nodes and labels clear`, async () => {
+    const made = await approvalFlowchartOf(direction);
+    const arrows = made.filter(({ type }) => type === "arrow");
+    const labels = made.filter(({ type }) => type === "text");
+    const shapes = made.filter(({ type }) => type === "rectangle" || type === "diamond");
+    assert.equal(arrows.length, 7);
+    assert.equal(labels.length, 4);
+    const submit = arrows.find(({ id }) => id === "submit");
+    const revise = arrows.find(({ id }) => id === "revise");
+    assert.equal(submit.points.length, 2);
+    assert.ok(revise.points.length > 2);
+    const sideOf = ({ fixedPoint }) => fixedPoint.map((part) => Math.max(0, Math.min(part, 1)));
+    assert.notDeepEqual(sideOf(submit.endBinding), sideOf(revise.startBinding));
+    assert.notDeepEqual(sideOf(submit.startBinding), sideOf(revise.endBinding));
+    for (const [index, arrow] of arrows.entries()) {
+      const segments = arrowSegmentsOf(arrow);
+      const startShape = shapes.find(({ id }) => id === arrow.startBinding.elementId);
+      const endShape = shapes.find(({ id }) => id === arrow.endBinding.elementId);
+      assertBindingMatchesPoint(arrow.startBinding, startShape, segments[0][0]);
+      assertBindingMatchesPoint(arrow.endBinding, endShape, segments.at(-1)[1]);
+      const otherNodesAndLabels = [...shapes.filter((shape) => shape !== startShape && shape !== endShape), ...labels];
+      for (const segment of segments) {
+        const [[startX, startY], [endX, endY]] = segment;
+        assert.ok(startX === endX || startY === endY, arrow.id);
+        for (const other of otherNodesAndLabels) {
+          assert.equal(segmentIntersectsBox(segment, other), false, `${arrow.id} and ${other.id}`);
+        }
+        for (const earlier of arrows.slice(0, index)) {
+          assert.equal(arrowSegmentsOf(earlier).some((other) => hasSharedStretch(segment, other)), false,
+            `${arrow.id} and ${earlier.id}`);
+        }
+      }
+    }
+  });
+
+  test(`SCN-693: ${direction} approval arrows have room for the full head at either end`, async () => {
+    const made = await approvalFlowchartOf(direction);
+    const fullHeadSegmentPx = { arrow: 50, triangle: 30, diamond_outline: 48 };
+    for (const arrow of made.filter(({ type }) => type === "arrow")) {
+      const segments = arrowSegmentsOf(arrow);
+      if (arrow.startArrowhead) {
+        assert.ok(segmentLengthPx(segments[0]) >= fullHeadSegmentPx[arrow.startArrowhead], `${arrow.id} start`);
+      }
+      assert.ok(segmentLengthPx(segments.at(-1)) >= fullHeadSegmentPx[arrow.endArrowhead], `${arrow.id} end`);
+    }
+    const submit = made.find(({ id }) => id === "submit");
+    assert.equal(submit.points.length, 2);
+    assert.equal(segmentLengthPx(arrowSegmentsOf(submit)[0]), 50);
+  });
+}
+
+// Spec: SCN-693, FR-1284, IMPS-777
+test("SCN-693: a self loop takes distinct sides with room for both heads", async () => {
+  const { boardSkeleton, mermaidLookOf } = await loadPageModule("mermaid-look.mjs");
+  const { flowchartElementsOf } = await loadPageModule("mermaid-flowchart.mjs");
+  const look = mermaidLookOf({ source: "flowchart TD\n A --> A" });
+  const [shape, arrow] = mermaidFixtureOf(look, boardSkeleton, [{ id: "A", x: 0, y: 0 }], [["loop", "A", "A"]]);
+  const [, loop] = flowchartElementsOf([shape, { ...arrow, startArrowhead: "diamond_outline" }]);
+  const segments = arrowSegmentsOf(loop);
+  assert.ok(segments.length >= 3);
+  assert.ok(segmentLengthPx(segments[0]) >= 48);
+  assert.ok(segmentLengthPx(segments.at(-1)) >= 50);
+  assert.notDeepEqual(loop.startBinding.fixedPoint, loop.endBinding.fixedPoint);
+  assertBindingMatchesPoint(loop.startBinding, shape, segments[0][0]);
+  assertBindingMatchesPoint(loop.endBinding, shape, segments.at(-1)[1]);
+  for (const segment of segments) assert.equal(segmentIntersectsBox(segment, shape), false);
+});
+
+// Spec: SCN-693, FR-1284, IMPS-777
+test("SCN-693: a straight arrow uses the available gap when it cannot fit a full head", async () => {
+  const { boardSkeleton, mermaidLookOf } = await loadPageModule("mermaid-look.mjs");
+  const { flowchartElementsOf } = await loadPageModule("mermaid-flowchart.mjs");
+  const look = mermaidLookOf({ source: "flowchart LR\n A --> B" });
+  const converted = mermaidFixtureOf(look, boardSkeleton,
+    [{ id: "A", x: 0, y: 0 }, { id: "B", x: 102, y: 0 }], [["edge", "A", "B"]]);
+  const [, , arrow] = flowchartElementsOf(converted);
+  assert.equal(arrow.points.length, 2);
+  assert.equal(segmentLengthPx(arrowSegmentsOf(arrow)[0]), 32);
+});
+
 // Spec: IMPS-767
 test("given a wrapped node label, when the Page finishes a flowchart, then it routes the edge after fitting the label", async () => {
   const { boardSkeleton, mermaidElementsOf, mermaidLookOf } = await loadPageModule("mermaid-look.mjs");

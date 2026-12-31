@@ -7,9 +7,17 @@ const NOT_EQUAL = String.fromCharCode(0x2260);
 const FENCE = /^ {0,3}(`{3,}|~{3,})\s*([^\s`]*)/;
 const HEADING = /^ {0,3}(#{1,6})\s+(.*?)\s*#*\s*$/;
 // Spec: FR-093a, IMPS-185
-const STYLE_WORDS = /^(classDef|class|cssClass|style|linkStyle|click)\b/i;
+const STYLE_WORDS = /^(classDef|class|cssClass|style|linkStyle|click)(?=\s|$)/i;
 const DIRECTIVE = /%%\{[\s\S]*?\}%%/g;
-const CLASS_SHORTHAND = /:::[A-Za-z0-9_-]+/g;
+const CLASS_SHORTHAND = /:::[\p{L}\p{N}\p{M}_-]+/gu;
+const BARE_CLASS_NAME = String.raw`[\p{L}\p{N}\p{M}_-]+`;
+const QUOTED_CLASS_NAME = "`[^`\\r\\n]+`";
+const CLASS_HEADER = String.raw`^(\s*)class\s+(${QUOTED_CLASS_NAME}|${BARE_CLASS_NAME})(?:~[^"{;\r\n]*~)?(?:\s*\["(?:\\.|[^"\\])*"\])?`;
+const CLASS_BLOCK = new RegExp(String.raw`${CLASS_HEADER}\s*\{(.*)$`, "u");
+const CLASS_DECLARATION = new RegExp(String.raw`${CLASS_HEADER}\s*$`, "u");
+const CLASS_REFERENCES = new RegExp(`${QUOTED_CLASS_NAME}|${BARE_CLASS_NAME}`, "gu");
+const STATEMENT_BOUNDARIES = /(;)/g;
+const CLASS_STATEMENT_BOUNDARIES = /`[^`]*`|"(?:\\.|[^"\\])*"|([;}])/g;
 const MAX_LISTED_BLOCKS = 10;
 
 // Summary: replaceNotEqual shall replace each not-equal sign (U+2260) with "!=" and return { text, replaced }.
@@ -99,68 +107,98 @@ function pickMermaid(markdown, choice) {
   return pickBlock(markdown, "mermaid", choice);
 }
 
-// Summary: stripStyles shall take out the style statements that the Board Server refuses and return { source, stripped, dropped }.
-// Spec: IMPS-185, FR-549, FR-550, FR-093a
-// Why: These are classDef, class, cssClass, style, linkStyle, and click statements, %%{...}%% directives, and
-// ":::name" after a node. A class diagram block "class Animal { +name }" becomes the member lines
-// "Animal : +name", which the Board Server takes. `stripped` counts the statements taken out or rewritten.
-// `dropped` counts the classes that are gone from the drawing, because their only statement was a declaration.
+// @purity pure
+function statementBoundaryOf(line, boundaries, separator) {
+  for (const boundary of line.matchAll(boundaries)) {
+    if (boundary[1] === undefined) continue;
+    if (boundary[1] === separator) return boundary;
+  }
+  return undefined;
+}
+
+// @purity pure
+function classMembersOf(lines, openingLineIndex, firstMemberLine) {
+  const members = [];
+  let lineIndex = openingLineIndex;
+  let memberLine = firstMemberLine;
+  let closingBrace = statementBoundaryOf(memberLine, CLASS_STATEMENT_BOUNDARIES, "}");
+  while (!closingBrace && lineIndex + 1 < lines.length) {
+    if (memberLine.trim() !== "") members.push(memberLine.trim());
+    lineIndex += 1;
+    memberLine = lines[lineIndex];
+    closingBrace = statementBoundaryOf(memberLine, CLASS_STATEMENT_BOUNDARIES, "}");
+  }
+  const lastMember = memberLine.slice(0, closingBrace?.index).trim();
+  if (lastMember !== "") members.push(lastMember);
+  const suffix = closingBrace ? memberLine.slice(closingBrace.index + 1).replace(/^\s*;/, "") : "";
+  return { members, lineIndex, suffix };
+}
+
+// @purity pure
+function classIdOf(name) {
+  return name.startsWith("`") ? name.slice(1, -1) : name;
+}
+
+// Spec: IMPS-185, FR-138, FR-549, FR-550, FR-093a
+// Why: The Board Server refuses class statements, including declarations carrying a display label.
 // @purity pure
 function stripStyles(source) {
-  let stripped = 0;
-  const declared = [];
-  const isClassDiagram = /^\s*(%%[^\n]*\n\s*)*classDiagram\b/.test(String(source));
-  let text = String(source).replace(/\r\n?/g, "\n").replace(DIRECTIVE, () => {
-    // @purity non-pure
-    stripped += 1;
-    return "";
-  });
-  text = text.replace(CLASS_SHORTHAND, () => {
-    // @purity non-pure
-    stripped += 1;
-    return "";
-  });
+  const declared = new Set();
+  const normalized = String(source).replace(/\r\n?/g, "\n");
+  const directiveCount = [...normalized.matchAll(DIRECTIVE)].length;
+  const withoutDirectives = normalized.replace(DIRECTIVE, "");
+  const shorthandCount = [...withoutDirectives.matchAll(CLASS_SHORTHAND)].length;
+  const text = withoutDirectives.replace(CLASS_SHORTHAND, "");
+  const isClassDiagram = /^\s*(%%[^\n]*\n\s*)*classDiagram\b/.test(text);
+  let stripped = directiveCount + shorthandCount;
   const out = [];
   const lines = text.split("\n");
+  const boundaries = isClassDiagram ? CLASS_STATEMENT_BOUNDARIES : STATEMENT_BOUNDARIES;
   for (let i = 0; i < lines.length; i += 1) {
-    const line = lines[i];
-    const block = /^(\s*)class\s+([A-Za-z0-9_~<>,-]+)\s*\{(.*)$/.exec(line);
-    if (block) {
-      // Why: "class Name {" ... "}" becomes "Name : member" for each member.
-      const [, indent, name, rest] = block;
-      const members = [];
-      let tail = rest;
-      while (!tail.includes("}") && i + 1 < lines.length) {
-        if (tail.trim() !== "") members.push(tail.trim());
-        i += 1;
-        tail = lines[i];
-      }
-      const inside = tail.split("}")[0].trim();
-      if (inside !== "") members.push(inside);
-      for (const member of members) out.push(`${indent}${name.split("~")[0]} : ${member}`);
-      if (members.length === 0) declared.push(name.split("~")[0]);
-      stripped += 1;
-      continue;
-    }
-    const statements = line.split(";");
-    const kept = statements.filter((statement) => {
-      // @purity non-pure
-      if (STYLE_WORDS.test(statement.trim())) {
+    let remaining = lines[i];
+    const strippedAtLineStart = stripped;
+    const keptStatements = [];
+    while (true) {
+      const block = isClassDiagram ? CLASS_BLOCK.exec(remaining) : null;
+      if (block) {
+        const prefix = keptStatements.join(";");
+        if (prefix.trim() !== "") out.push(prefix);
+        keptStatements.length = 0;
+
+        const [, indent, name, firstMemberLine] = block;
+        const { members, lineIndex, suffix } = classMembersOf(lines, i, firstMemberLine);
+        for (const member of members) out.push(`${indent}${name} : ${member}`);
+        if (members.length === 0) declared.add(classIdOf(name));
         stripped += 1;
-        const declaration = /^class\s+([A-Za-z0-9_-]+)(~[^~]*~)?\s*$/.exec(statement.trim());
-        if (isClassDiagram && declaration) declared.push(declaration[1]);
-        return false;
+        i = lineIndex;
+        if (suffix.trim() === "") break;
+        remaining = suffix;
+        continue;
       }
-      return true;
-    });
-    // Why: A line that had only style statements goes away.
-    if (kept.length < statements.length && kept.every((s) => s.trim() === "")) continue;
-    out.push(kept.join(";"));
+
+      const boundary = statementBoundaryOf(remaining, boundaries, ";");
+      const statement = remaining.slice(0, boundary?.index);
+      const trimmed = statement.trim();
+      if (STYLE_WORDS.test(trimmed)) {
+        stripped += 1;
+        const declaration = isClassDiagram ? CLASS_DECLARATION.exec(trimmed) : null;
+        if (declaration) declared.add(classIdOf(declaration[2]));
+      } else {
+        keptStatements.push(statement);
+      }
+
+      if (!boundary) {
+        const keptLine = keptStatements.join(";");
+        if (stripped === strippedAtLineStart || keptLine.replace(/;/g, "").trim() !== "") out.push(keptLine);
+        break;
+      }
+      remaining = remaining.slice(boundary.index + 1);
+    }
   }
   const result = out.join("\n").replace(/\n{3,}/g, "\n\n").trim();
-  // Why: A declared class that no other statement names is gone from the drawing.
-  const body = result.replace(/^\s*classDiagram\b/, "");
-  const dropped = new Set(declared.filter((name) => !new RegExp(`(^|[^A-Za-z0-9_-])${name}([^A-Za-z0-9_-]|$)`).test(body))).size;
+  const body = result.replace(/^\s*(%%[^\n]*\n\s*)*classDiagram\b/, "");
+  const referencedIds = new Set([...body.matchAll(CLASS_REFERENCES)].map(([name]) => classIdOf(name)));
+  const dropped = [...declared].filter((id) => !referencedIds.has(id)).length;
   return { source: result, stripped, dropped };
 }
 

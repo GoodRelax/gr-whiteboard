@@ -71,7 +71,7 @@ test("AgentActivityStateMachine has every cell of the JSON master", () => {
   assert.deepEqual(sorted(AGENT_ACTIVITY_STATE_MACHINE), sorted(SPEC_ACTIVITY));
 });
 
-// Spec: FR-039, FR-1281
+// Spec: FR-039, FR-1281, FR-1282
 for (const cell of cellsOf(SPEC_ACTIVITY)) {
   test(cellTitleOf(SPEC_ACTIVITY.name, cell), () => {
     const { clock, posts, machine, send, read, reply, show } = machineWithPosts();
@@ -82,10 +82,11 @@ for (const cell of cellsOf(SPEC_ACTIVITY)) {
     clock.trace.length = 0;
     posts.length = 0;
     const postIdentity = cell.guard === "superseded post" ? Symbol() : machine.postIdentity;
-    const workCallCount = cell.guard === "current post and work call running" ? 1 : 0;
+    const workCallCount = cell.guard.endsWith("work call running") ? 1 : 0;
     const asked = /^the asked activity is `(\w+)`$/.exec(cell.guard);
     if (asked) show(asked[1]);
     else if (cell.trigger === "ReadHoldExpired" && cell.source === "Reading") clock.advance(2990);
+    else if (cell.trigger === "TurnEnded") send(cell.trigger, { workCallCount });
     else send(cell.trigger, { postIdentity, workCallCount });
 
     const effects = cell.effect.split(", ");
