@@ -332,12 +332,13 @@ const TOOLS = Object.freeze([
     run: drawTable,
   },
   {
-    // Spec: FR-308, FR-638, FR-639
+    // Spec: FR-263, FR-308, FR-638, FR-639
     name: "draw_skeletons",
     description: "Draw shapes, only when Mermaid and a table do not fit. Coordinates count from the Drawing Start Point: at, else below the lowest item;"
       + " at (0,0) makes them board coordinates.",
     inputSchema: inputOf({
-      elements: objectList(MAX_SKELETONS, "{type: rectangle|ellipse|diamond|text|arrow|line, id, x, y, width, height, label: {text}, text, points, start/end: {id}}"),
+      elements: objectList(MAX_SKELETONS, "{type: rectangle|ellipse|diamond|text|arrow|line, id, x, y, width, height, label: {text}, text, points, start/end: {id}}"
+        + " startArrowhead/endArrowhead: null|arrow|bar|dot|triangle|triangle_outline|diamond|diamond_outline."),
       file: FIELDS.text,
       blockNumber: FIELDS.count,
       heading: FIELDS.text,
@@ -352,7 +353,7 @@ const TOOLS = Object.freeze([
     name: "edit_items",
     description: "Change items by changes, ids=\"ID1,ID2\", or figure=ID. Negative width: give x and width of the left edge.",
     inputSchema: inputOf({
-      changes: objectList(200, "{id, x, y, deltaXPx, deltaYPx, width, height, angle, text, points, strokeColor, backgroundColor, ...}"),
+      changes: objectList(200, "{id, x, y, deltaXPx, deltaYPx, width, height, angle, text, points, strokeColor, backgroundColor, ...} Use points to reroute an arrow; elbowed:true opts into automatic routing."),
       ids: FIELDS.text,
       figure: FIELDS.text,
       color: { enum: [...COLOR_NAMES, "transparent"] },

@@ -989,7 +989,8 @@ test("given PageLibrariesUnavailable, when its next line is made, then the line 
 test("given no reply in time, when the tool fails, then the code is JobTimeout with the reason", () => {
   const timeout = networkError(Object.assign(new Error("no reply within 65000 ms"), { code: "Timeout" }));
   assert.deepEqual([timeout.code, timeout.detail], ["JobTimeout", "\"no reply within 65000 ms\""]);
-  assert.match(NEXT.JobTimeout, /^the page did not finish in time/);
+  // Spec: FR-1289, IMPS-780
+  assert.match(nextOf(timeout), /bring the board tab to the front.*read_status.*check the board/);
 });
 
 // Spec: FR-540

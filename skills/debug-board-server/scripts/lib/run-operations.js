@@ -7,8 +7,8 @@
 const { AppError } = require("./app-error");
 const { arrangePlan, parsedArrangeRequest } = require("./arrange-plan");
 const { addFiles, parsedImageFile } = require("./board-files");
-const { planDelete, changedList, boxOf, chooseOrigin, filterDrawResult, filterEditResult } = require("./operation-plans");
-const { CLAUDE_MARK, FRAMEWORK_MARK, isNewer, newerElements, putElements, toItems } = require("./board-store");
+const { planDelete, changedList, boxOf, chooseOrigin, filterDrawResult, filterEditResult, detachedArrowPatchesOf } = require("./operation-plans");
+const { CLAUDE_MARK, FRAMEWORK_MARK, bumpedElement, isNewer, newerElements, putElements, toItems } = require("./board-store");
 const { messageOf } = require("./keep-board-on-disk");
 const { highestIndexOf, planLoad } = require("./excalidraw-file-load-plan");
 const { parsedDrawRequest, parsedMermaidRequest, parsedEditRequest, parsedDeleteRequest } = require("./operation-request-rules");
@@ -107,25 +107,29 @@ function createRunOperations({
   }
 
   // Summary: applyEditResult shall apply an edit and the growth of its tables as one Operation.
-  // Spec: IMPS-132, IMPS-121, IMPS-223, FR-942, FR-943
-  // Why: An Element in both lists is written once, with the state of the growth. `ids` names the edited Elements only.
+  // Spec: IMPS-132, IMPS-121, IMPS-223, IMPS-779, FR-942, FR-943
   // @purity non-pure
   function applyEditResult(job, reply) {
     const list = filterEditResult(reply.elements, elements, job.changes.map((change) => change.id));
-    const growth = growthAfterEdit(job, list);
-    const grownIds = new Set(growth.changed.map((element) => element.id));
-    const all = [...list.filter((element) => !grownIds.has(element.id)), ...growth.changed];
-    const changed = applyOperationElements(job.opId, "edit", all, mergeAlone);
-    const editedIds = new Set(list.map((element) => element.id));
-    // Spec: FR-484
+    const editedById = new Map(newerElements(elements, list).map((element) => [element.id, element]));
+    const growth = growthAfterEdit(job, [...editedById.values()]);
+    const bindingPatches = detachedArrowPatchesOf(elements, editedById, job.changes);
+    const serverChangedIds = new Set([...growth.changed.map((element) => element.id), ...bindingPatches.keys()]);
+    const nextById = new Map([...editedById, ...growth.changed.map((element) => [element.id, element])]);
+    const nowMs = bindingPatches.size > 0 ? clock.now() : undefined;
+    for (const [id, patch] of bindingPatches) {
+      nextById.set(id, bumpedElement(nextById.get(id) || elements.get(id), patch, nowMs, nonce()));
+    }
+    const changed = applyOperationElements(job.opId, "edit", [...nextById.values()], mergeAlone);
+    // Spec: FR-484, FR-1288
     // Why: `opId` is absent when nothing changed (R3 Null Trap; `editReply` of the Control API).
     const result = {
       ...(changed.length > 0 ? { opId: job.opId } : {}),
-      ids: changed.map((element) => element.id).filter((elementId) => editedIds.has(elementId)),
+      ids: changed.map((element) => element.id).filter((elementId) => editedById.has(elementId)),
     };
     const reasons = new Set(growth.skipped.map((entry) => entry.reason));
     if (reasons.size > 0) result.tableResizeSkipReason = [...reasons].join(",");
-    return { changed, result, serverChanged: changed.filter((element) => grownIds.has(element.id)) };
+    return { changed, result, serverChanged: changed.filter((element) => serverChangedIds.has(element.id)) };
   }
 
   // Spec: IMPS-404, IMPS-405

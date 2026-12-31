@@ -218,6 +218,7 @@ function checkEditOnMixedBoard(changes, busy = new Set()) {
   const onBoard = board([
     elementOf("web"), elementOf("lbl", { type: "text", containerId: "web", text: "Web" }), elementOf("t1", { type: "text", text: "hi" }),
     elementOf("plain"), elementOf("arr", { type: "arrow" }),
+    elementOf("line", { type: "line", points: [[0, 0], [20, 0]] }),
   ]);
   return ops.parsedEditRequest({ changes }, onBoard, busy, MAX_TEXT_CHARS);
 }
@@ -227,6 +228,17 @@ test("parsedEditRequest takes a valid change of a shape with a label and of a te
   const check = checkEditOnMixedBoard;
   assert.equal(check([{ id: "web", backgroundColor: "#ffc9c9", text: "Web server" }]).length, 1);
   assert.equal(check([{ id: "t1", text: "new", fontSize: 30 }]).length, 1);
+});
+
+// Spec: FR-1286
+test("an explicit elbow routing choice is accepted only on an arrow edit with points", () => {
+  const points = [[0, 0], [20, 0], [20, 10]];
+  const change = { id: "arr", points, elbowed: true };
+  assert.deepEqual(checkEditOnMixedBoard([change]), [change]);
+  assert.equal(errorOf(() => checkEditOnMixedBoard([{ id: "arr", elbowed: true }])).field, "elbowed");
+  const lineChange = { id: "line", points };
+  assert.deepEqual(checkEditOnMixedBoard([lineChange]), [lineChange]);
+  assert.equal(errorOf(() => checkEditOnMixedBoard([{ ...lineChange, elbowed: true }])).field, "elbowed");
 });
 
 // Spec: IMPS-123, FR-486
@@ -526,26 +538,30 @@ test("given a result that changes the type of an Item, filterEditResult takes no
   assert.deepEqual(ops.filterEditResult([elementOf("db", { type: "ellipse", version: 2 })], onBoard, ["db"]), [], "an edit keeps the type of an Item");
 });
 
-// Spec: FR-263
-test("parsedDrawRequest takes the outline arrowheads, elbowed on an arrow, and roundness", () => {
+// Spec: SCN-697, FR-263
+test("parsedDrawRequest takes filled and outline diamond heads at either end, elbowed on an arrow, and roundness", () => {
   const allowed = [
     { type: "arrow", x: 0, y: 0, startArrowhead: "diamond_outline", endArrowhead: "triangle_outline", elbowed: true },
-    { type: "line", x: 0, y: 0, roundness: { type: 2 } },
+    { type: "arrow", x: 0, y: 0, startArrowhead: "diamond", endArrowhead: "diamond_outline" },
+    { type: "line", x: 0, y: 0, startArrowhead: "diamond_outline", endArrowhead: "diamond", roundness: { type: 2 } },
     { type: "rectangle", x: 0, y: 0, roundness: { type: 3 } },
     { type: "diamond", x: 0, y: 0, roundness: null },
   ];
-  assert.equal(ops.parsedDrawRequest({ elements: allowed }, new Map(), MAX_TEXT_CHARS).skeletons.length, 4);
+  const { skeletons } = ops.parsedDrawRequest({ elements: allowed }, new Map(), MAX_TEXT_CHARS);
+  assert.equal(skeletons.length, 5);
+  assert.deepEqual(skeletons.slice(1, 3).map((skeleton) => [skeleton.startArrowhead, skeleton.endArrowhead]),
+    [["diamond", "diamond_outline"], ["diamond_outline", "diamond"]]);
 });
 
 // Spec: FR-263, FR-088
-test("given elbowed off an arrow, a roundness of another form, or a closed diamond head, parsedDrawRequest refuses with InvalidElements", () => {
+test("given elbowed off an arrow, a roundness of another form, or an unknown head, parsedDrawRequest refuses with InvalidElements", () => {
   for (const [skeleton, field] of [
     [{ type: "line", x: 0, y: 0, elbowed: true }, "elbowed"],
     [{ type: "arrow", x: 0, y: 0, elbowed: "yes" }, "elbowed"],
     [{ type: "text", x: 0, y: 0, text: "t", roundness: null }, "roundness"],
     [{ type: "rectangle", x: 0, y: 0, roundness: { type: 1 } }, "roundness"],
     [{ type: "rectangle", x: 0, y: 0, roundness: { type: 3, value: 8 } }, "roundness"],
-    [{ type: "arrow", x: 0, y: 0, endArrowhead: "diamond" }, "endArrowhead"],
+    [{ type: "arrow", x: 0, y: 0, endArrowhead: "diamond_filled" }, "endArrowhead"],
   ]) {
     assert.equal(errorOf(() => ops.parsedDrawRequest({ elements: [skeleton] }, new Map(), MAX_TEXT_CHARS)).field, field, JSON.stringify(skeleton));
   }

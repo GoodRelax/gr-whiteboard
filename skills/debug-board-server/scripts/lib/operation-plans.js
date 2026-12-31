@@ -246,6 +246,32 @@ function filterEditResult(list, elements, changeIds) {
   return out;
 }
 
+// Spec: FR-1287, IMPS-779
+// @purity pure
+function detachedArrowPatchesOf(elements, editedById, changes) {
+  const removedArrowIdsByTarget = new Map();
+  for (const { id, points } of changes) {
+    if (points === undefined) continue;
+    const arrow = editedById.get(id);
+    if (arrow?.type !== "arrow" || arrow.elbowed === true) continue;
+    const previousArrow = elements.get(id);
+    const keptTargetIds = new Set([boundTo(arrow.startBinding), boundTo(arrow.endBinding)]);
+    for (const targetId of [boundTo(previousArrow.startBinding), boundTo(previousArrow.endBinding)]) {
+      if (targetId === null || keptTargetIds.has(targetId)) continue;
+      if (!removedArrowIdsByTarget.has(targetId)) removedArrowIdsByTarget.set(targetId, new Set());
+      removedArrowIdsByTarget.get(targetId).add(id);
+    }
+  }
+  const patches = new Map();
+  for (const [targetId, removedArrowIds] of removedArrowIdsByTarget) {
+    const target = editedById.get(targetId) || elements.get(targetId);
+    if (!target || target.isDeleted || !Array.isArray(target.boundElements)) continue;
+    const boundElements = target.boundElements.filter((bound) => !removedArrowIds.has(bound.id));
+    if (boundElements.length < target.boundElements.length) patches.set(targetId, { boundElements });
+  }
+  return patches;
+}
+
 module.exports = {
   PERMISSION_ABOVE,
   NEVER_IN_RESULT,
@@ -257,4 +283,5 @@ module.exports = {
   boxOf,
   filterDrawResult,
   filterEditResult,
+  detachedArrowPatchesOf,
 };

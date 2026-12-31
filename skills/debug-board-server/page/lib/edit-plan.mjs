@@ -60,33 +60,72 @@ export function isRightAngled(points) {
   return points.length >= 3 && points.every((point, i) => i === 0 || isLevel(points[i - 1], point) || isUpright(points[i - 1], point));
 }
 
-// Summary: movePoints shall return the new points (board coordinates) of an arrow whose start moves by `atStart` and end by `atEnd`.
-// Spec: FR-117, FR-524, FR-525, FR-526
-// Why: Both ends by the same amount: the whole arrow moves. A right-angled arrow stays right-angled: the point next to a moved end
-// follows it across its segment. Any other arrow: a point between the ends moves by its place along the arrow, so it keeps its form.
 // @purity pure
-export function movePoints(old, atStart, atEnd) {
-  const last = old.length - 1;
-  const isSameShift = atStart[0] === atEnd[0] && atStart[1] === atEnd[1];
-  if (!isSameShift && isRightAngled(old)) {
-    const moved = old.map((point) => [...point]);
-    const moveEnd = (end, next, by) => {
-      // @purity non-pure
-      moved[end] = [moved[end][0] + by[0], moved[end][1] + by[1]];
-      if (isLevel(old[end], old[next])) moved[next][1] += by[1];
-      else moved[next][0] += by[0];
-    };
-    moveEnd(0, 1, atStart);
-    moveEnd(last, last - 1, atEnd);
-    return moved;
+function straightRunOf(points, endIndex, step) {
+  let limitIndex = endIndex;
+  let perpendicularAxis;
+  for (let index = endIndex + step; index >= 0 && index < points.length; index += step) {
+    const from = points[index - step];
+    const to = points[index];
+    const isHorizontal = isLevel(from, to);
+    const isVertical = isUpright(from, to);
+    if (isHorizontal !== isVertical) {
+      const segmentPerpendicularAxis = isHorizontal ? 1 : 0;
+      if (perpendicularAxis !== undefined && perpendicularAxis !== segmentPerpendicularAxis) break;
+      perpendicularAxis = segmentPerpendicularAxis;
+    }
+    limitIndex = index;
+  }
+  return { limitIndex, perpendicularAxis: perpendicularAxis ?? 1 };
+}
+
+// Spec: FR-117, FR-524, FR-525, FR-526
+// @purity pure
+export function movePoints(points, startShiftPx, endShiftPx) {
+  const last = points.length - 1;
+  const isSameShift = isLevel(startShiftPx, endShiftPx) && isUpright(startShiftPx, endShiftPx);
+  if (!isSameShift && isRightAngled(points)) {
+    const startRun = straightRunOf(points, 0, 1);
+    const endRun = straightRunOf(points, last, -1);
+    const isSingleRun = startRun.limitIndex === last;
+    const startPerpendicularAxis = startRun.perpendicularAxis;
+    const endPerpendicularAxis = endRun.perpendicularAxis;
+    return points.map(
+      // @purity pure
+      ([pointXPx, pointYPx], index) => {
+        if (index === 0) return [pointXPx + startShiftPx[0], pointYPx + startShiftPx[1]];
+        if (index === last) return [pointXPx + endShiftPx[0], pointYPx + endShiftPx[1]];
+        const movedPoint = [pointXPx, pointYPx];
+        if (index <= startRun.limitIndex) movedPoint[startPerpendicularAxis] += startShiftPx[startPerpendicularAxis];
+        if (isSingleRun) {
+          // Why: With no existing bend, the last segment absorbs unequal perpendicular shifts.
+          if (index === last - 1 && Math.abs(startShiftPx[startPerpendicularAxis] - endShiftPx[startPerpendicularAxis]) >= AXIS_PX) {
+            const alongAxis = 1 - startPerpendicularAxis;
+            movedPoint[alongAxis] = points[last][alongAxis] + endShiftPx[alongAxis];
+          }
+        } else if (index >= endRun.limitIndex) {
+          movedPoint[endPerpendicularAxis] += endShiftPx[endPerpendicularAxis];
+        }
+        return movedPoint;
+      },
+    );
   }
   const alongPx = [0];
-  for (let i = 1; i <= last; i += 1) alongPx.push(alongPx[i - 1] + Math.hypot(old[i][0] - old[i - 1][0], old[i][1] - old[i - 1][1]));
-  return old.map(([pointX, pointY], i) => {
+  for (let index = 1; index <= last; index += 1) {
+    const [previousXPx, previousYPx] = points[index - 1];
+    const [pointXPx, pointYPx] = points[index];
+    alongPx.push(alongPx[index - 1] + Math.hypot(pointXPx - previousXPx, pointYPx - previousYPx));
+  }
+  return points.map(
     // @purity pure
-    const part = alongPx[last] > 0 ? alongPx[i] / alongPx[last] : i / last;
-    return [pointX + atStart[0] * (1 - part) + atEnd[0] * part, pointY + atStart[1] * (1 - part) + atEnd[1] * part];
-  });
+    ([pointXPx, pointYPx], index) => {
+      const part = alongPx[last] > 0 ? alongPx[index] / alongPx[last] : index / last;
+      return [
+        pointXPx + startShiftPx[0] * (1 - part) + endShiftPx[0] * part,
+        pointYPx + startShiftPx[1] * (1 - part) + endShiftPx[1] * part,
+      ];
+    },
+  );
 }
 
 // Summary: labelIdByContainerOf shall return the id of the label of each container of the scene.
@@ -168,7 +207,53 @@ function patchOf(change, element) {
   if (change.deltaYPx !== undefined) patch.y = element.y + change.deltaYPx;
   if (change.width !== undefined) patch.width = change.width;
   if (change.height !== undefined) patch.height = change.height;
+  if (change.points !== undefined) Object.assign(patch, routePatchOf(element, change));
   return patch;
+}
+
+// Spec: FR-265, FR-1286, IMPS-778
+// @purity pure
+function routePatchOf(element, { points, elbowed }) {
+  const { width, height } = sizeFromPoints({ ...element, points });
+  const route = { points, width, height };
+  if (element.type !== "arrow") return route;
+  if (elbowed === true) return { ...route, elbowed: true };
+  if (element.elbowed === true || elbowed === false) {
+    return { ...route, elbowed: false, fixedSegments: null, startIsSpecial: null, endIsSpecial: null };
+  }
+  return route;
+}
+
+// @purity pure
+function rotatedOffsetOf([offsetXPx, offsetYPx], angleRad) {
+  const cosine = Math.cos(angleRad);
+  const sine = Math.sin(angleRad);
+  return [offsetXPx * cosine - offsetYPx * sine, offsetXPx * sine + offsetYPx * cosine];
+}
+
+// Spec: FR-1287, IMPS-778
+// @purity pure
+function retainedBindingOf(binding, target, [pointXPx, pointYPx]) {
+  if (!binding) return binding;
+  if (!target || target.isDeleted) return null;
+  const { x, y, width, height, angle = 0 } = target;
+  const [offsetXPx, offsetYPx] = rotatedOffsetOf([pointXPx - x - width / 2, pointYPx - y - height / 2], -angle);
+  const distancePx = Math.hypot(Math.max(0, Math.abs(offsetXPx) - width / 2), Math.max(0, Math.abs(offsetYPx) - height / 2));
+  const gapPx = Number.isFinite(binding.gap) ? Math.max(0, binding.gap) : 0;
+  return distancePx <= gapPx + 1e-6 ? binding : null;
+}
+
+// Spec: FR-1287, IMPS-778, IMPS-779
+// Why: The Board Server removes the reciprocal link after the merge, since a losing arrow must keep it.
+// @purity pure
+function retainedArrowBindingsOf(arrow, startTarget, endTarget) {
+  const { x, y, points, startBinding, endBinding } = arrow;
+  const [startXPx, startYPx] = points[0];
+  const [endXPx, endYPx] = points.at(-1);
+  return {
+    startBinding: retainedBindingOf(startBinding, startTarget, [x + startXPx, y + startYPx]),
+    endBinding: retainedBindingOf(endBinding, endTarget, [x + endXPx, y + endYPx]),
+  };
 }
 
 // @purity pure
@@ -200,9 +285,9 @@ export function fontTextsOfEdit(scene, changes) {
 // @purity semi-pure-mutable
 export function editPlanOf(scene, changes, measure) {
   const draft = draftOf(scene);
-  // Why: Arrows and lines that a change moves itself: their bound shapes do not move them again (FR-117).
+  // Why: An explicit route or move already gives the line its own geometry for this Job.
   const movedLineIds = new Set(changes
-    .filter((change) => EDIT_MOVE_FIELDS.some((field) => change[field] !== undefined))
+    .filter((change) => change.points !== undefined || EDIT_MOVE_FIELDS.some((field) => change[field] !== undefined))
     .map((change) => change.id)
     .filter((id) => scene.has(id) && LINE_TYPES.includes(scene.get(id).type)));
   const shapeIds = new Set();
@@ -248,9 +333,17 @@ export function editPlanOf(scene, changes, measure) {
     }
     shapeIds.add(shape.id);
   }
+  // Spec: FR-1287, IMPS-778
+  for (const { id, points } of changes) {
+    const arrow = draft.get(id);
+    if (points === undefined || arrow.type !== "arrow" || arrow.elbowed === true || arrow.angle) continue;
+    const startTarget = draft.get(arrow.startBinding?.elementId);
+    const endTarget = draft.get(arrow.endBinding?.elementId);
+    draft.put({ ...arrow, ...retainedArrowBindingsOf(arrow, startTarget, endTarget) });
+  }
   // Why: Every shape moves its arrows once, from its box before the Job to its box after all changes.
   followArrows(scene, draft, movesOf(scene, draft, shapeIds), movedLineIds, measure);
-  return draft.changedById;
+  return new Map([...draft.changedById].filter(([id, element]) => JSON.stringify(element) !== JSON.stringify(scene.get(id))));
 }
 
 // @purity pure

@@ -70,7 +70,8 @@ const NEXT = Object.freeze({
   MermaidError: "fix the Mermaid source from the message and try once more; if it fails again, describe it with write_answer",
   MermaidUnsupported: "draw it with draw_table or draw_skeletons, or say that this Mermaid type works only as a picture",
   SnapshotFailed: "nothing changed; tell the user (the disk may be full)",
-  JobTimeout: "the page did not finish in time; call read_status, then try once more; if it fails again, ask the user to reload the board page",
+  // Spec: FR-1289, IMPS-780
+  JobTimeout: "no result arrived in time. Ask the user to bring the board tab to the front. Call read_status and check the board. Try once more only if the queue is empty and the result is missing. If it times out again, ask the user to reload the board page.",
   JobFailed: "try once more; if it fails again, ask the user to reload the board page",
   UnknownSend: "nothing was sent yet; wait for the next Send",
   UnknownRoute: "check the path and pass it as an absolute path",

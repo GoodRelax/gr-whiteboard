@@ -40,7 +40,7 @@ A generator script that draws JSON or a tree in monospace:
 - Colors: `#1e1e1e` for text (it turns white in dark mode), `#868e96` for headings and frames. No fill, `roughness: 0`.
 - Frame each nested object in gray. Make the frame wide enough for its longest line (characters x 9 px, plus a margin), or the text runs out.
 - Bind arrows with `start: {id}` and `end: {id}`. Keep the points at 0 or above, with the smallest x and y at the origin.
-- For the hollow head of a UML generalization, use the arrowhead `triangle_outline`; `diamond_outline` is the hollow diamond.
+- Use `triangle_outline` for UML generalization, `diamond_outline` for aggregation, and the filled `diamond` for composition. <!-- Spec: FR-263 -->
 
 ## 2. Read the board into a file
 

@@ -2268,7 +2268,7 @@ The `draw` body is `{elements: [Skeleton, ...], at?: {x, y}}`, with 1 to 500 Ske
 | `label` | shapes, arrow | Optional object `{text, fontSize?, strokeColor?, textAlign?, verticalAlign?}` with the same rules as for text. The Page puts the text into the shape (bound text). | FR-088 |
 | `points` | arrow, line | Optional list of 2 to 100 points `[x, y]`, counted from the Skeleton `x, y`, each number -100000 to 100000. | FR-088, FR-265 |
 | `start`, `end` | arrow | Optional `{id}`: the ID of a shape (`rectangle`, `ellipse`, `diamond`, or a Board Item of the three types, also `text` and `image`) in the same list or on the Board. The arrow binds to the shape. | FR-460 |
-| `startArrowhead`, `endArrowhead` | arrow, line | Optional: null, `arrow`, `bar`, `dot`, `triangle`, `triangle_outline`, `diamond_outline` (FR-263). Default: none at the start, `arrow` at the end of an arrow. | FR-088, FR-263 |
+| `startArrowhead`, `endArrowhead` | arrow, line | Optional: null, `arrow`, `bar`, `dot`, `triangle`, `triangle_outline`, `diamond` (filled), `diamond_outline` (FR-263). Default: none at the start, `arrow` at the end of an arrow. | FR-088, FR-263 |
 
 Never allowed: the types `image`, `freedraw`, `frame`, `magicframe`, `embeddable`, `iframe`, and the fields `link`, `customData`, `version`, `versionNonce`, `isDeleted`, `boundElements`, `containerId`, `groupIds`, `frameId` (NFR-014). The Board Server adds the mark (IMPS-101).
 
@@ -2294,7 +2294,8 @@ The `edit` body is `{changes: [Change, ...]}`, with 1 to 200 Changes. A Change i
 | `deltaXPx`, `deltaYPx` | Move by the given number of px, -100000 to 100000. Not with `x`/`y`. | FR-486 |
 | `width`, `height` | New size, 1 to 20000. Not for `text` (the size of a text follows the words of the text). | FR-486 |
 | `angle` | New angle in radians, -6.3 to 6.3. | FR-486 |
-| `points` | New points of an arrow or a line, by the rule of 5.10.1 (FR-265). | FR-486, FR-265 |
+| `points` | New points of an arrow or a line, by the rule of 5.10.1 (FR-265). With manual routing, these points give the width and height. A route edit also checks each existing binding against the final target box when the result is an unrotated non-elbow arrow. | FR-486, FR-265, FR-1286, FR-1287 |
+| `elbowed` | Optional Boolean for an arrow with `points`. `true` uses automatic elbow routing. With no `true`, explicit points convert an existing elbow arrow to a manually routed arrow. | FR-486, FR-1286 |
 | `text` | New text, rules as 5.10.1. Only for a Text Item, or a shape or arrow with bound text (the label changes). A shape or arrow without bound text gets an error (`field` = `text`). | FR-486, FR-026 |
 | `strokeColor`, `backgroundColor`, `fillStyle`, `strokeWidth`, `strokeStyle`, `roughness`, `opacity`, `fontSize`, `fontFamily`, `textAlign` | As 5.10.1, for the types where 5.10.1 allows the fields. | FR-486, NFR-009 |
 
@@ -2390,7 +2391,7 @@ The schema of the inputs is [mcp-tools.schema.json](schema/mcp-tools.schema.json
 | `draw_table` | `{rows? (1-40 x 1-10), or file? with blockNumber; usesHeaderRow?, tableTitle?, columnWidthsPx?, drawsOuterFrame? (default true), mergesFirstRowCells?, color?, idPrefix?, at?, board?}` | `ok opId=N opKind=table figure=fig-N elementCount=N box=... idPrefix=P [isShiftedToFreeSpace=true requestedPoint=X,Y] [convertedSignCount=N]` | FR-134, FR-135, FR-137, FR-1133, FR-1139, FR-1136 |
 | `draw_framework` | `{framework, subject? (1-200 characters), language? (`en` or `ja`, default `en`), at?, examples? ([{slotNumber, text}], FR-1200), idPrefix? (default `frameN`, FR-1201), board?}` | `ok opId=N opKind=draw figure=fig-N elementCount=N box=... idPrefix=P shape=S [isShiftedToFreeSpace=true requestedPoint=X,Y]` | FR-1161 to FR-1166 |
 | `draw_skeletons` | `{elements 1-500, or file? with blockNumber? or heading?; at?, board?}` | `ok opId=N opKind=draw figure=fig-N elementCount=N box=... ids=... [isShiftedToFreeSpace=true requestedPoint=X,Y]` | FR-262, FR-1135, FR-1136 |
-| `edit_items` | `{changes 1-200}` or `{ids: "ID,ID" (1-2000 IDs), color?, backgroundColor?, text?, deltaXPx?, deltaYPx?}` or `{figure, color?, backgroundColor?, deltaXPx?, deltaYPx?}`; `board?` | `ok opId=N opKind=edit editedCount=N [tableResizeSkipReason=REASON]` | FR-261, FR-311, FR-1129, FR-1130 |
+| `edit_items` | `{changes 1-200}` or `{ids: "ID,ID" (1-2000 IDs), color?, backgroundColor?, text?, deltaXPx?, deltaYPx?}` or `{figure, color?, backgroundColor?, deltaXPx?, deltaYPx?}`; `board?` | `ok opId=N opKind=edit editedCount=N [tableResizeSkipReason=REASON]` | FR-261, FR-311, FR-1129, FR-1130, FR-1286 to FR-1288 |
 | `arrange_figures` | `{aspectRatio ("W:H", example "16:9"), figures? (figure ids), gapPx? (0-2000, default 80), board?}` (R-306) | `ok opId=N opKind=edit editedCount=N box=X,Y,W,H` | FR-1127, FR-1128 |
 | `scroll_view` | `{focusId?, or figure?, or region?; board?}` (exactly one of the three) | `ok scroll openPageCount=N` | FR-1143 to FR-1145 |
 | `delete_items` | `{ids?, or figure?, or deletesAllItems: true; isDeletionPermitted?, board?}` | `ok opId=N opKind=delete deletedCount=N [askedCount=N] [labelCount=K]` | FR-100, FR-101, FR-261 |
@@ -2724,6 +2725,7 @@ Each sentence names a component of 4.2 as the subject. The table has a fourth co
 | IMPS-191 | The MCP Server shall pass the Board URL of FR-150 to the OS opener as one argument (`spawn` without a shell). | FR-150 | — |
 | IMPS-192 | The Skill shall hold the rule of FR-151 in `SKILL.md`. | FR-151 | — |
 | IMPS-193 | The skill `talk-on-board` shall name no CLI command. | FR-151 | — |
+| IMPS-780 | The MCP Server shall use one `next:` line for `JobTimeout` from the Board Server or a Control API timeout, advising the Agent to ask the Person to bring the Board tab to the front, call `read_status`, check the Board, try once more only if the queue is empty and the result is missing, and ask the Person to reload the Page if the retry times out. | FR-1289 | Owner decision |
 | IMPS-194 | The CLI and the MCP Server shall choose the fields with one `brief.js`. | FR-152 | R-033 |
 | IMPS-195 | The Page shall make the QR code with `qrcode-generator` 2.0.4 (MIT), loaded from the Board Server with a pinned version in the import map like Excalidraw and Mermaid. | FR-154 | R-038, R-325 |
 | IMPS-196 | The Board API shall serve the CA certificate of FR-560 at `GET /ca.crt` (in DER form, `application/x-x509-ca-cert`, as an attachment). | FR-560 | — |
@@ -2801,6 +2803,8 @@ Each sentence names a component of 4.2 as the subject. The table has a fourth co
 | IMPS-767 | For a `flowchart` or `graph` with `drawStyle` omitted, the Leader Page shall route edges with `flowchartElementsOf` after fitting the node labels, and place the offset label of each edge in the same group as the edge. | FR-1260 to FR-1262, FR-1283, FR-1284 | Owner decision |
 | IMPS-776 | The Leader Page shall route clear straight downward or rightward edges first, then the remaining edges, in source conversion order within each group. It shall test candidate routes through side midpoint ports and orthogonal channels against the stretches of routed edges and the opposing bindings of the same pair. If those reservations leave no route, it shall retry without the reservations and keep the converted edge if routing still fails. | FR-1261, FR-1283 | Owner decision |
 | IMPS-777 | The Leader Page shall reserve an endpoint segment of 50 px for `arrow`, 48 px for diamonds, or 30 px for the other heads at each applicable end, as permitted by the route. For a facing straight route it shall reduce the binding gaps when necessary to use the available span. It shall derive each binding's fixed point and gap from the endpoint at the center of the chosen side, with zero focus. | FR-1284 | Owner decision |
+| IMPS-778 | The Leader Page shall plan a manual arrow route from the given points and origin, with `elbowed: false` and null `fixedSegments`, `startIsSpecial`, and `endIsSpecial` on conversion, and shall check each endpoint binding of an unrotated arrow against the final target box using its stored gap. | FR-1286, FR-1287 | Owner decision |
+| IMPS-779 | When a rerouted arrow loses an endpoint binding and wins the version merge, the Board Server shall remove the reciprocal link in the same Operation if neither end remains bound to that box. | FR-1287 | Owner decision |
 
 #### 5.12.8 Many Boards (0.8.0)
 

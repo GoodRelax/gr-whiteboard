@@ -1015,7 +1015,7 @@
           "type": "array",
           "items": {
             "type": "object",
-            "$comment": "The Board Server checks each entry by drawing.schema.json#/$defs/skeleton."
+            "$comment": "The Board Server checks each entry by drawing.schema.json#/$defs/skeleton. The arrowhead enum includes diamond (filled) and diamond_outline for startArrowhead and endArrowhead."
           },
           "minItems": 1,
           "maxItems": 500

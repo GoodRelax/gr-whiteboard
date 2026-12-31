@@ -142,6 +142,7 @@
         "dot",
         "triangle",
         "triangle_outline",
+        "diamond",
         "diamond_outline"
       ]
     },
@@ -476,7 +477,7 @@
       "additionalProperties": false
     },
     "change": {
-      "description": "A change of one Item: `id` and one other field at least. A Change holds `x` and `y`, or `deltaXPx` and `deltaYPx`, not both. traces: FR-265, FR-486",
+      "description": "A change of one Item: `id` and one other field at least. A Change holds `x` and `y`, or `deltaXPx` and `deltaYPx`, not both. traces: FR-265, FR-486, FR-1286",
       "type": "object",
       "required": [
         "id"
@@ -542,9 +543,16 @@
         },
         "points": {
           "$ref": "#/$defs/points"
+        },
+        "elbowed": {
+          "description": "Only for an arrow with points. True keeps automatic elbow routing. traces: FR-1286",
+          "type": "boolean"
         }
       },
       "additionalProperties": false,
+      "dependentRequired": {
+        "elbowed": ["points"]
+      },
       "minProperties": 2,
       "not": {
         "allOf": [

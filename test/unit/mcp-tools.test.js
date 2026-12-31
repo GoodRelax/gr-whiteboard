@@ -1986,6 +1986,19 @@ async function startShiftedMermaidFake(t) {
   return fake;
 }
 
+// Spec: SCN-698, UC-13.OK, FR-1289, IMPS-780
+test("SCN-698: A Mermaid Job timeout tells the Agent how to recover before retrying", async (t) => {
+  const fake = await startFake(t, {
+    "POST /v1/boards/sales/mermaid": { status: 504, body: { errorCode: "JobTimeout", problemText: "the page did not finish job 1" } },
+  });
+  fake.session.bind("sales");
+  const result = await fake.call("draw_mermaid", { source: "graph LR; A-->B" });
+  assert.equal(result.isError, true);
+  assert.match(result.text, /^JobTimeout[^\n]*\nnext: .*bring the board tab to the front.*read_status.*check the board/);
+  assert.match(result.text, /Try once more only if the queue is empty and the result is missing.*reload the board page/);
+  assert.equal(fake.toolRequests().length, 1);
+});
+
 // Spec: SCN-597, UC-13.OK, FR-1141, FR-1142, IMPS-697
 test("SCN-597: The font of a Mermaid drawing - draw_mermaid passes font only when given", async (t) => {
   const fake = await startShiftedMermaidFake(t);

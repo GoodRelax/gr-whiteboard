@@ -1221,6 +1221,20 @@ test("should keep a right-angled arrow right-angled when one end moves", async (
   assert.deepEqual(bent, [[0, 0], [80, 0], [80, 100]]);
 });
 
+// Spec: FR-525
+test("a right-angled arrow carries each moved end through the first bend", async () => {
+  const { movePoints } = await loadPageModule("edit-plan.mjs");
+  const points = [[0, 0], [20, 0], [40, 0], [40, 20], [40, 40]];
+  assert.deepEqual(movePoints(points, [0, 10], [0, 0]), [[0, 10], [20, 10], [40, 10], [40, 20], [40, 40]]);
+  assert.deepEqual(movePoints(points, [0, 0], [10, 0]), [[0, 0], [20, 0], [50, 0], [50, 20], [50, 40]]);
+});
+
+// Spec: FR-525
+test("an arrow with one straight run can bend without gaining a point", async () => {
+  const { movePoints } = await loadPageModule("edit-plan.mjs");
+  assert.deepEqual(movePoints([[0, 0], [20, 0], [40, 0]], [0, 10], [0, 0]), [[0, 10], [40, 10], [40, 0]]);
+});
+
 // Summary: boxWithArrowScene shall return a scene of the shape "box" and the arrow "arrow" that starts at it.
 function boxWithArrowScene() {
   const box = elementOf("box", { x: 0, y: 0, width: 100, height: 50, boundElements: [{ id: "arrow", type: "arrow" }] });
@@ -1234,6 +1248,60 @@ test("given a shape with an arrow, when an edit moves the shape, then the plan m
   const planned = editPlanOf(boxWithArrowScene(), [{ id: "box", deltaXPx: 20 }], FAKE_MEASURE);
   assert.equal(planned.get("box").x, 20);
   assert.deepEqual([planned.get("arrow").x, planned.get("arrow").points[1][0]], [120, 80]);
+});
+
+// Spec: SCN-695, FR-1286, FR-1287, IMPS-778
+test("a manual route replaces the elbow, follows moved boxes, and unbinds the end that leaves its box", async () => {
+  const { editPlanOf, isRightAngled } = await loadPageModule("edit-plan.mjs");
+  const scene = boxWithArrowScene();
+  const arrow = {
+    ...scene.get("arrow"), x: 106, width: 88, points: [[0, 0], [88, 0]],
+    startBinding: { elementId: "box", gap: 6 }, endBinding: { elementId: "other", gap: 6 },
+    elbowed: true, fixedSegments: [{ index: 1, start: [0, 0], end: [88, 0] }], startIsSpecial: true, endIsSpecial: true,
+  };
+  scene.set("arrow", arrow);
+  const otherBindings = [{ id: "arrow", type: "arrow" }, { id: "label", type: "text" }];
+  scene.set("other", elementOf("other", { x: 200, y: 0, width: 100, height: 50, boundElements: otherBindings }));
+  const points = [[0, 0], [24, 0], [24, 40], [64, 40], [64, 0], [89, 0]];
+  const route = { id: "arrow", x: 105, y: 25, points };
+  const plan = editPlanOf(scene, [route], FAKE_MEASURE);
+  const edited = plan.get("arrow");
+  assert.deepEqual([edited.x, edited.y, edited.points, edited.width, edited.height], [105, 25, points, 89, 40]);
+  assert.deepEqual([edited.elbowed, edited.fixedSegments, edited.startIsSpecial, edited.endIsSpecial], [false, null, null, null]);
+  assert.deepEqual([edited.startBinding, edited.endBinding], [arrow.startBinding, arrow.endBinding]);
+  assert.equal(plan.size, 1);
+  assert.equal(editPlanOf(scene, [{ ...route, elbowed: true }], FAKE_MEASURE).get("arrow").elbowed, true);
+
+  const editedScene = new Map([...scene, ...plan]);
+  assert.equal(editPlanOf(editedScene, [route], FAKE_MEASURE).size, 0);
+  const moved = editPlanOf(editedScene, [{ id: "box", deltaXPx: 20, deltaYPx: 10 }], FAKE_MEASURE).get("arrow");
+  assert.deepEqual([moved.x, moved.y, moved.elbowed, isRightAngled(moved.points)], [125, 35, false, true]);
+  assert.deepEqual([moved.x + moved.points.at(-1)[0], moved.y + moved.points.at(-1)[1]], [194, 25]);
+
+  const detached = editPlanOf(editedScene, [{ id: "arrow", points: points.slice(0, -1) }], FAKE_MEASURE);
+  assert.deepEqual([detached.get("arrow").startBinding, detached.get("arrow").endBinding], [arrow.startBinding, null]);
+  assert.equal(detached.has("other"), false, "the Board Server removes the reciprocal link after the merge");
+  assert.deepEqual(editedScene.get("other").boundElements, otherBindings);
+});
+
+// Spec: FR-524
+test("a straight arrow keeps its middle point when both ends shift by nearly the same amount", async () => {
+  const { movePoints } = await loadPageModule("edit-plan.mjs");
+  const moved = movePoints([[0, 10], [50, 10], [100, 10]], [0, 0.1], [0, 0.10000000000000142]);
+  assert.deepEqual(moved.map(([x]) => x), [0, 50, 100]);
+});
+
+// Spec: FR-1287
+test("a rotated arrow keeps its existing binding when its route changes", async () => {
+  const { editPlanOf } = await loadPageModule("edit-plan.mjs");
+  const scene = boxWithArrowScene();
+  const arrow = { ...scene.get("arrow"), angle: Math.PI / 2 };
+  scene.set(arrow.id, arrow);
+  const points = [[0, 0], [80, 0]];
+  const planned = editPlanOf(scene, [{ id: arrow.id, x: 200, points }], FAKE_MEASURE);
+  assert.deepEqual(planned.get(arrow.id).points, points);
+  assert.deepEqual(planned.get(arrow.id).startBinding, arrow.startBinding);
+  assert.equal(planned.has("box"), false);
 });
 
 // Spec: FR-117

@@ -37,7 +37,7 @@ const STROKE_STYLES = Object.freeze(["solid", "dashed", "dotted"]);
 const TEXT_ALIGNS = Object.freeze(["left", "center", "right"]);
 const VERTICAL_ALIGNS = Object.freeze(["top", "middle", "bottom"]);
 // Spec: FR-263
-const ARROWHEADS = Object.freeze([null, "arrow", "bar", "dot", "triangle", "triangle_outline", "diamond_outline"]);
+const ARROWHEADS = Object.freeze([null, "arrow", "bar", "dot", "triangle", "triangle_outline", "diamond", "diamond_outline"]);
 // Spec: FR-263
 // Why: Excalidraw 0.18.1 knows the roundness types 2 (proportional, for lines and diamonds) and 3 (adaptive).
 const ROUNDNESS_TYPES = Object.freeze([2, 3]);
@@ -341,6 +341,7 @@ const CHANGE_STYLE_TYPES = Object.freeze({
   strokeStyle: "notText",
   roughness: "notText",
   points: LINEAR_TYPES,
+  elbowed: Object.freeze(["arrow"]),
 });
 const CHANGE_TEXT_FIELDS = Object.freeze(["text", "fontSize", "fontFamily", "textAlign"]);
 
@@ -459,6 +460,7 @@ function parsedEditRequest(body, elements, busyIds, maxTextChars, maxChanges = M
     fontFamily: rules.fontFamily.isAllowed,
     textAlign: rules.textAlign.isAllowed,
     points: rules.points.isAllowed,
+    elbowed: rules.elbowed.isAllowed,
   };
   const seen = new Set();
   const changesById = new Map(list.map((change) => [isPlainObject(change) ? change.id : undefined, change]));
@@ -483,6 +485,8 @@ function parsedEditRequest(body, elements, busyIds, maxTextChars, maxChanges = M
       if (!value[field]) throw invalid("InvalidChanges", index, field, `field ${field} cannot be changed`);
       if (!value[field](change[field])) throw invalid("InvalidChanges", index, field, `field ${field} has a bad value`);
     }
+    // Spec: FR-1286
+    if ("elbowed" in change && !("points" in change)) throw invalid("InvalidChanges", index, "elbowed", "give points with elbowed");
     const moves = ["deltaXPx", "deltaYPx"].find((field) => field in change);
     if (moves && ("x" in change || "y" in change)) throw invalid("InvalidChanges", index, moves, "use x/y or deltaXPx/deltaYPx, not both");
   });

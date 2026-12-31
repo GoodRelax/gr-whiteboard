@@ -558,6 +558,33 @@ test("an edit of a cell text grows its table in the same Operation", async (t) =
   assert.ok(grown.includes("t1-v1") && !grown.includes("t1-r1c1"), "the Leader gets the growth, not its own result");
 });
 
+// Spec: SCN-696, FR-1287, FR-1288, IMPS-779
+test("only a route that wins the version merge counts and removes its reciprocal binding", async (t) => {
+  const box = elementOf("box", { boundElements: [{ id: "arrow", type: "arrow" }] });
+  const arrow = elementOf("arrow", {
+    type: "arrow", x: box.x + box.width, y: box.y + box.height / 2, width: 100, height: 0,
+    elbowed: true, points: [[0, 0], [100, 0]], startBinding: { elementId: "box", gap: 6 },
+  });
+  const { session } = setup(t, { seed: [box, arrow] });
+  const page = join(session);
+  const points = [[0, 0], [50, 0], [50, 30], [100, 30]];
+  const change = { id: arrow.id, x: arrow.x + 40, points };
+  const editWithReply = async (element) => {
+    const edit = session.edit({ changes: [change] });
+    session.finishJob(page.pageId, { jobId: page.last("jobAssigned").jobId, isOk: true, elements: [element] });
+    return edit;
+  };
+  const applied = {
+    ...arrow, x: change.x, height: 30, points, version: 2, startBinding: null,
+    elbowed: false, fixedSegments: null, startIsSpecial: null, endIsSpecial: null,
+  };
+  assert.deepEqual((await editWithReply({ ...applied, version: arrow.version })).ids, []);
+  assert.equal(page.last("elementsChanged"), undefined);
+  assert.deepEqual((await editWithReply(applied)).ids, ["arrow"]);
+  assert.deepEqual(page.last("elementsChanged").elements.map(({ id, boundElements }) => [id, boundElements]), [["box", []]]);
+  assert.equal(session.undo({}).restoredCount, 2);
+});
+
 // Spec: IMPS-224, FR-612
 test("one undo takes back the edit of a cell text and the growth of its table", async (t) => {
   const { session, xOf } = await grownTableByEdit(t);

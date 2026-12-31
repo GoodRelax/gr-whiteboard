@@ -187,6 +187,28 @@ test("SCN-404: A clean Mermaid drawing", async ({ board }) => {
   }
 });
 
+// Spec: SCN-695, FR-1286, FR-1287, FR-1288
+test("a Mermaid arrow keeps a manual route on the Page and follows its box", async ({ board }) => {
+  const person = await board.open();
+  await board.tool("draw_mermaid", { source: "flowchart LR\n  A[Start] --> B[End]" });
+  await expect.poll(async () => (await person.elements()).some((element) => element.elbowed === true)).toBe(true);
+  const arrow = (await person.elements()).find((element) => element.elbowed === true);
+  const { id, startBinding, endBinding } = arrow;
+  const [endXPx, endYPx] = arrow.points.at(-1);
+  const points = [[0, 0], [0, 48], [endXPx, 48], [endXPx, endYPx]];
+  const changes = [{ id, points }];
+  expect(await board.tool("edit_items", { changes })).toMatch(/editedCount=1\b/);
+  await expect.poll(async () => {
+    const current = await person.element(id);
+    return [current.points, current.elbowed, current.startBinding?.elementId, current.endBinding?.elementId];
+  }).toEqual([points, false, startBinding.elementId, endBinding.elementId]);
+  await board.tool("edit_items", { changes: [{ id: startBinding.elementId, deltaXPx: 20 }] });
+  await expect.poll(async () => {
+    const current = await person.element(id);
+    return [current.x, current.points];
+  }).toEqual([arrow.x + 20, [[0, 0], [0, 48], [endXPx - 20, 48], [endXPx - 20, endYPx]]]);
+});
+
 // Spec: SCN-407, UC-13.OK, FR-921
 test("SCN-407: The line height of tables and Mermaid drawings", async ({ board }) => {
   await board.call("/open", { lineHeight: 2 });

@@ -837,6 +837,16 @@ Feature: Talk with Claude Code on a local whiteboard
       When the Agent posts /v1/boards/default/mermaid with a pie chart source
       Then mermaid replies 422 MermaidUnsupported
 
+    @UC-13.OK @FR-1289 @IMPS-780
+    Scenario: SCN-698 A Mermaid Job timeout tells the Agent how to recover before retrying
+      Given the Board Server replies 504 JobTimeout to a Mermaid drawing request
+      When the Agent calls draw_mermaid
+      Then the tool result has isError true and the error JobTimeout
+      And the next line asks the Agent to have the Person bring the Board tab to the front
+      And the line advises calling read_status and checking the Board before trying once more only if the queue is empty and the result is missing
+      And the line advises reloading the Page if the retry times out
+      And the tool sends only one drawing request
+
     @UC-13.OK @FR-096
     Scenario: SC-079 The first Mermaid Job loads Mermaid
       Given jobTimeoutMs is 15000
@@ -1111,6 +1121,8 @@ Feature: Talk with Claude Code on a local whiteboard
       Examples:
         | points                                | change                              | result |
         | [[0,0],[140,0],[140,290],[280,290]]   | "s1" deltaXPx 50, deltaYPx 100                  | the arrow stays right-angled |
+        | [[0,0],[20,0],[40,0],[40,20],[40,40]] | "s1" deltaYPx 10                               | the first three points move down 10 px |
+        | [[0,0],[20,0],[40,0],[40,20],[40,40]] | "s3" deltaXPx 10                               | the last three points move right 10 px |
         | [[0,0],[140,0],[140,290],[280,290]]   | "s1" and "s3" deltaXPx -50, deltaYPx -100       | the whole arrow moves by -50, -100 and the points of the arrow stay the same |
         | [[0,0],[100,-60],[200,60],[300,100]]  | "s3" deltaXPx 600                         | every segment grows, and no single segment takes the whole 600 |
 
@@ -2701,6 +2713,27 @@ Feature: Talk with Claude Code on a local whiteboard
       And it reserves draw_skeletons for shapes Mermaid cannot express and binds arrows joining boxes with start and end
       And it says to keep nodes, edges, labels, conditions, and colors when tidying
       And it says to add color or emphasis when tidying, or meaningful color in a new drawing, only on request
+
+    @UC-14.OK @FR-1286 @FR-1287 @IMPS-778
+    Scenario: SCN-695 A rerouted elbow arrow keeps its nearby bindings
+      Given an elbow arrow bound to two boxes
+      When the Agent edits its points and origin with a right-angled route within the binding gaps
+      Then the arrow keeps the given points as a non-elbow arrow, with size from the points
+      And moving a bound box with edit_items moves the attached end and keeps the route right-angled
+      But if the Agent edits the route again to leave one box, then that end and its reciprocal link are unbound
+
+    @UC-14.OK @FR-1287 @FR-1288 @IMPS-779
+    Scenario: SCN-696 An arrow route counts when it wins the version merge
+      Given a manual route moves an arrow end away from its bound box
+      When the Page returns the route at a version that loses the merge
+      Then editedCount is 0 and the box keeps its reciprocal link
+      When the Page returns the route at a version that wins the merge
+      Then editedCount is 1 and the box loses its reciprocal link in the same Operation
+
+    @UC-13.OK @FR-263
+    Scenario: SCN-697 Skeletons accept filled diamond arrowheads
+      When the Agent draws Skeletons with diamond at either end and diamond_outline at the other
+      Then the system accepts both arrowheads at both ends
 
   Rule: What the Skill tells the Agent (0.5.0; checked by inspection and in the UAT)
 
