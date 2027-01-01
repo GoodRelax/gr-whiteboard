@@ -17,21 +17,21 @@ Spec: `docs/spec-ch1-2.md` (the first file of the spec) in the repository.
 node "SKILL_DIR/scripts/setup.js" --checks-lan-mode
 ```
 
-If `node` is not found, or the result has `"isNodeSupported": false`: Node.js 20 or later is needed. Show the user the official install command for their OS (Windows: `winget install OpenJS.NodeJS.LTS`, macOS: `brew install node`, Linux: see https://nodejs.org/). Run it only after a permission: a clear agreement of the user in this chat. <!-- Spec: FR-057, FR-885 -->
+If `node` is missing or the result has `"isNodeSupported": false`, get Node.js 20 or later. On Windows, show `winget install OpenJS.NodeJS.LTS`. On macOS, show `brew install node` if Homebrew is installed. Otherwise, on macOS or Linux, point the user to https://nodejs.org/. Run an install command only after clear agreement from the user in this chat. <!-- Spec: FR-057, FR-885 -->
 
-- Before you run it, tell the user: "Windows will ask for administrator approval (a window with a blue and yellow shield). It may open behind other windows. If nothing happens, look for a flashing icon on the taskbar and click Yes." On macOS, `brew` may ask for the user's password in the terminal. <!-- Spec: FR-886 -->
-- After the install, `node` may still not be found, because Windows gives the new PATH only to programs started later. Then use the full path of `node`, or ask the user to restart Claude Code. <!-- Spec: FR-887 -->
+- On Windows, warn before running the install. The administrator approval window has a blue and yellow shield and may appear behind other windows. If nothing happens, tell the user to look for a flashing taskbar icon and click Yes. On macOS, Homebrew may ask for the user's password in the terminal. <!-- Spec: FR-886 -->
+- After installing Node.js or Git, ask the user to quit and reopen Claude Desktop, or reopen the terminal and start Claude Code again. If `node` is still missing from the current terminal's PATH, use its full path for the check. <!-- Spec: FR-887 -->
 
 ## Debug
 
-These commands are for developers and for tests. `DIR` is the data folder of the plugin; `status` shows it as `dataRoot`. It has one folder `boards/<id>/` for each board, `archive/` for the archived ones, `lan/` for the certificate, and the logs. Without `--data-root`, the commands use the folder `.data` beside this file, not the data of the plugin.
+These commands are for developers and for tests. When starting a new server, `--data-root DIR` chooses its data folder. The default is `.data` beside this file. The folder holds `boards/<id>/`, `archive/`, `lan/`, and the logs. Commands find a running server by `--control-port` (default `47831`), even if it uses a different data folder. Check `dataRoot` in the `status` reply on that port before debugging or stopping the server.
 
 | Command | What it does |
 | ------- | ------------ |
 | `node "SKILL_DIR/scripts/board.js" status` | The state of the running Board Server (`state`, `isLanMode`, `logPath`, `dataRoot`) and each loaded board in `boards` (`id`, `title`, `openPageCount`, `watchers`). |
-| `node "SKILL_DIR/scripts/board.js" start --data-root DIR` | Starts the Board Server in the background and loads the board `default`, or the one of `--board ID`; `--skips-board` loads none. The board is served on this computer only (http on 127.0.0.1). |
-| `node "SKILL_DIR/scripts/board.js" start-lan-mode --data-root DIR` | Starts LAN mode beside the board on this computer, on port 47833, with no restart (after `setup.js --prepares-lan-mode --data-root DIR`); starts the Board Server first when none runs. The result has `isLanMode` and the LAN links. |
-| `node "SKILL_DIR/scripts/board.js" stop` | Saves the boards and stops the Board Server. |
+| `node "SKILL_DIR/scripts/board.js" start --data-root DIR` | Starts a server in the background if needed. Loads `default` or `--board ID`. Use `--skips-board` to load none. The default local ports on `127.0.0.1` are HTTP `47830` for boards and `47831` for control. |
+| `node "SKILL_DIR/scripts/board.js" start-lan-mode --data-root DIR` | After `setup.js --prepares-lan-mode --data-root DIR`, starts LAN mode without a restart. Starts the server first if needed. On all IPv4 interfaces, HTTPS `47833` serves all loaded boards and HTTP `47832` serves the public CA certificate if that port is available. Allow access only on trusted private networks. The result has `isLanMode` and the LAN links. |
+| `node "SKILL_DIR/scripts/board.js" stop` | Saves and closes all boards on that server, then stops it and ends LAN mode. |
 | `node "SKILL_DIR/scripts/setup.js" --prepares-lan-mode --data-root DIR --forge-dir DIR2` | Installs node-forge into DIR2 and makes the LAN certificate in DIR. |
 
 The results of `start` and `status` show `***` in place of the Board Token of a link. `--shows-link` prints the whole link, which is a key to the board: never paste it into the chat or onto the board.

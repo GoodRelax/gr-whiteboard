@@ -3,7 +3,7 @@
 
 import React from "react";
 import { isLanModeEndedAt } from "./cert-lifetime.mjs";
-import { CopyButton, JoinDialog } from "./join-dialog.mjs";
+import { CopyButton, JoinDialog, PaletteDialog } from "./join-dialog.mjs";
 import { textOf } from "./ui-text.mjs";
 import {
   autoSendTipOf, connectionTipOf, hasOfferedLanLinks, isJoinButtonShown, isLanModeOff, sendTipOf, statusMarkOf, statusTipOf,
@@ -124,30 +124,21 @@ function ConnectionMark({ texts, view, onLanNoteOpen }) {
   }, h(Glyph, { name: chain === "off" ? "unlink" : "link", strokeWidth: chain === "leader" ? 3 : 2 }));
 }
 
-// Summary: LanModeDialog shall show `TXT-55` and `TXT-56` while LAN mode is off, or `TXT-108` after `caNotAfter`.
 // Spec: FR-1149, FR-1221, IMPS-730
 // Provisional: OPI-10
-// Why: `nowMs` is the clock of the Page (IMPS-730).
-// @purity pure
+// @purity semi-pure-mutable
 function LanModeDialog({ texts, onClose, nowMs = Date.now() }) {
   const lines = isLanModeEndedAt(nowMs) ? ["TXT-108"] : ["TXT-55", "TXT-56"];
-  return h("div", { className: "wbp-dialog-backdrop", onClick: onClose },
-    h("div", { className: "wbp-dialog", role: "dialog", "aria-modal": "true", onClick: (event) => event.stopPropagation() },
-      h("strong", null, textOf(texts, "TXT-54")),
-      ...lines.map((id) => h("div", { key: id }, textOf(texts, id))),
-      h("button", { type: "button", className: "wbp-text-button", onClick: onClose }, textOf(texts, "TXT-43"))));
+  return h(PaletteDialog, { texts, title: textOf(texts, "TXT-54"), onClose },
+    ...lines.map((id) => h("div", { key: id }, textOf(texts, id))));
 }
 
-// Summary: NoLanAddressDialog shall show `TXT-110` while LAN mode is on and no address is offered, in place of the Join dialog.
 // Spec: FR-1242, IMPS-743
 // Provisional: OPI-10
 // @purity pure
 function NoLanAddressDialog({ texts, onClose }) {
-  return h("div", { className: "wbp-dialog-backdrop", onClick: onClose },
-    h("div", { className: "wbp-dialog", role: "dialog", "aria-modal": "true", onClick: (event) => event.stopPropagation() },
-      h("strong", null, textOf(texts, "TXT-54")),
-      h("div", null, textOf(texts, "TXT-110")),
-      h("button", { type: "button", className: "wbp-text-button", onClick: onClose }, textOf(texts, "TXT-43"))));
+  return h(PaletteDialog, { texts, title: textOf(texts, "TXT-54"), onClose },
+    h("div", null, textOf(texts, "TXT-110")));
 }
 
 // Summary: joinDialogOf shall return the Join dialog with the offered links, or the dialog of `TXT-110` when no link is offered.
@@ -247,7 +238,15 @@ export function createPalette({ texts, actions, subscribe, initialView }) {
       }, h(Glyph, { name: "auto" })),
       h("div", { className: "wbp-sep" }),
       h(StatusMark, { texts, view }),
-      h(ConnectionMark, { texts, view, onLanNoteOpen: () => setLanNoteOpen(true) }),
+      h(ConnectionMark, {
+        texts, view,
+        // Why: LAN mode that ends hides an open Join dialog; without this, the next start of LAN mode puts it over this dialog.
+        // @purity non-pure
+        onLanNoteOpen() {
+          setJoinOpen(false);
+          setLanNoteOpen(true);
+        },
+      }),
       isJoinButtonShown(view)
         ? h("button", { type: "button", className: "wbp-btn wbp-join", ...tipProps(textOf(texts, "TXT-18")), onClick: () => setJoinOpen(true) },
           h(Glyph, { name: "qr" }))

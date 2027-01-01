@@ -37,12 +37,12 @@ function caUrlOf(url) {
   }
 }
 
-// Summary: copyText shall copy a text to the clipboard of this device.
 // Spec: FR-164
-// Why: The text stays on this device: nothing is sent anywhere. A page without a secure context has no clipboard API.
+// Why: A page without a secure context has no clipboard API. While a modal is open, only its descendants can take focus.
 // @purity non-pure
-function copyText(text) {
+function copyText(text, button) {
   if (navigator.clipboard && window.isSecureContext) return navigator.clipboard.writeText(text);
+  const copyContainer = button.closest("dialog") ?? document.body;
   return new Promise((resolve, reject) => {
     // @purity non-pure
     const area = document.createElement("textarea");
@@ -50,7 +50,7 @@ function copyText(text) {
     area.setAttribute("readonly", "");
     area.style.position = "fixed";
     area.style.opacity = "0";
-    document.body.appendChild(area);
+    copyContainer.appendChild(area);
     area.select();
     const isCopied = document.execCommand("copy");
     area.remove();
@@ -106,7 +106,7 @@ function QrCode({ texts, text }) {
 // @purity non-pure
 export function CopyButton({ texts, text, titleId = "TXT-51" }) {
   const [labelId, setLabelId] = React.useState("TXT-48");
-  const onClick = () => copyText(text).then(() => setLabelId("TXT-49")).catch(() => setLabelId("TXT-50"));
+  const onClick = (event) => copyText(text, event.currentTarget).then(() => setLabelId("TXT-49")).catch(() => setLabelId("TXT-50"));
   return h("button", { type: "button", className: "wbp-text-button wbp-copy", title: textOf(texts, titleId), onClick }, textOf(texts, labelId));
 }
 
@@ -130,34 +130,85 @@ function JoinTarget({ texts, target }) {
     h("div", { className: "wbp-join-row" }, h("div", { className: "wbp-join-url" }, target.url), h(CopyButton, { texts, text: target.url })));
 }
 
-// Summary: JoinDialog shall show step 1, which trusts the CA of the Board once per device, and step 2, which opens the Board.
 // Spec: FR-576, FR-165, FR-1220
-// Why: The recommended address comes first; the others wait under "Other addresses". `nowMs` is the clock of the Page; in the deprecated
-// years, `TXT-107` stands above the QR code of the CA.
-// @purity pure
+// @purity semi-pure-mutable
 export function JoinDialog({ texts, targets, onClose, nowMs = Date.now() }) {
   const first = targets[0];
   const ca = first.caUrl ? { isUrlFound: true, url: first.caUrl } : caUrlOf(first.url);
   const others = targets.slice(1);
-  return h("div", { className: "wbp-dialog-backdrop", onClick: onClose },
-    h("div", { className: "wbp-dialog", role: "dialog", "aria-modal": "true", onClick: (event) => event.stopPropagation() },
-      h("strong", null, textOf(texts, "TXT-33")),
-      h("div", null, textOf(texts, "TXT-34")),
-      ca.isUrlFound ? h("div", { className: "wbp-join-step" },
-        h("strong", null, textOf(texts, "TXT-35")),
-        isCertDeprecatedAt(nowMs) ? h("div", { className: "wbp-join-note", role: "note" }, textOf(texts, "TXT-107")) : null,
-        h("div", { className: "wbp-join-target" },
-          h(QrCode, { texts, text: ca.url }),
-          h("div", { className: "wbp-join-row" },
-            h("div", { className: "wbp-join-url" }, h("a", { href: ca.url, download: "gr-whiteboard-ca.crt" }, ca.url)), h(CopyButton, { texts, text: ca.url }))),
-        h("ol", null, ...IPAD_STEP_IDS.map((id) => h("li", { key: id }, textOf(texts, id)))),
-        h("div", { className: "wbp-join-note" }, textOf(texts, "TXT-39")),
-        h("div", { className: "wbp-join-note" }, textOf(texts, "TXT-40"))) : null,
-      h("div", { className: "wbp-join-step" },
-        h("strong", null, textOf(texts, "TXT-41")),
-        h(JoinTarget, { texts, target: first }),
-        others.length > 0 ? h("details", null,
-          h("summary", null, textOf(texts, "TXT-42", { count: others.length })),
-          ...others.map((target) => h(JoinTarget, { key: target.url, texts, target }))) : null),
-      h("button", { type: "button", className: "wbp-text-button", onClick: onClose }, textOf(texts, "TXT-43"))));
+  return h(PaletteDialog, { texts, title: textOf(texts, "TXT-33"), onClose },
+    h("div", null, textOf(texts, "TXT-34")),
+    ca.isUrlFound ? h("div", { className: "wbp-join-step" },
+      h("strong", null, textOf(texts, "TXT-35")),
+      isCertDeprecatedAt(nowMs) ? h("div", { className: "wbp-join-note", role: "note" }, textOf(texts, "TXT-107")) : null,
+      h("div", { className: "wbp-join-target" },
+        h(QrCode, { texts, text: ca.url }),
+        h("div", { className: "wbp-join-row" },
+          h("div", { className: "wbp-join-url" }, h("a", { href: ca.url, download: "gr-whiteboard-ca.crt" }, ca.url)), h(CopyButton, { texts, text: ca.url }))),
+      h("ol", null, ...IPAD_STEP_IDS.map((id) => h("li", { key: id }, textOf(texts, id)))),
+      h("div", { className: "wbp-join-note" }, textOf(texts, "TXT-39")),
+      h("div", { className: "wbp-join-note" }, textOf(texts, "TXT-40"))) : null,
+    h("div", { className: "wbp-join-step" },
+      h("strong", null, textOf(texts, "TXT-41")),
+      h(JoinTarget, { texts, target: first }),
+      others.length > 0 ? h("details", null,
+        h("summary", null, textOf(texts, "TXT-42", { count: others.length })),
+        ...others.map((target) => h(JoinTarget, { key: target.url, texts, target }))) : null));
+}
+
+// Spec: FR-1291, FR-1292, FR-1293, IMPS-782, IMPS-783
+// @purity non-pure
+export function PaletteDialog({ texts, title, onClose, children }) {
+  const dialogRef = React.useRef(null);
+  const closeDialog = React.useEffectEvent(onClose);
+  const closeText = textOf(texts, "TXT-43");
+
+  React.useLayoutEffect(
+    // Why: The browser's top layer escapes the fixed palette's stacking context while the DOM ancestry supplies the theme.
+    // @purity non-pure
+    () => {
+      const dialog = dialogRef.current;
+
+      // @purity non-pure
+      function closeOnEscape(event) {
+        if (event.key !== "Escape") return;
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        closeDialog();
+      }
+
+      // @purity non-pure
+      function closeModal() {
+        window.removeEventListener("keydown", closeOnEscape, true);
+        dialog.close();
+      }
+
+      dialog.showModal();
+      window.addEventListener("keydown", closeOnEscape, true);
+      return closeModal;
+    },
+    [],
+  );
+
+  return h("dialog", {
+    ref: dialogRef, className: "wbp-dialog-backdrop", "aria-label": title,
+    onPointerDown: (event) => event.stopPropagation(),
+    // @purity non-pure
+    onClick(event) {
+      event.stopPropagation();
+      if (event.target === event.currentTarget) onClose();
+    },
+    // @purity non-pure
+    onCancel(event) {
+      event.preventDefault();
+      onClose();
+    },
+  },
+    h("div", { className: "wbp-dialog" },
+      h("div", { className: "wbp-dialog-header" },
+        h("strong", null, title),
+        h("button", { type: "button", className: "wbp-text-button wbp-dialog-close-cross", "aria-label": closeText, onClick: onClose }, "\u00d7")),
+      h("div", { className: "wbp-dialog-content" },
+        children,
+        h("button", { type: "button", className: "wbp-text-button wbp-dialog-close-footer", onClick: onClose }, closeText))));
 }

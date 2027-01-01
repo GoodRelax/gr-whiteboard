@@ -170,6 +170,18 @@ test("should hold the texts TXT-56 and TXT-107 to TXT-109 of 5.14, with the prov
   ]);
 });
 
+// Spec: FR-576, IMPS-206, 5.14
+test("should hold the approved Join network labels without provisional marks", () => {
+  for (const [id, wording] of [
+    ["TXT-102", "Wi-Fi"],
+    ["TXT-103", "Wired LAN"],
+    ["TXT-104", "Other type of network (not Wi-Fi, wired LAN, or virtual switch)"],
+    ["TXT-105", "Virtual switch (for virtual machines on this computer; other devices usually cannot connect)"],
+  ]) {
+    assert.deepEqual(TEXTS_DOCUMENT.texts.find((row) => row.id === id), { id, text: { en: wording } });
+  }
+});
+
 // Spec: 5.14, FR-1242, OPI-10
 test("should hold the text TXT-110 of 5.14 with the provisional mark", () => {
   const row = TEXTS_DOCUMENT.texts.find((entry) => entry.id === "TXT-110");

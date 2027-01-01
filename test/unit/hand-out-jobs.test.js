@@ -122,6 +122,26 @@ test("given a mermaid Job with no at, when it is queued, then its JobTimer is tw
   assert.deepEqual([job.source, job.x, job.y], ["graph LR; A -->", 100, 100]);
 });
 
+// Spec: SCN-703, UC-13.OK, FR-089, IMPS-90
+test("SCN-703: A Mermaid Job without at starts below the lowest current Item", () => {
+  const figureMark = { grwbKind: "claudeItem", grwbFigure: "fig-1" };
+  const leftBox = elementOf("left-box", { x: 100, y: 100, customData: figureMark });
+  const rightBox = elementOf("right-box", { x: 300, y: 100, customData: figureMark });
+  const movedBox = { ...rightBox, y: 400, version: 2 };
+  const belowNote = elementOf("below-note", { type: "text", text: "Below", x: 100, y: 200, height: 25 });
+  const rightNote = elementOf("right-note", { type: "text", text: "To the right", x: 600, y: 100, height: 100 });
+  for (const [lowestItem, elements, expectedStartYPx] of [
+    ["earlier Figure", [leftBox, rightBox], 190],
+    ["moved box", [leftBox, movedBox], 490],
+    ["free text below", [leftBox, rightBox, belowNote], 265],
+    ["free text to the right", [leftBox, rightBox, rightNote], 240],
+  ]) {
+    const { handOutJobs, leader } = setupWithLeader(noChange, elements);
+    handOutJobs.queueOperation({ kind: "mermaid", source: "graph LR; A-->B", at: null }, () => 2);
+    assert.equal(leader.last("jobAssigned").data.y, expectedStartYPx, lowestItem);
+  }
+});
+
 // Spec: FR-096, IMPS-114
 test("given a mermaid Job at the Leader, when the Leader replies MermaidError, then the Job fails with 422, a failure text of 300 signs, and OperationFailed", async () => {
   const { handOutJobs, emitted, leader } = setupWithLeader(noChange);

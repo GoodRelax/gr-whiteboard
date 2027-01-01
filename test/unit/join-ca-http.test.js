@@ -71,7 +71,15 @@ test("given no default route and no CA port, when lanLinksOf makes the targets, 
 
 // Spec: IMPS-206, IMPS-207
 test("given the names of interfaces, when kindOf reads them, then it names each wired, wifi, virtual, or other", () => {
-  assert.deepEqual(["en0", "eth0", "wlan0", "docker0", "utun3", "Mobile"].map(kindOf), ["wired", "wired", "wifi", "virtual", "virtual", "other"]);
+  assert.deepEqual(["en0", "eth0", "wlan0", "docker0", "utun3", "ZeroTier One Virtual Port", "Mobile"].map(kindOf), ["wired", "wired", "wifi", "virtual", "other", "other", "other"]);
+});
+
+// Spec: IMPS-206
+test("given Japanese Windows Ethernet names and a virtual switch, when kindOf classifies them, then it distinguishes wired and virtual", () => {
+  const ethernet = "\u30a4\u30fc\u30b5\u30cd\u30c3\u30c8";
+  assert.equal(kindOf(ethernet), "wired");
+  assert.equal(kindOf(`${ethernet} 2`), "wired");
+  assert.equal(kindOf("vEthernet (Default Switch)"), "virtual");
 });
 
 // Summary: withCaServer shall run `use` with a function that asks the CA server of `der` on a free port, and close the server after.

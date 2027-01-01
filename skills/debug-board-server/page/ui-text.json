@@ -616,29 +616,25 @@
       "id": "TXT-102",
       "text": {
         "en": "Wi-Fi"
-      },
-      "provisional": "OPI-10"
+      }
     },
     {
       "id": "TXT-103",
       "text": {
         "en": "Wired LAN"
-      },
-      "provisional": "OPI-10"
+      }
     },
     {
       "id": "TXT-104",
       "text": {
-        "en": "Other network"
-      },
-      "provisional": "OPI-10"
+        "en": "Other type of network (not Wi-Fi, wired LAN, or virtual switch)"
+      }
     },
     {
       "id": "TXT-105",
       "text": {
-        "en": "Virtual switch (usually not reachable from other devices)"
-      },
-      "provisional": "OPI-10"
+        "en": "Virtual switch (for virtual machines on this computer; other devices usually cannot connect)"
+      }
     },
     {
       "id": "TXT-106",

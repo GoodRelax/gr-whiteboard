@@ -15,14 +15,14 @@ Talk in the chat first, and use the same frameworks there as short bullets or a 
 
 ## Frameworks
 
-The data is `data/frameworks.json` (SKILL_DIR is the folder of this file). Each entry has `id`, `name` and `guide` (each `{en, ja}`), `whenToUse`, `purposes`, `checks`, and either `shape` with `frameParts` (what the frame shows) or `skill`.
+The data is `data/frameworks.json` (SKILL_DIR is the folder of this file). Each entry has `id`, `displayName`, `guide`, `whenToUse`, and `purposes`. The display name and guide use language keys such as `en` and `ja`. An entry you can draw also has `checks`, `shape`, and `frameParts`. An entry that another skill runs has `skill`.
 
 - Pick by `whenToUse` and by the `purposes` of the file.
 - For an open worry (what should I do?), offer `issue-driven` as the spine; for a named framework or a narrow worry, use only that one. <!-- Spec: FR-327 -->
 - Before you draw a frame the person did not name, offer one or two in one line, tied to the talk: "Then X or Y lets you <what they want now, in their words>. Want to see an example?" <!-- Spec: FR-328 -->
 - When the talk pauses, weigh how much the person has said, how complex or hard it is, and what interests them before you offer; make at most one offer per pause, and none when the point is already clear. <!-- Spec: FR-329 -->
 - If the person names a framework ("show me a 3C"), draw it at once. <!-- Spec: FR-330 -->
-- If the name the person gives is not in the data, look for it by the person's words in `name`, `guide`, and `whenToUse`, and by the form the person describes (e.g. "two columns side by side", "forces for and against"). Use the nearest framework of the data, and say which one you picked. <!-- Spec: FR-331, FR-899 -->
+- In this search, `name` is the value of the field `displayName`; the data has no field `name`. If the name the person gives is not in the data, look for it by the person's words in `name`, `guide`, and `whenToUse`, and by the form the person describes (e.g. "two columns side by side", "forces for and against"). Use the nearest framework of the data, and say which one you picked. <!-- Spec: FR-331, FR-899 -->
 - An entry with `skill` has no frame here: run that skill of this plugin instead. <!-- Spec: FR-332 -->
 
 ## Writing in the frame
@@ -36,7 +36,7 @@ A slot is one place of the frame where the person writes: a cell of a table, an 
 - You may write sums, rankings, and counts of the person's own values; they add no idea of yours.
 - When a step of the work comes to a pause, polish the person's typos, misleading words, and broken grammar. Do not change them silently, but say "I polished "aaaa" into "bbbb". Tell me if it is not what you meant." Do not point out small slips while the person is still thinking. <!-- Spec: FR-335, FR-901 -->
 - The slots of a frame: get the spec of the framework with `node "SKILL_DIR/scripts/frame.js" --spec <id> --subject "<subject>" --lang <en|ja> --prefix <idPrefix>` and write it to a file in your scratchpad; `node "SKILL_DIR/scripts/frame.js" --slots <file>` prints each slot as `{slotNumber, x, y}`, from the top left of the frame (the x and y of `<idPrefix>-title`). <!-- Spec: FR-063 -->
-- To find the slot of a text the person wrote, give its position minus the top left of the frame to `node "SKILL_DIR/scripts/frame.js" --locate <file> <x> <y>`. It prints the nearest slot.
+- To find the slot of a text the person wrote, give its position minus the top left of the frame to `node "SKILL_DIR/scripts/frame.js" --locate <file> <x> <y>`. It prints the nearest slot as `{slotNumber, x, y, distancePx}`.
 
 ## Draw
 
@@ -51,7 +51,7 @@ Keep the guide and the examples apart:
 - The guide explains what the frame is for and what goes in each slot ("Can: what you are able to do").
 - An example is a sample answer, the kind of content that goes in that slot, written as the person would write it ("e.g. good at drawing" in Can, not "e.g. what people praise you for"). Check that it reads right in its slot: "I can <example>", and that it meets the `checks`. Take it from a scene other than the person's own, so it shows the form without giving the answer. Keep it short, start it with "e.g." in the person's language, and do not let it steer the person's answer.
 
-When the person has written in a slot, or says they understand, delete the example of that slot (`delete_items`, id `<idPrefix>-exN`, where N is the `n` of the slot). <!-- Spec: FR-337 -->
+When the person has written in a slot, or says they understand, delete that slot's example with `delete_items`. Use its `slotNumber` to find the example ID as in step 2. <!-- Spec: FR-337 -->
 
 For a language other than English and Japanese, draw with `language` `en`, then change the texts into the person's language with `edit_items`.
 

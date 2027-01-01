@@ -20,7 +20,7 @@ Tests do not depend on each other. The tests share no state. The order of the te
 
 Use `node:test` and fake clocks for the dispatcher, TimerStateMachine, ActivitySenderStateMachine and ScrollHoldStateMachine checks (SCN-681 to SCN-684). For each state machine, compare every cell and guard branch with `docs/data/state-machines.json`, including the `ignore` and `error` cells.
 
-Run: `npm test` in the repository root (Node.js 20 or later). The test run needs no install.
+Before the first test run, run `npm install` and `node test/vendor-cache.js` in the repository root with Node.js 20 or later and internet access. Then run `npm test` in the repository root.
 
 Test records: `npm test` writes the JUnit report `.run/test-records/node-test.xml`, and the Playwright test writes the JUnit report `.run/test-records/e2e.xml`. `.gitignore` lists `.run/`, so the records stay out of git.
 
@@ -819,6 +819,15 @@ Feature: Talk with Claude Code on a local whiteboard
       And every new Element has the "claudeItem" mark and no link
       And mermaid replies 200 with an opId, ids, and the box of the drawing
 
+    @UC-13.OK @FR-089 @FR-475 @IMPS-90
+    Scenario: SCN-703 A Mermaid Figure clears the current Items without at
+      Given a Person has moved a box of an earlier Mermaid Figure
+      And the Person has written free text below and to the right of that Figure
+      And the text to the right has the lowest bottom edge on the Board
+      When the Agent calls draw_mermaid without at
+      Then the new Figure starts 40 px below the bottom of the text to the right
+      And the new Figure covers neither the earlier Figure nor either text
+
     @UC-13.OK @FR-479 @IMPS-114
     Scenario: SC-077 Mermaid cannot read the source
       When the Agent posts /v1/boards/default/mermaid with the source "graph LR; A -->"
@@ -1477,6 +1486,38 @@ Feature: Talk with Claude Code on a local whiteboard
       Then step 1 shows the QR code of http://192.168.10.3:47832/ca.crt and the iPad steps
       And step 2 shows "Wi-Fi - recommended (Wi-Fi, 192.168.10.3)" with the QR code of the address and a Copy button
       And the two virtual switches are under "Other addresses (2)"
+
+    @UC-10.OK @FR-1291 @FR-1292 @IMPS-782
+    Scenario Outline: SCN-700 The Join dialog can be closed at either end
+      Given the Page shows Join in a <window> window
+      When the Person presses Join
+      Then the dialog and backdrop cover the Board controls and the palette
+      And the cross and the button at the end both have the accessible name TXT-43
+      When the Person scrolls to the end of the dialog
+      Then the cross remains in place and both close buttons receive a press at their centers
+
+      Examples:
+        | window |
+        | wide   |
+        | narrow |
+
+    @UC-10.OK @UC-11.OK @FR-1293 @FR-974 @IMPS-372 @IMPS-783
+    Scenario: SCN-701 Escape closes the Join dialog and gives the keys back to the Board
+      Given the Join dialog is open
+      When the Person presses Escape
+      Then the dialog closes without passing Escape to Excalidraw
+      When the Person presses T without clicking the Board
+      Then Excalidraw chooses the text tool
+
+    @UC-10.OK @FR-1241 @FR-1293
+    Scenario: SCN-702 One dialog stays open when LAN mode ends and starts again
+      Given the Join dialog is open
+      When LAN mode ends
+      And the Person opens the dialog of TXT-54 at the connection mark
+      And LAN mode starts again
+      Then the Page shows one dialog
+      When the Person presses Escape
+      Then the Page shows no dialog
 
     @UC-10.OK @FR-164
     Scenario: SCN-358 Copy a Board URL
@@ -2999,7 +3040,7 @@ Feature: Talk with Claude Code on a local whiteboard
         | an SVG file of 1 kB                                                          |
         | a file with the mimeType image/png and a dataURL of the type image/gif       |
         | a PNG file with a dataURL text of 9 MB                                       |
-        | a PNG file of 5 MB, while the Board already holds 198 MB of dataURL text     |
+        | a PNG file of 5 MiB, while the Board already holds 198 MiB of dataURL text   |
 
     @UC-21.OK @FR-273 @FR-812 @FR-978 @IMPS-380 @FR-789
     Scenario: SCN-244 Save a Board to a file
@@ -3028,7 +3069,7 @@ Feature: Talk with Claude Code on a local whiteboard
         | file                                                 | reply                     |
         | "board.excalidraw", which is no absolute path        | an error, isError true    |
         | "C:/boards/notes.txt"                                | an error, isError true    |
-        | "C:/boards/big.excalidraw" of 33 MB                  | an error, isError true    |
+        | "C:/boards/big.excalidraw" of 33 MiB                 | an error, isError true    |
         | "C:/boards/other.excalidraw" with the type "drawing" | InvalidSource             |
         | "C:/boards/notes.json" with no type "excalidraw"     | InvalidSource             |
 

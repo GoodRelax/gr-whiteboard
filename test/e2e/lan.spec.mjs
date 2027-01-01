@@ -287,7 +287,7 @@ test("SCN-655: Join while LAN mode is on with no offered address", async ({ scop
   await expect(dialog).toContainText(textOf(TEXTS, "TXT-54"));
   await expect(dialog).toContainText(textOf(TEXTS, "TXT-110"));
   await expect(dialog.locator(".wbp-join-step")).toHaveCount(0);
-  await dialog.getByRole("button", { name: textOf(TEXTS, "TXT-43") }).click();
+  await dialog.locator(".wbp-dialog-close-footer").click();
   await expect(person.page.getByRole("dialog")).toHaveCount(0);
   await person.chain.click();
   await expect(person.page.getByRole("dialog"), "no dialog of FR-1149").toHaveCount(0);
@@ -339,10 +339,116 @@ test("SCN-283: A key after a dialog (the Join dialog)", async ({ scope, openOn }
   await startLanMode(board);
   const person = await board.open();
   const dialog = await joinDialogOf(person);
-  await dialog.getByRole("button", { name: textOf(TEXTS, "TXT-43") }).click();
+  await dialog.locator(".wbp-dialog-close-footer").click();
   await expect(person.page.getByRole("dialog")).toHaveCount(0);
   await expect.poll(() => person.hasBoardFocus(), { message: "the keys reach the Board" }).toBe(true);
   await person.page.keyboard.press("t");
   expect(await person.activeTool()).toBe("text");
   return undefined;
+});
+
+// Why: A stream event with a documentation address lets the dialog tests run on computers without an offered LAN address.
+async function openJoinDialogWithExampleLink(person) {
+  await person.page.evaluate(() => {
+    const lanLinks = [{
+      url: "https://192.0.2.1:47833/b/example/",
+      lanAddress: "192.0.2.1",
+      interfaceName: "Ethernet",
+      networkKind: "wired",
+      isRecommended: true,
+    }];
+    window.openedStreams.at(-1).dispatchEvent(new MessageEvent("lanModeChanged", {
+      data: JSON.stringify({ isLanMode: true, lanLinks }),
+    }));
+  });
+  return joinDialogOf(person);
+}
+
+for (const [windowSize, size] of [
+  ["wide", { width: 1000, height: 600 }],
+  ["narrow", { width: 390, height: 560 }],
+]) {
+  // Spec: SCN-700, UC-10.OK, FR-1291, FR-1292, IMPS-782
+  test(`SCN-700: The Join dialog can be closed at either end in a ${windowSize} window`, async ({ board }) => {
+    const person = await board.open({ size, prepare: recordStreams });
+    const { page } = person;
+    const dialog = await openJoinDialogWithExampleLink(person);
+    await person.palette.evaluate((palette) => {
+      palette.style.transform = "translateZ(0)";
+    });
+    expect(await dialog.evaluate((backdrop) => (
+      document.elementFromPoint(1, 1) === backdrop
+      && document.elementFromPoint(window.innerWidth - 2, window.innerHeight - 2) === backdrop
+    ))).toBe(true);
+
+    const cross = dialog.locator(".wbp-dialog-close-cross");
+    const footerClose = dialog.locator(".wbp-dialog-close-footer");
+    const closeText = textOf(TEXTS, "TXT-43");
+    await expect(cross).toHaveAccessibleName(closeText);
+    await expect(footerClose).toHaveAccessibleName(closeText);
+    await expect.poll(() => dialog.locator("canvas").evaluateAll((canvases) => (
+      canvases.length === 2 && canvases.every((canvas) => canvas.width === canvas.height)
+    ))).toBe(true);
+    await dialog.locator(".wbp-dialog-header strong").click();
+    await expect(dialog).toBeVisible();
+
+    const crossBox = await cross.boundingBox();
+    const scrollTop = await dialog.locator(".wbp-dialog-content").evaluate((content) => {
+      content.scrollTop = content.scrollHeight;
+      return content.scrollTop;
+    });
+    expect(scrollTop).toBeGreaterThan(0);
+    expect(await cross.boundingBox()).toEqual(crossBox);
+    for (const closeButton of [cross, footerClose]) {
+      expect(await closeButton.evaluate((button) => {
+        const { x, y, width, height } = button.getBoundingClientRect();
+        return document.elementFromPoint(x + width / 2, y + height / 2) === button;
+      })).toBe(true);
+    }
+
+    await cross.click();
+    await expect(dialog).toHaveCount(0);
+    await joinDialogOf(person);
+    await page.mouse.click(1, 1);
+    await expect(dialog).toHaveCount(0);
+  });
+}
+
+// Spec: SCN-701, UC-10.OK, UC-11.OK, FR-1293, FR-974, IMPS-372, IMPS-783
+test("SCN-701: Escape closes the Join dialog and gives the keys back to the Board", async ({ board }) => {
+  const person = await board.open({ prepare: recordStreams });
+  const { page } = person;
+  const dialog = await openJoinDialogWithExampleLink(person);
+  await page.evaluate(() => {
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") document.body.dataset.escapeReachedDocument = "true";
+    }, true);
+  });
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
+  await expect(page.locator("body")).not.toHaveAttribute("data-escape-reached-document", "true");
+  await expect.poll(() => person.hasBoardFocus()).toBe(true);
+  await page.keyboard.press("t");
+  expect(await person.activeTool()).toBe("text");
+  await page.keyboard.press("Escape");
+  await expect(page.locator("body")).toHaveAttribute("data-escape-reached-document", "true");
+});
+
+// Spec: SCN-702, UC-10.OK, FR-1241, FR-1293
+test("SCN-702: One dialog stays open when LAN mode ends and starts again", async ({ board }) => {
+  const person = await board.open({ prepare: recordStreams });
+  const { page } = person;
+  const dialog = await openJoinDialogWithExampleLink(person);
+  const lanLinks = [{ url: "https://192.0.2.1:47833/b/example/", lanAddress: "192.0.2.1", interfaceName: "Ethernet", networkKind: "wired", isRecommended: true }];
+  const changeLanMode = (data) => page.evaluate((text) => {
+    window.openedStreams.at(-1).dispatchEvent(new MessageEvent("lanModeChanged", { data: text }));
+  }, JSON.stringify(data));
+  await changeLanMode({ isLanMode: false, lanLinks: [] });
+  await expect(dialog).toHaveCount(0);
+  await person.palette.locator(".wbp-conn").click();
+  await expect(person.palette.locator("dialog")).toHaveCount(1);
+  await changeLanMode({ isLanMode: true, lanLinks });
+  await expect(person.palette.locator("dialog")).toHaveCount(1);
+  await page.keyboard.press("Escape");
+  await expect(person.palette.locator("dialog")).toHaveCount(0);
 });

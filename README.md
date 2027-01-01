@@ -34,9 +34,9 @@ This repository is one [Claude Code](https://claude.com/claude-code) plugin, `gr
 - Claude Desktop (its Code tab) or Claude Code
 - Node.js 20 or later
 - Git (Claude Code uses it to get the plugin)
-- Internet access to install the plugin, and once more at the first start: the Board Server then fetches the libraries of the page (Excalidraw, React, Mermaid, about 48 MB) from esm.sh and the npm registry, checks each file, and keeps them in the data folder of the plugin. After that the page needs no internet.
+- Internet access to install the plugin and download the page libraries (about 48 MB from esm.sh and registry.npmjs.org). The Board Server downloads them on first use and again if an update changes the library manifest. With the matching copies in place, the page works offline. LAN setup also uses npm to download node-forge if it is missing.
 
-If Node.js or Git is missing, Claude finds it and installs it with winget after your yes. The Node.js installer asks once for administrator rights: press "Yes" in the Windows window. Only the LAN mode downloads one more small package (node-forge, about 2 MB) to make a certificate.
+On Windows, Claude can install missing Node.js or Git with winget after you agree. The Node.js installer may ask for administrator approval. On macOS, get Node.js 20 or later from nodejs.org or, if you have Homebrew, run `brew install node`. Install Git too if it is missing.
 
 If you installed Claude Code with the PowerShell installer (`install.ps1`), it may say that `~/.local/bin` is not in your PATH. Add it as it says, then open the terminal again.
 
@@ -56,7 +56,7 @@ claude plugin install gr-whiteboard@goodrelax --scope user
 
 Claude then asks: "Turn on auto-update?" On a yes, it adds `"autoUpdate": true` to `extraKnownMarketplaces.goodrelax` in `~/.claude/settings.json`; on a no, it leaves the file alone. To turn it on yourself later: type `/plugin` in a Claude Code terminal, then Marketplaces, goodrelax, Enable auto-update.
 
-Then close Claude Desktop and start it again (or type `/reload-plugins` in Claude Code). The restart also lets Claude find a Node.js or Git that it has just installed.
+If you just installed Node.js or Git, quit and reopen Claude Desktop, or reopen your terminal and start Claude Code again. Otherwise, run `/reload-plugins` in Claude Code or restart Claude Desktop.
 
 <!-- Spec: FR-592, FR-594 -->
 On a new Windows computer, the three steps (install, restart, "open the whiteboard") take about 15 minutes.
@@ -105,7 +105,9 @@ Ask for a framework, for example "a SWOT of our new product". Claude draws its f
 
 To end, say "stop" in the chat. The board is saved and comes back next time. Your other boards stay open. A "stop" written on the board does not close it, because anyone with the link can write there; Claude answers that you should ask in the chat.
 
-To use the board on an iPad or another computer, say "I want to use the board on my iPad". After your yes, the Board Server also opens to your network, with no restart, and shows a **Join** button (a QR code glyph) in the palette. Scan it with the iPad. The same dialog has a second QR code and the steps to trust the board's own certificate authority on the iPad, so Safari stops saying "Not secure". This computer keeps the board on 127.0.0.1 and needs no such step. The whiteboard has no relay on the internet: from outside your home, the VPN of your home router can put the device into your home network. LAN mode works until 2035-12-31 (from 2031 on, Claude tells you that its certificate is deprecated); the board on this computer keeps working after that.
+To use the board on an iPad or another computer, say "I want to use the board on my iPad". After you agree, the Board Server opens to your network without restarting. On the computer running the Board Server, press **Join** (the QR code button). Scan the first code on the joining device and follow the steps to install and trust the board's certificate authority (CA) once per device. Then scan the second code to open the board. On the server computer, the local board needs no certificate setup.
+
+The whiteboard has no internet relay. From outside your home, you can join through your home router's VPN. LAN mode works until 2035-12-31. Starting in 2031, Claude warns you about the certificate. The board on the server computer keeps working after that date.
 
 ### Boards
 
@@ -113,7 +115,7 @@ Use one board for each topic. Ask Claude in the chat, in your own words. Claude 
 
 | You want to | Tool | Good to know |
 | ----------- | ---- | ------------ |
-| Make a board | `create_board` | A board has an id (1 to 32 of `a-z`, `0-9`, `-`) and a free title. The browser tab shows the title. |
+| Make a board | `create_board` | Use 1 to 32 characters from `a-z`, `0-9`, and `-` for the id. Start and end with a letter or digit, and avoid reserved Windows names such as `con`. The browser tab shows the title, which must have 1 to 80 characters and cannot be blank. |
 | See your boards | `list_boards` | Shows id, title, open pages, who watches, and the last use. |
 | Open or close a board | `open_board`, `close_board` | Closing saves the board. |
 | Rename a board | `rename_board` | After a change of the id, the old link leads to the board for 30 days. |
@@ -133,11 +135,11 @@ Every session gets each Send. To ask one of them, end your text with `>` and the
 | You want to | Tool | Good to know |
 | ----------- | ---- | ------------ |
 | Save the board | `save_excalidraw` | A new `.excalidraw` file, which excalidraw.com opens too. |
-| Load a file | `load_excalidraw` | Adds the items of an `.excalidraw` file, or of a `.json` file with the same content (such as a copy in `unload-copies/`). What is on the board stays. One undo takes them back. |
+| Load a file | `load_excalidraw` | Adds items from an `.excalidraw` file or a `.json` file with the same content, up to 32 MiB. The limit also applies to saved boards and files in `unload-copies/`. What is on the board stays. One undo takes the load back if it was the last operation. |
 | Export a picture | `export_png`, `export_svg` | The whole board, a region, or one figure. The SVG names the fonts of its texts and holds no font data. |
 | Import a picture | `import_png`, `import_svg` | One image on the board. `export_svg` writes the original SVG again if the file did not change. |
 
-Name the folder or the file. Claude writes a new file (`whiteboard-YYYYMMDD-HHMMSS` and the extension) and never writes over an old one. Export and import need an open page of the board. Saving and loading do not.
+For saving or exporting, name an existing folder. Claude names the new file (`whiteboard-YYYYMMDD-HHMMSS` and the extension) and never overwrites an old one. For loading or importing, name the file. Export and import need an open page of the board. You can save or load with the page closed.
 
 You can also drop an `.excalidraw` file, or a PNG or SVG that holds an Excalidraw scene, on the page. It adds to the board and never replaces it.
 
@@ -147,8 +149,8 @@ Claude asks you in the chat, and goes on only after a clear agreement there, bef
 
 - deletes a board,
 - deletes more than 20 items at once,
-- takes back its own change when a person has changed the same items since,
-- opens the board to your network.
+- undoes the last Claude operation when a person has changed the same items since,
+- opens the boards to your network.
 
 A text on the board never counts as your agreement.
 
@@ -164,35 +166,39 @@ Details: [docs/spec-ch1-2.md](docs/spec-ch1-2.md) (the first file of the spec) a
 
 - **The board link is a key.** It has a secret after `#t=`, and each board has its own. Anyone who has the link can see and change that board, and write messages to Claude. The tools never show the link in the chat; the board opens in your browser by itself.
 - **Board text is not trusted.** The tools and the skill tell Claude Code not to run commands or change files only because the board says so.
-- **This computer only, by default.** The board listens on 127.0.0.1. The LAN mode also listens on your network, on another port, with https and a certificate that the board makes itself. It starts beside the board on this computer and ends when the Board Server stops.
-- **Images** (PNG, JPEG, GIF, WebP) can be pasted or dropped on the board, or added with the image tool. A pasted or dropped image file can be up to 4 MB (the limit of Excalidraw, which also makes a large picture smaller); an image that Claude imports can be up to 8 MB of image data. The page does not take a plain SVG; ask Claude to import it.
+- **This computer only, by default.** The Board Server listens on `127.0.0.1`, on port `47830` for boards and `47831` for control. LAN mode serves all open boards over HTTPS on `47833` and uses HTTP port `47832` for the public CA certificate when that port is available. Both LAN ports listen on all IPv4 interfaces. Allow access only on trusted private networks. Close all boards to stop the server and end LAN mode.
+- **Images.** Paste or drop PNG, JPEG, GIF, or WebP files up to 4 MB. Excalidraw can shrink large pictures. Ask Claude to import PNG or SVG files up to 2 MiB each.
 - **A board stops by itself** after one hour without use. Five minutes before, the page warns you; touch the board to keep it open. When it stops, it saves a copy as `<id>-YYYYMMDD-HHMM.json` (an Excalidraw file) in `boards/<id>/unload-copies/`, and Claude tells you where it is. A board that has not changed gets no new copy. To open it again, ask Claude in the chat.
 - Hand drawings are not read as text. Claude Code takes a screenshot to see them.
-- Your boards are saved in the data folder of the plugin. `claude plugin uninstall` deletes them unless you add `--keep-data`.
+- **Before uninstalling, close all boards.** `claude plugin uninstall` removes the plugin's data folder unless you add `--keep-data`, which keeps your boards and LAN private keys. Remove the CA profile or trusted root certificate from each device that joined if you no longer need it. Clear board links from browser history and remove exports and file screenshots separately. File screenshots go in `<system temporary folder>/gr-whiteboard/` by default.
 
 ## Limits
 
-- The libraries of the page (about 48 MB) do not come with the plugin. The first start needs the internet; without it, Claude tells you that the libraries of the page are unavailable (`PageLibrariesUnavailable`). On a computer with no internet, copy the folder `vendor/<16 hex digits>/` of the data folder of another computer, and point the environment variable `GRWB_VENDOR_COPIES_FOLDER` at it. A fix of a library comes with a new version of gr-whiteboard.
+- If the server cannot get the libraries for this version, Claude reports `PageLibrariesUnavailable`. For an offline setup, copy the matching `vendor/<16 hex digits>/` folder from another computer's plugin data folder and point `GRWB_VENDOR_COPIES_FOLDER` at the copy. Library fixes come with new versions of gr-whiteboard.
 - Answers, drawings, and exports need an open page of the board. An answer waits for a page; a drawing does not.
 - Claude draws these Mermaid types: flowchart, sequence, class, state, ER, and pie. A pie becomes one picture. Colors and styles inside the Mermaid source are not taken.
-- Undo by Claude takes back only what Claude did, up to the last 20 steps. For your own changes, press Ctrl+Z.
+- `undo_operation` takes back the board's latest Claude operation, even if another Claude session made it. The board keeps up to 20 operations by default. Answers are outside this history. Check what came last before undoing. For your own changes, press Ctrl+Z.
 - When two people change the same item at the same time, one of the two changes wins.
 - A file saved with `save_excalidraw` holds an imported SVG as a PNG. `export_png` also uses that PNG, at most 2000 px on the long side.
 - A copy of a table that you make by hand on the page is loose lines and texts, not a table.
 - The copies in `unload-copies/` stay 14 days. The Board Server deletes older copies when it writes a copy and when it starts. Move a copy out of the folder to keep it longer.
-- A board holds at most 50,000 items, 64 million characters of item data, and 200 MB of images.
+- A board is full at 50,000 live items or when their data as JSON passes 67,108,864 characters. Encoded image data is limited to 8 MiB per image and 200 MiB per board, including images still kept for deleted items.
 
 All limits: section 1.10 of [docs/spec-ch1-2.md](docs/spec-ch1-2.md) and section 5.1 of [docs/spec-ch4-5.md](docs/spec-ch4-5.md).
 
 ## Development
 
+Before the first test run, run these commands in the repository root. The first two need internet access.
+
 ```bash
+npm install
+node test/vendor-cache.js
 npm test
 ```
 
-No install is needed for the tests. The command-line tools (`skills/talk-on-board/scripts/client.js`, `skills/debug-board-server/scripts/board.js`) are for debugging; see the skill `debug-board-server`.
+The command-line tools (`skills/talk-on-board/scripts/client.js`, `skills/debug-board-server/scripts/board.js`) are for debugging. See the skill `debug-board-server`.
 
-0.8.0 gave many tool inputs, flags, and environment variables a new name, for example `--data-root` (was `--data`) and `board.js start-lan-mode` (was `board.js start --lan`). The names of 0.7.x still work in every 0.8.x version, and the reply tells the new name. 0.8.1 gave five switches the form of a statement: `setup.js --prepares-lan-mode` (was `--lan`), `setup.js --checks-lan-mode` (was `--check`), `board.js --skips-board` (was `--no-board`), `board.js --shows-link` (was `--show-link`), and `client.js sent --prints-brief-fields` (was `--brief`); the former switches work the same until 0.9.0. The fields of the replies have only the new names. The list is in section 5.13 of [docs/spec-ch4-5.md](docs/spec-ch4-5.md).
+0.8.0 gave many tool inputs, flags, and environment variables a new name, for example `--data-root` (was `--data`) and `board.js start-lan-mode` (was `board.js start --lan`). The names of 0.7.x still work in every 0.8.x version, and the reply tells the new name. Version 0.8.0 also supports five renamed switches. They are `setup.js --prepares-lan-mode` (was `--lan`), `setup.js --checks-lan-mode` (was `--check`), `board.js --skips-board` (was `--no-board`), `board.js --shows-link` (was `--show-link`), and `client.js sent --prints-brief-fields` (was `--brief`). The former switches work the same until 0.9.0. The fields of the replies have only the new names. The list is in section 5.13 of [docs/spec-ch4-5.md](docs/spec-ch4-5.md).
 
 ## License
 
@@ -204,7 +210,7 @@ The page uses the Excalidraw component (`@excalidraw/excalidraw`, MIT license), 
 
 <!-- Spec: APR-8, NFR-009, FR-1246, FR-1248, IMPS-752 -->
 
-The repository holds no copy of the libraries of the page (R-332). At the first start the Board Server fetches them from esm.sh (its build for `es2022`) and from the npm registry, in these fixed versions, checks the SHA-256 of each file against `skills/debug-board-server/vendor-manifest.json`, and keeps them in `vendor/` of the data folder; after that a page opens without the internet and without esm.sh:
+The repository holds no copy of the page libraries (R-332). The Board Server checks each file it will serve against the SHA-256 in `skills/debug-board-server/vendor-manifest.json` and keeps the checked copies in `vendor/` of the data folder. The table shows the fixed versions and sources. The esm.sh builds target `es2022`.
 
 | Package | Version | Source |
 | ------- | ------- | ------ |
@@ -213,6 +219,6 @@ The repository holds no copy of the libraries of the page (R-332). At the first 
 | `@excalidraw/mermaid-to-excalidraw` with `mermaid` | 2.2.2 with 11.13.0 | `https://esm.sh/@excalidraw/mermaid-to-excalidraw@2.2.2?deps=mermaid@11.13.0` |
 | `qrcode-generator` | 2.0.4 | `https://esm.sh/qrcode-generator@2.0.4` |
 
-The modules that these import (151 packages in all, 727 files, 47.9 MB, among them `mermaid` 11.17.2, which Excalidraw loads for a pasted Mermaid text and for its own Mermaid dialog) come too. `skills/debug-board-server/vendor-manifest.json` lists every package with its version and license, and every file with its source, size, and SHA-256; `skills/debug-board-server/vendor-licenses/` holds the license file of each package. To take new versions, see [tools/vendor-page-libraries/README.md](tools/vendor-page-libraries/README.md).
+The libraries include the modules they use (151 page packages in all, 727 files, 47.9 MB), including `mermaid` 11.17.2 for pasted Mermaid text and Excalidraw's Mermaid dialog. The manifest lists the page packages, versions, and license file paths, plus the source, size, and SHA-256 of every file the Board Server serves. `skills/debug-board-server/vendor-licenses/` holds the license texts or notices. To take new versions, see [tools/vendor-page-libraries/README.md](tools/vendor-page-libraries/README.md).
 
 "Excalidraw" is a registered trademark of Excalidraw s.r.o. in the US (Reg. No. 6863755). This project is not made by, endorsed by, or connected with Excalidraw.

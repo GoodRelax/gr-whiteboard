@@ -14,7 +14,7 @@ Chapter 3 holds the behavior which a person, the Agent, or another program sees 
 | -- | -------------------- | ------ | ----- |
 | FR-001 | When `board.js start` runs and no Board Server answers on the control port, the system shall start the Board Server in the background. | UC-1.OK | — |
 | FR-374 | When `board.js start` runs and no Board Server answers on the control port and the Board Server is Ready, the system shall print the Board URL. | UC-1.OK | — |
-| FR-002 | When `board.js start` runs and a Board Server is running, the system shall print the same result with `isAlreadyRunning: true`. | UC-1.OK | R-315 (no mode to compare, ADR-57) |
+| FR-002 | When `board.js start` finds a Board Server on the selected control port that it can use (a version it can join, and not stopping), the system shall use that server even if `--data-root` names another folder, and print the start result with `isAlreadyRunning: true`. | UC-1.OK | R-315 (no mode to compare, ADR-57) |
 | FR-375 | When `board.js start` runs and a Board Server is running, the system shall start nothing. | UC-1.OK | R-315 (no mode to compare, ADR-57) |
 | FR-1235 | When `board.js start-lan-mode` runs, the system shall ask the Board Server for LAN mode (FR-1222), after a start of the Board Server as FR-001 when no Board Server answers on the control port. | UC-9.OK | R-315, ADR-57 |
 | FR-1236 | If the Board Server refuses LAN mode for `board.js start-lan-mode`, then the system shall print the error code of the refusal in the output of `board.js`. | G-3 | R-315 (the Board Server runs on with LAN mode off, FR-1227) |
@@ -237,7 +237,7 @@ Chapter 3 holds the behavior which a person, the Agent, or another program sees 
 | FR-504 | If a deletion would delete more than `largeDeletionItemCount` (5.1) Items (bound text does not count; every line, the header fill, and every cell text of a table counts as one Item) and the call has no `isDeletionPermitted: true`, then the system shall leave every Item of the Board in place. | UC-15.RJ1 | R-016 (2026-10-31), R-205, R-302 |
 | FR-102 | When the system applies an Operation to the Board, the system shall keep the state of the whole Board before the Operation for `undo_operation`. | UC-17.OK | — |
 | FR-505 | The system shall keep the last `undoDepth` (5.1) Operations. | UC-17.OK | R-302 |
-| FR-103 | When the Agent calls `undo_operation`, the system shall take back the last Operation that the system has not yet undone: the system gives each Element that the Operation changed the state of the Element before the Operation, and marks as deleted each Element that the Operation added. | UC-17.OK | ADR-34, R-302 |
+| FR-103 | When the Agent calls `undo_operation`, the system shall take back the latest remaining Operation in the Board's shared undo history, whichever session made it. The system restores the earlier state of each changed Element and marks each added Element as deleted. | UC-17.OK | ADR-34, R-302 |
 | FR-507 | When the system has taken back an Operation, the system shall show the Board after the undo on every Page. | UC-17.OK | ADR-34 |
 | FR-509 | When the system has taken back an Operation, the system shall reply with `opId`, the kind of the Operation, and the number of Items that came back (a bound text counts only when the container of the bound text did not come back too). | UC-17.OK | ADR-34 |
 | FR-510 | If the undo list holds no Operation when the Agent calls `undo_operation`, then the system shall report that the undo list holds no Operation to undo. | UC-17.RJ1 | ADR-34, R-302 |
@@ -366,7 +366,10 @@ Chapter 3 holds the behavior which a person, the Agent, or another program sees 
 | FR-573 | When the Board Server stops, the system shall give the Event `ServerStopped` the `reason` `"request"`, `"lastBoard"`, or `"noBoard"`. | GL-4 | R-039 |
 | FR-940 | When the system sends `BoardUnloaded` or `ServerStopped`, the system shall pass the Event to the Monitor through `client.js watch`. | GL-4 | R-039 |
 | FR-574 | When a Board stopped with the `reason` "idle", the system shall tell the Agent to tell the user in the chat that the Board stopped for no use, that the system saved the Board, and where the copy is. | GL-4 | R-039, R-302 |
-| FR-576 | The system shall show in the dialog each address with the label of the address, the interface of the address, and the address, the recommended address first and marked "recommended", and the other addresses under "Other addresses". | UC-10.OK | NG-1 |
+| FR-576 | The system shall show in the Join dialog each address with the label of its network kind (5.14), the name of its interface, and the address. The recommended address shall come first and be marked "recommended", with the other addresses under "Other addresses". | UC-10.OK | NG-1, Owner decision |
+| FR-1291 | While the Join dialog (FR-576), the LAN mode off dialog (FR-1149), or the no LAN address dialog (FR-1242) is open, the Page shall cover the whole window with the dialog and its backdrop above all Excalidraw and palette controls, in the theme of the Page. A press on the backdrop shall close the dialog. A press inside the dialog shall stay within the dialog. | UC-9.OK, UC-10.OK | Owner decision |
+| FR-1292 | While a dialog of FR-1291 is open, the Page shall show a cross button at its top right with the accessible name `TXT-43` (5.14) and a `TXT-43` button at the end of the dialog. The cross button shall stay in view while the contents scroll. A press on either button shall close the dialog. | UC-9.OK, UC-10.OK | Owner decision |
+| FR-1293 | When a Person presses Escape while a dialog of FR-1291 is open, the Page shall close the dialog and consume Escape before it reaches Excalidraw. The Page shall return the focus to the Board as in FR-974. | UC-9.OK, UC-10.OK, UC-11.OK | Owner decision |
 | FR-164 | The system shall show at each link in the dialog a "Copy" button that copies the link to the clipboard of the device that shows the dialog only. | UC-10.OK | ADR-46 |
 | FR-165 | The system shall show in the dialog the text `TXT-35` (5.14) with the QR code and link of the CA file and the iPad steps, then the text `TXT-41` (5.14) with the QR code of the board. | UC-10.OK | NG-2 |
 | FR-166 | While LAN mode is on and the CA exists, the system shall also listen on `--ca-port` (5.1, on all addresses) with plain http. | UC-10.OK | NG-3, R-302 |
@@ -399,8 +402,8 @@ Chapter 3 holds the behavior which a person, the Agent, or another program sees 
 | FR-588 | If a Board text asks to stop or close the Board, then the system shall tell the Agent to keep the Board open. | UC-8.RJ1 | R-061, R-302 |
 | FR-589 | If a Board text asks to stop or close the Board, then the system shall tell the Agent to answer on the Board, in the language of the Person, that the user has to ask in the Claude Code chat. | UC-8.RJ1 | R-061, R-302 |
 | FR-179 | The system shall list in the README what the user needs (Claude Desktop or Claude Code, Node.js 20 or later, Git, internet access). | G-2 | R-063, R-302 |
-| FR-591 | The system shall say in the README that the Agent installs a missing Node.js or Git with winget (the Node.js installer asks once for administrator rights). | G-2 | R-063, R-302 |
-| FR-592 | The system shall say in the README to restart Claude Desktop after the install. | G-2 | R-063 |
+| FR-591 | The system shall give installation steps in the README for missing Node.js or Git, including winget and the administrator prompt on Windows, and the Node.js installer or Homebrew if installed on macOS. | G-2 | R-063, R-302 |
+| FR-592 | The system shall say in the README to restart Claude Desktop or reopen the terminal and start Claude Code again after installing Node.js or Git. | G-2 | R-063 |
 | FR-593 | The system shall say in the README that the PowerShell installer can leave `~/.local/bin` out of the PATH. | G-2 | R-063 |
 | FR-594 | The system shall say in the README that the three steps take about 15 minutes on a new Windows computer. | G-2 | R-063 |
 | FR-180 | When the Agent calls `read_messages`, `read_board`, `take_screenshot`, or `find_cell_at`, the system shall first post `reading` for that session on that Board from every activity, including a call from the Claude Code chat (4.4.10). | UC-19.OK | R-129, R-302, G-1 owner decisions 2 and 4 |
@@ -958,7 +961,7 @@ Chapter 3 holds the behavior which a person, the Agent, or another program sees 
 | FR-884 | When the user asks to stop in the chat, the system shall tell the Agent to close the Board. | UC-8.OK | — |
 | FR-057 | If Node.js is missing or older than version 20, then the system shall tell the Agent to show the official install command. | G-2 | R-302 |
 | FR-885 | If Node.js is missing or older than version 20, then the system shall tell the Agent to run the official install command only after the user permits the install in the Claude Code chat. | G-2 | R-302 |
-| FR-886 | If Node.js is missing or older than version 20, then the system shall tell the Agent to warn about the administrator approval window (the window can lie behind other windows). | G-2 | R-302 |
+| FR-886 | If Node.js is missing or older than version 20 on Windows, then the system shall tell the Agent to warn about the administrator approval window (the window can lie behind other windows). | G-2 | R-302 |
 | FR-887 | If Node.js is missing or older than version 20, then the system shall tell the Agent to use the full path of `node` while the shell of the Agent lacks the new PATH. | G-2 | R-302 |
 | FR-058 | When the user asks for LAN mode, the system shall tell the Agent to say the download size before `setup.js --prepares-lan-mode`. | UC-9.OK | — |
 | FR-888 | When the user asks for LAN mode, the system shall tell the Agent to explain after the start the browser warning (Advanced, then Proceed), the firewall question (private networks only), and that anyone on the network with the link can write messages. | UC-9.OK | — |
@@ -1017,7 +1020,7 @@ Chapter 3 holds the behavior which a person, the Agent, or another program sees 
 | FR-328 | While the consult-on-board skill runs, before the Agent draws a framework that the person did not name, the system shall tell the Agent to offer one or two frameworks in one line, tied to the talk. | UC-25.OK | — |
 | FR-329 | While the consult-on-board skill runs, when the talk pauses, the system shall tell the Agent to make at most one offer, and only when the point is still unclear. | UC-25.OK | — |
 | FR-330 | While the consult-on-board skill runs, when the person names a framework, the system shall tell the Agent to draw the framework at once. | UC-25.OK | — |
-| FR-331 | While the consult-on-board skill runs, when the framework that the person names is missing from the data, the system shall tell the Agent to look for the framework by the words of the person in `name`, `guide`, and `whenToUse`, and by the form which the person describes (example: two columns side by side), and to use the nearest framework of the data. | UC-25.OK | R-302 |
+| FR-331 | While the consult-on-board skill runs, when the framework that the person names is missing from the data, the system shall tell the Agent to look for the framework by the words of the person in `displayName`, `guide`, and `whenToUse`, and by the form which the person describes (example: two columns side by side), and to use the nearest framework of the data. | UC-25.OK | R-302 |
 | FR-899 | While the consult-on-board skill runs, when the framework that the person names is missing from the data, the system shall tell the Agent to say that the Agent uses the nearest framework of the data. | UC-25.OK | R-302 |
 | FR-332 | While the consult-on-board skill runs, when the chosen entry of the data has the field `skill`, the system shall tell the Agent to run the named skill of the plugin in place of a frame. | UC-25.OK | — |
 | FR-333 | While the consult-on-board skill runs, when the person says words that belong in a place of the frame, the system shall tell the Agent to write the words in the place unchanged. | UC-25.OK, GL-7 | R-302 |
@@ -1026,7 +1029,7 @@ Chapter 3 holds the behavior which a person, the Agent, or another program sees 
 | FR-335 | While the consult-on-board skill runs, when a step of the work pauses, the system shall tell the Agent to polish the typos, misleading words, and broken grammar of the person. | UC-25.OK | — |
 | FR-901 | While the consult-on-board skill runs, when a step of the work pauses, the system shall tell the Agent to name each polish ("I polished "aaaa" into "bbbb". Tell me if it is not what you meant."). | UC-25.OK | — |
 | FR-336 | While the consult-on-board skill runs, the system shall tell the Agent to draw each frame with `draw_framework`: lines and no boxes, a gray guide under the title, and a gray example in each empty Slot through `examples` of `draw_framework` (FR-1200). | UC-25.OK, GL-7 | R-209, R-302 |
-| FR-337 | While the consult-on-board skill runs, when the person has written in a place or says that the person understands, the system shall tell the Agent to delete the example of the place (`delete_items`, ID `<prefix>-exN`). | UC-25.OK, GL-7 | — |
+| FR-337 | While the consult-on-board skill runs, when the person has written in a Slot or says that the person understands, the system shall tell the Agent to delete the Slot's example (`delete_items`, ID `<idPrefix>-exN`, where N is the Slot's `slotNumber`). | UC-25.OK, GL-7 | — |
 | FR-338 | While the consult-on-board skill runs, the system shall tell the Agent to draw each frame in the language of the person (`language` of `draw_framework`, FR-1163). | UC-25.OK, GL-7 | R-302 |
 | FR-339 | While the consult-on-board skill runs, when the Agent has drawn a frame, the system shall tell the Agent to take one Screenshot with `focusId` `<prefix>-title`. | UC-25.OK, GL-7 | — |
 | FR-902 | While the consult-on-board skill runs, when the Agent has drawn a frame and has taken the Screenshot, the system shall tell the Agent to move or shorten each text that touches a line or another text. | UC-25.OK, GL-7 | — |
@@ -1152,7 +1155,7 @@ Chapter 3 holds the behavior which a person, the Agent, or another program sees 
 | -- | -------------------- | ------ | ----- |
 | NFR-011 | The system shall load the code of the Page only from the Board Server (Content Security Policy). | G-4 | R-325 |
 | NFR-24 | The system shall connect the Page only to the Board Server (Content Security Policy). | G-4 | R-325 |
-| FR-1246 | The system shall serve every library of the Page from the Board Server, so that after the first fetch of FR-1248 the Page opens without the internet and without esm.sh (a LAN with no internet included). | G-4, UC-10.OK | R-325, R-332 |
+| FR-1246 | When checked copies for the current manifest are ready (FR-1248, FR-1251), the system shall serve every library of the Page from the Board Server, so the Page opens offline, including over a LAN with no internet access. | G-4, UC-10.OK | R-325, R-332 |
 
 #### Disk
 

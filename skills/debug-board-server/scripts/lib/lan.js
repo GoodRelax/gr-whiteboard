@@ -82,13 +82,16 @@ function maskedLink(link) {
 
 // Why: The kind of a network interface comes from its name (IMPS-206). Names differ by OS; a wrong guess only
 // changes the text that the Page shows, because the recommended address comes from the route (see lanLinksOf).
-const VIRTUAL_NAME = /vethernet|virtual|vmware|vmnet|vbox|hyper-v|wsl|docker|podman|^br-|virbr|utun|tailscale|zerotier/i;
+const VIRTUAL_NAME = /vethernet|virtual|vmware|vmnet|vbox|hyper-v|wsl|docker|podman|^br-|virbr/i;
+// Why: A VPN joins separate devices, so the text of `virtual`, for virtual machines on this computer, is false for it.
+const VPN_NAME = /^utun|tailscale|zerotier/i;
 const WIFI_NAME = /wi-?fi|wlan|wireless|airport|^wl/i;
-const WIRED_NAME = /ethernet|^eth|^en\d|^enp|^eno/i;
+const WIRED_NAME = /ethernet|^eth|^en\d|^enp|^eno|^\u30a4\u30fc\u30b5\u30cd\u30c3\u30c8(?: \d+)?$/i;
 const KIND_ORDER = Object.freeze(["wifi", "wired", "other", "virtual"]);
 
 // @purity pure
 function kindOf(name) {
+  if (VPN_NAME.test(name)) return "other";
   if (VIRTUAL_NAME.test(name)) return "virtual";
   if (WIFI_NAME.test(name)) return "wifi";
   if (WIRED_NAME.test(name)) return "wired";

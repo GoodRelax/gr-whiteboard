@@ -190,6 +190,57 @@ test("SC-117: A spec diagram on the Board", async (t) => {
   assert.equal(text, `ok opId=1 opKind=mermaid figure=fig-1 elementCount=2 box=${job.x},${job.y},360,80 ids=m1,m2 strippedStyleCount=2 convertedSignCount=1`);
 });
 
+// Spec: SCN-703, UC-13.OK, FR-089, FR-475, IMPS-90
+test("SCN-703: A Mermaid Figure clears a moved box and free text without at", async (t) => {
+  const { mcp, page, server } = await startMcpBoard(t);
+  const earlier = await withJob(mcp, page, "draw_mermaid", { source: "graph LR; A-->B" }, "mermaid", ({ x, y }) => [
+    fixtures.element("left-box", { x, y }),
+    fixtures.element("right-box", { x: x + 200, y }),
+  ]);
+  assert.equal(earlier.isError, false, earlier.text);
+
+  const changes = await page.elements([
+    fixtures.element("right-box", { x: earlier.job.x + 200, y: 400, version: 2 }),
+    fixtures.textElement("below-note", "Below the figure", { x: earlier.job.x, y: 500 }),
+    fixtures.textElement("right-note", "Right of the figure", { x: 1000, y: 400, height: 160 }),
+  ]);
+  assert.equal(changes.json.changedElementCount, 3);
+
+  const drawing = await withJob(mcp, page, "draw_mermaid", { source: "graph LR; C-->D" }, "mermaid", ({ x, y }) => [
+    fixtures.element("new-left", { x, y }),
+    fixtures.element("new-right", { x: x + 200, y }),
+  ]);
+  assert.equal(drawing.isError, false, drawing.text);
+
+  const { json: { items } } = await server.board("default")("/board");
+  const newBoxes = items.filter((item) => item.figure === drawing.job.figure);
+  assert.deepEqual(newBoxes.map((item) => item.id).sort(), ["new-left", "new-right"]);
+  assert.equal(drawing.job.y, 600, "40 px below the bottom of the right-hand text");
+  for (const newBox of newBoxes) {
+    for (const earlierItem of items.filter((item) => item.figure !== drawing.job.figure)) {
+      assert.ok(newBox.y > earlierItem.y + earlierItem.height, `${newBox.id} clears ${earlierItem.id}`);
+    }
+  }
+});
+
+// Spec: SCN-698, UC-13.OK, FR-1289, IMPS-780
+test("SCN-698: Mermaid Job timeout recovery reaches the MCP stdio result", async (t) => {
+  const server = await fixtures.startServer(t, { flags: ["--job-timeout-ms", "1000"] });
+  await server.createBoard("default");
+  await server.page("default");
+  const mcp = await fixtures.startMcp(t, server);
+  const opened = await mcp.tool("open_board", { board: "default" });
+  assert.equal(opened.isError, false, opened.text);
+
+  const result = await mcp.tool("draw_mermaid", { source: "graph LR; A-->B" });
+  assert.equal(result.isError, true);
+  const lines = result.text.split("\n");
+  assert.equal(lines.length, 2, result.text);
+  assert.match(lines[0], /^JobTimeout\b/);
+  assert.match(lines[1], /^next: .*ask the user to bring the board tab to the front.*call read_status.*check the board/i);
+  assert.match(lines[1], /try once more only if the queue is empty and the result is missing.*if it times out again.*ask the user to reload the board page/i);
+});
+
 // Spec: SC-118, UC-13.RJ1, FR-139
 test("SC-118: No such block", async (t) => {
   const { mcp, page } = await startMcpBoard(t);
