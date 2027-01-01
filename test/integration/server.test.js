@@ -447,6 +447,8 @@ test("SCN-408: A new start empties server.log", async (t) => {
   await page.send();
   await server.stop();
   const later = await fixtures.startServer(t, { dataRoot: server.dataRoot });
+  // Why: The start is known from the standard output, which the Server writes before the line in server.log.
+  await later.waitForEvent("ServerStarted");
   assert.deepEqual(later.events().map((event) => event.event), ["ServerStarted"]);
 });
 

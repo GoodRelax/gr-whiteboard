@@ -5,7 +5,11 @@ import { SHAPE_TYPES, sizeFromPoints } from "./edit-plan.mjs";
 const NODE_CLEARANCE_PX = 16;
 const TIGHT_NODE_CLEARANCE_PX = 1;
 const ARROW_BINDING_GAP_PX = 6;
-const LABEL_CLEARANCE_PX = 6;
+const STRAIGHT_ALIGNMENT_TOLERANCE_PX = 1;
+const LABEL_OFFSETS_PX = Object.freeze([6, 12, 24]);
+const LABEL_ANCHOR_FRACTIONS = Object.freeze([0.5, 0.25, 0.75, 0.05, 0.95]);
+const BOX_OVERLAP_WEIGHT = 4;
+const EDGE_OVERLAP_WEIGHT = 1;
 const OUTER_CHANNEL_OFFSET_PX = 1;
 const ARROW_HEAD_SIZE_PX = 25;
 const DEFAULT_HEAD_SIZE_PX = 15;
@@ -79,7 +83,7 @@ function nodeObstaclesOf(elements, labelsByContainer) {
       const label = labelsByContainer.get(node.id);
       // Why: Routing around the whole subgraph frame would make its enclosed nodes unreachable.
       if (label?.verticalAlign === "top" && nodes.some((other) => other !== node && isContained(other.box, node.box))) {
-        return { ...node, box: sidesOf(label) };
+        return { ...node, box: sidesOf(label), titleId: label.id };
       }
       return node;
     },
@@ -113,14 +117,17 @@ function headSegmentLengthPx(arrowhead) {
 }
 
 // @purity pure
-function portAtSide({ x, y, width, height }, side, gapPx) {
+function portAtSide({ x, y, width, height }, side, gapPx, alignedCoordinatePx) {
   const [widthPart, heightPart, directionX, directionY] = side;
-  return {
-    side,
-    point: [x + width * widthPart + gapPx * directionX, y + height * heightPart + gapPx * directionY],
-    gapPx,
-    fixedPoint: [widthPart + gapPx * directionX / (width || 1), heightPart + gapPx * directionY / (height || 1)],
-  };
+  const point = [x + width * widthPart + gapPx * directionX, y + height * heightPart + gapPx * directionY];
+  const fixedPoint = [widthPart + gapPx * directionX / (width || 1), heightPart + gapPx * directionY / (height || 1)];
+  const alignmentAxis = directionX === 0 ? 0 : 1;
+  if (alignedCoordinatePx !== undefined && point[alignmentAxis] !== alignedCoordinatePx) {
+    point[alignmentAxis] = alignedCoordinatePx;
+    fixedPoint[alignmentAxis] = directionX === 0
+      ? (alignedCoordinatePx - x) / (width || 1) : (alignedCoordinatePx - y) / (height || 1);
+  }
+  return { side, point, gapPx, fixedPoint };
 }
 
 // @purity pure
@@ -128,24 +135,32 @@ function isPortAvailable(port, reservedPorts) {
   return reservedPorts.every((reserved) => reserved.side ? reserved.side !== port.side : !isSamePoint(reserved.point, port.point));
 }
 
+// Spec: FR-1296, IMPS-777
 // @purity pure
 function straightRouteOf(edge, startShape, endShape, obstacles) {
   if (!startShape || !endShape || startShape === endShape) return undefined;
-  const deltaX = endShape.x + endShape.width / 2 - (startShape.x + startShape.width / 2);
-  const deltaY = endShape.y + endShape.height / 2 - (startShape.y + startShape.height / 2);
-  const startSide = deltaX === 0 && deltaY !== 0 ? (deltaY > 0 ? BOTTOM_SIDE : TOP_SIDE)
-    : deltaY === 0 && deltaX !== 0 ? (deltaX > 0 ? RIGHT_SIDE : LEFT_SIDE) : undefined;
-  if (!startSide) return undefined;
+  const deltaXPx = endShape.x + endShape.width / 2 - (startShape.x + startShape.width / 2);
+  const deltaYPx = endShape.y + endShape.height / 2 - (startShape.y + startShape.height / 2);
+  const isVertical = Math.abs(deltaYPx) > Math.abs(deltaXPx);
+  if (Math.abs(isVertical ? deltaXPx : deltaYPx) > STRAIGHT_ALIGNMENT_TOLERANCE_PX) return undefined;
+  const startSide = isVertical ? (deltaYPx > 0 ? BOTTOM_SIDE : TOP_SIDE) : (deltaXPx > 0 ? RIGHT_SIDE : LEFT_SIDE);
   const endSide = SIDES[(SIDES.indexOf(startSide) + SIDES.length / 2) % SIDES.length];
   const startAtShape = portAtSide(startShape, startSide, 0).point;
   const endAtShape = portAtSide(endShape, endSide, 0).point;
   const [, , directionX, directionY] = startSide;
   const spanPx = (endAtShape[0] - startAtShape[0]) * directionX + (endAtShape[1] - startAtShape[1]) * directionY;
   if (spanPx <= 0) return undefined;
+  const alignmentAxis = isVertical ? 0 : 1;
+  const startCenterPx = startAtShape[alignmentAxis];
+  const endCenterPx = endAtShape[alignmentAxis];
+  const isStartDiamond = startShape.type === "diamond";
+  const isEndDiamond = endShape.type === "diamond";
+  const alignedCoordinatePx = isStartDiamond === isEndDiamond ? startCenterPx + (endCenterPx - startCenterPx) / 2
+    : isStartDiamond ? startCenterPx : endCenterPx;
   const headRunPx = Math.max(headSegmentLengthPx(edge.startArrowhead), headSegmentLengthPx(edge.endArrowhead));
   const gapPx = Math.max(0, Math.min(ARROW_BINDING_GAP_PX, (spanPx - Math.max(headRunPx, TIGHT_NODE_CLEARANCE_PX)) / 2));
-  const start = portAtSide(startShape, startSide, gapPx);
-  const end = portAtSide(endShape, endSide, gapPx);
+  const start = portAtSide(startShape, startSide, gapPx, alignedCoordinatePx);
+  const end = portAtSide(endShape, endSide, gapPx, alignedCoordinatePx);
   const otherObstacles = obstacles.filter(({ id }) => id !== startShape.id && id !== endShape.id);
   if (!isSegmentClear(start.point, end.point, otherObstacles)) return undefined;
   return { start, end, points: [start.point, end.point] };
@@ -346,33 +361,63 @@ function routedEdgeOf(edge, route) {
   };
 }
 
+// Spec: FR-1262, IMPS-791
 // @purity pure
-function labelPositionOf(label, points, occupiedBoxes) {
-  const segments = points.slice(1).map((end, index) => ({ start: points[index], end }));
-  segments.sort((first, second) => manhattanDistancePx(second.start, second.end) - manhattanDistancePx(first.start, first.end));
+function labelPositionOf(label, points, labelObstacles) {
+  const segments = points.slice(1).map(([endX, endY], index) => ({
+    start: points[index], deltaXPx: endX - points[index][0], deltaYPx: endY - points[index][1],
+  }));
+  segments.sort((first, second) => Math.hypot(second.deltaXPx, second.deltaYPx) - Math.hypot(first.deltaXPx, first.deltaYPx));
+  let best;
   const { width, height } = label;
-  for (const { start, end } of segments) {
-    const x = (start[0] + end[0]) / 2;
-    const y = (start[1] + end[1]) / 2;
-    const positions = Math.abs(end[0] - start[0]) >= Math.abs(end[1] - start[1])
-      ? [{ x: x - width / 2, y: y - height - LABEL_CLEARANCE_PX }, { x: x - width / 2, y: y + LABEL_CLEARANCE_PX }]
-      : [{ x: x - width - LABEL_CLEARANCE_PX, y: y - height / 2 }, { x: x + LABEL_CLEARANCE_PX, y: y - height / 2 }];
-    const position = positions.find(
-      // @purity pure
-      (candidate) => {
-        const box = sidesOf({ ...candidate, width, height });
-        return occupiedBoxes.every((other) => !isOverlapping(box, other));
-      },
-    );
-    if (position) return position;
+  for (const { start, deltaXPx, deltaYPx } of segments) {
+    const isHorizontal = Math.abs(deltaXPx) >= Math.abs(deltaYPx);
+    for (const fraction of LABEL_ANCHOR_FRACTIONS) {
+      const anchorXPx = start[0] + deltaXPx * fraction;
+      const anchorYPx = start[1] + deltaYPx * fraction;
+      for (const offsetPx of LABEL_OFFSETS_PX) {
+        const positions = isHorizontal
+          ? [{ x: anchorXPx - width / 2, y: anchorYPx - height - offsetPx }, { x: anchorXPx - width / 2, y: anchorYPx + offsetPx }]
+          : [{ x: anchorXPx - width - offsetPx, y: anchorYPx - height / 2 }, { x: anchorXPx + offsetPx, y: anchorYPx - height / 2 }];
+        for (const position of positions) {
+          const box = sidesOf({ ...position, width, height });
+          let isClear = true;
+          let overlapPx2 = 0;
+          for (const { box: obstacle, overlapWeight } of labelObstacles) {
+            const overlapWidthPx = Math.min(box.right, obstacle.right) - Math.max(box.left, obstacle.left);
+            const overlapHeightPx = Math.min(box.bottom, obstacle.bottom) - Math.max(box.top, obstacle.top);
+            if (overlapWidthPx < 0 || overlapHeightPx < 0) continue;
+            isClear = false;
+            overlapPx2 += overlapWidthPx * overlapHeightPx * overlapWeight;
+          }
+          if (isClear) return position;
+          if (!best || overlapPx2 < best.overlapPx2) best = { position, overlapPx2 };
+        }
+      }
+    }
   }
-  const bottom = occupiedBoxes.reduce((lowest, box) => Math.max(lowest, box.bottom), points[0][1]);
-  return { x: points[0][0], y: bottom + LABEL_CLEARANCE_PX };
+  return best.position;
 }
 
 // @purity pure
 function segmentBoxesOf(points) {
   return points.slice(1).map((point, index) => segmentBoundsOf(points[index], point));
+}
+
+// Spec: IMPS-787
+// @purity pure
+function strokeAndHeadBoxesOf(edge) {
+  const points = absolutePointsOf(edge);
+  const halfStrokePx = (edge.strokeWidth ?? 1) / 2;
+  const boxes = segmentBoxesOf(points).map((segment) => withClearance(segment, halfStrokePx));
+  for (const [arrowhead, tip, adjacent] of [
+    [edge.startArrowhead, points[0], points[1]], [edge.endArrowhead, points.at(-1), points.at(-2)],
+  ]) {
+    if (!arrowhead) continue;
+    const radiusPx = Math.min(headSegmentLengthPx(arrowhead), Math.hypot(tip[0] - adjacent[0], tip[1] - adjacent[1])) / 2 + halfStrokePx;
+    boxes.push(withClearance(segmentBoundsOf(tip, tip), radiusPx));
+  }
+  return boxes;
 }
 
 // @purity pure
@@ -415,17 +460,22 @@ export function flowchartElementsOf(elements) {
     routedEdges.push({ startShape, endShape, start: route?.start ?? { point: points[0] }, end: route?.end ?? { point: points.at(-1) } });
     elementsById.set(arrow.id, arrow);
   }
-  const occupiedBoxes = obstacles.map(({ box }) => box)
-    .concat(occupiedSegments.map((segment) => withClearance(segment, LABEL_CLEARANCE_PX)));
+  const edgeIds = new Set(edges.map(({ id }) => id));
+  const titleIds = new Set(obstacles.flatMap(({ titleId }) => titleId === undefined ? [] : [titleId]));
+  const labelObstacles = obstacles.map(({ box }) => box).concat(elements
+    .filter(({ type, id, containerId }) => type === "text" && !edgeIds.has(containerId) && !titleIds.has(id))
+    .map(sidesOf)).map((box) => ({ box, overlapWeight: BOX_OVERLAP_WEIGHT }))
+    .concat(edges.flatMap(({ id }) => strokeAndHeadBoxesOf(elementsById.get(id)))
+      .map((box) => ({ box, overlapWeight: EDGE_OVERLAP_WEIGHT })));
   for (const { id } of edges) {
     const edge = elementsById.get(id);
     const label = labelsByContainer.get(id);
     if (!label) continue;
     // Why: Grouping keeps the detached label with its edge without Excalidraw centering it on the path.
     const groupIds = [`${edge.id}-label`, ...(edge.groupIds || [])];
-    const position = labelPositionOf(label, absolutePointsOf(edge), occupiedBoxes);
+    const position = labelPositionOf(label, absolutePointsOf(edge), labelObstacles);
     const offsetLabel = { ...label, ...position, containerId: null, groupIds };
-    occupiedBoxes.push(sidesOf(offsetLabel));
+    labelObstacles.push({ box: sidesOf(offsetLabel), overlapWeight: BOX_OVERLAP_WEIGHT });
     elementsById.set(label.id, offsetLabel);
     elementsById.set(edge.id, {
       ...edge, groupIds, boundElements: (edge.boundElements || []).filter(({ id }) => id !== label.id),

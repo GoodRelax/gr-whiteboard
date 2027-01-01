@@ -1445,8 +1445,8 @@ test("SCN-407: The line height of the texts of a Mermaid drawing", async () => {
 
 // Why: The Page converts Mermaid in the browser. These fixtures give the Page layout the Elements that follow conversion.
 function mermaidFixtureOf(look, boardSkeleton, nodes, edges) {
-  const shapes = nodes.map(({ id, type = "rectangle", x, y }) => (
-    elementOf(id, boardSkeleton({ type, x, y, width: 70, height: 40 }, look))
+  const shapes = nodes.map(({ id, type = "rectangle", x, y, width = 70, height = 40 }) => (
+    elementOf(id, boardSkeleton({ type, x, y, width, height }, look))
   ));
   const shapesById = new Map(shapes.map((shape) => [shape.id, shape]));
   const centerOf = (shape) => [shape.x + shape.width / 2, shape.y + shape.height / 2];
@@ -1660,6 +1660,155 @@ test("SCN-693: a straight arrow uses the available gap when it cannot fit a full
   const [, , arrow] = flowchartElementsOf(converted);
   assert.equal(arrow.points.length, 2);
   assert.equal(segmentLengthPx(arrowSegmentsOf(arrow)[0]), 32);
+});
+
+function flowchartInDirectionOf(elements, direction) {
+  if (direction === "TD") return elements;
+  return elements.map((element) => ({
+    ...element, x: element.y, y: element.x,
+    ...(element.type !== "text" && { width: element.height, height: element.width }),
+    ...(element.points && { points: element.points.map(([x, y]) => [y, x]) }),
+  }));
+}
+
+// Spec: SCN-707, FR-1296, IMPS-777
+for (const direction of ["TD", "LR"]) {
+  test(`SCN-707: facing ${direction} shapes share a straight axis with up to 1 px of offset`, async () => {
+    const { boardSkeleton, mermaidLookOf } = await loadPageModule("mermaid-look.mjs");
+    const { flowchartElementsOf } = await loadPageModule("mermaid-flowchart.mjs");
+    const look = mermaidLookOf({ source: `flowchart ${direction}\n A --> B` });
+    for (const [startType, endType, offsetPx, axisPx] of [
+      ["rectangle", "diamond", 1, 36],
+      ["diamond", "rectangle", 0.5, 35],
+      ["rectangle", "rectangle", 0.5, 35.25],
+      ["diamond", "diamond", 0.5, 35.25],
+    ]) {
+      const nodes = [{ id: "A", type: startType, x: 0, y: 0 }, { id: "B", type: endType, x: offsetPx, y: 90 }];
+      const converted = mermaidFixtureOf(look, boardSkeleton, nodes, [["out", "A", "B"], ["back", "B", "A"]]);
+      const [start, end, out, back] = flowchartElementsOf(flowchartInDirectionOf(converted, direction));
+      assert.equal(out.elbowed, true);
+      assert.equal(out.points.length, 2);
+      const [segment] = arrowSegmentsOf(out);
+      assert.deepEqual(segment, direction === "TD" ? [[axisPx, 40], [axisPx, 90]] : [[40, axisPx], [90, axisPx]]);
+      assertBindingMatchesPoint(out.startBinding, start, segment[0]);
+      assertBindingMatchesPoint(out.endBinding, end, segment[1]);
+      assert.ok(back.points.length > 2);
+      assert.ok(arrowSegmentsOf(back).every((other) => !hasSharedStretch(segment, other)));
+    }
+  });
+}
+
+// Spec: SCN-709, FR-1262, IMPS-787
+test("SCN-709: condition text clears either head of a short thick arrow", async () => {
+  const { boardSkeleton, mermaidLookOf } = await loadPageModule("mermaid-look.mjs");
+  const { flowchartElementsOf } = await loadPageModule("mermaid-flowchart.mjs");
+  const look = mermaidLookOf({ source: "flowchart LR\n A -->|ok| B" });
+  const [first, second, arrow, label] = mermaidFixtureOf(look, boardSkeleton,
+    [{ id: "A", x: 0, y: 0 }, { id: "B", x: 80, y: 0 }], [["edge", "A", "B", "ok"]]);
+  for (const [startArrowhead, endArrowhead, expectedGapPx] of [
+    [null, null, 6], ["arrow", null, 12], [null, "arrow", 12], ["arrow", "arrow", 12],
+  ]) {
+    const [, , routed, placed] = flowchartElementsOf([
+      first, second, { ...arrow, strokeWidth: 10, startArrowhead, endArrowhead }, { ...label, width: 8, height: 8 },
+    ]);
+    assert.equal(routed.points.length, 2);
+    assert.equal(routed.y - placed.y - placed.height, expectedGapPx);
+  }
+});
+
+function isInContactWith(first, second) {
+  return first.x <= second.x + second.width && second.x <= first.x + first.width
+    && first.y <= second.y + second.height && second.y <= first.y + first.height;
+}
+
+function isBesideSegment(label, [start, end]) {
+  const axis = start[0] === end[0] ? 1 : 0;
+  const acrossAxis = 1 - axis;
+  if (start[acrossAxis] !== end[acrossAxis]) return false;
+  const low = [label.x, label.y];
+  const high = [label.x + label.width, label.y + label.height];
+  const centerPx = (low[axis] + high[axis]) / 2;
+  const shaftPx = start[acrossAxis];
+  const gapPx = Math.max(low[acrossAxis] - shaftPx, shaftPx - high[acrossAxis]);
+  return Math.min(start[axis], end[axis]) <= centerPx && centerPx <= Math.max(start[axis], end[axis])
+    && [6, 12, 24].includes(gapPx);
+}
+
+// Spec: SCN-713, FR-1262, IMPS-787, IMPS-791
+for (const direction of ["TD", "LR"]) {
+  test(`SCN-713: the ${direction} decision chart keeps all four conditions clear beside their arrows`, async () => {
+    const { boardSkeleton, mermaidLookOf } = await loadPageModule("mermaid-look.mjs");
+    const { flowchartElementsOf } = await loadPageModule("mermaid-flowchart.mjs");
+    const look = mermaidLookOf({ source: `flowchart ${direction}\n A --> B --> C --> D --> E\n B --> A\n C --> A` });
+    const nodes = [
+      { id: "A", x: 540, y: 170, width: 230, height: 60 },
+      { id: "B", type: "diamond", x: 414, y: 310, width: 362, height: 210 },
+      { id: "C", type: "diamond", x: 487, y: 600, width: 397, height: 230 },
+      { id: "D", x: 635, y: 910, width: 100, height: 60 },
+      { id: "E", x: 635, y: 1020, width: 100, height: 60 },
+    ].map((node, rank) => direction === "LR" ? { ...node, y: node.y + rank * 120 } : node);
+    const edges = [
+      ["ab", "A", "B"], ["bc", "B", "C", "X1"], ["ba", "B", "A", "X2"],
+      ["cd", "C", "D", "X3"], ["ca", "C", "A", "X2"], ["de", "D", "E"],
+    ];
+    const converted = mermaidFixtureOf(look, boardSkeleton, nodes, edges).map((element) => element.type === "text"
+      ? { ...element, width: element.text === "X1" ? 40 : 80, height: 20 } : element);
+    const made = flowchartElementsOf(flowchartInDirectionOf(converted, direction));
+    const shapes = made.slice(0, nodes.length);
+    const arrows = made.filter(({ type }) => type === "arrow");
+    const labels = made.filter(({ type }) => type === "text");
+    assert.equal(labels.length, 4);
+    const heads = arrows.map((arrow) => {
+      const segment = arrowSegmentsOf(arrow).at(-1);
+      const [x, y] = segment[1];
+      const radiusPx = (Math.min(50, segmentLengthPx(segment)) + (arrow.strokeWidth ?? 1)) / 2;
+      return { x: x - radiusPx, y: y - radiusPx, width: radiusPx * 2, height: radiusPx * 2 };
+    });
+    const strokes = arrows.flatMap((arrow) => arrowSegmentsOf(arrow).map(([[startX, startY], [endX, endY]]) => {
+      const strokeWidthPx = arrow.strokeWidth ?? 1;
+      return {
+        x: Math.min(startX, endX) - strokeWidthPx / 2, y: Math.min(startY, endY) - strokeWidthPx / 2,
+        width: Math.abs(endX - startX) + strokeWidthPx, height: Math.abs(endY - startY) + strokeWidthPx,
+      };
+    }));
+    for (const label of labels) {
+      const arrow = arrows.find(({ id }) => label.id === `${id}-text`);
+      assert.equal(label.containerId, null);
+      assert.equal(label.groupIds[0], arrow.groupIds[0]);
+      assert.ok(arrowSegmentsOf(arrow).some((segment) => isBesideSegment(label, segment)), label.id);
+      for (const other of [...shapes, ...heads, ...strokes, ...labels.filter((other) => other !== label)]) {
+        assert.equal(isInContactWith(label, other), false, `${label.id} and ${other.id ?? "stroke or head"}`);
+      }
+    }
+  });
+}
+
+// Spec: SCN-713, FR-1262, IMPS-791
+test("SCN-713: with no clear candidate, a larger overlap with a stroke costs less than a smaller overlap with a box", async () => {
+  const { flowchartElementsOf } = await loadPageModule("mermaid-flowchart.mjs");
+  const above = elementOf("above", { x: -30, y: -26, width: 180, height: 2 });
+  const below = elementOf("below", { type: "line", x: -30, y: 25, points: [[0, 0], [180, 0]], strokeWidth: 8 });
+  const shaft = elementOf("shaft", { type: "arrow", points: [[0, 0], [120, 0]] });
+  const text = elementOf("condition", { type: "text", containerId: shaft.id, width: 20, height: 20, text: "X" });
+  const [, , arrow, label] = flowchartElementsOf([above, below, shaft, text]);
+  assert.ok(arrowSegmentsOf(arrow).some((segment) => isBesideSegment(label, segment)));
+  assert.deepEqual([label.x, label.y], [50, 6]);
+});
+
+// Spec: SCN-713, FR-1262, IMPS-791
+test("SCN-713: weighted overlap counts a subgraph title once", async () => {
+  const { flowchartElementsOf } = await loadPageModule("mermaid-flowchart.mjs");
+  const frame = elementOf("frame", { x: -40, y: 20, width: 200, height: 50 });
+  const child = elementOf("child", { y: 50 });
+  const title = elementOf("title", {
+    type: "text", containerId: frame.id, verticalAlign: "top", x: -30, y: 24, width: 180, height: 1, text: "Subgraph",
+  });
+  // Why: Counting the title twice makes its 1 px overlap cost more than the box's 1.5 px overlap.
+  const above = elementOf("above", { x: -30, y: -25.5, width: 180, height: 1.5 });
+  const shaft = elementOf("shaft", { type: "arrow", points: [[0, 0], [120, 0]] });
+  const label = elementOf("condition", { type: "text", containerId: shaft.id, width: 20, height: 20, text: "X" });
+  const placed = flowchartElementsOf([frame, child, title, above, shaft, label]).at(-1);
+  assert.deepEqual([placed.x, placed.y], [50, 6]);
 });
 
 // Spec: IMPS-767

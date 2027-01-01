@@ -1,7 +1,8 @@
 // Summary: Playwright tests of the drawings of the Agent on the real Page: Mermaid, tables that grow, and changed shapes.
 
-import { CLEAR_X, expect, boardServerFixtures, note, test } from "./page-actions.mjs";
+import { CLEAR_X, box, expect, boardServerFixtures, note, settlePageTasks, test } from "./page-actions.mjs";
 import { countColor, readPng } from "./pictures.mjs";
+import { flowchartElementsOf } from "../../skills/debug-board-server/page/lib/mermaid-flowchart.mjs";
 
 const PIE = "pie\n  \"Apples\" : 50\n  \"Pears\" : 30\n  \"Plums\" : 20";
 const ROWS = Object.freeze([["a", "b", "c"], ["d", "e", "f"], ["g", "h", "i"]]);
@@ -184,6 +185,38 @@ test("SCN-404: A clean Mermaid drawing", async ({ board }) => {
   for (const { type, strokeColor, roughness, fontFamily } of await person.elements()) {
     expect([strokeColor, roughness], type).toEqual(["#000000", 0]);
     if (type === "text") expect(fontFamily).toBe(8);
+  }
+});
+
+// Spec: SCN-707, FR-1296, IMPS-777
+test("SCN-707: Excalidraw keeps the converted arrow on the diamond's vertex axis", async ({ board }) => {
+  const boundElements = [{ id: "edge", type: "arrow" }];
+  const start = box("start", 100, 100, 70, 40, { boundElements });
+  const end = box("end", 100.25, 190, 70, 40, { type: "diamond", boundElements });
+  const edge = box("edge", 135, 120, 0.25, 90, {
+    type: "arrow", points: [[0, 0], [0.25, 90]], lastCommittedPoint: null,
+    startArrowhead: null, endArrowhead: "arrow", elbowed: false,
+    startBinding: { elementId: start.id, focus: 0, gap: 0 },
+    endBinding: { elementId: end.id, focus: 0, gap: 0 },
+  });
+  const person = await board.open();
+  await board.seed(flowchartElementsOf([start, end, edge]));
+  await expect.poll(async () => (await person.element(edge.id))?.elbowed).toBe(true);
+  await settlePageTasks(person.page);
+  const settled = await person.element(edge.id);
+  expect(settled.points).toHaveLength(2);
+  const vertexXPx = end.x + end.width / 2;
+  const tolerancePx = 0.05;
+  for (const [index, shape, binding, expectedYPx] of [
+    [0, start, settled.startBinding, start.y + start.height], [1, end, settled.endBinding, end.y],
+  ]) {
+    const [x, y] = settled.points[index];
+    expect(Math.abs(settled.x + x - vertexXPx)).toBeLessThanOrEqual(tolerancePx);
+    expect(Math.abs(settled.y + y - expectedYPx)).toBeLessThanOrEqual(tolerancePx);
+    expect(binding.elementId).toBe(shape.id);
+    const [widthPart, heightPart] = binding.fixedPoint;
+    expect(Math.abs(shape.x + shape.width * widthPart - settled.x - x)).toBeLessThanOrEqual(tolerancePx);
+    expect(Math.abs(shape.y + shape.height * heightPart - settled.y - y)).toBeLessThanOrEqual(tolerancePx);
   }
 });
 

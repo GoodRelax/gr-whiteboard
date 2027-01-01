@@ -2747,6 +2747,26 @@ Feature: Talk with Claude Code on a local whiteboard
       And a straight edge uses the available gap when the full head cannot fit
       And the bindings match the points on the chosen sides
 
+    @UC-13.OK @FR-1296 @IMPS-777
+    Scenario: SCN-707 Nearly aligned facing shapes share a straight axis
+      Given a clear facing edge in a default TD or LR flowchart with a center offset of at most 1 px across the edge
+      When the Leader Page routes the edge
+      Then the edge is one exactly vertical or horizontal segment
+      And both fixed points agree with the diamond vertex axis or the midpoint axis of FR-1296
+
+    @UC-13.OK @FR-1262 @IMPS-787
+    Scenario: SCN-709 A condition clears the heads of a short thick arrow
+      Given a default flowchart with a short thick arrow and a clear candidate for its condition label in each head configuration
+      When the Leader Page places the label with a start head, an end head, or both
+      Then the label clears each head box including the stroke width
+
+    @UC-13.OK @FR-1262 @IMPS-787 @IMPS-791
+    Scenario: SCN-713 Conditions stay beside their own arrows in a crowded flowchart
+      Given a default TD or LR decision chart with five nodes and four edge labels
+      When the Leader Page places the labels
+      Then every label is beside its own arrow and touches no obstacle when a clear candidate exists
+      And when every candidate touches an obstacle, the first candidate with the lowest weighted overlap is used
+
     @UC-13.OK @UC-14.OK @FR-110 @FR-460 @FR-642 @FR-1263 @FR-1285
     Scenario: SCN-694 The Skill chooses the drawing tool and preserves colors
       Given the Agent reads the talk-on-board Skill

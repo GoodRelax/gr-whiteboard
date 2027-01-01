@@ -403,6 +403,8 @@ test("SC-180: The log stays small", async (t) => {
 test("SCN-408: A new start empties server.log", async (t) => {
   const first = await stoppedServerWithBoard(t);
   const second = await startServer(t, { dataRoot: first.dataRoot });
+  // Why: The start is known from the standard output, which the Server writes before the line in server.log.
+  await second.waitForEvent("ServerStarted");
   assert.equal(second.events()[0].event, "ServerStarted");
 });
 
