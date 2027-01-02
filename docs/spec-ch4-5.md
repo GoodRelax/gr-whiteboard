@@ -1764,6 +1764,16 @@ Cost: one more reading round for the owner before step 2. R-005 (no build) needs
 - Consequences: a request for LAN mode stops no Board. The risks of LAN mode (a port on every network, the firewall question, the CA) reach only the users who ask for LAN mode. The Board Server holds two listeners for the Board API while LAN mode is on, and the Page of each origin talks to the Board Server of the origin.
 - Deciders: the owner (R-315); GRWB spec writer (the path, the machine, `isLanMode` only `true`, no request to end LAN mode, the end of the trust command).
 
+#### ADR-58: An ER diagram drawn as a class diagram (workaround for an interoperability problem)
+
+- Status: Accepted, a workaround until the two libraries agree.
+- Context: two libraries of Excalidraw do not agree on the names of the ER arrowheads. `@excalidraw/mermaid-to-excalidraw` (2.2.2 and 3.6.0) gives the ends of an `erDiagram` relation names such as `cardinality_exactly_one` and `cardinality_zero_or_many`. `@excalidraw/excalidraw` 0.18.1, the newest release on 2027-01-02, knows only `crowfoot_one`, `crowfoot_many`, and `crowfoot_one_or_many`, and draws an unknown name as a plain arrow. So the Board does not tell "one" from "many". Neither the Mermaid source nor the code of this product causes the problem.
+- Decision: the Skill tells the Agent to draw an ER diagram as a `classDiagram` (FR-1299). The converter puts the numbers of a class diagram (`1`, `0..1`, `0..*`, `1..*`) as texts beside the boxes, so they need no arrowhead. The product gets no code for this.
+- Alternatives: change the names in the Page after the conversion (`crowfoot_*` has no mark for "zero", so "zero or one" and "exactly one" look the same); write "1 to many" in the relation label (refused by the owner: the label does not tell which end is which); let the Agent correct the ends by hand (`edit_items` and `draw_skeletons` do not take these arrowheads).
+- Consequences: an ER diagram on the Board has the look of a class diagram, and a box without columns has empty rows. `draw_mermaid` still takes an `erDiagram` and shows plain arrows. An ER diagram that a Person pastes into Excalidraw goes through the converter 2.2.2 with the same names, so the same plain arrows are expected (read from the code, not drawn).
+- End of the workaround: when a fixed version of Excalidraw (NFR-009) draws the names of the converter, draw an `erDiagram` with each cardinality, check the marks by eye, and then remove FR-1299, its line in the Skill talk-on-board, and the words about `erDiagram` in the description of `draw_mermaid`.
+- Decider: the owner (2027-01-02).
+
 ## Chapter 5. Specification
 
 ### 5.1 Settings
