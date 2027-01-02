@@ -888,7 +888,8 @@ test("given the plugin files of 5.11.6, when they are read, then they name gr-wh
   assert.equal(plugin.displayName, "GoodRelax Whiteboard");
   assert.equal(market.plugins[0].displayName, plugin.displayName);
   assert.equal(plugin.version, serverPackage.version);
-  assert.deepEqual([market.name, market.plugins[0].name, market.plugins[0].source, market.plugins[0].version], ["goodrelax", "gr-whiteboard", "./", serverPackage.version]);
+  assert.deepEqual([market.name, market.plugins[0].name, market.plugins[0].source], ["goodrelax", "gr-whiteboard", "./"]);
+  assert.equal(Object.hasOwn(market.plugins[0], "version"), false, "the version stands in plugin.json alone");
   assert.deepEqual(mcpConfig.mcpServers["board-control"], { command: "node", args: ["${CLAUDE_PLUGIN_ROOT}/skills/talk-on-board/scripts/mcp.js"] });
 });
 

@@ -2446,7 +2446,7 @@ Every error is a tool result with `isError: true` and two lines: `CODE key=value
 | File | Content |
 | ---- | ------- |
 | `.claude-plugin/plugin.json` | `name` `gr-whiteboard`, `displayName` `GoodRelax Whiteboard`, `version` (= `debug-board-server/package.json`), description, author, repository, license, keywords. |
-| `.claude-plugin/marketplace.json` | Marketplace `goodrelax` with the one plugin `gr-whiteboard`, `displayName` `GoodRelax Whiteboard`, `source` `./`. |
+| `.claude-plugin/marketplace.json` | Marketplace `goodrelax` with the one plugin `gr-whiteboard`, `displayName` `GoodRelax Whiteboard`, `source` `./`. No `version`: Claude Code takes the version of `plugin.json`. |
 | `.mcp.json` | The MCP Server `board-control`: `node ${CLAUDE_PLUGIN_ROOT}/skills/talk-on-board/scripts/mcp.js`. |
 | `hooks/hooks.json` | `Stop` and `StopFailure` hooks that call `end_turn` in the same session (IMPS-775). The PostToolUse hook of IMPS-311 is planned. |
 

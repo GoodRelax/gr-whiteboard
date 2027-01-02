@@ -2,9 +2,9 @@
   "$schema": "https://goodrelax.github.io/gr-scheduler/spec/_source/grs-document.schema.json",
   "schemaVersionUtc": "2026-11-29T06:07:34Z",
   "documentStamp": {
-    "scheduleDataUpdatedAt": "2027-01-02T06:55:00Z",
+    "scheduleDataUpdatedAt": "2027-01-02T08:05:00Z",
     "documentUpdatedAt": "2026-10-30T19:40:00Z",
-    "fileSavedAt": "2027-01-02T06:55:00Z",
+    "fileSavedAt": "2027-01-02T08:05:00Z",
     "lastEditedBy": {
       "type": "agent",
       "name": "pmo-claude"
@@ -72,14 +72,14 @@
     "sourceFormat": "grs",
     "importedTopTaskOutlineLevel": 1,
     "mspdiImportCount": 0,
-    "highestIssuedUid": 338,
+    "highestIssuedUid": 339,
     "project": {
       "uid": "WHITEBOARD-PLAN",
       "name": "Whiteboard plan",
       "title": "ホワイトボードの計画",
       "subject": "ホワイトボード（excalidraw-room-chat → whiteboard-chat-for-claude）の、済み・今・次・その後",
       "creationDate": "2026-10-31T04:40:00",
-      "revision": 248,
+      "revision": 249,
       "startDate": "2026-10-29T22:44:00",
       "calendarUid": 1,
       "defaultStartTime": "00:00:00",
@@ -88,7 +88,7 @@
       "minutesPerWeek": 10080,
       "daysPerMonth": 30,
       "weekStartDay": 1,
-      "statusDate": "2027-01-02T15:55:00"
+      "statusDate": "2027-01-02T17:05:00"
     },
     "calendars": [
       {
@@ -7265,10 +7265,10 @@
         "uid": 338,
         "name": "🌕 ★ オーナーの確かめ: 入れ替えた版の図と、Y-03〜Y-08（30 分、仮置き）",
         "start": "2027-01-02T15:01:00",
-        "finish": "2027-01-02T15:54:00",
+        "finish": "2027-01-02T16:17:00",
         "milestone": false,
         "percentComplete": 100,
-        "notes": "【01-02 PMO】15:01〜15:54 に済んだ。9 手とも OK、不具合 0（BOSS 20 の知らせ）。15:08〜15:31 はオーナーが席を外したので、手を動かした時間は約 30 分。\n【01-02 PMO】図のほかに、329 で残った Y-03〜Y-08 も行うので、20 分から 30 分へ延ばした（BOSS 20 の知らせ）。オーナーの OK と、BOSSBOSS の時刻を待つ。\n【01-02 PMO】時刻は未定。BOSSBOSS がオーナーに聞く（PC とオーナーが空いている時）。19:10 は仮。",
+        "notes": "【01-02 PMO】終わりは 16:17 に変わった。12 手とも OK（BOSS 20 の知らせ）。\n【01-02 PMO】15:01〜15:54 に済んだ。9 手とも OK、不具合 0（BOSS 20 の知らせ）。15:08〜15:31 はオーナーが席を外したので、手を動かした時間は約 30 分。\n【01-02 PMO】図のほかに、329 で残った Y-03〜Y-08 も行うので、20 分から 30 分へ延ばした（BOSS 20 の知らせ）。オーナーの OK と、BOSSBOSS の時刻を待つ。\n【01-02 PMO】時刻は未定。BOSSBOSS がオーナーに聞く（PC とオーナーが空いている時）。19:10 は仮。",
         "grs": {
           "style": {
             "taskShape": "rectangle",
@@ -7298,7 +7298,7 @@
           }
         ],
         "actualStart": "2027-01-02T15:01:00",
-        "actualFinish": "2027-01-02T15:54:00"
+        "actualFinish": "2027-01-02T16:17:00"
       },
       {
         "uid": 264,
@@ -11318,12 +11318,12 @@
       },
       {
         "uid": 246,
-        "name": "🌑 0.8.0 公開の準備 1: コミットの分けと、公開前の点検（1 時間、推定）",
-        "start": "2027-01-04T09:30:00",
-        "finish": "2027-01-04T10:30:00",
+        "name": "🌕 0.8.0 公開の準備 1: コミットの分けと、公開前の点検（1 時間、推定）",
+        "start": "2027-01-02T15:55:00",
+        "finish": "2027-01-02T15:56:00",
         "milestone": false,
-        "percentComplete": 0,
-        "notes": "【01-02 PMO】図の変換部品の入れ替え（334〜338）の後へ動かした。\n【01-01 PMO】直しの確かめ（329、330）の後へつないだ。1-4 の朝を軽くするため、1-2 へ前へ動かした（仮置き）。\n【12-25 PMO】R-317: 再 UAT までのコミットと push は 252 で済んだ。このタスクは再 UAT の後の分（直しが出た時のコミットと、公開前の点検）。\n【12-25 PMO】再 UAT で直す物が出た時は、この前に直しのタスクを足す（今は数えていない）。長さは PMO の推定。",
+        "percentComplete": 100,
+        "notes": "【01-02 PMO】15:55〜15:56 に済んだ。個人情報 0、秘密 0、main との統合でぶつかる所 0（BOSS 20 の知らせ）。対象は a7fd064 まで。後から入った 4 つのコミット（421a6fc〜475928a）は、この点検に入っていない。\n【01-02 PMO】図の変換部品の入れ替え（334〜338）の後へ動かした。\n【01-01 PMO】直しの確かめ（329、330）の後へつないだ。1-4 の朝を軽くするため、1-2 へ前へ動かした（仮置き）。\n【12-25 PMO】R-317: 再 UAT までのコミットと push は 252 で済んだ。このタスクは再 UAT の後の分（直しが出た時のコミットと、公開前の点検）。\n【12-25 PMO】再 UAT で直す物が出た時は、この前に直しのタスクを足す（今は数えていない）。長さは PMO の推定。",
         "grs": {
           "style": {
             "taskShape": "rectangle",
@@ -11363,16 +11363,18 @@
             "linkLag": 0,
             "lagFormat": 7
           }
-        ]
+        ],
+        "actualStart": "2027-01-02T15:55:00",
+        "actualFinish": "2027-01-02T15:56:00"
       },
       {
-        "uid": 247,
-        "name": "🌑 0.8.0 公開の準備 2: 公開する版の全部の試験（30 分、推定。BOSSBOSS の枠）",
-        "start": "2027-01-04T10:30:00",
-        "finish": "2027-01-04T11:00:00",
+        "uid": 339,
+        "name": "🌕 ER 図をクラス図の書き方で描く指示と、ADR-58",
+        "start": "2027-01-02T16:52:00",
+        "finish": "2027-01-02T16:59:00",
         "milestone": false,
-        "percentComplete": 0,
-        "notes": "【01-01 PMO】246 を 1-2 へ動かしたので、60 分前へ動かした。GRS のβ（1-3 21:00 目標）と重ならないように、1-4 に置いたまま。枠はまだ頼んでいない。\n【12-25 PMO】main へ入れる前の 3 つの確かめの 1 つ。長さは PMO の推定。",
+        "percentComplete": 100,
+        "notes": "【01-02 PMO】16:52〜16:59 に済んだ（008ef84、e249f18、475928a。オーナーの確かめ OK。BOSS 20 の知らせ）。全部の試験は 247 で流す。",
         "grs": {
           "style": {
             "taskShape": "rectangle",
@@ -11395,21 +11397,23 @@
         "siblingIndex": 275,
         "predecessorLinks": [
           {
-            "predecessorUid": 246,
+            "predecessorUid": 338,
             "type": 1,
             "linkLag": 0,
             "lagFormat": 7
           }
-        ]
+        ],
+        "actualStart": "2027-01-02T16:52:00",
+        "actualFinish": "2027-01-02T16:59:00"
       },
       {
         "uid": 248,
         "name": "🌑 0.8.0 公開の準備 3: Hyper-V でインストールできることだけを確かめる（30 分、推定）",
-        "start": "2027-01-04T12:00:00",
-        "finish": "2027-01-04T12:30:00",
+        "start": "2027-01-04T09:30:00",
+        "finish": "2027-01-04T10:00:00",
         "milestone": false,
         "percentComplete": 0,
-        "notes": "【12-31 PMO】オーナーの決め「Hyper-Vの試験も軽いはず。 インストールさえできればいい。」: インストールできることだけを見る。2 時間を 30 分に縮めた。\n【12-26 PMO】R-321: 省かない。オーナーの VM（タスク 264）と全部の試験の後。進め方は問 99-2 で決める。\n【12-25 PMO】main へ入れる前の 3 つの確かめの 1 つ。実績が無いので、幅が広い。長さは PMO の推定。",
+        "notes": "【01-02 PMO】オーナーの決め「VM の確かめはOK。」で、1-4 09:30〜10:00 に決まった（BOSS 20 の知らせ）。全部の試験（247）より前になるので、247 との線を外した。\n【12-31 PMO】オーナーの決め「Hyper-Vの試験も軽いはず。 インストールさえできればいい。」: インストールできることだけを見る。2 時間を 30 分に縮めた。\n【12-26 PMO】R-321: 省かない。オーナーの VM（タスク 264）と全部の試験の後。進め方は問 99-2 で決める。\n【12-25 PMO】main へ入れる前の 3 つの確かめの 1 つ。実績が無いので、幅が広い。長さは PMO の推定。",
         "grs": {
           "style": {
             "taskShape": "rectangle",
@@ -11432,13 +11436,50 @@
         "siblingIndex": 276,
         "predecessorLinks": [
           {
-            "predecessorUid": 247,
+            "predecessorUid": 264,
+            "type": 1,
+            "linkLag": 0,
+            "lagFormat": 7
+          }
+        ]
+      },
+      {
+        "uid": 247,
+        "name": "🌑 0.8.0 公開の準備 2: 公開する版の全部の試験（30 分、推定。BOSSBOSS の枠）",
+        "start": "2027-01-04T10:30:00",
+        "finish": "2027-01-04T10:50:00",
+        "milestone": false,
+        "percentComplete": 0,
+        "notes": "【01-02 PMO】10:30〜10:50 に決まった。BOSSBOSS の GO の後に始める（BOSS 20 の知らせ）。\n【01-01 PMO】246 を 1-2 へ動かしたので、60 分前へ動かした。GRS のβ（1-3 21:00 目標）と重ならないように、1-4 に置いたまま。枠はまだ頼んでいない。\n【12-25 PMO】main へ入れる前の 3 つの確かめの 1 つ。長さは PMO の推定。",
+        "grs": {
+          "style": {
+            "taskShape": "rectangle",
+            "fill": {
+              "color": {
+                "type": "theme"
+              },
+              "opacityPercent": 100
+            },
+            "stroke": {
+              "color": {
+                "type": "theme"
+              },
+              "opacityPercent": 100,
+              "widthPx": 1
+            }
+          },
+          "taskGroupId": "7c0e0000-0000-4000-8000-000000000033"
+        },
+        "siblingIndex": 277,
+        "predecessorLinks": [
+          {
+            "predecessorUid": 246,
             "type": 1,
             "linkLag": 0,
             "lagFormat": 7
           },
           {
-            "predecessorUid": 264,
+            "predecessorUid": 339,
             "type": 1,
             "linkLag": 0,
             "lagFormat": 7
@@ -11486,7 +11527,7 @@
             "lagFormat": 7
           }
         ],
-        "siblingIndex": 277
+        "siblingIndex": 278
       },
       {
         "uid": 294,
@@ -11515,7 +11556,7 @@
           },
           "taskGroupId": "7c0e0000-0000-4000-8000-000000000033"
         },
-        "siblingIndex": 278,
+        "siblingIndex": 279,
         "predecessorLinks": [
           {
             "predecessorUid": 259,
@@ -11552,7 +11593,7 @@
           },
           "taskGroupId": "7c0e0000-0000-4000-8000-000000000033"
         },
-        "siblingIndex": 279,
+        "siblingIndex": 280,
         "predecessorLinks": [
           {
             "predecessorUid": 294,
@@ -11597,7 +11638,7 @@
             "lagFormat": 7
           }
         ],
-        "siblingIndex": 280
+        "siblingIndex": 281
       },
       {
         "uid": 261,
@@ -11634,7 +11675,7 @@
             "lagFormat": 7
           }
         ],
-        "siblingIndex": 281
+        "siblingIndex": 282
       },
       {
         "uid": 131,
@@ -11645,7 +11686,7 @@
         "percentComplete": 0,
         "actualStart": "2026-11-01T18:42:00",
         "notes": "【01-01 PMO】R-365: βの公開（261）の後へ動かした。Claude が 1-5 に書き直す。時刻は仮置き。実績の始まりは動かしていない。\n【12-28 PMO】公開の目安が動いたので、後ろへ動かした（仮置き）。実績の始まりは動かしていない。\n【12-27 PMO】BOSS の決め（PL4 と枠 3 %）: 12-30 19:00 より後へ移した。時刻は仮置き。実績の始まりは動かしていない。\n【12-26 PMO】R-322: 下書きを作り直す。長さは BOSS の見積もり（12-26）。実績の始まり（11-01）は動かしていない。\n【12-14 PMO】BOSS の決め（12-14）: 遅れに見えないよう、予定の日付を 0.8.0 の後ろの仮置きへ 61 日動かした（11-01 の前例どおり）。実績の日付は動かしていない。日付はオーナーが決める。\n【12-14 PMO】BOSS の決め（12-14）で組「保留: 日付はオーナーが決める」へ移した。日付は前の仮置きのまま。クリティカルパスと遅れの数から外す。記事の出す日はオーナーが決める（10-31 からの決まり）。\n記事の下書き 2 本ができた。131 はオーナーの読み直し待ちとして続ける（オーナーが読み直す作業は、下のタスクに分けた）。\n【始めた 18:42】Claude Code の開き直しが済んだ（プラグインは 0.7.3）。記事を、前の記事のセッション（zenn-dev-to-intro-articl）に頼んだ。まず下書きと、スクリーンショットの一覧を作る。今から 3 時間に引き直した。スクリーンショット（タスク 133）は、その一覧が届いてから始めるので、つなぎを 131 の後から外した。\n記事の担当は、オーナーの答えが出てから BOSS が知らせる。既存の記事のタスク（50〜52、63）は、この件が決まった時点で引き直す。日時は仮置き。【見積もり】予定の日時は見積もりで、確定ではない。",
-        "siblingIndex": 282,
+        "siblingIndex": 283,
         "grs": {
           "style": {
             "taskShape": "rectangle",
@@ -11701,7 +11742,7 @@
           },
           "taskGroupId": "7c0e0000-0000-4000-8000-000000000033"
         },
-        "siblingIndex": 283,
+        "siblingIndex": 284,
         "predecessorLinks": [
           {
             "predecessorUid": 261,
@@ -11739,7 +11780,7 @@
           },
           "taskGroupId": "7c0e0000-0000-4000-8000-000000000033"
         },
-        "siblingIndex": 284,
+        "siblingIndex": 285,
         "predecessorLinks": [
           {
             "predecessorUid": 261,
@@ -11776,7 +11817,7 @@
           },
           "taskGroupId": "7c0e0000-0000-4000-8000-000000000033"
         },
-        "siblingIndex": 285,
+        "siblingIndex": 286,
         "predecessorLinks": [
           {
             "predecessorUid": 261,
@@ -13180,9 +13221,9 @@
       },
       {
         "uid": 338,
-        "name": "🌑 ★ オーナーが入れ替えた版の図を見て確かめる（20 分、仮置き）",
-        "start": "2027-01-02T19:10:00",
-        "finish": "2027-01-02T19:30:00",
+        "name": "🌕 ★ オーナーの確かめ: 入れ替えた版の図と、Y-03〜Y-08（30 分、仮置き）",
+        "start": "2027-01-02T15:01:00",
+        "finish": "2027-01-02T15:54:00",
         "milestone": false
       },
       {
@@ -13852,23 +13893,23 @@
       },
       {
         "uid": 335,
-        "name": "🌑 図の変換部品の入れ替え 1: 部品、コード、仕様、文の直しと見直し（Codex 2 本の並行と、別の Codex）（3 時間、推定）",
-        "start": "2027-01-02T14:00:00",
-        "finish": "2027-01-02T17:00:00",
+        "name": "🌕 図の変換部品の入れ替え 1: 部品、コード、仕様、文の直しと見直し（Codex 2 本の並行と、別の Codex）（3 時間、推定）",
+        "start": "2027-01-02T11:55:00",
+        "finish": "2027-01-02T12:50:00",
         "milestone": false
       },
       {
         "uid": 336,
-        "name": "🌑 図の変換部品の入れ替え 2: 全部の試験と、develop へのコミット（1 時間。BOSSBOSS の枠）",
-        "start": "2027-01-02T17:00:00",
-        "finish": "2027-01-02T18:00:00",
+        "name": "🌕 図の変換部品の入れ替え 2: 全部の試験と、develop へのコミット（1 時間。BOSSBOSS の枠）",
+        "start": "2027-01-02T14:16:00",
+        "finish": "2027-01-02T14:37:00",
         "milestone": false
       },
       {
         "uid": 337,
-        "name": "🌑 オーナーの PC のプラグインを、入れ替えた版へ入れ直す（10 分）",
-        "start": "2027-01-02T19:00:00",
-        "finish": "2027-01-02T19:10:00",
+        "name": "🌕 オーナーの PC のプラグインを、入れ替えた版へ入れ直す（10 分）",
+        "start": "2027-01-02T14:58:00",
+        "finish": "2027-01-02T14:59:00",
         "milestone": false
       },
       {
@@ -16007,6 +16048,14 @@
         "name": "pmo-claude"
       },
       "changeDescription": "The plugin on the PC of the owner was reinstalled with a7fd064 on 2027-01-02 14:58-14:59 (task 337). The owner check (task 338) finished the same day, 15:01-15:54, with all nine cases passed and no defect."
+    },
+    {
+      "changedAt": "2027-01-02T08:05:00Z",
+      "changedBy": {
+        "editorType": "agent",
+        "name": "pmo-claude"
+      },
+      "changeDescription": "Saved the plan of revision 248 as the baseline before this change. The check before the release (task 246) finished on 2027-01-02 15:55-15:56, for a7fd064; the four later commits are not in it. Added task 339 (instruction to draw ER figures in the class diagram syntax, and ADR-58), finished the same day 16:52-16:59. The owner check (task 338) ended at 16:17 with all twelve cases passed. The install check in the virtual machine (task 248) moves to 2027-01-04 09:30-10:00, before the full tests (task 247) at 10:30-10:50. The beta target stays 2027-01-04 14:40."
     }
   ]
 }

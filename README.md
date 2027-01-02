@@ -1,6 +1,6 @@
 # gr-whiteboard (GRWB)
 
-> **Alpha.** It works for its author every day, but it is young. Known limits:
+> **Beta (0.8.0).** It works for its author every day, but it is young. Known limits:
 > - It is tested on Windows 11 with Edge, and on an iPad and an iPhone with Safari. macOS is not checked. Other systems and browsers may work but are untested.
 > - Names and tools may still change before 1.0.
 > - More limits: see [Limits](#limits).
