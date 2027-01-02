@@ -1774,6 +1774,15 @@ Cost: one more reading round for the owner before step 2. R-005 (no build) needs
 - End of the workaround: when a fixed version of Excalidraw (NFR-009) draws the names of the converter, draw an `erDiagram` with each cardinality, check the marks by eye, and then remove FR-1299, its line in the Skill talk-on-board, and the words about `erDiagram` in the description of `draw_mermaid`.
 - Decider: the owner (2027-01-02).
 
+#### ADR-59: The version of the plugin
+
+- Status: Accepted.
+- Context: Claude Code compares the computed version of a plugin with the installed one. While `plugin.json` holds a version, new commits with the same version reach no user (Claude Code documents, "Release a new version", read 2027-01-02). The review standard asks for a version which the release mechanism sets and which leads to the source commit (NDD "Build Versions", MUST), and for the UTC time of the release as the version, with SemVer beside it for an item others depend on (NDD "Format of build versions", SHOULD).
+- Decision: the version is a SemVer number in `plugin.json` (NFR-42), and it rises with each change of `main`, also of a text (NFR-43), because the plugin holds the whole repository. The tag `gr-whiteboard--v<version>` leads from the version to the commit, and its annotation holds the UTC time of the release (NFR-44). The README and the name of the GitHub release say "beta" (NFR-45). 5.11.6 holds the rule for the part that rises and the places of the number.
+- Alternatives: the UTC time alone as the version (it does not show compatibility, and a version range of a plugin that depends on this one needs SemVer); `0.8.0-beta.1` (a version range does not match a pre-release version unless the range asks for it); no version, so that Claude Code takes the commit SHA (each commit of `main` reaches the users, but a SHA shows neither order nor compatibility); the version also in `marketplace.json` (Claude Code takes the one of `plugin.json`, and its documents ask not to set both).
+- Consequences: a correction of one word in the README needs a new version. The release does not yet meet NDD "Build Versions": a person or the Agent writes the number by hand in six places (5.11.6). A release script closes this gap (OPI-27).
+- Decider: the owner (2027-01-02).
+
 ## Chapter 5. Specification
 
 ### 5.1 Settings
@@ -2455,6 +2464,33 @@ Every error is a tool result with `isError: true` and two lines: `CODE key=value
 - On `AliveCheckRequested`, silently call `show_activity` in the same session for the Board of the Event. Answer `working` while work for that Board continues. Answer `waiting` while you wait for the Person's reply or when work has ended, including after a reply in the Claude Code chat. Report the work at answer time (FR-1211).
 - Read tools show `reading` automatically. After the current read reply, 3 seconds with no further read or superseding activity bring `working`. The work tools of 4.4.10 show `working` automatically. An eligible accepted Answer, a finished `open_board` or `create_board` under FR-1281, or an eligible turn end under FR-1282 posts `waiting`. Use `show_activity` to answer the check. The Agent makes no extra tool call for the automatic changes.
 - In LAN mode, `streamOpened` (5.2) has `lanLinks` (one entry per LAN address with the Board URL, IMPS-206), a start and an end of LAN mode send `lanModeChanged` to the open Pages (IMPS-731), and the Page on the computer shows "Join from another device" with a QR code of each URL (FR-154; `qrcode-generator` 2.0.4 from the Board Server, MIT).
+
+##### Versions of the plugin
+
+NFR-42 to NFR-45 and ADR-59 hold the requirements and the reasons.
+
+| Change since the version of `main` | Part that rises | Example |
+| ---------------------------------- | --------------- | ------- |
+| A correction, or a change of texts only | `PATCH` | 0.8.0 to 0.8.1 |
+| A new function, or the end of a former name (5.13) | `MINOR` | 0.8.1 to 0.9.0 |
+| The names and the tools are fixed | `MAJOR` | 0.9.0 to 1.0.0 |
+
+| Place of the number | Reader |
+| ------------------- | ------ |
+| `version` of `.claude-plugin/plugin.json` | Claude Code; the only place that decides whether an update reaches a user |
+| `version` of `skills/debug-board-server/package.json` | The Board Server (NFR-007); a unit test compares it with `plugin.json` |
+| `version` of `package.json` | npm in the development |
+| `info.version` of `docs/schema/board-api.openapi.json` and of `docs/schema/control-api.openapi.json` | A reader of the API definition |
+| The first lines of `README.md` | A person |
+
+Steps of a release:
+
+1. On `develop`, write the new number in each place of the table.
+2. Merge `develop` into `main` with a pull request.
+3. Put the annotated tag `gr-whiteboard--v<version>` on the merge commit. `claude plugin tag` builds the name of the tag from `plugin.json`; `-m` sets the annotation.
+4. Publish the GitHub release on the tag. While the release is a beta, mark it as a pre-release.
+
+Gap: step 1 and step 3 are work by hand, and no test compares the last three rows of the table with `plugin.json`. NDD "Build Versions" (MUST) asks for a release script. The script takes the new number, writes it in each place, and, after the merge, puts the tag with the UTC time. Nobody has built the script; OPI-27 holds the question.
 
 ### 5.12 Natural Language Implementation Specification
 

@@ -1125,6 +1125,10 @@ Chapter 3 holds the behavior which a person, the Agent, or another program sees 
 | NFR-006 | The system shall give `formatVersion` to every Event (2) and to every JSON data file of 5.4 except `migration.lock` and `server.lock` (`data-version.json`, `baseline.json`, `cert-record.json`, and each Snapshot: 2; the other files: 1). | GL-4 | — |
 | NFR-22 | If the system reads an unknown `formatVersion`, then the system shall treat the unknown `formatVersion` as a breaking change. | GL-4 | — |
 | NFR-007 | The system shall give in `ServerStarted` and in the status the `version` value from `package.json` of `debug-board-server`. | UC-1.OK | — |
+| NFR-42 | The repository of gr-whiteboard shall give the plugin a version of the form `MAJOR.MINOR.PATCH` (SemVer 2.0.0) without a pre-release part. | G-2 | ADR-59, Owner decision |
+| NFR-43 | When a change reaches the branch `main`, the repository of gr-whiteboard shall hold in `plugin.json` a version higher than the version of `main` before the change, also when the change touches only texts. | G-2 | ADR-59, Owner decision |
+| NFR-44 | When a version reaches the branch `main`, the repository of gr-whiteboard shall hold the annotated tag `gr-whiteboard--v<version>` on that commit of `main`, with the UTC date and time of the release in the annotation (example: `20270102T084415Z`). | G-2 | ADR-59, Owner decision |
+| NFR-45 | While a release is a beta, the repository of gr-whiteboard shall say "beta" at the top of `README.md` and in the name of the GitHub release. | G-2 | ADR-59, Owner decision |
 
 #### Platforms
 

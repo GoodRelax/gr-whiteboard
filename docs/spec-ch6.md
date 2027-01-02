@@ -309,6 +309,10 @@ The table lists each requirement and each implementation specification (5.12) wh
 | NFR-23 | Demonstration | The BOSS demonstrates; the owner watches in the user acceptance test |
 | NFR-40 | Inspection | Review SUB (an AI in a separate session) |
 | NFR-41 | Inspection | Review SUB (an AI in a separate session) |
+| NFR-42 | Inspection | Review SUB (an AI in a separate session) |
+| NFR-43 | Inspection | Review SUB (an AI in a separate session) |
+| NFR-44 | Inspection | Review SUB (an AI in a separate session) |
+| NFR-45 | Inspection | Review SUB (an AI in a separate session) |
 | NFR-009 | Inspection | Review SUB (an AI in a separate session) |
 | NFR-35 | Inspection | Review SUB (an AI in a separate session) |
 | IMPS-752 | Inspection | Review SUB (an AI in a separate session); the unit tests of `tools/vendor-page-libraries` |
