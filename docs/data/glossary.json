@@ -6259,7 +6259,7 @@
         "en": "drawStyle"
       },
       "definition": {
-        "en": "The optional drawing style of `draw_mermaid`, of the body of `POST /v1/boards/<id>/mermaid`, and of the `mermaid` Job. The value `clean` selects the style of FR-264. An omitted value selects the defaults of FR-1142 and FR-1259 to FR-1262."
+        "en": "The optional drawing style of `draw_mermaid`, of the body of `POST /v1/boards/<id>/mermaid`, and of the `mermaid` Job. The value `clean` selects the style of FR-264. An omitted value selects the defaults of FR-1142 and FR-1259. FR-1260 applies in both cases."
       },
       "renames": [
         {

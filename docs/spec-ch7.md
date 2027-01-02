@@ -46,7 +46,7 @@ Readings of the standard (v0.36) which decide rows of the spec:
 | gr-whiteboard | Apache-2.0 | yes | LICENSE, NOTICE |
 | `@excalidraw/excalidraw` | MIT | no (fetched as in APR-8) | Credit in README ("Powered by Excalidraw (MIT)") |
 | React | MIT | no (fetched as in APR-8) | the license file in `skills/debug-board-server/vendor-licenses/` |
-| `@excalidraw/mermaid-to-excalidraw`, `mermaid` | MIT | no (fetched as in APR-8) | Credit in README ("Mermaid diagrams with mermaid-to-excalidraw and Mermaid (MIT)") |
+| `@excalidraw/mermaid-to-excalidraw` with `pele` for `draw_mermaid`, and `mermaid` for Excalidraw's paste and Mermaid dialog | MIT | no (fetched as in APR-8) | Credit in README and NOTICE, with the package license files listed in the manifest |
 | `qrcode-generator` | MIT | no (fetched as in APR-8) | Credit in README and NOTICE |
 | The other packages of `skills/debug-board-server/vendor-manifest.json` (151 page packages with the above, among them D3, KaTeX, Cytoscape, DOMPurify, and the Node.js shims of esm.sh) | MIT, ISC, BSD-3-Clause, Apache-2.0, 0BSD, CC0-1.0, MIT AND Zlib, MPL-2.0 OR Apache-2.0. The manifest leaves the license field empty for `fuzzy` and `khroma`, whose files contain MIT terms. | no (fetched as in APR-8) | license texts or replacement notices in `skills/debug-board-server/vendor-licenses/`, with their paths in the manifest |
 | node-forge | BSD-3-Clause or GPL-2.0; we use BSD-3-Clause | no (npm installs node-forge in LAN mode) | no (not shipped) |

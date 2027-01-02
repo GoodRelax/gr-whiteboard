@@ -10,7 +10,7 @@ import {
   versionFloorOf,
 } from "./edit-plan.mjs";
 import { markedAsClaude } from "./element-author.mjs";
-import { boardSkeleton, mermaidElementsOf, mermaidLookOf, mermaidOptionsOf } from "./mermaid-look.mjs";
+import { MERMAID_MEASURE_FONT, MERMAID_OPTIONS, boardSkeleton, mermaidElementsOf, mermaidLookOf } from "./mermaid-look.mjs";
 import { elementsOfJob, exportOptionsOf, pictureSizeOf } from "./region-render.mjs";
 import { svgSizeOf, svgWithSize } from "./svg-size.mjs";
 import { TEXT_MEASURE, loadFonts, measureAnswer, wrapSkeletonLabel } from "./text-measure.mjs";
@@ -224,7 +224,7 @@ export function createJobRunners(ports) {
     }
   }
 
-  // Spec: FR-095, FR-116, FR-264, FR-475, FR-522, IMPS-106, IMPS-107, IMPS-108, FR-1135, FR-1141, FR-1142, IMPS-695, IMPS-697
+  // Spec: FR-095, FR-116, FR-264, FR-475, FR-522, IMPS-106, IMPS-107, IMPS-108, IMPS-163, FR-1135, FR-1141, FR-1142, IMPS-695, IMPS-697, IMPS-792
   // @purity non-pure
   async function drawMermaid(job) {
     const look = mermaidLookOf(job);
@@ -234,11 +234,11 @@ export function createJobRunners(ports) {
     } catch (error) {
       throw new Error(`cannot load Mermaid from the Board Server: ${error && error.message}`);
     }
-    // Why: Mermaid measures with these fonts, so they must be there first (IMPS-107).
-    await loadFonts([{ text: job.source, fontFamily: look.text.fontFamily, fontSize: ANSWER_FONT_SIZE }], ports.noteFailure);
+    // Why: The converter measures labels with Excalifont and Xiaolai regardless of the Board font.
+    await loadFonts([{ text: job.source, fontFamily: MERMAID_MEASURE_FONT }], ports.noteFailure);
     let parsed;
     try {
-      parsed = await lib.parseMermaidToExcalidraw(job.source, mermaidOptionsOf(look.fontFamilyCss));
+      parsed = await lib.parseMermaidToExcalidraw(job.source, MERMAID_OPTIONS);
     } catch (error) {
       throw jobError("MermaidError", String((error && (error.message || error.str)) || error));
     }
@@ -257,7 +257,7 @@ export function createJobRunners(ports) {
     // Why: Measure once to learn the fonts, load them, then measure with them (as IMPS-34).
     const firstTry = convertToExcalidrawElements(skeletons, { regenerateIds: true });
     await loadFonts(firstTry.filter((element) => element.type === "text"), ports.noteFailure);
-    const made = mermaidElementsOf(convertToExcalidrawElements(skeletons, { regenerateIds: true }), job, TEXT_MEASURE);
+    const made = mermaidElementsOf(convertToExcalidrawElements(skeletons, { regenerateIds: true }));
     if (made.length === 0) throw jobError("MermaidError", "the diagram has no elements");
     // Why: Move the drawing so that its top left corner is at the Origin (4.11.4).
     const [minX, minY] = getCommonBounds(made);

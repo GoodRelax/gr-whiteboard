@@ -981,7 +981,7 @@ test("should ask in the next line of PermissionNeeded and of UndoConflict for a 
 // Spec: FR-1253
 test("given PageLibrariesUnavailable, when its next line is made, then the line asks for the internet at the first start and for an update of the plugin when a library differs from the list", () => {
   const next = nextOf(new ToolError("PageLibrariesUnavailable", "problemText=\"a fetched library differs from vendor-manifest.json: x\""));
-  assert.match(next, /the first start fetches the page libraries \(about 48 MB\) once, so it needs the internet/);
+  assert.match(next, /the first start fetches the page libraries \(about 44 MB\) once, so it needs the internet/);
   assert.match(next, /when the reason says that a library differs from vendor-manifest\.json, ask the user to update the plugin; then call open_board again$/);
 });
 

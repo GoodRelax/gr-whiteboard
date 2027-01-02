@@ -7,7 +7,7 @@
     "react-dom": "https://esm.sh/react-dom@19.2.8?target=es2022",
     "react-dom/client": "https://esm.sh/react-dom@19.2.8/client?target=es2022",
     "@excalidraw/excalidraw": "https://esm.sh/@excalidraw/excalidraw@0.18.1/dist/prod/index.js?external=react,react-dom&target=es2022",
-    "@excalidraw/mermaid-to-excalidraw": "https://esm.sh/@excalidraw/mermaid-to-excalidraw@2.2.2?deps=mermaid@11.13.0&target=es2022",
+    "@excalidraw/mermaid-to-excalidraw": "https://esm.sh/@excalidraw/mermaid-to-excalidraw@3.6.0?target=es2022",
     "qrcode-generator": "https://esm.sh/qrcode-generator@2.0.4?target=es2022"
   },
   "npmFiles": [

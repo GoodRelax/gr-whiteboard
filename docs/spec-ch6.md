@@ -11,7 +11,7 @@ First file: [spec-ch1-2.md](spec-ch1-2.md)
 | Unit test        | MessageTracker, AnswerPlacement, BoardStore, SyncPages, HandOutJobs, config, LAN helpers, API checks | Every cell of the 4.4.2 and 4.4.3 tables. Edge values: empty Board, blank text, `settleMs` 0, equal versions. SyncPages and HandOutJobs with fake Pages and a fake clock. | `node:test` | All pass |
 | Integration test | `server.js` as a child process; `client.js wait` and `watch` | A fake Page (SSE and POST) and the Control API: sync, Messages, typing, Answers, Board Token, Origin, saving, a crash, unreadable files, migration, unload, archive, and deletion. | `node:test` | All pass |
 | Manual test      | The Page in real browsers | Two Pages: sync, Answers, Screenshot, Leader Page change, restart; LAN mode from a second computer. | Browser | Scenarios in 6.2 pass |
-| Playwright test | The real Page in Chromium, and with `GRWB_E2E_BROWSERS=firefox,webkit` in Firefox and WebKit on the computer of the BOSS (R-324): each scenario of the last column, with the requirements in the tags of the scenario | test/e2e, run by hand: npm --prefix test/e2e test. The folder test/e2e comes with the Playwright step of 0.8.0. In Firefox and WebKit the tests leave out the steps of the clipboard and of paste, and in Firefox also the steps of drop (a test whose subject they are is skipped; UAT-03 checks a paste on the iPad): Playwright gives the permissions of the clipboard only to Chromium, and in the run of 2026-12-26 Firefox and WebKit took neither the clipboard of the test nor the Ctrl+V of Playwright, and Firefox took no drop event that the test made (R-325). In WebKit, SCN-296 counts the streams that the Page opens and checks the 409 by a direct request, because the WebKit of Playwright reports no reply to an EventSource; the two tests of SCN-522 (50,000 Items, and a Board above the Size Limit) are skipped, because the WebKit of Playwright on Windows did not end the drag on 50,000 Items within the 150 s of the test, and did not connect a Page to a Board of more than 64 MB within 45 s (Chromium and Firefox took 4 s to 6 s), and its speed does not tell the speed of Safari on the iPad (R-325). | Playwright | SC-091, SC-091a, SC-125, SC-133, SC-136 to SC-138, SC-142, SC-144, SC-161, SC-164, SC-165, SC-170, SC-171, SC-175, SC-176, SC-178, SC-184, SC-190, SC-191, SC-209 to SC-211, SC-221 to SC-225, SC-228, SCN-239, SCN-243, SCN-248, SCN-266, SCN-268 to SCN-271, SCN-274, SCN-278 to SCN-292, SCN-296, SCN-305, SCN-306, SCN-311, SCN-314, SCN-315, SCN-317 to SCN-322, SCN-333, SCN-336, SCN-341, SCN-356, SCN-358 to SCN-364, SCN-372, SCN-385 to SCN-387, SCN-392, SCN-395, SCN-398 to SCN-400, SCN-404, SCN-407, SCN-410, SCN-411, SCN-414, SCN-416, SCN-417, SCN-423, SCN-436 to SCN-441, SCN-521 to SCN-525, SCN-539, SCN-570, SCN-575, SCN-584, SCN-585, SCN-599, SCN-601 to SCN-605, SCN-609, SCN-640, SCN-645, and SCN-658 pass |
+| Playwright test | The real Page in Chromium, and with `GRWB_E2E_BROWSERS=firefox,webkit` in Firefox and WebKit on the computer of the BOSS (R-324): each scenario of the last column, with the requirements in the tags of the scenario | test/e2e, run by hand: npm --prefix test/e2e test. The folder test/e2e comes with the Playwright step of 0.8.0. In Firefox and WebKit the tests leave out the steps of the clipboard and of paste, and in Firefox also the steps of drop (a test whose subject they are is skipped; UAT-03 checks a paste on the iPad): Playwright gives the permissions of the clipboard only to Chromium, and in the run of 2026-12-26 Firefox and WebKit took neither the clipboard of the test nor the Ctrl+V of Playwright, and Firefox took no drop event that the test made (R-325). In WebKit, SCN-296 counts the streams that the Page opens and checks the 409 by a direct request, because the WebKit of Playwright reports no reply to an EventSource; the two tests of SCN-522 (50,000 Items, and a Board above the Size Limit) are skipped, because the WebKit of Playwright on Windows did not end the drag on 50,000 Items within the 150 s of the test, and did not connect a Page to a Board of more than 64 MB within 45 s (Chromium and Firefox took 4 s to 6 s), and its speed does not tell the speed of Safari on the iPad (R-325). | Playwright | SC-091, SC-091a, SC-125, SC-133, SC-136 to SC-138, SC-142, SC-144, SC-161, SC-164, SC-165, SC-170, SC-171, SC-175, SC-176, SC-178, SC-184, SC-190, SC-191, SC-209 to SC-211, SC-221 to SC-225, SC-228, SCN-239, SCN-243, SCN-248, SCN-266, SCN-268 to SCN-271, SCN-274, SCN-278 to SCN-292, SCN-296, SCN-305, SCN-306, SCN-311, SCN-314, SCN-315, SCN-317 to SCN-322, SCN-333, SCN-336, SCN-341, SCN-356, SCN-358 to SCN-364, SCN-372, SCN-385 to SCN-387, SCN-392, SCN-395, SCN-398 to SCN-400, SCN-404, SCN-407, SCN-410, SCN-411, SCN-414, SCN-416, SCN-417, SCN-423, SCN-436 to SCN-441, SCN-521 to SCN-525, SCN-539, SCN-570, SCN-575, SCN-584, SCN-585, SCN-599, SCN-601 to SCN-605, SCN-609, SCN-640, SCN-645, SCN-658, SCN-714, and SCN-715 pass |
 | Inspection       | Each row of the verification method table with the method Inspection | A person reads the `SKILL.md` files, one full session log, `index.html`, and `package.json`. | Reading | No finding of High or higher |
 | Scenario check   | Every scenario of 6.2 against the tests | A test SUB maps each scenario to a test or a manual step. | Reading | Every scenario has a test or a UAT step |
 | User acceptance test | 6.3 | The owner and the BOSS, Sunday 2026-11-01 11:00-12:00 JST, PC (Edge) and iPad (Safari), LAN mode. | Browser, Claude Code | Every UAT scenario passes, or the owner accepts a listed gap |
@@ -28,7 +28,7 @@ Unit tests for 0.5.0 cover every rule of 5.10.1 to 5.10.4 (OperationPlans), FR-0
 
 A unit test compares the glossary of 1.11 with `docs/data/glossary.json` (SC-214). The unit test fails when a term of the glossary has no row in `docs/data/glossary.json`, or when a row of `docs/data/glossary.json` has no term in the glossary.
 
-Pure Page logic (`page/lib/*.mjs`) has unit tests; the Leader Page has Playwright tests and the UAT. The UAT (6.3) checks the Leader Page: the blue default color of `draw` (FR-461, UAT-04), the bound arrows (FR-460, UAT-04), Mermaid shapes (IMPS-108, UAT-05), the PNG picture (FR-095, UAT-05a), the new label size and the arrows that follow in `edit` (IMPS-128, FR-493, UAT-06), and the scroll to a new drawing (FR-107). SCN-336 checks `MermaidUnsupported` (IMPS-119).
+Pure Page logic (`page/lib/*.mjs`) has unit tests. The Leader Page has Playwright tests and the UAT. The UAT (6.3) checks the blue default color of `draw` and its bound arrows (FR-461, FR-460, UAT-04), Mermaid state shapes and right-angled routing (IMPS-108, FR-1260, UAT-05), a pie as one PNG picture (FR-095, UAT-05a), the new label size and the arrows that follow in `edit` (IMPS-128, FR-493, UAT-06), and the scroll to a new drawing (FR-107). SCN-336 checks `MermaidUnsupported` (IMPS-119).
 
 #### Verification method table
 
@@ -82,6 +82,8 @@ The table lists each requirement and each implementation specification (5.12) wh
 | FR-110 | Inspection | Review SUB (an AI in a separate session) |
 | IMPS-239 | Inspection | Review SUB (an AI in a separate session) |
 | FR-642 | Inspection | Review SUB (an AI in a separate session) |
+| FR-1297 | Inspection | Review SUB (an AI in a separate session) |
+| FR-1298 | Inspection | Review SUB (an AI in a separate session) |
 | IMPS-240 | Inspection | Review SUB (an AI in a separate session) |
 | FR-643 | Inspection | Review SUB (an AI in a separate session) |
 | IMPS-241 | Inspection | Review SUB (an AI in a separate session) |
@@ -1092,8 +1094,7 @@ Feature: Talk with Claude Code on a local whiteboard
     Scenario: SC-105 Line breaks and Japanese labels in Mermaid
       When the Agent draws a flowchart with mermaid, with Japanese labels and the node "A[Web<br>browser]"
       Then the label of A is "Web", a line break, and "browser", with no "<br>"
-      And no two shapes of the diagram overlap
-      And every label lies inside the shape of the label
+      And the other labels keep their Japanese text
 
     @UC-13.OK @FR-116 @IMPS-165
     Scenario: SC-106 Mermaid in blue
@@ -2714,7 +2715,7 @@ Feature: Talk with Claude Code on a local whiteboard
       Then every line of server.log holds "formatVersion": 2
       And the replies of POST /b/default/api/send and of GET /v1/status hold "formatVersion": 2
 
-  Rule: The first drawing keeps diagram content and routes its arrows
+  Rule: Mermaid drawings keep source content and converted layout
 
     @UC-13.OK @FR-138 @FR-550 @IMPS-185
     Scenario: SCN-691 Style stripping keeps members of Japanese classes
@@ -2724,56 +2725,36 @@ Feature: Talk with Claude Code on a local whiteboard
       And the reply counts each class that disappears once
       And a flowchart class assignment is still stripped as a style
 
-    @UC-13.OK @FR-1261 @FR-1262 @FR-1283 @IMPS-767 @IMPS-776
-    Scenario Outline: SCN-692 Approval flow return arrows have separate routes
-      Given an approval flow with 50 px between ranks in <direction> order
-      And Manager returns to Applicant and Director returns to Applicant
-      When the Leader Page routes the first drawing with drawStyle omitted
-      Then the main arrow from Applicant to Manager is straight
-      And the opposing arrows between Applicant and Manager use different sides
-      And no two edges share a stretch
-      And the edges clear other nodes and the labels clear all edges
+    @UC-13.OK @FR-1260 @IMPS-766 @IMPS-792
+    Scenario: SCN-714 Arrows and labels keep the converted layout
+      Given a flowchart with a decision and four labelled arrows, including a return
+      When the Leader Page draws the diagram
+      Then the start and end bindings and the label of each arrow match the source
+      And every segment of the arrows is horizontal or vertical
+      And applying the Mermaid look after conversion changes only stroke roughness
 
-      Examples:
-        | direction |
-        | TD        |
-        | LR        |
+    @UC-13.OK @FR-1297 @FR-522
+    Scenario: SCN-715 Line breaks in a long Japanese diamond condition
+      Given a flowchart with a diamond condition of 42 Japanese characters and `<br>` after every 8 characters
+      When the Leader Page draws the flowchart
+      Then the diamond is less than 600 px wide
+      And the diamond label has a line break at each `<br>`
+      And no two of the diamond and the two boxes overlap
 
-    @UC-13.OK @FR-1284 @IMPS-777
-    Scenario: SCN-693 Endpoint segments have room for arrowheads
-      Given an approval flow in TD or LR order, a self loop, or neighbors with less than 50 px between them
-      When the Leader Page routes the first drawing with drawStyle omitted
-      Then each start or end head has its full length where space permits
-      And a straight edge uses the available gap when the full head cannot fit
-      And the bindings match the points on the chosen sides
+    @UC-13.OK @FR-093a @NFR-28 @IMPS-793
+    Scenario: SCN-716 A converted Mermaid node has no link
+      Given the converter returns a flowchart node Skeleton with a link
+      When the Leader Page prepares the node for the Board
+      Then the Skeleton and the resulting Element have link set to null
 
-    @UC-13.OK @FR-1296 @IMPS-777
-    Scenario: SCN-707 Nearly aligned facing shapes share a straight axis
-      Given a clear facing edge in a default TD or LR flowchart with a center offset of at most 1 px across the edge
-      When the Leader Page routes the edge
-      Then the edge is one exactly vertical or horizontal segment
-      And both fixed points agree with the diamond vertex axis or the midpoint axis of FR-1296
-
-    @UC-13.OK @FR-1262 @IMPS-787
-    Scenario: SCN-709 A condition clears the heads of a short thick arrow
-      Given a default flowchart with a short thick arrow and a clear candidate for its condition label in each head configuration
-      When the Leader Page places the label with a start head, an end head, or both
-      Then the label clears each head box including the stroke width
-
-    @UC-13.OK @FR-1262 @IMPS-787 @IMPS-791
-    Scenario: SCN-713 Conditions stay beside their own arrows in a crowded flowchart
-      Given a default TD or LR decision chart with five nodes and four edge labels
-      When the Leader Page places the labels
-      Then every label is beside its own arrow and touches no obstacle when a clear candidate exists
-      And when every candidate touches an obstacle, the first candidate with the lowest weighted overlap is used
-
-    @UC-13.OK @UC-14.OK @FR-110 @FR-460 @FR-642 @FR-1263 @FR-1285
-    Scenario: SCN-694 The Skill chooses the drawing tool and preserves colors
+    @UC-13.OK @UC-14.OK @FR-110 @FR-460 @FR-642 @FR-1263 @FR-1285 @FR-1298
+    Scenario: SCN-694 The Skill chooses the drawing tool and guides changes
       Given the Agent reads the talk-on-board Skill
       Then the Skill requires draw_mermaid with source for a new flowchart, state, class, ER, or sequence diagram in no file, including after a correction
       And it reserves draw_skeletons for shapes Mermaid cannot express and binds arrows joining boxes with start and end
       And it says to keep nodes, edges, labels, conditions, and colors when tidying
       And it says to add color or emphasis when tidying, or meaningful color in a new drawing, only on request
+      And it says to leave overlaps made by draw_mermaid until the Person asks for a change
 
     @UC-14.OK @FR-1286 @FR-1287 @IMPS-778
     Scenario: SCN-695 A rerouted elbow arrow keeps its nearby bindings
@@ -5817,11 +5798,11 @@ Feature: User acceptance test of 0.4.1 and 0.5.0 (Sunday 2026-11-01 11:00 JST)
       When the owner drags the router
       Then the arrows follow the router
 
-    @UC-13.OK @IMPS-108 @manual
+    @UC-13.OK @IMPS-108 @FR-1260 @manual
     Scenario: UAT-05 A Mermaid diagram from a spec
       When the owner writes "draw the job state machine of the spec as Mermaid" and presses Send
       Then the Agent posts the stateDiagram of 4.4.2 with mermaid
-      And the Board shows the states and transitions as shapes and arrows
+      And the Board shows the states as shapes and the transitions as right-angled arrows, with a curve allowed for a self loop
       And the owner can move one state by hand
 
     @UC-13.OK @FR-095 @manual
@@ -5875,7 +5856,7 @@ Feature: User acceptance test of 0.4.1 and 0.5.0 (Sunday 2026-11-01 11:00 JST)
       And the Agent can still undo the last Operation of the Agent
 ```
 
-Gaps that the UAT does not cover: macOS (NFR-008; not checked, and the README says so, R-324), Ubuntu until the owner runs the Hyper-V machine (R-324), Firefox and WebKit outside the Playwright tests (R-324), and Mermaid types that become a picture other than pie (FR-095).
+The UAT leaves macOS (NFR-008), Ubuntu pending the owner's Hyper-V run, and Firefox and WebKit outside the Playwright tests to separate checks (R-324).
 
 ---
 

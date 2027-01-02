@@ -195,7 +195,7 @@ function parsedDrawRequest(body, elements, maxTextChars) {
 const MERMAID_TYPES = Object.freeze([
   "graph", "flowchart", "sequenceDiagram", "classDiagram", "stateDiagram", "stateDiagram-v2", "erDiagram", "pie",
 ]);
-// Why: Statements that set styles, links, or classes; Mermaid 11.13.0 has open advisories there (FR-093a).
+// Spec: FR-093a
 const MERMAID_REFUSED_WORDS = Object.freeze(["classDef", "class", "cssClass", "style", "linkStyle", "click"]);
 const MERMAID_DIRECTIVE = "%%{";
 // Why: The short form that puts a classDef class on a node, for example `A:::foo`.

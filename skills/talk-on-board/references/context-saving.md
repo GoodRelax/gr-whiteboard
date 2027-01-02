@@ -85,7 +85,7 @@ node "SKILL_DIR/scripts/client.js" delete ID1 ID2 ID3
 ## 6. Other tips
 
 - **Large data by a worker:** let a subagent write a large JSON (for example 200 lines with every field filled) into a file, and answer only with the line count and its doubts. Then read the file once and fix it.
-- **Mermaid:** `draw_mermaid` draws in its own style (a hand-drawn look). Change colors afterwards with `edit_items`; for a figure whose look matters, draw it with Skeletons from a file.
+- **Mermaid.** `draw_mermaid` uses steady lines, square-cornered boxes, and right-angled routing in flowcharts and state diagrams. Start and end shapes and state nodes are round. Use `edit_items` to change colors.
 - **Short answers on the board:** keep `write_answer` to about 40 characters a line. Write long explanations and reasons in the chat.
 - **Watch:** the `client.js watch` Monitor ends after 30 minutes; start it again. When a Send arrives, read it with `read_messages`, and give the `atMs` of the watch line as `sentAtMs`.
 - **Shapes on the board, many words in a Q&A file:** discuss shapes on the board, and settle many terms in a Markdown sheet of questions.

@@ -34,7 +34,7 @@ This repository is one [Claude Code](https://claude.com/claude-code) plugin, `gr
 - Claude Desktop (its Code tab) or Claude Code
 - Node.js 20 or later
 - Git (Claude Code uses it to get the plugin)
-- Internet access to install the plugin and download the page libraries (about 48 MB from esm.sh and registry.npmjs.org). The Board Server downloads them on first use and again if an update changes the library manifest. With the matching copies in place, the page works offline. LAN setup also uses npm to download node-forge if it is missing.
+- Internet access to install the plugin and download the page libraries (about 44 MB from esm.sh and registry.npmjs.org). The Board Server downloads them on first use and again if an update changes the library manifest. With the matching copies in place, the page works offline. LAN setup also uses npm to download node-forge if it is missing.
 
 On Windows, Claude can install missing Node.js or Git with winget after you agree. The Node.js installer may ask for administrator approval. On macOS, get Node.js 20 or later from nodejs.org or, if you have Homebrew, run `brew install node`. Install Git too if it is missing.
 
@@ -216,9 +216,9 @@ The repository holds no copy of the page libraries (R-332). The Board Server che
 | ------- | ------- | ------ |
 | `@excalidraw/excalidraw` | 0.18.1 | `https://esm.sh/@excalidraw/excalidraw@0.18.1/dist/prod/index.js?external=react,react-dom`; the CSS and the fonts from the npm tarball |
 | `react`, `react-dom` | 19.2.8 | `https://esm.sh/react@19.2.8`, `https://esm.sh/react-dom@19.2.8` |
-| `@excalidraw/mermaid-to-excalidraw` with `mermaid` | 2.2.2 with 11.13.0 | `https://esm.sh/@excalidraw/mermaid-to-excalidraw@2.2.2?deps=mermaid@11.13.0` |
+| `@excalidraw/mermaid-to-excalidraw` with `pele` | 3.6.0 with 1.13.0 | `https://esm.sh/@excalidraw/mermaid-to-excalidraw@3.6.0?target=es2022` |
 | `qrcode-generator` | 2.0.4 | `https://esm.sh/qrcode-generator@2.0.4` |
 
-The libraries include the modules they use (151 page packages in all, 727 files, 47.9 MB), including `mermaid` 11.17.2 for pasted Mermaid text and Excalidraw's Mermaid dialog. The manifest lists the page packages, versions, and license file paths, plus the source, size, and SHA-256 of every file the Board Server serves. `skills/debug-board-server/vendor-licenses/` holds the license texts or notices. To take new versions, see [tools/vendor-page-libraries/README.md](tools/vendor-page-libraries/README.md).
+The libraries include the modules they use (151 page packages in all, 735 files, 44.2 MB), including `mermaid` 11.17.2 for pasted Mermaid text and Excalidraw's Mermaid dialog. The manifest lists the page packages, versions, and license file paths, plus the source, size, and SHA-256 of every file the Board Server serves. `skills/debug-board-server/vendor-licenses/` holds the license texts or notices. To take new versions, see [tools/vendor-page-libraries/README.md](tools/vendor-page-libraries/README.md).
 
 "Excalidraw" is a registered trademark of Excalidraw s.r.o. in the US (Reg. No. 6863755). This project is not made by, endorsed by, or connected with Excalidraw.

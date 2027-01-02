@@ -1260,6 +1260,37 @@ test("given a shape with an arrow, when an edit moves the shape, then the plan m
   const planned = editPlanOf(boxWithArrowScene(), [{ id: "box", deltaXPx: 20 }], FAKE_MEASURE);
   assert.equal(planned.get("box").x, 20);
   assert.deepEqual([planned.get("arrow").x, planned.get("arrow").points[1][0]], [120, 80]);
+  for (const field of ["fixedSegments", "startIsSpecial", "endIsSpecial"]) assert.equal(Object.hasOwn(planned.get("arrow"), field), false);
+});
+
+// Spec: FR-117, IMPS-778
+test("moving a bound box clears the fixed segments of its elbow arrow", async () => {
+  const { editPlanOf } = await loadPageModule("edit-plan.mjs");
+  const scene = boxWithArrowScene();
+  scene.set("arrow", {
+    ...scene.get("arrow"), elbowed: true, height: 40, points: [[0, 0], [40, 0], [40, 40], [100, 40]],
+    fixedSegments: [{ index: 2, start: [40, 0], end: [40, 40] }], startIsSpecial: true, endIsSpecial: true,
+  });
+  const arrow = editPlanOf(scene, [{ id: "box", deltaYPx: 10 }], FAKE_MEASURE).get("arrow");
+  assert.deepEqual([arrow.y, arrow.points], [35, [[0, 0], [40, 0], [40, 30], [100, 30]]]);
+  assert.deepEqual([arrow.elbowed, arrow.fixedSegments, arrow.startIsSpecial, arrow.endIsSpecial], [true, null, null, null]);
+});
+
+// Spec: FR-1286, IMPS-778
+test("giving an elbow arrow a new elbow route clears its fixed segments", async () => {
+  const { editPlanOf } = await loadPageModule("edit-plan.mjs");
+  const scene = boxWithArrowScene();
+  const points = [[0, 0], [60, 0], [60, 20], [100, 20]];
+  const changes = [{ id: "arrow", points, elbowed: true }];
+  const plainArrow = editPlanOf(scene, changes, FAKE_MEASURE).get("arrow");
+  for (const field of ["fixedSegments", "startIsSpecial", "endIsSpecial"]) assert.equal(Object.hasOwn(plainArrow, field), false);
+  scene.set("arrow", {
+    ...scene.get("arrow"), elbowed: true, height: 40, points: [[0, 0], [40, 0], [40, 40], [100, 40]],
+    fixedSegments: [{ index: 2, start: [40, 0], end: [40, 40] }], startIsSpecial: true, endIsSpecial: true,
+  });
+  const arrow = editPlanOf(scene, changes, FAKE_MEASURE).get("arrow");
+  assert.deepEqual(arrow.points, points);
+  assert.deepEqual([arrow.elbowed, arrow.fixedSegments, arrow.startIsSpecial, arrow.endIsSpecial], [true, null, null, null]);
 });
 
 // Spec: SCN-695, FR-1286, FR-1287, IMPS-778
@@ -1294,6 +1325,20 @@ test("a manual route replaces the elbow, follows moved boxes, and unbinds the en
   assert.deepEqual([detached.get("arrow").startBinding, detached.get("arrow").endBinding], [arrow.startBinding, null]);
   assert.equal(detached.has("other"), false, "the Board Server removes the reciprocal link after the merge");
   assert.deepEqual(editedScene.get("other").boundElements, otherBindings);
+});
+
+// Spec: FR-1287, IMPS-778
+test("a manual route retains a zero-gap binding 0.5 px from its box but loses it 2 px away", async () => {
+  const { editPlanOf } = await loadPageModule("edit-plan.mjs");
+  const scene = boxWithArrowScene();
+  const endBinding = { elementId: "other", gap: 0 };
+  scene.set("other", elementOf("other", { x: 262.92, y: 0, width: 100, height: 50 }));
+  scene.set("arrow", { ...scene.get("arrow"), endBinding });
+  for (const [endXPx, expectedBinding] of [[262.42, endBinding], [260.92, null]]) {
+    const points = [[0, 0], [endXPx - 100, 0]];
+    const arrow = editPlanOf(scene, [{ id: "arrow", points }], FAKE_MEASURE).get("arrow");
+    assert.deepEqual(arrow.endBinding, expectedBinding);
+  }
 });
 
 // Spec: FR-524
@@ -1348,16 +1393,6 @@ test("should plan a new label text in its shape", async () => {
 test("given a new label text that needs more lines, when the edit is planned, then the shape grows", async () => {
   const planned = await plannedLabelEdit();
   assert.ok(planned.get("box").height > 20, "the shape grows");
-});
-
-// Spec: IMPS-108
-test("should make a shape of a diagram wider until its label has the lines of its source", async () => {
-  const { fittedLabelsOf } = await loadPageModule("edit-plan.mjs");
-  const box = elementOf("box", { x: 100, y: 0, width: 20, height: 40 });
-  const label = elementOf("label", { type: "text", containerId: "box", text: "D\nB", originalText: "DB", fontSize: 20, fontFamily: 5 });
-  const [wider, fitted] = fittedLabelsOf([box, label], FAKE_MEASURE);
-  assert.ok(wider.width > 20 && fitted.text === "DB", JSON.stringify([wider.width, fitted.text]));
-  assert.equal(wider.x + wider.width / 2, 110, "the shape grows about its center");
 });
 
 // Spec: SCN-593, FR-029, FR-1135, IMPS-695
@@ -1443,407 +1478,44 @@ test("SCN-407: The line height of the texts of a Mermaid drawing", async () => {
   }
 });
 
-// Why: The Page converts Mermaid in the browser. These fixtures give the Page layout the Elements that follow conversion.
-function mermaidFixtureOf(look, boardSkeleton, nodes, edges) {
-  const shapes = nodes.map(({ id, type = "rectangle", x, y, width = 70, height = 40 }) => (
-    elementOf(id, boardSkeleton({ type, x, y, width, height }, look))
-  ));
-  const shapesById = new Map(shapes.map((shape) => [shape.id, shape]));
-  const centerOf = (shape) => [shape.x + shape.width / 2, shape.y + shape.height / 2];
-  const edgeElements = edges.flatMap(([id, startId, endId, text]) => {
-    const [x, y] = centerOf(shapesById.get(startId));
-    const [endX, endY] = centerOf(shapesById.get(endId));
-    const arrow = elementOf(id, {
-      ...boardSkeleton({ type: "arrow", x, y, points: [[0, 0], [endX - x, endY - y]], endArrowhead: "arrow" }, look),
-      elbowed: false,
-      startBinding: { elementId: startId },
-      endBinding: { elementId: endId },
-      boundElements: text ? [{ id: `${id}-text`, type: "text" }] : [],
-    });
-    if (!text) return [arrow];
-    const label = boardSkeleton({
-      type: "text", x: (x + endX) / 2, y: (y + endY) / 2,
-      width: text.length * 10, height: 20, text, originalText: text, containerId: id,
-    }, look);
-    return [arrow, elementOf(`${id}-text`, label)];
-  });
-  return [...shapes, ...edgeElements];
-}
+// Spec: FR-1260, IMPS-792
+test("the Mermaid converter uses fixed elbow, source size and font options", async () => {
+  const { MERMAID_MEASURE_FONT, MERMAID_OPTIONS } = await loadPageModule("mermaid-look.mjs");
+  assert.deepEqual(MERMAID_OPTIONS, { elbow: true, maxTextSize: 20000, themeVariables: { fontSize: "20px" } });
+  assert.ok(Object.isFrozen(MERMAID_OPTIONS) && Object.isFrozen(MERMAID_OPTIONS.themeVariables));
+  assert.equal(MERMAID_MEASURE_FONT, 5);
+});
 
-function arrowSegmentsOf(arrow) {
-  const points = arrow.points.map(([x, y]) => [arrow.x + x, arrow.y + y]);
-  return points.slice(1).map((point, index) => [points[index], point]);
-}
+// Spec: SCN-716, FR-093a, IMPS-793
+test("SCN-716: A Mermaid node loses its link on the Board", async () => {
+  const { boardSkeleton, mermaidLookOf } = await loadPageModule("mermaid-look.mjs");
+  const skeleton = Object.freeze({ type: "rectangle", x: 0, y: 0, width: 70, height: 40, link: "https://example.com" });
+  assert.equal(boardSkeleton(skeleton, mermaidLookOf({})).link, null);
+});
 
-function segmentIntersectsBox([[startX, startY], [endX, endY]], box) {
-  return Math.min(startX, endX) <= box.x + box.width && Math.max(startX, endX) >= box.x
-    && Math.min(startY, endY) <= box.y + box.height && Math.max(startY, endY) >= box.y;
-}
-
-const MERMAID_LOOP_FIXTURES = [
-  {
-    name: "a three-node cycle",
-    source: "%% cycle\ngraph LR\n  A --> B --> C\n  C -->|again| A",
-    nodes: [{ id: "A", x: 0, y: 0 }, { id: "B", x: 110, y: 0 }, { id: "C", x: 220, y: 0 }],
-    edges: [["start", "A", "B"], ["next", "B", "C"], ["back", "C", "A", "again"]],
-  },
-  {
-    name: "a decision with a no branch that loops back",
-    source: "flowchart TD\n  A --> B{Checked}\n  B --> C{Ready}\n  C -->|no| A\n  C -->|yes| D",
-    nodes: [
-      { id: "A", x: 100, y: 0 }, { id: "B", type: "diamond", x: 100, y: 90 },
-      { id: "C", type: "diamond", x: 100, y: 180 }, { id: "D", x: 100, y: 270 },
-    ],
-    edges: [["start", "A", "B"], ["check", "B", "C"], ["back", "C", "A", "no"], ["done", "C", "D", "yes"]],
-  },
-];
-
-// Spec: FR-1142, FR-1259, FR-1260, FR-1261, FR-1262, IMPS-767
-for (const { name, source, nodes, edges } of MERMAID_LOOP_FIXTURES) {
-  test(`given ${name}, when Mermaid uses the default style, then arrows clear the nodes and labels clear the lines`, async () => {
-    const { boardSkeleton, mermaidElementsOf, mermaidLookOf } = await loadPageModule("mermaid-look.mjs");
-    const job = { source };
-    const converted = mermaidFixtureOf(mermaidLookOf(job), boardSkeleton, nodes, edges);
-    const made = mermaidElementsOf(converted, job, FAKE_MEASURE);
-    const shapes = made.filter((element) => element.type === "rectangle" || element.type === "diamond");
-    const arrows = made.filter((element) => element.type === "arrow");
-    const labels = made.filter((element) => element.type === "text");
-    assert.equal(arrows.length, edges.length);
-    assert.equal(labels.length, edges.filter((edge) => edge[3]).length);
-    assert.ok(made.every((element) => element.roughness === 0));
-    assert.ok(labels.every((label) => label.fontFamily === 6));
-    assert.ok(arrows.find((arrow) => arrow.id === "back").points.length > 2);
-    for (const arrow of arrows) {
-      assert.equal(arrow.elbowed, true, arrow.id);
-      const [, startId, endId] = edges.find(([id]) => id === arrow.id);
-      assert.deepEqual([arrow.startBinding.elementId, arrow.endBinding.elementId], [startId, endId]);
-      for (const segment of arrowSegmentsOf(arrow)) {
-        const [[startX, startY], [endX, endY]] = segment;
-        assert.ok(startX === endX || startY === endY, arrow.id);
-        for (const shape of shapes.filter(({ id }) => id !== startId && id !== endId)) {
-          assert.equal(segmentIntersectsBox(segment, shape), false, `${arrow.id} and ${shape.id}`);
-        }
-        for (const label of labels) {
-          assert.equal(segmentIntersectsBox(segment, label), false, `${arrow.id} and ${label.text}`);
-        }
-      }
-    }
-    for (const label of labels) {
-      const arrow = arrows.find(({ id }) => label.id === `${id}-text`);
-      assert.equal(label.containerId, null);
-      assert.equal(label.groupIds[0], arrow.groupIds[0]);
-    }
-  });
-}
-
-async function approvalFlowchartOf(direction) {
+// Spec: SCN-714, FR-264, FR-522, FR-1142, FR-1260, IMPS-766
+test("drawStyle clean keeps black strokes, code text and the converted layout", async () => {
   const { boardSkeleton, mermaidElementsOf, mermaidLookOf } = await loadPageModule("mermaid-look.mjs");
-  const job = { source: [
-    `flowchart ${direction}`, "Manager -->|revise| Applicant", "Applicant --> Manager --> Amount{Amount}",
-    "Amount -->|yes| Director --> Accounting", "Amount -->|no| Accounting", "Director -->|return| Applicant",
-  ].join("\n") };
-  const nodes = ["Applicant", "Manager", "Amount", "Director", "Accounting"].map((id, rank) => ({
-    id, type: id === "Amount" ? "diamond" : "rectangle",
-    x: direction === "LR" ? rank * 120 : 0, y: direction === "TD" ? rank * 90 : 0,
-  }));
-  const edges = [
-    ["revise", "Manager", "Applicant", "revise"], ["submit", "Applicant", "Manager"],
-    ["check", "Manager", "Amount"], ["approve", "Amount", "Director", "yes"],
-    ["record", "Director", "Accounting"], ["skip", "Amount", "Accounting", "no"],
-    ["return", "Director", "Applicant", "return"],
+  const look = mermaidLookOf({ drawStyle: "clean" });
+  const skeletons = [
+    { id: "start", type: "rectangle", x: 0, y: 0, width: 60, height: 40 },
+    {
+      type: "arrow", x: 60, y: 20, points: [[0, 0], [40, 0], [40, 50], [20, 50]], elbowed: true,
+      fixedSegments: [{ index: 2, start: [40, 0], end: [40, 50] }],
+    },
+    { type: "text", x: 70, y: 0, text: "Return<br/>to start" },
+    { type: "rectangle", x: 40, y: 20, width: 60, height: 40 },
+    {
+      type: "arrow", x: 60, y: 10, points: [[0, 0], [35, -20], [35, 35], [0, 20]], roundness: { type: 2 },
+      startBinding: { elementId: "start" }, endBinding: { elementId: "start" },
+    },
   ];
-  const converted = mermaidFixtureOf(mermaidLookOf(job), boardSkeleton, nodes, edges);
-  converted.find(({ id }) => id === "submit").startArrowhead = "triangle";
-  converted.find(({ id }) => id === "revise").startArrowhead = "diamond_outline";
-  converted.find(({ id }) => id === "return").endArrowhead = "triangle";
-  return mermaidElementsOf(converted, job, FAKE_MEASURE);
-}
-
-function hasSharedStretch([start, end], [otherStart, otherEnd]) {
-  const axis = start[0] === end[0] ? 1 : 0;
-  const perpendicularAxis = 1 - axis;
-  return start[perpendicularAxis] === otherStart[perpendicularAxis] && start[perpendicularAxis] === otherEnd[perpendicularAxis]
-    && Math.max(Math.min(start[axis], end[axis]), Math.min(otherStart[axis], otherEnd[axis]))
-      < Math.min(Math.max(start[axis], end[axis]), Math.max(otherStart[axis], otherEnd[axis]));
-}
-
-function segmentLengthPx([[startX, startY], [endX, endY]]) {
-  return Math.hypot(endX - startX, endY - startY);
-}
-
-function assertBindingMatchesPoint(binding, shape, [x, y]) {
-  const [widthPart, heightPart] = binding.fixedPoint;
-  assert.ok(Math.abs(x - (shape.x + shape.width * widthPart)) < 1e-9);
-  assert.ok(Math.abs(y - (shape.y + shape.height * heightPart)) < 1e-9);
-  const gapPx = Math.max(shape.x - x, x - shape.x - shape.width, shape.y - y, y - shape.y - shape.height);
-  assert.ok(Math.abs(binding.gap - gapPx) < 1e-9);
-  assert.equal(binding.focus, 0);
-}
-
-// Spec: SCN-692, SCN-693, FR-1261, FR-1262, FR-1283, FR-1284, IMPS-776, IMPS-777
-for (const direction of ["TD", "LR"]) {
-  test(`SCN-692: ${direction} approval arrows take separate routes and keep nodes and labels clear`, async () => {
-    const made = await approvalFlowchartOf(direction);
-    const arrows = made.filter(({ type }) => type === "arrow");
-    const labels = made.filter(({ type }) => type === "text");
-    const shapes = made.filter(({ type }) => type === "rectangle" || type === "diamond");
-    assert.equal(arrows.length, 7);
-    assert.equal(labels.length, 4);
-    const submit = arrows.find(({ id }) => id === "submit");
-    const revise = arrows.find(({ id }) => id === "revise");
-    assert.equal(submit.points.length, 2);
-    assert.ok(revise.points.length > 2);
-    const sideOf = ({ fixedPoint }) => fixedPoint.map((part) => Math.max(0, Math.min(part, 1)));
-    assert.notDeepEqual(sideOf(submit.endBinding), sideOf(revise.startBinding));
-    assert.notDeepEqual(sideOf(submit.startBinding), sideOf(revise.endBinding));
-    for (const [index, arrow] of arrows.entries()) {
-      const segments = arrowSegmentsOf(arrow);
-      const startShape = shapes.find(({ id }) => id === arrow.startBinding.elementId);
-      const endShape = shapes.find(({ id }) => id === arrow.endBinding.elementId);
-      assertBindingMatchesPoint(arrow.startBinding, startShape, segments[0][0]);
-      assertBindingMatchesPoint(arrow.endBinding, endShape, segments.at(-1)[1]);
-      const otherNodesAndLabels = [...shapes.filter((shape) => shape !== startShape && shape !== endShape), ...labels];
-      for (const segment of segments) {
-        const [[startX, startY], [endX, endY]] = segment;
-        assert.ok(startX === endX || startY === endY, arrow.id);
-        for (const other of otherNodesAndLabels) {
-          assert.equal(segmentIntersectsBox(segment, other), false, `${arrow.id} and ${other.id}`);
-        }
-        for (const earlier of arrows.slice(0, index)) {
-          assert.equal(arrowSegmentsOf(earlier).some((other) => hasSharedStretch(segment, other)), false,
-            `${arrow.id} and ${earlier.id}`);
-        }
-      }
-    }
-  });
-
-  test(`SCN-693: ${direction} approval arrows have room for the full head at either end`, async () => {
-    const made = await approvalFlowchartOf(direction);
-    const fullHeadSegmentPx = { arrow: 50, triangle: 30, diamond_outline: 48 };
-    for (const arrow of made.filter(({ type }) => type === "arrow")) {
-      const segments = arrowSegmentsOf(arrow);
-      if (arrow.startArrowhead) {
-        assert.ok(segmentLengthPx(segments[0]) >= fullHeadSegmentPx[arrow.startArrowhead], `${arrow.id} start`);
-      }
-      assert.ok(segmentLengthPx(segments.at(-1)) >= fullHeadSegmentPx[arrow.endArrowhead], `${arrow.id} end`);
-    }
-    const submit = made.find(({ id }) => id === "submit");
-    assert.equal(submit.points.length, 2);
-    assert.equal(segmentLengthPx(arrowSegmentsOf(submit)[0]), 50);
-  });
-}
-
-// Spec: SCN-693, FR-1284, IMPS-777
-test("SCN-693: a self loop takes distinct sides with room for both heads", async () => {
-  const { boardSkeleton, mermaidLookOf } = await loadPageModule("mermaid-look.mjs");
-  const { flowchartElementsOf } = await loadPageModule("mermaid-flowchart.mjs");
-  const look = mermaidLookOf({ source: "flowchart TD\n A --> A" });
-  const [shape, arrow] = mermaidFixtureOf(look, boardSkeleton, [{ id: "A", x: 0, y: 0 }], [["loop", "A", "A"]]);
-  const [, loop] = flowchartElementsOf([shape, { ...arrow, startArrowhead: "diamond_outline" }]);
-  const segments = arrowSegmentsOf(loop);
-  assert.ok(segments.length >= 3);
-  assert.ok(segmentLengthPx(segments[0]) >= 48);
-  assert.ok(segmentLengthPx(segments.at(-1)) >= 50);
-  assert.notDeepEqual(loop.startBinding.fixedPoint, loop.endBinding.fixedPoint);
-  assertBindingMatchesPoint(loop.startBinding, shape, segments[0][0]);
-  assertBindingMatchesPoint(loop.endBinding, shape, segments.at(-1)[1]);
-  for (const segment of segments) assert.equal(segmentIntersectsBox(segment, shape), false);
-});
-
-// Spec: SCN-693, FR-1284, IMPS-777
-test("SCN-693: a straight arrow uses the available gap when it cannot fit a full head", async () => {
-  const { boardSkeleton, mermaidLookOf } = await loadPageModule("mermaid-look.mjs");
-  const { flowchartElementsOf } = await loadPageModule("mermaid-flowchart.mjs");
-  const look = mermaidLookOf({ source: "flowchart LR\n A --> B" });
-  const converted = mermaidFixtureOf(look, boardSkeleton,
-    [{ id: "A", x: 0, y: 0 }, { id: "B", x: 102, y: 0 }], [["edge", "A", "B"]]);
-  const [, , arrow] = flowchartElementsOf(converted);
-  assert.equal(arrow.points.length, 2);
-  assert.equal(segmentLengthPx(arrowSegmentsOf(arrow)[0]), 32);
-});
-
-function flowchartInDirectionOf(elements, direction) {
-  if (direction === "TD") return elements;
-  return elements.map((element) => ({
-    ...element, x: element.y, y: element.x,
-    ...(element.type !== "text" && { width: element.height, height: element.width }),
-    ...(element.points && { points: element.points.map(([x, y]) => [y, x]) }),
-  }));
-}
-
-// Spec: SCN-707, FR-1296, IMPS-777
-for (const direction of ["TD", "LR"]) {
-  test(`SCN-707: facing ${direction} shapes share a straight axis with up to 1 px of offset`, async () => {
-    const { boardSkeleton, mermaidLookOf } = await loadPageModule("mermaid-look.mjs");
-    const { flowchartElementsOf } = await loadPageModule("mermaid-flowchart.mjs");
-    const look = mermaidLookOf({ source: `flowchart ${direction}\n A --> B` });
-    for (const [startType, endType, offsetPx, axisPx] of [
-      ["rectangle", "diamond", 1, 36],
-      ["diamond", "rectangle", 0.5, 35],
-      ["rectangle", "rectangle", 0.5, 35.25],
-      ["diamond", "diamond", 0.5, 35.25],
-    ]) {
-      const nodes = [{ id: "A", type: startType, x: 0, y: 0 }, { id: "B", type: endType, x: offsetPx, y: 90 }];
-      const converted = mermaidFixtureOf(look, boardSkeleton, nodes, [["out", "A", "B"], ["back", "B", "A"]]);
-      const [start, end, out, back] = flowchartElementsOf(flowchartInDirectionOf(converted, direction));
-      assert.equal(out.elbowed, true);
-      assert.equal(out.points.length, 2);
-      const [segment] = arrowSegmentsOf(out);
-      assert.deepEqual(segment, direction === "TD" ? [[axisPx, 40], [axisPx, 90]] : [[40, axisPx], [90, axisPx]]);
-      assertBindingMatchesPoint(out.startBinding, start, segment[0]);
-      assertBindingMatchesPoint(out.endBinding, end, segment[1]);
-      assert.ok(back.points.length > 2);
-      assert.ok(arrowSegmentsOf(back).every((other) => !hasSharedStretch(segment, other)));
-    }
-  });
-}
-
-// Spec: SCN-709, FR-1262, IMPS-787
-test("SCN-709: condition text clears either head of a short thick arrow", async () => {
-  const { boardSkeleton, mermaidLookOf } = await loadPageModule("mermaid-look.mjs");
-  const { flowchartElementsOf } = await loadPageModule("mermaid-flowchart.mjs");
-  const look = mermaidLookOf({ source: "flowchart LR\n A -->|ok| B" });
-  const [first, second, arrow, label] = mermaidFixtureOf(look, boardSkeleton,
-    [{ id: "A", x: 0, y: 0 }, { id: "B", x: 80, y: 0 }], [["edge", "A", "B", "ok"]]);
-  for (const [startArrowhead, endArrowhead, expectedGapPx] of [
-    [null, null, 6], ["arrow", null, 12], [null, "arrow", 12], ["arrow", "arrow", 12],
-  ]) {
-    const [, , routed, placed] = flowchartElementsOf([
-      first, second, { ...arrow, strokeWidth: 10, startArrowhead, endArrowhead }, { ...label, width: 8, height: 8 },
-    ]);
-    assert.equal(routed.points.length, 2);
-    assert.equal(routed.y - placed.y - placed.height, expectedGapPx);
-  }
-});
-
-function isInContactWith(first, second) {
-  return first.x <= second.x + second.width && second.x <= first.x + first.width
-    && first.y <= second.y + second.height && second.y <= first.y + first.height;
-}
-
-function isBesideSegment(label, [start, end]) {
-  const axis = start[0] === end[0] ? 1 : 0;
-  const acrossAxis = 1 - axis;
-  if (start[acrossAxis] !== end[acrossAxis]) return false;
-  const low = [label.x, label.y];
-  const high = [label.x + label.width, label.y + label.height];
-  const centerPx = (low[axis] + high[axis]) / 2;
-  const shaftPx = start[acrossAxis];
-  const gapPx = Math.max(low[acrossAxis] - shaftPx, shaftPx - high[acrossAxis]);
-  return Math.min(start[axis], end[axis]) <= centerPx && centerPx <= Math.max(start[axis], end[axis])
-    && [6, 12, 24].includes(gapPx);
-}
-
-// Spec: SCN-713, FR-1262, IMPS-787, IMPS-791
-for (const direction of ["TD", "LR"]) {
-  test(`SCN-713: the ${direction} decision chart keeps all four conditions clear beside their arrows`, async () => {
-    const { boardSkeleton, mermaidLookOf } = await loadPageModule("mermaid-look.mjs");
-    const { flowchartElementsOf } = await loadPageModule("mermaid-flowchart.mjs");
-    const look = mermaidLookOf({ source: `flowchart ${direction}\n A --> B --> C --> D --> E\n B --> A\n C --> A` });
-    const nodes = [
-      { id: "A", x: 540, y: 170, width: 230, height: 60 },
-      { id: "B", type: "diamond", x: 414, y: 310, width: 362, height: 210 },
-      { id: "C", type: "diamond", x: 487, y: 600, width: 397, height: 230 },
-      { id: "D", x: 635, y: 910, width: 100, height: 60 },
-      { id: "E", x: 635, y: 1020, width: 100, height: 60 },
-    ].map((node, rank) => direction === "LR" ? { ...node, y: node.y + rank * 120 } : node);
-    const edges = [
-      ["ab", "A", "B"], ["bc", "B", "C", "X1"], ["ba", "B", "A", "X2"],
-      ["cd", "C", "D", "X3"], ["ca", "C", "A", "X2"], ["de", "D", "E"],
-    ];
-    const converted = mermaidFixtureOf(look, boardSkeleton, nodes, edges).map((element) => element.type === "text"
-      ? { ...element, width: element.text === "X1" ? 40 : 80, height: 20 } : element);
-    const made = flowchartElementsOf(flowchartInDirectionOf(converted, direction));
-    const shapes = made.slice(0, nodes.length);
-    const arrows = made.filter(({ type }) => type === "arrow");
-    const labels = made.filter(({ type }) => type === "text");
-    assert.equal(labels.length, 4);
-    const heads = arrows.map((arrow) => {
-      const segment = arrowSegmentsOf(arrow).at(-1);
-      const [x, y] = segment[1];
-      const radiusPx = (Math.min(50, segmentLengthPx(segment)) + (arrow.strokeWidth ?? 1)) / 2;
-      return { x: x - radiusPx, y: y - radiusPx, width: radiusPx * 2, height: radiusPx * 2 };
-    });
-    const strokes = arrows.flatMap((arrow) => arrowSegmentsOf(arrow).map(([[startX, startY], [endX, endY]]) => {
-      const strokeWidthPx = arrow.strokeWidth ?? 1;
-      return {
-        x: Math.min(startX, endX) - strokeWidthPx / 2, y: Math.min(startY, endY) - strokeWidthPx / 2,
-        width: Math.abs(endX - startX) + strokeWidthPx, height: Math.abs(endY - startY) + strokeWidthPx,
-      };
-    }));
-    for (const label of labels) {
-      const arrow = arrows.find(({ id }) => label.id === `${id}-text`);
-      assert.equal(label.containerId, null);
-      assert.equal(label.groupIds[0], arrow.groupIds[0]);
-      assert.ok(arrowSegmentsOf(arrow).some((segment) => isBesideSegment(label, segment)), label.id);
-      for (const other of [...shapes, ...heads, ...strokes, ...labels.filter((other) => other !== label)]) {
-        assert.equal(isInContactWith(label, other), false, `${label.id} and ${other.id ?? "stroke or head"}`);
-      }
-    }
-  });
-}
-
-// Spec: SCN-713, FR-1262, IMPS-791
-test("SCN-713: with no clear candidate, a larger overlap with a stroke costs less than a smaller overlap with a box", async () => {
-  const { flowchartElementsOf } = await loadPageModule("mermaid-flowchart.mjs");
-  const above = elementOf("above", { x: -30, y: -26, width: 180, height: 2 });
-  const below = elementOf("below", { type: "line", x: -30, y: 25, points: [[0, 0], [180, 0]], strokeWidth: 8 });
-  const shaft = elementOf("shaft", { type: "arrow", points: [[0, 0], [120, 0]] });
-  const text = elementOf("condition", { type: "text", containerId: shaft.id, width: 20, height: 20, text: "X" });
-  const [, , arrow, label] = flowchartElementsOf([above, below, shaft, text]);
-  assert.ok(arrowSegmentsOf(arrow).some((segment) => isBesideSegment(label, segment)));
-  assert.deepEqual([label.x, label.y], [50, 6]);
-});
-
-// Spec: SCN-713, FR-1262, IMPS-791
-test("SCN-713: weighted overlap counts a subgraph title once", async () => {
-  const { flowchartElementsOf } = await loadPageModule("mermaid-flowchart.mjs");
-  const frame = elementOf("frame", { x: -40, y: 20, width: 200, height: 50 });
-  const child = elementOf("child", { y: 50 });
-  const title = elementOf("title", {
-    type: "text", containerId: frame.id, verticalAlign: "top", x: -30, y: 24, width: 180, height: 1, text: "Subgraph",
-  });
-  // Why: Counting the title twice makes its 1 px overlap cost more than the box's 1.5 px overlap.
-  const above = elementOf("above", { x: -30, y: -25.5, width: 180, height: 1.5 });
-  const shaft = elementOf("shaft", { type: "arrow", points: [[0, 0], [120, 0]] });
-  const label = elementOf("condition", { type: "text", containerId: shaft.id, width: 20, height: 20, text: "X" });
-  const placed = flowchartElementsOf([frame, child, title, above, shaft, label]).at(-1);
-  assert.deepEqual([placed.x, placed.y], [50, 6]);
-});
-
-// Spec: IMPS-767
-test("given a wrapped node label, when the Page finishes a flowchart, then it routes the edge after fitting the label", async () => {
-  const { boardSkeleton, mermaidElementsOf, mermaidLookOf } = await loadPageModule("mermaid-look.mjs");
-  const { fittedLabelsOf } = await loadPageModule("edit-plan.mjs");
-  const { flowchartElementsOf } = await loadPageModule("mermaid-flowchart.mjs");
-  const job = { source: "flowchart LR\n A --> B" };
-  const converted = mermaidFixtureOf(mermaidLookOf(job), boardSkeleton,
-    [{ id: "A", x: 0, y: 0 }, { id: "B", x: 220, y: 0 }],
-    [["edge", "A", "B"]]);
-  converted.push(elementOf("node-label", {
-    type: "text", containerId: "A", text: "one two\nthree four",
-    originalText: "one two three four", fontSize: 20, fontFamily: 6,
-  }));
-  const fitted = fittedLabelsOf(converted, FAKE_MEASURE);
-  assert.ok(fitted.find(({ id }) => id === "A").width > 70);
-  // Why: IMPS-766 applies the stroke roughness after routing; this test checks the routing only.
-  const withoutRoughness = (elements) => elements.map(({ roughness, ...rest }) => rest);
-  assert.deepEqual(withoutRoughness(mermaidElementsOf(converted, job, FAKE_MEASURE)), withoutRoughness(flowchartElementsOf(fitted)));
-});
-
-// Spec: FR-264, FR-1142
-test("given drawStyle clean, when the Page finishes a Mermaid flowchart, then it keeps the clean style and edge geometry", async () => {
-  const { boardSkeleton, mermaidElementsOf, mermaidLookOf } = await loadPageModule("mermaid-look.mjs");
-  const { source, nodes, edges } = MERMAID_LOOP_FIXTURES[0];
-  const job = { source, drawStyle: "clean" };
-  const converted = mermaidFixtureOf(mermaidLookOf(job), boardSkeleton, nodes, edges);
-  const made = mermaidElementsOf(converted, job, FAKE_MEASURE);
-  assert.deepEqual(made, converted);
-  for (const element of made) {
-    assert.equal(element.strokeColor, "#000000");
-    assert.equal(element.roughness, 0);
-    if (element.type === "text") assert.equal(element.fontFamily, 8);
-  }
+  const converted = skeletons.map((skeleton) => ({ ...boardSkeleton(skeleton, look), roughness: 1 }));
+  const expected = structuredClone(converted).map((element) => ({ ...element, roughness: 0 }));
+  const made = mermaidElementsOf(converted);
+  assert.deepEqual(made, expected);
+  for (const { strokeColor } of made) assert.equal(strokeColor, "#000000");
+  assert.deepEqual([made[2].fontFamily, made[2].text], [8, "Return\nto start"]);
 });
 
 // Spec: FR-1142, FR-1259, IMPS-766
@@ -1858,7 +1530,7 @@ test("given a sequence diagram, when Mermaid uses the default style, then its sh
     { id: "label", type: "text", x: 65, y: 60, text: "hello" },
   ];
   const converted = skeletons.map((skeleton) => ({ ...boardSkeleton(skeleton, look), roughness: 1 }));
-  const made = mermaidElementsOf(converted, job, FAKE_MEASURE);
+  const made = mermaidElementsOf(converted);
   assert.deepEqual(made, converted.map((element) => ({ ...element, roughness: 0 })));
   assert.equal(made.find(({ id }) => id === "label").fontFamily, 6);
 });

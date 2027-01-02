@@ -1,6 +1,6 @@
 // Summary: EditPlan (Entity) shall plan the Elements of an `edit` Job, the arrows that follow moved shapes, the labels that fit their
 // shapes, and the free place of a new drawing.
-// Spec: FR-117, FR-119, IMPS-108, FR-1135, IMPS-695
+// Spec: FR-117, FR-119, FR-1135, IMPS-695
 // Why: The plans read the scene and return new Elements; the Page writes them in one step (R7: the decision apart from the write).
 // Why: `measure` is the port that measures a text and lays out a label with the fonts of the browser (TEXT_MEASURE of text-measure.mjs).
 
@@ -16,14 +16,12 @@ export const EDIT_STYLE_FIELDS = Object.freeze(["strokeColor", "backgroundColor"
 export const EDIT_TEXT_FIELDS = Object.freeze(["text", "fontSize", "fontFamily", "textAlign"]);
 const EDIT_MOVE_FIELDS = Object.freeze(["x", "y", "deltaXPx", "deltaYPx"]);
 const LABEL_COLOR_FIELDS = Object.freeze(["strokeColor", "opacity"]);
-// Why: Mermaid sizes a node with its own font; Excalifont is wider, so a short label can wrap ("DB" became "D", "B") (IMPS-108).
-const FIT_LABEL_TRIES = 8;
-const FIT_LABEL_GROW = 1.2;
-const FIT_LABEL_PADDING_PX = 20;
 // Spec: FR-029, FR-1135
 const FREE_SPACE_MARGIN_PX = 10;
 // Why: A size that differs by less than this is the same size after the rounding of Excalidraw.
 const SIZE_ROOM_PX = 0.5;
+// Why: Excalidraw 0.18.1 can place a converted arrow end 0.5 px off its box with a zero binding gap; allow rounding too.
+const BINDING_TOLERANCE_PX = 0.5 + 1e-6;
 
 // @purity pure
 export function boxOf(element) {
@@ -157,7 +155,7 @@ function draftOf(scene, labelIdByContainer = labelIdByContainerOf(scene)) {
 }
 
 // Summary: followArrows shall move the arrows bound to shapes that moved or changed size, as Excalidraw does on a drag, in a draft.
-// Spec: FR-117, FR-493
+// Spec: FR-117, FR-493, IMPS-778
 // Why: `moves` maps a shape id to `{from, to}` (the old and the new box). `skipIds` are arrows that the Job moves itself.
 // @purity semi-pure-mutable
 function followArrows(scene, draft, moves, skipIds, measure) {
@@ -176,6 +174,7 @@ function followArrows(scene, draft, moves, skipIds, measure) {
     const ys = points.map((point) => point[1]);
     const next = draft.put({
       ...arrow, x: startX, y: startY, points, width: Math.max(...xs) - Math.min(...xs), height: Math.max(...ys) - Math.min(...ys),
+      ...(arrow.fixedSegments?.length ? { fixedSegments: null, startIsSpecial: null, endIsSpecial: null } : {}),
     });
     const label = draft.labelOf(id);
     if (label) {
@@ -217,6 +216,7 @@ function routePatchOf(element, { points, elbowed }) {
   const { width, height } = sizeFromPoints({ ...element, points });
   const route = { points, width, height };
   if (element.type !== "arrow") return route;
+  if (elbowed === true && element.fixedSegments?.length) return { ...route, elbowed: true, fixedSegments: null, startIsSpecial: null, endIsSpecial: null };
   if (elbowed === true) return { ...route, elbowed: true };
   if (element.elbowed === true || elbowed === false) {
     return { ...route, elbowed: false, fixedSegments: null, startIsSpecial: null, endIsSpecial: null };
@@ -240,7 +240,7 @@ function retainedBindingOf(binding, target, [pointXPx, pointYPx]) {
   const [offsetXPx, offsetYPx] = rotatedOffsetOf([pointXPx - x - width / 2, pointYPx - y - height / 2], -angle);
   const distancePx = Math.hypot(Math.max(0, Math.abs(offsetXPx) - width / 2), Math.max(0, Math.abs(offsetYPx) - height / 2));
   const gapPx = Number.isFinite(binding.gap) ? Math.max(0, binding.gap) : 0;
-  return distancePx <= gapPx + 1e-6 ? binding : null;
+  return distancePx <= gapPx + BINDING_TOLERANCE_PX ? binding : null;
 }
 
 // Spec: FR-1287, IMPS-778, IMPS-779
@@ -344,42 +344,6 @@ export function editPlanOf(scene, changes, measure) {
   // Why: Every shape moves its arrows once, from its box before the Job to its box after all changes.
   followArrows(scene, draft, movesOf(scene, draft, shapeIds), movedLineIds, measure);
   return new Map([...draft.changedById].filter(([id, element]) => JSON.stringify(element) !== JSON.stringify(scene.get(id))));
-}
-
-// @purity pure
-function lineCountOf(text) {
-  return String(text || "").split("\n").length;
-}
-
-// Summary: fittedLabelsOf shall return the Elements of one new diagram, with each shape wide enough for its label on as many lines as the
-// source has, and with the bound arrow ends moved along.
-// Spec: IMPS-108
-// @purity semi-pure-mutable
-export function fittedLabelsOf(made, measure) {
-  const scene = new Map(made.map((element) => [element.id, element]));
-  const draft = draftOf(scene);
-  const shapeIds = new Set();
-  for (const label of made) {
-    if (label.type !== "text" || !label.containerId || lineCountOf(label.text) <= lineCountOf(label.originalText)) continue;
-    const shape = scene.get(label.containerId);
-    if (!shape || !SHAPE_TYPES.includes(shape.type)) continue;
-    const style = { fontSize: label.fontSize, fontFamily: label.fontFamily, textAlign: label.textAlign };
-    const wanted = { text: label.originalText, verticalAlign: label.verticalAlign };
-    let widthPx = Math.max(shape.width, measure.measureText(label.originalText, style).width + FIT_LABEL_PADDING_PX);
-    let wider = null;
-    for (let i = 0; i < FIT_LABEL_TRIES && wider === null; i += 1) {
-      const candidate = { ...shape, x: shape.x - (widthPx - shape.width) / 2, width: widthPx };
-      if (lineCountOf(measure.layoutLabel(candidate, wanted, style).label.text) <= lineCountOf(label.originalText)) wider = candidate;
-      widthPx *= FIT_LABEL_GROW;
-    }
-    if (wider === null) continue;
-    const placed = measure.layoutLabel(wider, wanted, style);
-    draft.put({ ...wider, ...placed.container });
-    draft.put({ ...label, ...placed.label });
-    shapeIds.add(shape.id);
-  }
-  followArrows(scene, draft, movesOf(scene, draft, shapeIds), new Set(), measure);
-  return made.map((element) => draft.get(element.id));
 }
 
 // Summary: sizeFromPoints shall return an arrow or a line with the size of the box of its points.

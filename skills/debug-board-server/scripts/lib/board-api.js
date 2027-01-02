@@ -37,7 +37,7 @@ const HOME_PATH = "/b/default/";
 const PAGE_MODULE_NAMES = Object.freeze([
   "board-api-client.mjs", "excalidraw-look.mjs", "board-path.mjs", "cert-lifetime.mjs", "change-sync.mjs",
   "claude-jobs.mjs", "connection-state.mjs", "edit-plan.mjs", "export-source.mjs", "element-author.mjs",
-  "join-dialog.mjs", "mermaid-flowchart.mjs", "mermaid-look.mjs", "palette-presenter.mjs", "palette.mjs", "region-render.mjs", "scene-import.mjs", "scroll-hold.mjs",
+  "join-dialog.mjs", "mermaid-look.mjs", "palette-presenter.mjs", "palette.mjs", "region-render.mjs", "scene-import.mjs", "scroll-hold.mjs",
   "paste-drop-intake.mjs", "scene-sync.mjs", "size-limits.mjs", "stream-connection.mjs", "svg-size.mjs", "text-measure.mjs",
   "toast-presenter.mjs", "ui-text.mjs", "view-guard.mjs", "view-scroller.mjs", "excalidraw-asset-path.mjs",
 ]);

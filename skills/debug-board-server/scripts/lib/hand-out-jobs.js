@@ -27,7 +27,7 @@ const PAGE_CODES = Object.freeze({
 });
 const PAGE_MESSAGE_CHARS = 300;
 // Spec: FR-096, FR-1001
-// Why: The first mermaid Job on a page loads Mermaid (about 3 MB), and a picture job draws at full size, so they get twice the time.
+// Why: The first mermaid Job on a page loads the converter (at most about 1.7 MB), and a picture job draws at full size, so they get twice the time.
 const SLOW_KINDS = Object.freeze(["mermaid", "import", "export"]);
 const SLOW_TIME_FACTOR = 2;
 // Spec: FR-921

@@ -1,8 +1,7 @@
 // Summary: Playwright tests of the drawings of the Agent on the real Page: Mermaid, tables that grow, and changed shapes.
 
-import { CLEAR_X, box, expect, boardServerFixtures, note, settlePageTasks, test } from "./page-actions.mjs";
+import { CLEAR_X, expect, boardServerFixtures, note, test } from "./page-actions.mjs";
 import { countColor, readPng } from "./pictures.mjs";
-import { flowchartElementsOf } from "../../skills/debug-board-server/page/lib/mermaid-flowchart.mjs";
 
 const PIE = "pie\n  \"Apples\" : 50\n  \"Pears\" : 30\n  \"Plums\" : 20";
 const ROWS = Object.freeze([["a", "b", "c"], ["d", "e", "f"], ["g", "h", "i"]]);
@@ -155,7 +154,10 @@ test("SCN-341: A pie keeps the colors", async ({ board }) => {
     const text = head.endsWith(";base64") ? new TextDecoder().decode(Uint8Array.from(atob(body), (char) => char.charCodeAt(0))) : decodeURIComponent(body);
     const root = new DOMParser().parseFromString(text, "image/svg+xml").documentElement;
     document.body.append(root);
-    const colors = [...root.querySelectorAll(".legend rect")].map((node) => getComputedStyle(node).fill.match(/\d+/g).slice(0, 3).map(Number));
+    const colors = [...root.querySelectorAll("rect")].flatMap((rectangle) => {
+      const colorChannels = getComputedStyle(rectangle).fill.match(/\d+/g)?.slice(0, 3).map(Number);
+      return colorChannels?.length === 3 && new Set(colorChannels).size > 1 ? [colorChannels] : [];
+    });
     root.remove();
     return colors;
   });
@@ -188,40 +190,68 @@ test("SCN-404: A clean Mermaid drawing", async ({ board }) => {
   }
 });
 
-// Spec: SCN-707, FR-1296, IMPS-777
-test("SCN-707: Excalidraw keeps the converted arrow on the diamond's vertex axis", async ({ board }) => {
-  const boundElements = [{ id: "edge", type: "arrow" }];
-  const start = box("start", 100, 100, 70, 40, { boundElements });
-  const end = box("end", 100.25, 190, 70, 40, { type: "diamond", boundElements });
-  const edge = box("edge", 135, 120, 0.25, 90, {
-    type: "arrow", points: [[0, 0], [0.25, 90]], lastCommittedPoint: null,
-    startArrowhead: null, endArrowhead: "arrow", elbowed: false,
-    startBinding: { elementId: start.id, focus: 0, gap: 0 },
-    endBinding: { elementId: end.id, focus: 0, gap: 0 },
-  });
+// Spec: SCN-714, FR-1260, IMPS-792
+test("SCN-714: A decision and return keep their arrow and label bindings", async ({ board }) => {
   const person = await board.open();
-  await board.seed(flowchartElementsOf([start, end, edge]));
-  await expect.poll(async () => (await person.element(edge.id))?.elbowed).toBe(true);
-  await settlePageTasks(person.page);
-  const settled = await person.element(edge.id);
-  expect(settled.points).toHaveLength(2);
-  const vertexXPx = end.x + end.width / 2;
-  const tolerancePx = 0.05;
-  for (const [index, shape, binding, expectedYPx] of [
-    [0, start, settled.startBinding, start.y + start.height], [1, end, settled.endBinding, end.y],
-  ]) {
-    const [x, y] = settled.points[index];
-    expect(Math.abs(settled.x + x - vertexXPx)).toBeLessThanOrEqual(tolerancePx);
-    expect(Math.abs(settled.y + y - expectedYPx)).toBeLessThanOrEqual(tolerancePx);
-    expect(binding.elementId).toBe(shape.id);
-    const [widthPart, heightPart] = binding.fixedPoint;
-    expect(Math.abs(shape.x + shape.width * widthPart - settled.x - x)).toBeLessThanOrEqual(tolerancePx);
-    expect(Math.abs(shape.y + shape.height * heightPart - settled.y - y)).toBeLessThanOrEqual(tolerancePx);
+  const source = "flowchart TD\n  A[Submit] -->|review| B{Approved?}\n  B -->|yes| C[File]\n  B -->|no| D[Revise]\n  D -->|return| A";
+  await board.tool("draw_mermaid", { source });
+  await expect.poll(async () => (await person.elements()).filter(({ type }) => type === "arrow").length).toBe(4);
+  const elements = await person.elements();
+  const nodeIds = new Set(elements.filter(({ type }) => type === "rectangle" || type === "diamond").map(({ id }) => id));
+  const arrows = elements.filter(({ type }) => type === "arrow");
+  for (const { id, points } of arrows) {
+    const isRightAngled = points.slice(1).every(([x, y], index) => Math.min(Math.abs(x - points[index][0]), Math.abs(y - points[index][1])) < 0.5);
+    expect(isRightAngled, id).toBe(true);
+  }
+  for (const { id, startBinding, endBinding } of arrows) {
+    expect(nodeIds.has(startBinding?.elementId), id).toBe(true);
+    expect(nodeIds.has(endBinding?.elementId), id).toBe(true);
+  }
+  const arrowIds = new Set(arrows.map(({ id }) => id));
+  const labels = elements.filter(({ type, containerId }) => type === "text" && arrowIds.has(containerId));
+  expect(labels).toHaveLength(4);
+  const textByContainerId = new Map(elements.filter(({ type }) => type === "text").map(({ containerId, originalText }) => [containerId, originalText]));
+  const triples = arrows.map(({ id, startBinding, endBinding }) => [
+    textByContainerId.get(startBinding.elementId), textByContainerId.get(id), textByContainerId.get(endBinding.elementId),
+  ]);
+  expect(triples).toEqual(expect.arrayContaining([
+    ["Submit", "review", "Approved?"], ["Approved?", "yes", "File"],
+    ["Approved?", "no", "Revise"], ["Revise", "return", "Submit"],
+  ]));
+});
+
+// Spec: SCN-715, FR-522, FR-1297
+test("SCN-715: Line breaks keep a long Japanese condition inside a compact diamond", async ({ board }) => {
+  const person = await board.open();
+  const conditionLines = [
+    "\u3053\u306e\u7533\u8acb\u306f\u91d1\u984d\u304c",
+    "\u5341\u4e07\u5186\u3092\u8d85\u3048\u308b\u305f",
+    "\u3081\u3001\u8ab2\u9577\u306e\u627f\u8a8d\u306e",
+    "\u5f8c\u306b\u90e8\u9577\u306e\u627f\u8a8d\u3082",
+    "\u5fc5\u8981\u306b\u306a\u308b\u5834\u5408\u304c",
+    "\u3042\u308b",
+  ];
+  const source = `flowchart TD\n  A[Submit] --> B{"${conditionLines.join("<br>")}"}\n  B --> C[File]`;
+  await board.tool("draw_mermaid", { source });
+  await expect.poll(async () => (await person.elements()).filter(({ type }) => type === "diamond").length).toBe(1);
+  const elements = await person.elements();
+  const diamond = elements.find(({ type }) => type === "diamond");
+  expect(diamond.width).toBeLessThan(600);
+  const label = elements.find(({ type, containerId }) => type === "text" && containerId === diamond.id);
+  expect(label?.originalText).toBe(conditionLines.join("\n"));
+  const boxes = elements.filter(({ type }) => type === "rectangle");
+  expect(boxes).toHaveLength(2);
+  for (const [shape, other] of [[diamond, boxes[0]], [diamond, boxes[1]], boxes]) {
+    const isOverlapping = shape.x < other.x + other.width && other.x < shape.x + shape.width
+      && shape.y < other.y + other.height && other.y < shape.y + shape.height;
+    expect(isOverlapping, other.id).toBe(false);
   }
 });
 
 // Spec: SCN-695, FR-1286, FR-1287, FR-1288
 test("a Mermaid arrow keeps a manual route on the Page and follows its box", async ({ board }) => {
+  // Why: Adding the move to a converted coordinate can change its last binary digits.
+  const roundedOf = (place) => JSON.parse(JSON.stringify(place, (key, value) => (typeof value === "number" ? Number(value.toFixed(6)) : value)));
   const person = await board.open();
   await board.tool("draw_mermaid", { source: "flowchart LR\n  A[Start] --> B[End]" });
   await expect.poll(async () => (await person.elements()).some((element) => element.elbowed === true)).toBe(true);
@@ -238,8 +268,8 @@ test("a Mermaid arrow keeps a manual route on the Page and follows its box", asy
   await board.tool("edit_items", { changes: [{ id: startBinding.elementId, deltaXPx: 20 }] });
   await expect.poll(async () => {
     const current = await person.element(id);
-    return [current.x, current.points];
-  }).toEqual([arrow.x + 20, [[0, 0], [0, 48], [endXPx - 20, 48], [endXPx - 20, endYPx]]]);
+    return roundedOf([current.x, current.points]);
+  }).toEqual(roundedOf([arrow.x + 20, [[0, 0], [0, 48], [endXPx - 20, 48], [endXPx - 20, endYPx]]]));
 });
 
 // Spec: SCN-407, UC-13.OK, FR-921

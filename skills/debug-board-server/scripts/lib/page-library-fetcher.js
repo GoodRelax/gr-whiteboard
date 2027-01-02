@@ -164,7 +164,7 @@ function removeOtherFolders(vendorRoot, keptName) {
 
 // Summary: writeCopy shall write one checked file, as a hard link to the checked file of GRWB_VENDOR_COPIES_FOLDER when the disk allows it.
 // Spec: IMPS-758
-// Why: Each Board Server of the tests takes the copies from one cache; a link saves the 48 MB of a copy at each start. The fetch
+// Why: Each Board Server of the tests takes the copies from one cache; a link saves the 44 MB of a copy at each start. The fetch
 // only reads the copies, so the link and the cache never differ.
 // @purity non-pure
 async function writeCopy(target, bytes, sourcePath) {
@@ -364,7 +364,7 @@ function createPageLibraryFetcher({ manifestPath, vendorRoot, sourceFolder = nul
     // @purity non-pure
     replyStillFetchingToOpen(event) {
       heldOpens = heldOpens.filter((open) => open !== event.open);
-      event.open.waiter.reject(unavailableError("the Board Server still fetches them (first start, about 48 MB); open the board again in a minute"));
+      event.open.waiter.reject(unavailableError("the Board Server still fetches them (first start, about 44 MB); open the board again in a minute"));
     },
   });
 
