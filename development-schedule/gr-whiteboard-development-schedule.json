@@ -2,9 +2,9 @@
   "$schema": "https://goodrelax.github.io/gr-scheduler/spec/_source/grs-document.schema.json",
   "schemaVersionUtc": "2026-11-29T06:07:34Z",
   "documentStamp": {
-    "scheduleDataUpdatedAt": "2027-01-02T01:35:00Z",
+    "scheduleDataUpdatedAt": "2027-01-02T06:55:00Z",
     "documentUpdatedAt": "2026-10-30T19:40:00Z",
-    "fileSavedAt": "2027-01-02T01:35:00Z",
+    "fileSavedAt": "2027-01-02T06:55:00Z",
     "lastEditedBy": {
       "type": "agent",
       "name": "pmo-claude"
@@ -79,7 +79,7 @@
       "title": "ホワイトボードの計画",
       "subject": "ホワイトボード（excalidraw-room-chat → whiteboard-chat-for-claude）の、済み・今・次・その後",
       "creationDate": "2026-10-31T04:40:00",
-      "revision": 246,
+      "revision": 248,
       "startDate": "2026-10-29T22:44:00",
       "calendarUid": 1,
       "defaultStartTime": "00:00:00",
@@ -88,7 +88,7 @@
       "minutesPerWeek": 10080,
       "daysPerMonth": 30,
       "weekStartDay": 1,
-      "statusDate": "2027-01-02T10:35:00"
+      "statusDate": "2027-01-02T15:55:00"
     },
     "calendars": [
       {
@@ -7263,12 +7263,12 @@
       },
       {
         "uid": 338,
-        "name": "🌑 ★ オーナーが入れ替えた版の図を見て確かめる（20 分、仮置き）",
-        "start": "2027-01-02T19:10:00",
-        "finish": "2027-01-02T19:30:00",
+        "name": "🌕 ★ オーナーの確かめ: 入れ替えた版の図と、Y-03〜Y-08（30 分、仮置き）",
+        "start": "2027-01-02T15:01:00",
+        "finish": "2027-01-02T15:54:00",
         "milestone": false,
-        "percentComplete": 0,
-        "notes": "【01-02 PMO】時刻は未定。BOSSBOSS がオーナーに聞く（PC とオーナーが空いている時）。19:10 は仮。",
+        "percentComplete": 100,
+        "notes": "【01-02 PMO】15:01〜15:54 に済んだ。9 手とも OK、不具合 0（BOSS 20 の知らせ）。15:08〜15:31 はオーナーが席を外したので、手を動かした時間は約 30 分。\n【01-02 PMO】図のほかに、329 で残った Y-03〜Y-08 も行うので、20 分から 30 分へ延ばした（BOSS 20 の知らせ）。オーナーの OK と、BOSSBOSS の時刻を待つ。\n【01-02 PMO】時刻は未定。BOSSBOSS がオーナーに聞く（PC とオーナーが空いている時）。19:10 は仮。",
         "grs": {
           "style": {
             "taskShape": "rectangle",
@@ -7296,7 +7296,9 @@
             "linkLag": 0,
             "lagFormat": 7
           }
-        ]
+        ],
+        "actualStart": "2027-01-02T15:01:00",
+        "actualFinish": "2027-01-02T15:54:00"
       },
       {
         "uid": 264,
@@ -11199,12 +11201,12 @@
       },
       {
         "uid": 335,
-        "name": "🌑 図の変換部品の入れ替え 1: 部品、コード、仕様、文の直しと見直し（Codex 2 本の並行と、別の Codex）（3 時間、推定）",
-        "start": "2027-01-02T14:00:00",
-        "finish": "2027-01-02T17:00:00",
+        "name": "🌕 図の変換部品の入れ替え 1: 部品、コード、仕様、文の直しと見直し（Codex 2 本の並行と、別の Codex）（3 時間、推定）",
+        "start": "2027-01-02T11:55:00",
+        "finish": "2027-01-02T12:50:00",
         "milestone": false,
-        "percentComplete": 0,
-        "notes": "【01-02 PMO】オーナーの決め（D5-4「β版リリース前に直せ。」、D5-6「OK. Mermaid13の試作は止めろ。」）: 自作の mermaid-flowchart.mjs（485 行）を消す。オーナーの絵の OK の後に始める（OK が早ければ前へ動かす）。部品の入れ替えの実績は無いので、長さは推定。\n[tok 予 未定 / 実 -]",
+        "percentComplete": 100,
+        "notes": "【01-02 PMO】11:55〜12:50 に済んだ（Codex の書き 4 回と見直し 2 回。BOSS 20 の知らせ）。全部の試験の前の図の試験は 14:16 に失敗 0。\n【01-02 PMO】オーナーの決め（D5-4「β版リリース前に直せ。」、D5-6「OK. Mermaid13の試作は止めろ。」）: 自作の mermaid-flowchart.mjs（485 行）を消す。オーナーの絵の OK の後に始める（OK が早ければ前へ動かす）。部品の入れ替えの実績は無いので、長さは推定。\n[tok 予 未定 / 実 -]",
         "grs": {
           "style": {
             "taskShape": "rectangle",
@@ -11232,16 +11234,18 @@
             "linkLag": 0,
             "lagFormat": 7
           }
-        ]
+        ],
+        "actualStart": "2027-01-02T11:55:00",
+        "actualFinish": "2027-01-02T12:50:00"
       },
       {
         "uid": 336,
-        "name": "🌑 図の変換部品の入れ替え 2: 全部の試験と、develop へのコミット（1 時間。BOSSBOSS の枠）",
-        "start": "2027-01-02T17:00:00",
-        "finish": "2027-01-02T18:00:00",
+        "name": "🌕 図の変換部品の入れ替え 2: 全部の試験と、develop へのコミット（1 時間。BOSSBOSS の枠）",
+        "start": "2027-01-02T14:16:00",
+        "finish": "2027-01-02T14:37:00",
         "milestone": false,
-        "percentComplete": 0,
-        "notes": "【01-02 PMO】試験の実績は 15〜18 分。枠の待ちを入れて 1 時間。17:00 は仮で、直前に BOSSBOSS の GO を待つ。予備は 1-3 09:00〜12:00。1-3 12:00 に develop へ入っていなければ、βを延ばすか今の版で出すかをオーナーに聞く。\n[tok 予 未定 / 実 -]",
+        "percentComplete": 100,
+        "notes": "【01-02 PMO】14:16 に始め、全部の試験は 14:36 に終わった。失敗 0（単体と結合 2,987、ブラウザー 491）。終わりは develop へのコミット a7fd064 の時刻。push 済み（BOSS 20 の知らせ）。\n【01-02 PMO】試験の実績は 15〜18 分。枠の待ちを入れて 1 時間。17:00 は仮で、直前に BOSSBOSS の GO を待つ。予備は 1-3 09:00〜12:00。1-3 12:00 に develop へ入っていなければ、βを延ばすか今の版で出すかをオーナーに聞く。\n[tok 予 未定 / 実 -]",
         "grs": {
           "style": {
             "taskShape": "rectangle",
@@ -11269,16 +11273,18 @@
             "linkLag": 0,
             "lagFormat": 7
           }
-        ]
+        ],
+        "actualStart": "2027-01-02T14:16:00",
+        "actualFinish": "2027-01-02T14:37:00"
       },
       {
         "uid": 337,
-        "name": "🌑 オーナーの PC のプラグインを、入れ替えた版へ入れ直す（10 分）",
-        "start": "2027-01-02T19:00:00",
-        "finish": "2027-01-02T19:10:00",
+        "name": "🌕 オーナーの PC のプラグインを、入れ替えた版へ入れ直す（10 分）",
+        "start": "2027-01-02T14:58:00",
+        "finish": "2027-01-02T14:59:00",
         "milestone": false,
-        "percentComplete": 0,
-        "notes": "【01-02 PMO】時刻は未定で、338 に合わせる。19:00 は仮。",
+        "percentComplete": 100,
+        "notes": "【01-02 PMO】14:58〜14:59 に a7fd064 へ入れ直した。データの違い 0（BOSS 20 の知らせ）。\n【01-02 PMO】オーナーの OK と、BOSSBOSS の時刻を待つ。19:00 は仮のまま。\n【01-02 PMO】時刻は未定で、338 に合わせる。19:00 は仮。",
         "grs": {
           "style": {
             "taskShape": "rectangle",
@@ -11306,7 +11312,9 @@
             "linkLag": 0,
             "lagFormat": 7
           }
-        ]
+        ],
+        "actualStart": "2027-01-02T14:58:00",
+        "actualFinish": "2027-01-02T14:59:00"
       },
       {
         "uid": 246,
@@ -13165,9 +13173,16 @@
       },
       {
         "uid": 329,
-        "name": "🌑 ★ オーナーの短い確かめ: Join の画面、SCN-283 の Ctrl+V、SCN-359（20 分、仮置き）",
-        "start": "2027-01-02T10:10:00",
-        "finish": "2027-01-02T10:30:00",
+        "name": "🌕 ★ オーナーの短い確かめ: Join の画面、SCN-283 の Ctrl+V、SCN-359（20 分、仮置き）（中止。済みは Y-01 と Y-02）",
+        "start": "2027-01-02T09:56:00",
+        "finish": "2027-01-02T10:20:00",
+        "milestone": false
+      },
+      {
+        "uid": 338,
+        "name": "🌑 ★ オーナーが入れ替えた版の図を見て確かめる（20 分、仮置き）",
+        "start": "2027-01-02T19:10:00",
+        "finish": "2027-01-02T19:30:00",
         "milestone": false
       },
       {
@@ -13445,9 +13460,9 @@
       },
       {
         "uid": 325,
-        "name": "🌒 Mermaid 13 とラッパーの試作（Codex、写しの上だけ。終わりは仮）",
+        "name": "🌕 Mermaid 13 とラッパーの試作（Codex、写しの上だけ。中止）",
         "start": "2027-01-02T00:40:00",
-        "finish": "2027-01-02T09:00:00",
+        "finish": "2027-01-02T01:51:00",
         "milestone": false
       },
       {
@@ -13459,9 +13474,9 @@
       },
       {
         "uid": 328,
-        "name": "🌑 オーナーの PC のプラグインを、4 件の直しと図の直しの入った版へ入れ直す（10 分）",
-        "start": "2027-01-02T10:00:00",
-        "finish": "2027-01-02T10:10:00",
+        "name": "🌕 オーナーの PC のプラグインを、4 件の直しと図の直しの入った版へ入れ直す（10 分）",
+        "start": "2027-01-02T09:45:00",
+        "finish": "2027-01-02T09:46:00",
         "milestone": false
       },
       {
@@ -13493,10 +13508,10 @@
         "milestone": false
       },
       {
-        "uid": 246,
-        "name": "🌑 0.8.0 公開の準備 1: コミットの分けと、公開前の点検（1 時間、推定）",
-        "start": "2027-01-02T10:30:00",
-        "finish": "2027-01-02T11:30:00",
+        "uid": 334,
+        "name": "🌕 図の変換部品の入れ替え 0: 3.6.0 を図 7 枚で試す（Codex。オーナーが絵を見る）（1 時間、推定）",
+        "start": "2027-01-02T10:32:00",
+        "finish": "2027-01-02T10:35:00",
         "milestone": false
       },
       {
@@ -13836,6 +13851,34 @@
         "milestone": false
       },
       {
+        "uid": 335,
+        "name": "🌑 図の変換部品の入れ替え 1: 部品、コード、仕様、文の直しと見直し（Codex 2 本の並行と、別の Codex）（3 時間、推定）",
+        "start": "2027-01-02T14:00:00",
+        "finish": "2027-01-02T17:00:00",
+        "milestone": false
+      },
+      {
+        "uid": 336,
+        "name": "🌑 図の変換部品の入れ替え 2: 全部の試験と、develop へのコミット（1 時間。BOSSBOSS の枠）",
+        "start": "2027-01-02T17:00:00",
+        "finish": "2027-01-02T18:00:00",
+        "milestone": false
+      },
+      {
+        "uid": 337,
+        "name": "🌑 オーナーの PC のプラグインを、入れ替えた版へ入れ直す（10 分）",
+        "start": "2027-01-02T19:00:00",
+        "finish": "2027-01-02T19:10:00",
+        "milestone": false
+      },
+      {
+        "uid": 246,
+        "name": "🌑 0.8.0 公開の準備 1: コミットの分けと、公開前の点検（1 時間、推定）",
+        "start": "2027-01-04T09:30:00",
+        "finish": "2027-01-04T10:30:00",
+        "milestone": false
+      },
+      {
         "uid": 247,
         "name": "🌑 0.8.0 公開の準備 2: 公開する版の全部の試験（30 分、推定。BOSSBOSS の枠）",
         "start": "2027-01-04T10:30:00",
@@ -13900,7 +13943,7 @@
       },
       {
         "uid": 333,
-        "name": "🌑 βの後の直し: F4-2（線の角の形）と F4-3（線の字が箱に付いてこない）（1 時間、仮置き）",
+        "name": "🌑 βの後の直し: F4-3（線の字が箱に付いてこない）（1 時間、仮置き）",
         "start": "2027-01-05T16:00:00",
         "finish": "2027-01-05T17:00:00",
         "milestone": false
@@ -15948,6 +15991,22 @@
         "name": "pmo-claude"
       },
       "changeDescription": "Saved the plan of revision 245 as the baseline before this change. The owner decided on 2027-01-02 to replace the figure converter with mermaid-to-excalidraw 3.6.0 before the beta and to stop the work on Mermaid 13. Added tasks 334 to 338 (trial, replacement, tests, reinstall, owner check) on 2027-01-02. Task 246 moves to 2027-01-04 09:30. The trial 334 finished at 10:35. Task 328 finished. The owner stopped the check 329 after two cases, and task 325 is stopped. The beta target stays 2027-01-04 14:40."
+    },
+    {
+      "changedAt": "2027-01-02T05:37:00Z",
+      "changedBy": {
+        "editorType": "agent",
+        "name": "pmo-claude"
+      },
+      "changeDescription": "Saved the plan of revision 246 as the baseline before this change. The converter replacement (task 335) finished on 2027-01-02 11:55-12:50, and the full tests and the commit (task 336) finished the same day from 14:16 with no failure. The owner check (task 338) grows to 30 minutes, because it also covers the cases left by task 329. Its time and the time of the reinstall (task 337) are not decided. The beta target stays 2027-01-04 14:40."
+    },
+    {
+      "changedAt": "2027-01-02T06:55:00Z",
+      "changedBy": {
+        "editorType": "agent",
+        "name": "pmo-claude"
+      },
+      "changeDescription": "The plugin on the PC of the owner was reinstalled with a7fd064 on 2027-01-02 14:58-14:59 (task 337). The owner check (task 338) finished the same day, 15:01-15:54, with all nine cases passed and no defect."
     }
   ]
 }
