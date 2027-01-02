@@ -1,0 +1,6 @@
+{
+  "prefixes": [
+    { "prefix": "FR", "standsFor": "Functional Requirement", "meaning": "A functional requirement", "section": "3.1" },
+    { "prefix": "OPI", "standsFor": "Open Item", "meaning": "An undecided point", "section": "A.3" }
+  ]
+}

@@ -9,9 +9,12 @@
   "plugins": [
     {
       "name": "gr-whiteboard",
+      "displayName": "GoodRelax Whiteboard",
       "source": "./",
       "description": "Talk and draw with Claude on a local whiteboard (Excalidraw component).",
-      "version": "0.7.16"
+      "author": {
+        "name": "GoodRelax"
+      }
     }
   ]
 }

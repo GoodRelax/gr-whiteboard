@@ -1,0 +1,554 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "The content of one Send",
+  "description": "The content of one Send: the Event `MessagesSent` without `formatVersion` and `atMs`. An entry of automatic sending has the same form. traces: FR-240, FR-299, FR-431",
+  "type": "object",
+  "required": [
+    "event",
+    "messages",
+    "boardChanges"
+  ],
+  "properties": {
+    "event": {
+      "const": "MessagesSent"
+    },
+    "messages": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/message"
+      }
+    },
+    "boardChanges": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/change"
+      }
+    },
+    "board": {
+      "$ref": "board-types.schema.json#/$defs/boardId"
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "message": {
+      "description": "One new text of a Person. traces: FR-077, FR-223, FR-737",
+      "type": "object",
+      "required": [
+        "id",
+        "text",
+        "x",
+        "y",
+        "isInShape"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "board-types.schema.json#/$defs/elementId"
+        },
+        "text": {
+          "type": "string"
+        },
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
+        },
+        "isInShape": {
+          "type": "boolean"
+        },
+        "to": {
+          "description": "The names of the Mention; left out when the text has no Mention. traces: FR-737, FR-1024, FR-1025",
+          "type": "array",
+          "items": {
+            "$ref": "board-types.schema.json#/$defs/mentionName"
+          },
+          "minItems": 1,
+          "maxItems": 20
+        },
+        "originalText": {
+          "description": "The text of the Message before the line breaks of Excalidraw; the key is absent when the text has no line break of Excalidraw. traces: FR-1119, IMPS-691",
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "change": {
+      "description": "One change since the Baseline; `changeKind` tells the form. traces: FR-075, FR-302, FR-305, FR-443, FR-445",
+      "oneOf": [
+        {
+          "$ref": "#/$defs/added"
+        },
+        {
+          "$ref": "#/$defs/edited"
+        },
+        {
+          "$ref": "#/$defs/deleted"
+        },
+        {
+          "$ref": "#/$defs/changed"
+        },
+        {
+          "$ref": "#/$defs/movedTogether"
+        },
+        {
+          "$ref": "#/$defs/rewired"
+        },
+        {
+          "$ref": "#/$defs/reordered"
+        },
+        {
+          "$ref": "#/$defs/mermaidChanged"
+        }
+      ]
+    },
+    "changeParts": {
+      "description": "The ways in which an Item changed. traces: FR-075",
+      "type": "array",
+      "items": {
+        "enum": [
+          "moved",
+          "resized",
+          "rotated",
+          "restyled",
+          "reshaped"
+        ]
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "styleNames": {
+      "description": "The names of the style fields which changed. traces: FR-075, FR-084",
+      "type": "array",
+      "items": {
+        "enum": [
+          "strokeColor",
+          "backgroundColor",
+          "fillStyle",
+          "strokeWidth",
+          "strokeStyle",
+          "roughness",
+          "opacity",
+          "fontSize",
+          "fontFamily",
+          "textAlign",
+          "fileId"
+        ]
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "firstIds": {
+      "description": "The first IDs of the Items of the change, from top to bottom, at most 5. traces: FR-302, FR-445",
+      "type": "array",
+      "items": {
+        "$ref": "board-types.schema.json#/$defs/elementId"
+      },
+      "minItems": 1,
+      "maxItems": 5
+    },
+    "arrowEnd": {
+      "description": "The target of one end of an arrow or a line with the label text of the target; the key of the end is absent with no target. traces: FR-443",
+      "type": "object",
+      "required": [
+        "id",
+        "text"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "board-types.schema.json#/$defs/elementId"
+        },
+        "text": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "added": {
+      "description": "A new Item which is not text. traces: FR-075, FR-084",
+      "type": "object",
+      "required": [
+        "changeKind",
+        "id",
+        "type",
+        "x",
+        "y",
+        "isAnswer",
+        "isByClaude",
+        "width",
+        "height"
+      ],
+      "properties": {
+        "changeKind": {
+          "const": "added"
+        },
+        "id": {
+          "$ref": "board-types.schema.json#/$defs/elementId"
+        },
+        "type": {
+          "type": "string"
+        },
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
+        },
+        "isAnswer": {
+          "type": "boolean"
+        },
+        "isByClaude": {
+          "type": "boolean"
+        },
+        "width": {
+          "type": "number"
+        },
+        "height": {
+          "type": "number"
+        }
+      },
+      "additionalProperties": false
+    },
+    "edited": {
+      "description": "A text with other words. traces: FR-075",
+      "type": "object",
+      "required": [
+        "changeKind",
+        "id",
+        "type",
+        "x",
+        "y",
+        "isAnswer",
+        "isByClaude",
+        "text",
+        "oldText"
+      ],
+      "properties": {
+        "changeKind": {
+          "const": "edited"
+        },
+        "id": {
+          "$ref": "board-types.schema.json#/$defs/elementId"
+        },
+        "type": {
+          "type": "string"
+        },
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
+        },
+        "isAnswer": {
+          "type": "boolean"
+        },
+        "isByClaude": {
+          "type": "boolean"
+        },
+        "text": {
+          "type": "string"
+        },
+        "oldText": {
+          "type": "string"
+        },
+        "changedAspects": {
+          "$ref": "#/$defs/changeParts"
+        },
+        "oldPosition": {
+          "$ref": "board-types.schema.json#/$defs/point"
+        },
+        "styleFields": {
+          "$ref": "#/$defs/styleNames"
+        }
+      },
+      "additionalProperties": false
+    },
+    "deleted": {
+      "description": "An Item which is gone; `text` only for a text. traces: FR-075",
+      "type": "object",
+      "required": [
+        "changeKind",
+        "id",
+        "type",
+        "x",
+        "y",
+        "isAnswer",
+        "isByClaude"
+      ],
+      "properties": {
+        "changeKind": {
+          "const": "deleted"
+        },
+        "id": {
+          "$ref": "board-types.schema.json#/$defs/elementId"
+        },
+        "type": {
+          "type": "string"
+        },
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
+        },
+        "isAnswer": {
+          "type": "boolean"
+        },
+        "isByClaude": {
+          "type": "boolean"
+        },
+        "text": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "changed": {
+      "description": "An Item with another place, size, angle, style, or shape. `oldPosition` holds the old place, and `text` stands only for a text. traces: FR-075",
+      "type": "object",
+      "required": [
+        "changeKind",
+        "id",
+        "type",
+        "x",
+        "y",
+        "isAnswer",
+        "isByClaude",
+        "changedAspects"
+      ],
+      "properties": {
+        "changeKind": {
+          "const": "changed"
+        },
+        "id": {
+          "$ref": "board-types.schema.json#/$defs/elementId"
+        },
+        "type": {
+          "type": "string"
+        },
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
+        },
+        "isAnswer": {
+          "type": "boolean"
+        },
+        "isByClaude": {
+          "type": "boolean"
+        },
+        "changedAspects": {
+          "$ref": "#/$defs/changeParts"
+        },
+        "oldPosition": {
+          "$ref": "board-types.schema.json#/$defs/point"
+        },
+        "styleFields": {
+          "$ref": "#/$defs/styleNames"
+        },
+        "text": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "movedTogether": {
+      "description": "Items which moved by the same distance. `figure` is absent for a set with no figure ID. traces: FR-302, FR-305, FR-446, FR-447",
+      "type": "object",
+      "required": [
+        "changeKind",
+        "movedItemCount",
+        "moveDistance",
+        "firstIds",
+        "isPartialMove"
+      ],
+      "properties": {
+        "changeKind": {
+          "const": "movedTogether"
+        },
+        "figure": {
+          "$ref": "board-types.schema.json#/$defs/figureId"
+        },
+        "movedItemCount": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "moveDistance": {
+          "type": "object",
+          "required": [
+            "deltaXPx",
+            "deltaYPx"
+          ],
+          "properties": {
+            "deltaXPx": {
+              "type": "number"
+            },
+            "deltaYPx": {
+              "type": "number"
+            }
+          },
+          "additionalProperties": false
+        },
+        "firstIds": {
+          "$ref": "#/$defs/firstIds"
+        },
+        "isPartialMove": {
+          "type": "boolean"
+        },
+        "isScreenshotNeeded": {
+          "const": true
+        }
+      },
+      "additionalProperties": false
+    },
+    "rewired": {
+      "description": "An arrow or a line with another start or end target. `figure` is absent when the arrow or the line belongs to no figure; each end key is absent when the end has no target. traces: FR-443, FR-446",
+      "type": "object",
+      "required": [
+        "changeKind",
+        "id",
+        "type",
+        "x",
+        "y",
+        "isAnswer",
+        "isByClaude",
+        "isScreenshotNeeded"
+      ],
+      "properties": {
+        "changeKind": {
+          "const": "rewired"
+        },
+        "id": {
+          "$ref": "board-types.schema.json#/$defs/elementId"
+        },
+        "type": {
+          "type": "string"
+        },
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
+        },
+        "isAnswer": {
+          "type": "boolean"
+        },
+        "isByClaude": {
+          "type": "boolean"
+        },
+        "figure": {
+          "$ref": "board-types.schema.json#/$defs/figureId"
+        },
+        "oldArrowStartItem": {
+          "$ref": "#/$defs/arrowEnd"
+        },
+        "newArrowStartItem": {
+          "$ref": "#/$defs/arrowEnd"
+        },
+        "oldArrowEndItem": {
+          "$ref": "#/$defs/arrowEnd"
+        },
+        "newArrowEndItem": {
+          "$ref": "#/$defs/arrowEnd"
+        },
+        "isScreenshotNeeded": {
+          "const": true
+        }
+      },
+      "additionalProperties": false
+    },
+    "reordered": {
+      "description": "The arrows and lines of one figure in another order from top to bottom. traces: FR-445, FR-446",
+      "type": "object",
+      "required": [
+        "changeKind",
+        "figure",
+        "firstIds",
+        "isScreenshotNeeded"
+      ],
+      "properties": {
+        "changeKind": {
+          "const": "reordered"
+        },
+        "figure": {
+          "$ref": "board-types.schema.json#/$defs/figureId"
+        },
+        "firstIds": {
+          "$ref": "#/$defs/firstIds"
+        },
+        "isScreenshotNeeded": {
+          "const": true
+        }
+      },
+      "additionalProperties": false
+    },
+    "mermaidChanged": {
+      "description": "A figure with another Mermaid form: the Mermaid lines taken away and put in. `mermaidKind` holds the kind of the diagram. traces: FR-305",
+      "type": "object",
+      "required": [
+        "changeKind",
+        "figure",
+        "mermaidKind",
+        "removedLineTexts",
+        "addedLineTexts",
+        "isScreenshotNeeded"
+      ],
+      "properties": {
+        "changeKind": {
+          "const": "mermaidChanged"
+        },
+        "figure": {
+          "$ref": "board-types.schema.json#/$defs/figureId"
+        },
+        "mermaidKind": {
+          "$ref": "board-types.schema.json#/$defs/diagramKind"
+        },
+        "removedLineTexts": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "addedLineTexts": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "isScreenshotNeeded": {
+          "const": true
+        }
+      },
+      "additionalProperties": false
+    },
+    "pastedTogether": {
+      "description": "One paste or one drop of a figure on the Page, folded into one change of a Send (FR-1122, FR-1123): the number of Items, the number of Text Items, and the first IDs. traces: FR-1122, FR-1123, IMPS-688",
+      "type": "object",
+      "required": [
+        "itemCount",
+        "textCount",
+        "firstIds"
+      ],
+      "properties": {
+        "itemCount": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "textCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "firstIds": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 1,
+          "maxItems": 10
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

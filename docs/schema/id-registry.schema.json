@@ -1,0 +1,44 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "docs/data/id-registry.json",
+  "description": "The registry of the ID prefixes, `docs/data/id-registry.json`, with the keys of ANMS v0.36. traces: APR-7",
+  "type": "object",
+  "required": [
+    "prefixes"
+  ],
+  "properties": {
+    "prefixes": {
+      "type": "array",
+      "items": {
+        "description": "One ID prefix. traces: APR-7",
+        "type": "object",
+        "required": [
+          "prefix",
+          "standsFor",
+          "meaning",
+          "section"
+        ],
+        "properties": {
+          "prefix": {
+            "type": "string",
+            "pattern": "^[A-Z]+$"
+          },
+          "standsFor": {
+            "type": "string",
+            "minLength": 1
+          },
+          "meaning": {
+            "type": "string",
+            "minLength": 1
+          },
+          "section": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false
+}

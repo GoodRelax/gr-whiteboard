@@ -1,0 +1,11 @@
+{
+  "tool": "comment-lint 2.0.0",
+  "standard": {
+    "repository": "GoodRelax/gr-sw-maker",
+    "tag": "v0.36",
+    "commit": "d4ae5fd",
+    "file": "process-rules/review-standards-en.md",
+    "version": "20261213T150146Z"
+  },
+  "files": {}
+}

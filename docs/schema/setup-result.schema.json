@@ -1,0 +1,200 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "The result line of setup.js",
+  "description": "The JSON line which `setup.js` prints. The exit code is 0 for `isOk` true, 7 for `MigrationFailed`, and 1 for any other result. traces: FR-047, FR-860, FR-861",
+  "anyOf": [
+    {
+      "$ref": "#/$defs/checkResult"
+    },
+    {
+      "$ref": "#/$defs/lanResult"
+    },
+    {
+      "$ref": "#/$defs/lanFailure"
+    },
+    {
+      "$ref": "#/$defs/thrownFailure"
+    }
+  ],
+  "$defs": {
+    "checkResult": {
+      "description": "The result of `setup.js --checks-lan-mode`. traces: FR-047, FR-1031",
+      "type": "object",
+      "required": [
+        "formatVersion",
+        "isOk",
+        "node",
+        "isNodeSupported",
+        "isLanReady",
+        "isForgeInstalled",
+        "hasCa",
+        "isCertUsable",
+        "lanAddresses"
+      ],
+      "properties": {
+        "formatVersion": {
+          "$ref": "board-types.schema.json#/$defs/formatVersion2"
+        },
+        "isOk": {
+          "type": "boolean"
+        },
+        "node": {
+          "type": "string"
+        },
+        "isNodeSupported": {
+          "type": "boolean"
+        },
+        "isLanReady": {
+          "type": "boolean"
+        },
+        "isForgeInstalled": {
+          "type": "boolean"
+        },
+        "hasCa": {
+          "type": "boolean"
+        },
+        "isCertUsable": {
+          "type": "boolean"
+        },
+        "lanAddresses": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "format": "ipv4"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "lanResult": {
+      "description": "The result of `setup.js --prepares-lan-mode`. `certAddresses` stands only with a new certificate. traces: FR-860, FR-861, FR-155, FR-558",
+      "type": "object",
+      "required": [
+        "formatVersion",
+        "isOk",
+        "step",
+        "isCaCreated",
+        "isCertCreated",
+        "caPath",
+        "lanAddresses",
+        "tail"
+      ],
+      "properties": {
+        "formatVersion": {
+          "$ref": "board-types.schema.json#/$defs/formatVersion2"
+        },
+        "isOk": {
+          "const": true
+        },
+        "step": {
+          "const": "done"
+        },
+        "isCaCreated": {
+          "type": "boolean"
+        },
+        "isCertCreated": {
+          "type": "boolean"
+        },
+        "caPath": {
+          "type": "string"
+        },
+        "lanAddresses": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "format": "ipv4"
+          }
+        },
+        "certAddresses": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "format": "ipv4"
+          }
+        },
+        "tail": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 20
+        }
+      },
+      "additionalProperties": false
+    },
+    "lanFailure": {
+      "description": "The failure of `setup.js --prepares-lan-mode`; `tail` holds the last 20 lines of the output, or for the step `ca` (after `caNotAfter`) the text of IMPS-728. traces: FR-047, FR-1215",
+      "type": "object",
+      "required": [
+        "formatVersion",
+        "isOk",
+        "step",
+        "tail"
+      ],
+      "properties": {
+        "formatVersion": {
+          "$ref": "board-types.schema.json#/$defs/formatVersion2"
+        },
+        "isOk": {
+          "const": false
+        },
+        "step": {
+          "enum": [
+            "node",
+            "npm",
+            "address",
+            "ca"
+          ]
+        },
+        "tail": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 20
+        }
+      },
+      "additionalProperties": false
+    },
+    "thrownFailure": {
+      "description": "The failure of `setup.js` in the step `migration` or `setup`; `tail` holds the message. traces: FR-047, FR-665, FR-771, FR-1033, FR-1043",
+      "type": "object",
+      "required": [
+        "formatVersion",
+        "isOk",
+        "errorCode",
+        "step",
+        "problemText",
+        "tail"
+      ],
+      "properties": {
+        "formatVersion": {
+          "$ref": "board-types.schema.json#/$defs/formatVersion2"
+        },
+        "isOk": {
+          "const": false
+        },
+        "errorCode": {
+          "$ref": "board-types.schema.json#/$defs/errorCode"
+        },
+        "step": {
+          "enum": [
+            "migration",
+            "setup"
+          ]
+        },
+        "problemText": {
+          "type": "string"
+        },
+        "tail": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 20
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

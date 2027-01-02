@@ -1,0 +1,78 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "One line of debug.log",
+  "description": "One JSON line of `<Data Root>/debug.log` and `debug.1.log`. A line holds codes and names only, never a Board text, a Board Token, a link, a path, or an error message. traces: FR-287, FR-289, FR-869",
+  "type": "object",
+  "required": [
+    "formatVersion",
+    "atMs",
+    "level"
+  ],
+  "properties": {
+    "formatVersion": {
+      "$ref": "board-types.schema.json#/$defs/formatVersion1"
+    },
+    "atMs": {
+      "$ref": "board-types.schema.json#/$defs/epochMs"
+    },
+    "component": {
+      "type": "string"
+    },
+    "event": {
+      "type": "string"
+    },
+    "board": {
+      "$ref": "board-types.schema.json#/$defs/boardId"
+    },
+    "tool": {
+      "type": "string"
+    },
+    "kind": {
+      "type": "string"
+    },
+    "errorCode": {
+      "type": "string"
+    },
+    "durationMs": {
+      "type": "number"
+    },
+    "toolItemCount": {
+      "type": "number"
+    },
+    "isScrollDeferred": {
+      "type": "boolean"
+    },
+    "isScrolled": {
+      "type": "boolean"
+    },
+    "count": {
+      "type": "number"
+    },
+    "level": {
+      "$ref": "event.schema.json#/$defs/level"
+    },
+    "where": {
+      "description": "The place of a failure of the Page (event `pageError`). traces: FR-287",
+      "enum": [
+        "texts",
+        "theme",
+        "sendElements",
+        "sendFiles",
+        "send",
+        "autoSend",
+        "jobResult",
+        "visibility",
+        "activity",
+        "paste",
+        "loadFonts",
+        "stream"
+      ]
+    },
+    "errorName": {
+      "description": "The `name` of the JavaScript Error of a failure of the Page (event `pageError`), never the message. traces: FR-287, FR-869",
+      "type": "string",
+      "pattern": "^[A-Za-z]{1,40}$"
+    }
+  },
+  "additionalProperties": false
+}

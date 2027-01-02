@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "board-id-redirects.json",
+  "description": "The Board ID Redirects from old Board IDs to new Board IDs, in `<Data Root>/board-id-redirects.json`. traces: FR-207",
+  "type": "object",
+  "required": [
+    "formatVersion",
+    "redirects"
+  ],
+  "properties": {
+    "formatVersion": {
+      "$ref": "board-types.schema.json#/$defs/formatVersion1"
+    },
+    "redirects": {
+      "type": "array",
+      "items": {
+        "description": "One Board ID Redirect, which ends 30 days after the rename. traces: FR-207, FR-678",
+        "type": "object",
+        "required": [
+          "oldBoardId",
+          "newBoardId",
+          "expiresAtMs"
+        ],
+        "properties": {
+          "oldBoardId": {
+            "$ref": "board-types.schema.json#/$defs/boardId"
+          },
+          "newBoardId": {
+            "$ref": "board-types.schema.json#/$defs/boardId"
+          },
+          "expiresAtMs": {
+            "$ref": "board-types.schema.json#/$defs/epochMs"
+          }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false
+}

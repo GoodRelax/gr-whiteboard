@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "migration.lock and server.lock",
+  "description": "The lock file of a migration, `<Data Root>/migration.lock`, and the lock file of a running Server, `<Data Root>/server.lock`. Each file lives only as long as the migration or the Server, and has no `formatVersion`. `processMark` stands only on Linux. A claim on a stale lock has the same form. traces: FR-653, FR-1020",
+  "type": "object",
+  "required": [
+    "pid",
+    "startedMs"
+  ],
+  "properties": {
+    "pid": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "startedMs": {
+      "$ref": "board-types.schema.json#/$defs/epochMs"
+    },
+    "processMark": {
+      "type": "string",
+      "minLength": 1
+    }
+  },
+  "additionalProperties": false
+}

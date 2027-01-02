@@ -1,0 +1,20 @@
+{
+  "terms": [
+    {
+      "key": "post",
+      "label": { "en": "Post" },
+      "definition": { "en": "Give a text to a Board." },
+      "renames": [
+        { "from": "send", "version": "0.8.0", "reason": { "en": "One word for one action." }, "basis": "CR-1" },
+        { "from": "deliver", "version": "0.7.0", "reason": { "en": "A shorter word." }, "basis": "CR-2" }
+      ],
+      "checkedBasis": "R-1"
+    },
+    {
+      "key": "board",
+      "label": { "en": "Board" },
+      "definition": { "en": "A page for drawings." },
+      "checkedBasis": "R-1"
+    }
+  ]
+}

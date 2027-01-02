@@ -1,0 +1,14 @@
+{
+  "root": ".",
+  "spec": ["docs/*.md"],
+  "implementation": ["src/**/*.js", "src/**/*.md"],
+  "tests": ["checks/**/*.js"],
+  "exclude": [],
+  "levels": {
+    "top": ["PUR"],
+    "above": ["ISS", "CH", "GL", "G", "UCF", "UC"],
+    "requirement": ["FR", "NFR"],
+    "otherParent": ["IMPS"],
+    "test": ["SCN", "SC", "UAT"]
+  }
+}

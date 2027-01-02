@@ -1,0 +1,5 @@
+[
+  { "from": "send", "to": "post", "scope": { "files": ["src/**", "docs/**"], "form": "identifier" } },
+  { "from": "FR-01", "to": "FR-23", "scope": { "files": ["src/**", "docs/**"], "form": "id" } },
+  { "from": "FR-23", "to": "FR-01", "scope": { "files": ["src/**", "docs/**"], "form": "id" } }
+]

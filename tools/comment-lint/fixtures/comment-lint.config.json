@@ -1,0 +1,20 @@
+{
+  "root": ".",
+  "paths": ["."],
+  "exclude": [],
+  "promptFiles": ["prompt/**/*.md"],
+  "extraKinds": [
+    { "name": "eslint-directive", "pattern": "^eslint-" }
+  ],
+  "allowShebang": true,
+  "licenseHeaderPattern": "Copyright",
+  "spec": {
+    "files": ["spec.md"],
+    "idPattern": "(?<![\\w-])(?:UC-\\d+(?:\\.(?:OK|RJ\\d+))?|(?:FR|NFR|IMPS)-\\d+[a-z]?)(?![\\w-])",
+    "openItemMentionFiles": ["changelog.md"]
+  },
+  "purity": {
+    "exclude": ["**/*.excluded.js"],
+    "exemptSingleExpressionLambdas": true
+  }
+}

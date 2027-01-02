@@ -1,0 +1,3038 @@
+{
+  "stateMachines": [
+    {
+      "name": "ServerStateMachine",
+      "states": [
+        "Starting",
+        "Waiting",
+        "Serving",
+        "Stopping",
+        "Stopped",
+        "Failed"
+      ],
+      "finalStates": [
+        "Stopped",
+        "Failed"
+      ],
+      "transitions": [
+        {
+          "source": "initial",
+          "target": "Starting"
+        },
+        {
+          "source": "Starting",
+          "target": "Failed",
+          "trigger": "StartFailed",
+          "effect": "send ServerFailed, exit by reason"
+        },
+        {
+          "source": "Starting",
+          "target": "Waiting",
+          "trigger": "ListenCompleted",
+          "effect": "start the EmptyServerTimer, send ServerStarted"
+        },
+        {
+          "source": "Waiting",
+          "target": "Serving",
+          "trigger": "BoardLoaded",
+          "effect": "clear the EmptyServerTimer"
+        },
+        {
+          "source": "Serving",
+          "target": "Stopping",
+          "trigger": "LastBoardUnloaded",
+          "effect": "reason lastBoard, raise ServerStopStarted to each BoardLifecycleStateMachine and to the LanModeStateMachine"
+        },
+        {
+          "source": "Waiting",
+          "target": "Stopping",
+          "trigger": "EmptyServerTimerExpired",
+          "effect": "reason noBoard, raise ServerStopStarted to each BoardLifecycleStateMachine and to the LanModeStateMachine"
+        },
+        {
+          "source": "Starting",
+          "target": "Stopping",
+          "trigger": "StopRequested",
+          "effect": "reason request, raise ServerStopStarted to each BoardLifecycleStateMachine and to the LanModeStateMachine"
+        },
+        {
+          "source": "Waiting",
+          "target": "Stopping",
+          "trigger": "StopRequested",
+          "effect": "reason request, raise ServerStopStarted to each BoardLifecycleStateMachine and to the LanModeStateMachine"
+        },
+        {
+          "source": "Serving",
+          "target": "Stopping",
+          "trigger": "StopRequested",
+          "effect": "reason request, raise ServerStopStarted to each BoardLifecycleStateMachine and to the LanModeStateMachine"
+        },
+        {
+          "source": "Stopping",
+          "target": "Stopped",
+          "trigger": "Saved",
+          "effect": "send ServerStopped, close every port (also `--lan-port` and `--ca-port` of LAN mode), exit 0"
+        },
+        {
+          "source": "Waiting",
+          "target": "Waiting",
+          "trigger": "LifecycleRequested",
+          "effect": "run the request"
+        },
+        {
+          "source": "Serving",
+          "target": "Serving",
+          "trigger": "LifecycleRequested",
+          "effect": "run the request"
+        },
+        {
+          "source": "Stopping",
+          "target": "Stopping",
+          "trigger": "LifecycleRequested",
+          "effect": "reply 503 ServerStopping"
+        }
+      ],
+      "unhandled": [
+        {
+          "source": "Waiting",
+          "trigger": "StartFailed",
+          "handling": "error"
+        },
+        {
+          "source": "Serving",
+          "trigger": "StartFailed",
+          "handling": "error"
+        },
+        {
+          "source": "Stopping",
+          "trigger": "StartFailed",
+          "handling": "error"
+        },
+        {
+          "source": "Waiting",
+          "trigger": "ListenCompleted",
+          "handling": "error"
+        },
+        {
+          "source": "Serving",
+          "trigger": "ListenCompleted",
+          "handling": "error"
+        },
+        {
+          "source": "Stopping",
+          "trigger": "ListenCompleted",
+          "handling": "ignore"
+        },
+        {
+          "source": "Starting",
+          "trigger": "BoardLoaded",
+          "handling": "error"
+        },
+        {
+          "source": "Serving",
+          "trigger": "BoardLoaded",
+          "handling": "ignore"
+        },
+        {
+          "source": "Stopping",
+          "trigger": "BoardLoaded",
+          "handling": "error"
+        },
+        {
+          "source": "Starting",
+          "trigger": "LastBoardUnloaded",
+          "handling": "error"
+        },
+        {
+          "source": "Waiting",
+          "trigger": "LastBoardUnloaded",
+          "handling": "error"
+        },
+        {
+          "source": "Stopping",
+          "trigger": "LastBoardUnloaded",
+          "handling": "ignore"
+        },
+        {
+          "source": "Starting",
+          "trigger": "EmptyServerTimerExpired",
+          "handling": "ignore"
+        },
+        {
+          "source": "Serving",
+          "trigger": "EmptyServerTimerExpired",
+          "handling": "ignore"
+        },
+        {
+          "source": "Stopping",
+          "trigger": "EmptyServerTimerExpired",
+          "handling": "ignore"
+        },
+        {
+          "source": "Stopping",
+          "trigger": "StopRequested",
+          "handling": "ignore"
+        },
+        {
+          "source": "Starting",
+          "trigger": "Saved",
+          "handling": "error"
+        },
+        {
+          "source": "Waiting",
+          "trigger": "Saved",
+          "handling": "error"
+        },
+        {
+          "source": "Serving",
+          "trigger": "Saved",
+          "handling": "error"
+        },
+        {
+          "source": "Starting",
+          "trigger": "LifecycleRequested",
+          "handling": "error"
+        }
+      ]
+    },
+    {
+      "name": "JobStateMachine",
+      "states": [
+        "Queued",
+        "Running",
+        "Succeeded",
+        "Failed"
+      ],
+      "finalStates": [
+        "Succeeded",
+        "Failed"
+      ],
+      "transitions": [
+        {
+          "source": "initial",
+          "target": "Queued"
+        },
+        {
+          "source": "Queued",
+          "target": "Running",
+          "trigger": "LeaderFreed",
+          "guard": "first in queue",
+          "effect": "answer: choose Board Point; draw, mermaid: choose the Drawing Start Point (5.10.4); send `jobAssigned` to the Leader Page; start the JobTimer (`jobTimeoutMs`; mermaid, import, export: 2 x `jobTimeoutMs`)"
+        },
+        {
+          "source": "Running",
+          "target": "Succeeded",
+          "trigger": "JobSucceeded",
+          "effect": "answer: merge the Answer, send the Answer to the other Pages, send AnswerPosted; draw, edit, mermaid: filter the result (FR-099, 5.10), write the Snapshot (FR-102), merge, put into the Baseline, send to the other Pages, send OperationApplied; start the next Job"
+        },
+        {
+          "source": "Running",
+          "target": "Failed",
+          "trigger": "JobFailed",
+          "effect": "send AnswerFailed (answer) or OperationFailed (draw, edit, mermaid, import); start the next Job"
+        },
+        {
+          "source": "Running",
+          "target": "Failed",
+          "trigger": "JobTimedOut",
+          "effect": "send AnswerFailed (answer) or OperationFailed (draw, edit, mermaid, import); start the next Job"
+        },
+        {
+          "source": "Running",
+          "target": "Queued",
+          "trigger": "LeaderLeft",
+          "effect": "front of queue; clear the JobTimer; the next Page becomes the Leader Page"
+        },
+        {
+          "source": "Queued",
+          "target": "Failed",
+          "trigger": "NoPageTimerExpired",
+          "guard": "no Answer Job",
+          "effect": "reject `NoPage`, send OperationFailed (draw, edit, mermaid, import)"
+        },
+        {
+          "source": "Queued",
+          "target": "Queued",
+          "trigger": "NoPageTimerExpired",
+          "guard": "an Answer Job"
+        },
+        {
+          "source": "Queued",
+          "target": "Failed",
+          "trigger": "BoardUnloadStarted",
+          "effect": "reject `ServerStopping` on a Board Server stop, `BoardNotLoaded` on an unload; send AnswerFailed (answer)"
+        },
+        {
+          "source": "Running",
+          "target": "Failed",
+          "trigger": "BoardUnloadStarted",
+          "effect": "reject `ServerStopping` on a Board Server stop, `BoardNotLoaded` on an unload; send AnswerFailed (answer)"
+        }
+      ],
+      "unhandled": [
+        {
+          "source": "Queued",
+          "trigger": "LeaderFreed",
+          "handling": "ignore",
+          "guard": "not first in queue"
+        },
+        {
+          "source": "Running",
+          "trigger": "LeaderFreed",
+          "handling": "ignore"
+        },
+        {
+          "source": "Queued",
+          "trigger": "JobSucceeded",
+          "handling": "error"
+        },
+        {
+          "source": "Queued",
+          "trigger": "JobFailed",
+          "handling": "error"
+        },
+        {
+          "source": "Queued",
+          "trigger": "JobTimedOut",
+          "handling": "error"
+        },
+        {
+          "source": "Queued",
+          "trigger": "LeaderLeft",
+          "handling": "ignore"
+        },
+        {
+          "source": "Running",
+          "trigger": "NoPageTimerExpired",
+          "handling": "ignore"
+        }
+      ],
+      "xTriggerNotes": {
+        "LeaderFreed": "a Leader Page exists and no Job runs",
+        "JobTimedOut": "raised by the JobTimer",
+        "NoPageTimerExpired": "raised by the NoPageTimer, `jobTimeoutMs` after the last Page left"
+      }
+    },
+    {
+      "name": "TrackedTextStateMachine",
+      "states": [
+        "New",
+        "Reported",
+        "Changed",
+        "Removed"
+      ],
+      "finalStates": [
+        "Removed"
+      ],
+      "transitions": [
+        {
+          "source": "initial",
+          "target": "New",
+          "guard": "first seen after the start"
+        },
+        {
+          "source": "initial",
+          "target": "Reported",
+          "guard": "on the Board at the start"
+        },
+        {
+          "source": "New",
+          "target": "New",
+          "trigger": "TextChanged",
+          "effect": "pendingText = text, pendingSinceMs = now"
+        },
+        {
+          "source": "Reported",
+          "target": "Changed",
+          "trigger": "TextChanged",
+          "effect": "pendingText = text, pendingSinceMs = now"
+        },
+        {
+          "source": "Changed",
+          "target": "Changed",
+          "trigger": "TextChanged",
+          "effect": "pendingText = text, pendingSinceMs = now"
+        },
+        {
+          "source": "Changed",
+          "target": "Reported",
+          "trigger": "TextRestored",
+          "effect": "pendingText = null"
+        },
+        {
+          "source": "New",
+          "target": "Reported",
+          "trigger": "TextSettled",
+          "guard": "not blank and not typing",
+          "effect": "reportedText = text, send MessageReceived"
+        },
+        {
+          "source": "New",
+          "target": "New",
+          "trigger": "TextSettled",
+          "guard": "blank or typing"
+        },
+        {
+          "source": "Changed",
+          "target": "Reported",
+          "trigger": "TextSettled",
+          "guard": "not blank and not typing",
+          "effect": "reportedText = text, send MessageEdited"
+        },
+        {
+          "source": "Changed",
+          "target": "Changed",
+          "trigger": "TextSettled",
+          "guard": "blank or typing"
+        },
+        {
+          "source": "New",
+          "target": "Removed",
+          "trigger": "ItemDeleted"
+        },
+        {
+          "source": "Reported",
+          "target": "Removed",
+          "trigger": "ItemDeleted"
+        },
+        {
+          "source": "Changed",
+          "target": "Removed",
+          "trigger": "ItemDeleted"
+        }
+      ],
+      "unhandled": [
+        {
+          "source": "New",
+          "trigger": "TextRestored",
+          "handling": "ignore"
+        },
+        {
+          "source": "Reported",
+          "trigger": "TextRestored",
+          "handling": "ignore"
+        },
+        {
+          "source": "Reported",
+          "trigger": "TextSettled",
+          "handling": "ignore"
+        }
+      ]
+    },
+    {
+      "name": "OperationLogStateMachine",
+      "states": [
+        "Empty",
+        "Holding"
+      ],
+      "transitions": [
+        {
+          "source": "initial",
+          "target": "Empty",
+          "guard": "no Snapshot files at the start"
+        },
+        {
+          "source": "initial",
+          "target": "Holding",
+          "guard": "Snapshot files at the start"
+        },
+        {
+          "source": "Empty",
+          "target": "Holding",
+          "trigger": "OperationApplied",
+          "effect": "write Snapshot, add the Operation"
+        },
+        {
+          "source": "Holding",
+          "target": "Holding",
+          "trigger": "OperationApplied",
+          "effect": "write Snapshot, add the Operation; remove the oldest Operation and the file of the oldest Operation above `undoDepth`"
+        },
+        {
+          "source": "Empty",
+          "target": "Empty",
+          "trigger": "UndoRequested",
+          "effect": "reply 409 `NothingToUndo`"
+        },
+        {
+          "source": "Holding",
+          "target": "Holding",
+          "trigger": "UndoRequested",
+          "guard": "no conflict or overridesConflict, and more than one Operation left",
+          "effect": "restore the Elements of the last Operation (FR-103), remove the Operation and the file of the Operation, send OperationUndone"
+        },
+        {
+          "source": "Holding",
+          "target": "Empty",
+          "trigger": "UndoRequested",
+          "guard": "no conflict or overridesConflict, and one Operation left",
+          "effect": "restore the Elements of the last Operation (FR-103), remove the Operation and the file of the Operation, send OperationUndone"
+        },
+        {
+          "source": "Holding",
+          "target": "Holding",
+          "trigger": "UndoRequested",
+          "guard": "conflict and no overridesConflict",
+          "effect": "reply 409 `UndoConflict` with the IDs"
+        }
+      ]
+    },
+    {
+      "name": "BoardLifecycleStateMachine",
+      "states": [
+        "Unloaded",
+        "Loaded",
+        "Archived",
+        "Loading",
+        "Unloading",
+        "Archiving",
+        "Restoring",
+        "Deleting",
+        "DeletingFromArchive",
+        "RenamingUnloaded",
+        "RenamingLoaded",
+        "Removed"
+      ],
+      "finalStates": [
+        "Removed"
+      ],
+      "transitions": [
+        {
+          "source": "initial",
+          "target": "Unloaded",
+          "guard": "`isBoardId`, ID free, and stored Boards < `maxStoredBoardCount`",
+          "effect": "make the folder"
+        },
+        {
+          "source": "Unloaded",
+          "target": "Loading",
+          "trigger": "LoadRequested",
+          "effect": "read the Board files, choose and save the Loaded Boards to unload for room (FR-686, FR-687)"
+        },
+        {
+          "source": "Unloaded",
+          "target": "Unloaded",
+          "trigger": "UnloadRequested",
+          "effect": "reply `isLoadedBeforeClose: false`"
+        },
+        {
+          "source": "Unloaded",
+          "target": "Archiving",
+          "trigger": "ArchiveRequested",
+          "effect": "move the folder into `archive/`"
+        },
+        {
+          "source": "Unloaded",
+          "target": "Unloaded",
+          "trigger": "RestoreRequested",
+          "effect": "reply BoardExists"
+        },
+        {
+          "source": "Unloaded",
+          "target": "Deleting",
+          "trigger": "DeleteRequested",
+          "guard": "isDeletionPermitted",
+          "effect": "move the folder into `.deleting/`"
+        },
+        {
+          "source": "Unloaded",
+          "target": "Unloaded",
+          "trigger": "DeleteRequested",
+          "guard": "no isDeletionPermitted",
+          "effect": "reply PermissionNeeded"
+        },
+        {
+          "source": "Unloaded",
+          "target": "RenamingUnloaded",
+          "trigger": "RenameRequested",
+          "guard": "new ID free",
+          "effect": "add the Board ID Redirect, move the folder"
+        },
+        {
+          "source": "Unloaded",
+          "target": "Unloaded",
+          "trigger": "RenameRequested",
+          "guard": "new ID in use",
+          "effect": "reply BoardExists"
+        },
+        {
+          "source": "Unloaded",
+          "target": "Unloaded",
+          "trigger": "RenameRequested",
+          "guard": "no new ID",
+          "effect": "write the title into `meta.json`, reply the result"
+        },
+        {
+          "source": "Loaded",
+          "target": "Loaded",
+          "trigger": "LoadRequested",
+          "effect": "touch, reply `isLoadedBeforeOpen: true`"
+        },
+        {
+          "source": "Loaded",
+          "target": "Unloading",
+          "trigger": "UnloadRequested",
+          "effect": "save the Board files"
+        },
+        {
+          "source": "Loaded",
+          "target": "Unloading",
+          "trigger": "ArchiveRequested",
+          "effect": "save the Board files, defer the ArchiveRequested"
+        },
+        {
+          "source": "Loaded",
+          "target": "Loaded",
+          "trigger": "RestoreRequested",
+          "effect": "reply BoardExists"
+        },
+        {
+          "source": "Loaded",
+          "target": "Unloading",
+          "trigger": "DeleteRequested",
+          "guard": "isDeletionPermitted",
+          "effect": "reject the Jobs, save the Board files, defer the DeleteRequested"
+        },
+        {
+          "source": "Loaded",
+          "target": "Loaded",
+          "trigger": "DeleteRequested",
+          "guard": "no isDeletionPermitted",
+          "effect": "reply PermissionNeeded"
+        },
+        {
+          "source": "Loaded",
+          "target": "RenamingLoaded",
+          "trigger": "RenameRequested",
+          "guard": "new ID free",
+          "effect": "save the Board files, add the Board ID Redirect, move the folder"
+        },
+        {
+          "source": "Loaded",
+          "target": "Loaded",
+          "trigger": "RenameRequested",
+          "guard": "new ID in use",
+          "effect": "reply BoardExists"
+        },
+        {
+          "source": "Loaded",
+          "target": "Loaded",
+          "trigger": "RenameRequested",
+          "guard": "no new ID",
+          "effect": "write the title into `meta.json`, send `titleChanged`, reply the result"
+        },
+        {
+          "source": "Archived",
+          "target": "Archived",
+          "trigger": "LoadRequested",
+          "effect": "reply BoardIsArchived"
+        },
+        {
+          "source": "Archived",
+          "target": "Archived",
+          "trigger": "UnloadRequested",
+          "effect": "reply UnknownBoard"
+        },
+        {
+          "source": "Archived",
+          "target": "Archived",
+          "trigger": "ArchiveRequested",
+          "effect": "reply UnknownBoard"
+        },
+        {
+          "source": "Archived",
+          "target": "Restoring",
+          "trigger": "RestoreRequested",
+          "guard": "stored Boards < `maxStoredBoardCount`",
+          "effect": "move the folder out of `archive/`"
+        },
+        {
+          "source": "Archived",
+          "target": "Archived",
+          "trigger": "RestoreRequested",
+          "guard": "stored Boards >= `maxStoredBoardCount`",
+          "effect": "reply TooManyBoards"
+        },
+        {
+          "source": "Archived",
+          "target": "DeletingFromArchive",
+          "trigger": "DeleteRequested",
+          "guard": "isDeletionPermitted",
+          "effect": "move the folder into `.deleting/`"
+        },
+        {
+          "source": "Archived",
+          "target": "Archived",
+          "trigger": "DeleteRequested",
+          "guard": "no isDeletionPermitted",
+          "effect": "reply PermissionNeeded"
+        },
+        {
+          "source": "Archived",
+          "target": "Archived",
+          "trigger": "RenameRequested",
+          "effect": "reply UnknownBoard"
+        },
+        {
+          "source": "Loading",
+          "target": "Loaded",
+          "trigger": "BoardFilesRead",
+          "effect": "raise UnloadRequested (reason `lru`) to each chosen Board, start the BoardIdleStateMachine, send BoardLoaded, reply the result"
+        },
+        {
+          "source": "Loading",
+          "target": "Unloaded",
+          "trigger": "BoardFilesUnreadable",
+          "effect": "reply the reason (UnsupportedDataVersion, FileUnreadable)"
+        },
+        {
+          "source": "Loading",
+          "target": "Unloaded",
+          "trigger": "UnloadForRoomFailed",
+          "effect": "reply SaveFailed; the Loaded Boards stay Loaded (FR-688, FR-689)"
+        },
+        {
+          "source": "Unloading",
+          "target": "Unloaded",
+          "trigger": "SaveSucceeded",
+          "effect": "the other steps of the order of an unload (4.5) with the reason of the request; put a deferred request back at the front of the queue"
+        },
+        {
+          "source": "Unloading",
+          "target": "Loaded",
+          "trigger": "SaveFailed",
+          "effect": "send SaveFailed, start the WarnTimer and the IdleTimer again; reply SaveFailed to a deferred request and drop the deferred request"
+        },
+        {
+          "source": "Archiving",
+          "target": "Archived",
+          "trigger": "FolderMoved",
+          "effect": "reply the result"
+        },
+        {
+          "source": "Archiving",
+          "target": "Archiving",
+          "trigger": "FolderMoveFailed",
+          "guard": "tries < `folderMoveTryCount`",
+          "effect": "start the FolderMoveRetryTimer"
+        },
+        {
+          "source": "Archiving",
+          "target": "Unloaded",
+          "trigger": "FolderMoveFailed",
+          "guard": "tries = `folderMoveTryCount`",
+          "effect": "reply FolderMoveFailed"
+        },
+        {
+          "source": "Archiving",
+          "target": "Archiving",
+          "trigger": "FolderMoveRetryTimerExpired",
+          "effect": "move the folder again"
+        },
+        {
+          "source": "Restoring",
+          "target": "Unloaded",
+          "trigger": "FolderMoved",
+          "effect": "reply the result"
+        },
+        {
+          "source": "Restoring",
+          "target": "Restoring",
+          "trigger": "FolderMoveFailed",
+          "guard": "tries < `folderMoveTryCount`",
+          "effect": "start the FolderMoveRetryTimer"
+        },
+        {
+          "source": "Restoring",
+          "target": "Archived",
+          "trigger": "FolderMoveFailed",
+          "guard": "tries = `folderMoveTryCount`",
+          "effect": "reply FolderMoveFailed"
+        },
+        {
+          "source": "Restoring",
+          "target": "Restoring",
+          "trigger": "FolderMoveRetryTimerExpired",
+          "effect": "move the folder again"
+        },
+        {
+          "source": "Deleting",
+          "target": "Removed",
+          "trigger": "FolderMoved",
+          "effect": "remove the folder, drop the Board ID Redirects, send BoardDeleted, reply the result, reply UnknownBoard to each deferred request"
+        },
+        {
+          "source": "Deleting",
+          "target": "Deleting",
+          "trigger": "FolderMoveFailed",
+          "guard": "tries < `folderMoveTryCount`",
+          "effect": "start the FolderMoveRetryTimer"
+        },
+        {
+          "source": "Deleting",
+          "target": "Unloaded",
+          "trigger": "FolderMoveFailed",
+          "guard": "tries = `folderMoveTryCount`",
+          "effect": "reply FolderMoveFailed"
+        },
+        {
+          "source": "Deleting",
+          "target": "Deleting",
+          "trigger": "FolderMoveRetryTimerExpired",
+          "effect": "move the folder again"
+        },
+        {
+          "source": "DeletingFromArchive",
+          "target": "Removed",
+          "trigger": "FolderMoved",
+          "effect": "remove the folder, drop the Board ID Redirects, send BoardDeleted, reply the result, reply UnknownBoard to each deferred request"
+        },
+        {
+          "source": "DeletingFromArchive",
+          "target": "DeletingFromArchive",
+          "trigger": "FolderMoveFailed",
+          "guard": "tries < `folderMoveTryCount`",
+          "effect": "start the FolderMoveRetryTimer"
+        },
+        {
+          "source": "DeletingFromArchive",
+          "target": "Archived",
+          "trigger": "FolderMoveFailed",
+          "guard": "tries = `folderMoveTryCount`",
+          "effect": "reply FolderMoveFailed"
+        },
+        {
+          "source": "DeletingFromArchive",
+          "target": "DeletingFromArchive",
+          "trigger": "FolderMoveRetryTimerExpired",
+          "effect": "move the folder again"
+        },
+        {
+          "source": "RenamingUnloaded",
+          "target": "Unloaded",
+          "trigger": "FolderMoved",
+          "effect": "update `meta.json`, reply the result"
+        },
+        {
+          "source": "RenamingUnloaded",
+          "target": "RenamingUnloaded",
+          "trigger": "FolderMoveFailed",
+          "guard": "tries < `folderMoveTryCount`",
+          "effect": "start the FolderMoveRetryTimer"
+        },
+        {
+          "source": "RenamingUnloaded",
+          "target": "Unloaded",
+          "trigger": "FolderMoveFailed",
+          "guard": "tries = `folderMoveTryCount`",
+          "effect": "drop the Board ID Redirect, reply RenameFailed"
+        },
+        {
+          "source": "RenamingUnloaded",
+          "target": "RenamingUnloaded",
+          "trigger": "FolderMoveRetryTimerExpired",
+          "effect": "move the folder again"
+        },
+        {
+          "source": "RenamingLoaded",
+          "target": "Loaded",
+          "trigger": "FolderMoved",
+          "effect": "update `meta.json`, `session.relocate`, send `boardIdChanged` and BoardIdChanged, reply the result"
+        },
+        {
+          "source": "RenamingLoaded",
+          "target": "RenamingLoaded",
+          "trigger": "FolderMoveFailed",
+          "guard": "tries < `folderMoveTryCount`",
+          "effect": "start the FolderMoveRetryTimer"
+        },
+        {
+          "source": "RenamingLoaded",
+          "target": "Loaded",
+          "trigger": "FolderMoveFailed",
+          "guard": "tries = `folderMoveTryCount`",
+          "effect": "drop the Board ID Redirect, reply RenameFailed"
+        },
+        {
+          "source": "RenamingLoaded",
+          "target": "RenamingLoaded",
+          "trigger": "FolderMoveRetryTimerExpired",
+          "effect": "move the folder again"
+        },
+        {
+          "source": "RenamingLoaded",
+          "target": "Loaded",
+          "trigger": "SaveFailed",
+          "effect": "drop the Board ID Redirect, reply SaveFailed"
+        },
+        {
+          "source": "Archiving",
+          "target": "Unloaded",
+          "trigger": "ServerStopStarted",
+          "effect": "clear the FolderMoveRetryTimer, reply ServerStopping to the request and to each deferred request"
+        },
+        {
+          "source": "Restoring",
+          "target": "Archived",
+          "trigger": "ServerStopStarted",
+          "effect": "clear the FolderMoveRetryTimer, reply ServerStopping to the request and to each deferred request"
+        },
+        {
+          "source": "Deleting",
+          "target": "Unloaded",
+          "trigger": "ServerStopStarted",
+          "effect": "clear the FolderMoveRetryTimer, reply ServerStopping to the request and to each deferred request"
+        },
+        {
+          "source": "DeletingFromArchive",
+          "target": "Archived",
+          "trigger": "ServerStopStarted",
+          "effect": "clear the FolderMoveRetryTimer, reply ServerStopping to the request and to each deferred request"
+        },
+        {
+          "source": "RenamingUnloaded",
+          "target": "Unloaded",
+          "trigger": "ServerStopStarted",
+          "effect": "clear the FolderMoveRetryTimer, drop the Board ID Redirect, reply ServerStopping to the request and to each deferred request"
+        },
+        {
+          "source": "RenamingLoaded",
+          "target": "Loaded",
+          "trigger": "ServerStopStarted",
+          "effect": "clear the FolderMoveRetryTimer, drop the Board ID Redirect, reply ServerStopping to the request and to each deferred request"
+        },
+        {
+          "source": "Loading",
+          "target": "Loading",
+          "trigger": "LoadRequested",
+          "effect": "defer the request"
+        },
+        {
+          "source": "Loading",
+          "target": "Loading",
+          "trigger": "UnloadRequested",
+          "effect": "defer the request"
+        },
+        {
+          "source": "Loading",
+          "target": "Loading",
+          "trigger": "ArchiveRequested",
+          "effect": "defer the request"
+        },
+        {
+          "source": "Loading",
+          "target": "Loading",
+          "trigger": "RestoreRequested",
+          "effect": "defer the request"
+        },
+        {
+          "source": "Loading",
+          "target": "Loading",
+          "trigger": "DeleteRequested",
+          "effect": "defer the request"
+        },
+        {
+          "source": "Loading",
+          "target": "Loading",
+          "trigger": "RenameRequested",
+          "effect": "defer the request"
+        },
+        {
+          "source": "Unloading",
+          "target": "Unloading",
+          "trigger": "LoadRequested",
+          "effect": "defer the request"
+        },
+        {
+          "source": "Unloading",
+          "target": "Unloading",
+          "trigger": "UnloadRequested",
+          "effect": "defer the request"
+        },
+        {
+          "source": "Unloading",
+          "target": "Unloading",
+          "trigger": "ArchiveRequested",
+          "effect": "defer the request"
+        },
+        {
+          "source": "Unloading",
+          "target": "Unloading",
+          "trigger": "RestoreRequested",
+          "effect": "defer the request"
+        },
+        {
+          "source": "Unloading",
+          "target": "Unloading",
+          "trigger": "DeleteRequested",
+          "effect": "defer the request"
+        },
+        {
+          "source": "Unloading",
+          "target": "Unloading",
+          "trigger": "RenameRequested",
+          "effect": "defer the request"
+        },
+        {
+          "source": "Archiving",
+          "target": "Archiving",
+          "trigger": "LoadRequested",
+          "effect": "defer the request"
+        },
+        {
+          "source": "Archiving",
+          "target": "Archiving",
+          "trigger": "UnloadRequested",
+          "effect": "defer the request"
+        },
+        {
+          "source": "Archiving",
+          "target": "Archiving",
+          "trigger": "ArchiveRequested",
+          "effect": "defer the request"
+        },
+        {
+          "source": "Archiving",
+          "target": "Archiving",
+          "trigger": "RestoreRequested",
+          "effect": "defer the request"
+        },
+        {
+          "source": "Archiving",
+          "target": "Archiving",
+          "trigger": "DeleteRequested",
+          "effect": "defer the request"
+        },
+        {
+          "source": "Archiving",
+          "target": "Archiving",
+          "trigger": "RenameRequested",
+          "effect": "defer the request"
+        },
+        {
+          "source": "Restoring",
+          "target": "Restoring",
+          "trigger": "LoadRequested",
+          "effect": "defer the request"
+        },
+        {
+          "source": "Restoring",
+          "target": "Restoring",
+          "trigger": "UnloadRequested",
+          "effect": "defer the request"
+        },
+        {
+          "source": "Restoring",
+          "target": "Restoring",
+          "trigger": "ArchiveRequested",
+          "effect": "defer the request"
+        },
+        {
+          "source": "Restoring",
+          "target": "Restoring",
+          "trigger": "RestoreRequested",
+          "effect": "defer the request"
+        },
+        {
+          "source": "Restoring",
+          "target": "Restoring",
+          "trigger": "DeleteRequested",
+          "effect": "defer the request"
+        },
+        {
+          "source": "Restoring",
+          "target": "Restoring",
+          "trigger": "RenameRequested",
+          "effect": "defer the request"
+        },
+        {
+          "source": "Deleting",
+          "target": "Deleting",
+          "trigger": "LoadRequested",
+          "effect": "defer the request"
+        },
+        {
+          "source": "Deleting",
+          "target": "Deleting",
+          "trigger": "UnloadRequested",
+          "effect": "defer the request"
+        },
+        {
+          "source": "Deleting",
+          "target": "Deleting",
+          "trigger": "ArchiveRequested",
+          "effect": "defer the request"
+        },
+        {
+          "source": "Deleting",
+          "target": "Deleting",
+          "trigger": "RestoreRequested",
+          "effect": "defer the request"
+        },
+        {
+          "source": "Deleting",
+          "target": "Deleting",
+          "trigger": "DeleteRequested",
+          "effect": "defer the request"
+        },
+        {
+          "source": "Deleting",
+          "target": "Deleting",
+          "trigger": "RenameRequested",
+          "effect": "defer the request"
+        },
+        {
+          "source": "DeletingFromArchive",
+          "target": "DeletingFromArchive",
+          "trigger": "LoadRequested",
+          "effect": "defer the request"
+        },
+        {
+          "source": "DeletingFromArchive",
+          "target": "DeletingFromArchive",
+          "trigger": "UnloadRequested",
+          "effect": "defer the request"
+        },
+        {
+          "source": "DeletingFromArchive",
+          "target": "DeletingFromArchive",
+          "trigger": "ArchiveRequested",
+          "effect": "defer the request"
+        },
+        {
+          "source": "DeletingFromArchive",
+          "target": "DeletingFromArchive",
+          "trigger": "RestoreRequested",
+          "effect": "defer the request"
+        },
+        {
+          "source": "DeletingFromArchive",
+          "target": "DeletingFromArchive",
+          "trigger": "DeleteRequested",
+          "effect": "defer the request"
+        },
+        {
+          "source": "DeletingFromArchive",
+          "target": "DeletingFromArchive",
+          "trigger": "RenameRequested",
+          "effect": "defer the request"
+        },
+        {
+          "source": "RenamingUnloaded",
+          "target": "RenamingUnloaded",
+          "trigger": "LoadRequested",
+          "effect": "defer the request"
+        },
+        {
+          "source": "RenamingUnloaded",
+          "target": "RenamingUnloaded",
+          "trigger": "UnloadRequested",
+          "effect": "defer the request"
+        },
+        {
+          "source": "RenamingUnloaded",
+          "target": "RenamingUnloaded",
+          "trigger": "ArchiveRequested",
+          "effect": "defer the request"
+        },
+        {
+          "source": "RenamingUnloaded",
+          "target": "RenamingUnloaded",
+          "trigger": "RestoreRequested",
+          "effect": "defer the request"
+        },
+        {
+          "source": "RenamingUnloaded",
+          "target": "RenamingUnloaded",
+          "trigger": "DeleteRequested",
+          "effect": "defer the request"
+        },
+        {
+          "source": "RenamingUnloaded",
+          "target": "RenamingUnloaded",
+          "trigger": "RenameRequested",
+          "effect": "defer the request"
+        },
+        {
+          "source": "RenamingLoaded",
+          "target": "RenamingLoaded",
+          "trigger": "LoadRequested",
+          "effect": "defer the request"
+        },
+        {
+          "source": "RenamingLoaded",
+          "target": "RenamingLoaded",
+          "trigger": "UnloadRequested",
+          "effect": "defer the request"
+        },
+        {
+          "source": "RenamingLoaded",
+          "target": "RenamingLoaded",
+          "trigger": "ArchiveRequested",
+          "effect": "defer the request"
+        },
+        {
+          "source": "RenamingLoaded",
+          "target": "RenamingLoaded",
+          "trigger": "RestoreRequested",
+          "effect": "defer the request"
+        },
+        {
+          "source": "RenamingLoaded",
+          "target": "RenamingLoaded",
+          "trigger": "DeleteRequested",
+          "effect": "defer the request"
+        },
+        {
+          "source": "RenamingLoaded",
+          "target": "RenamingLoaded",
+          "trigger": "RenameRequested",
+          "effect": "defer the request"
+        }
+      ],
+      "unhandled": [
+        {
+          "source": "Unloaded",
+          "trigger": "BoardFilesRead",
+          "handling": "error"
+        },
+        {
+          "source": "Unloaded",
+          "trigger": "BoardFilesUnreadable",
+          "handling": "error"
+        },
+        {
+          "source": "Unloaded",
+          "trigger": "SaveSucceeded",
+          "handling": "error"
+        },
+        {
+          "source": "Unloaded",
+          "trigger": "SaveFailed",
+          "handling": "error"
+        },
+        {
+          "source": "Unloaded",
+          "trigger": "FolderMoved",
+          "handling": "error"
+        },
+        {
+          "source": "Unloaded",
+          "trigger": "FolderMoveFailed",
+          "handling": "error"
+        },
+        {
+          "source": "Unloaded",
+          "trigger": "FolderMoveRetryTimerExpired",
+          "handling": "error"
+        },
+        {
+          "source": "Unloaded",
+          "trigger": "UnloadForRoomFailed",
+          "handling": "error"
+        },
+        {
+          "source": "Unloaded",
+          "trigger": "ServerStopStarted",
+          "handling": "ignore"
+        },
+        {
+          "source": "Loaded",
+          "trigger": "BoardFilesRead",
+          "handling": "error"
+        },
+        {
+          "source": "Loaded",
+          "trigger": "BoardFilesUnreadable",
+          "handling": "error"
+        },
+        {
+          "source": "Loaded",
+          "trigger": "SaveSucceeded",
+          "handling": "error"
+        },
+        {
+          "source": "Loaded",
+          "trigger": "SaveFailed",
+          "handling": "error"
+        },
+        {
+          "source": "Loaded",
+          "trigger": "FolderMoved",
+          "handling": "error"
+        },
+        {
+          "source": "Loaded",
+          "trigger": "FolderMoveFailed",
+          "handling": "error"
+        },
+        {
+          "source": "Loaded",
+          "trigger": "FolderMoveRetryTimerExpired",
+          "handling": "error"
+        },
+        {
+          "source": "Loaded",
+          "trigger": "UnloadForRoomFailed",
+          "handling": "error"
+        },
+        {
+          "source": "Loaded",
+          "trigger": "ServerStopStarted",
+          "handling": "ignore"
+        },
+        {
+          "source": "Archived",
+          "trigger": "BoardFilesRead",
+          "handling": "error"
+        },
+        {
+          "source": "Archived",
+          "trigger": "BoardFilesUnreadable",
+          "handling": "error"
+        },
+        {
+          "source": "Archived",
+          "trigger": "SaveSucceeded",
+          "handling": "error"
+        },
+        {
+          "source": "Archived",
+          "trigger": "SaveFailed",
+          "handling": "error"
+        },
+        {
+          "source": "Archived",
+          "trigger": "FolderMoved",
+          "handling": "error"
+        },
+        {
+          "source": "Archived",
+          "trigger": "FolderMoveFailed",
+          "handling": "error"
+        },
+        {
+          "source": "Archived",
+          "trigger": "FolderMoveRetryTimerExpired",
+          "handling": "error"
+        },
+        {
+          "source": "Archived",
+          "trigger": "UnloadForRoomFailed",
+          "handling": "error"
+        },
+        {
+          "source": "Archived",
+          "trigger": "ServerStopStarted",
+          "handling": "ignore"
+        },
+        {
+          "source": "Loading",
+          "trigger": "SaveSucceeded",
+          "handling": "error"
+        },
+        {
+          "source": "Loading",
+          "trigger": "SaveFailed",
+          "handling": "error"
+        },
+        {
+          "source": "Loading",
+          "trigger": "FolderMoved",
+          "handling": "error"
+        },
+        {
+          "source": "Loading",
+          "trigger": "FolderMoveFailed",
+          "handling": "error"
+        },
+        {
+          "source": "Loading",
+          "trigger": "FolderMoveRetryTimerExpired",
+          "handling": "error"
+        },
+        {
+          "source": "Loading",
+          "trigger": "ServerStopStarted",
+          "handling": "error"
+        },
+        {
+          "source": "Unloading",
+          "trigger": "BoardFilesRead",
+          "handling": "error"
+        },
+        {
+          "source": "Unloading",
+          "trigger": "BoardFilesUnreadable",
+          "handling": "error"
+        },
+        {
+          "source": "Unloading",
+          "trigger": "FolderMoved",
+          "handling": "error"
+        },
+        {
+          "source": "Unloading",
+          "trigger": "FolderMoveFailed",
+          "handling": "error"
+        },
+        {
+          "source": "Unloading",
+          "trigger": "FolderMoveRetryTimerExpired",
+          "handling": "error"
+        },
+        {
+          "source": "Unloading",
+          "trigger": "UnloadForRoomFailed",
+          "handling": "error"
+        },
+        {
+          "source": "Unloading",
+          "trigger": "ServerStopStarted",
+          "handling": "error"
+        },
+        {
+          "source": "Archiving",
+          "trigger": "BoardFilesRead",
+          "handling": "error"
+        },
+        {
+          "source": "Archiving",
+          "trigger": "BoardFilesUnreadable",
+          "handling": "error"
+        },
+        {
+          "source": "Archiving",
+          "trigger": "SaveSucceeded",
+          "handling": "error"
+        },
+        {
+          "source": "Archiving",
+          "trigger": "SaveFailed",
+          "handling": "error"
+        },
+        {
+          "source": "Archiving",
+          "trigger": "UnloadForRoomFailed",
+          "handling": "error"
+        },
+        {
+          "source": "Restoring",
+          "trigger": "BoardFilesRead",
+          "handling": "error"
+        },
+        {
+          "source": "Restoring",
+          "trigger": "BoardFilesUnreadable",
+          "handling": "error"
+        },
+        {
+          "source": "Restoring",
+          "trigger": "SaveSucceeded",
+          "handling": "error"
+        },
+        {
+          "source": "Restoring",
+          "trigger": "SaveFailed",
+          "handling": "error"
+        },
+        {
+          "source": "Restoring",
+          "trigger": "UnloadForRoomFailed",
+          "handling": "error"
+        },
+        {
+          "source": "Deleting",
+          "trigger": "BoardFilesRead",
+          "handling": "error"
+        },
+        {
+          "source": "Deleting",
+          "trigger": "BoardFilesUnreadable",
+          "handling": "error"
+        },
+        {
+          "source": "Deleting",
+          "trigger": "SaveSucceeded",
+          "handling": "error"
+        },
+        {
+          "source": "Deleting",
+          "trigger": "SaveFailed",
+          "handling": "error"
+        },
+        {
+          "source": "Deleting",
+          "trigger": "UnloadForRoomFailed",
+          "handling": "error"
+        },
+        {
+          "source": "DeletingFromArchive",
+          "trigger": "BoardFilesRead",
+          "handling": "error"
+        },
+        {
+          "source": "DeletingFromArchive",
+          "trigger": "BoardFilesUnreadable",
+          "handling": "error"
+        },
+        {
+          "source": "DeletingFromArchive",
+          "trigger": "SaveSucceeded",
+          "handling": "error"
+        },
+        {
+          "source": "DeletingFromArchive",
+          "trigger": "SaveFailed",
+          "handling": "error"
+        },
+        {
+          "source": "DeletingFromArchive",
+          "trigger": "UnloadForRoomFailed",
+          "handling": "error"
+        },
+        {
+          "source": "RenamingUnloaded",
+          "trigger": "BoardFilesRead",
+          "handling": "error"
+        },
+        {
+          "source": "RenamingUnloaded",
+          "trigger": "BoardFilesUnreadable",
+          "handling": "error"
+        },
+        {
+          "source": "RenamingUnloaded",
+          "trigger": "SaveSucceeded",
+          "handling": "error"
+        },
+        {
+          "source": "RenamingUnloaded",
+          "trigger": "SaveFailed",
+          "handling": "error"
+        },
+        {
+          "source": "RenamingUnloaded",
+          "trigger": "UnloadForRoomFailed",
+          "handling": "error"
+        },
+        {
+          "source": "RenamingLoaded",
+          "trigger": "BoardFilesRead",
+          "handling": "error"
+        },
+        {
+          "source": "RenamingLoaded",
+          "trigger": "BoardFilesUnreadable",
+          "handling": "error"
+        },
+        {
+          "source": "RenamingLoaded",
+          "trigger": "SaveSucceeded",
+          "handling": "error"
+        },
+        {
+          "source": "RenamingLoaded",
+          "trigger": "UnloadForRoomFailed",
+          "handling": "error"
+        }
+      ],
+      "xTriggerNotes": {
+        "UnloadRequested": "with a reason",
+        "BoardFilesRead": "raised by the read of LoadRequested, with the Loaded Boards to unload for room",
+        "BoardFilesUnreadable": "raised by the read of LoadRequested, with the reason",
+        "UnloadForRoomFailed": "raised by the read of LoadRequested when no Loaded Board can be saved to make room",
+        "SaveSucceeded": "raised by the save",
+        "SaveFailed": "raised by the save",
+        "FolderMoved": "raised by the folder move",
+        "FolderMoveFailed": "raised by the folder move",
+        "FolderMoveRetryTimerExpired": "raised by the FolderMoveRetryTimer, `folderMoveRetryMs`",
+        "ServerStopStarted": "raised by the transition of the ServerStateMachine into Stopping"
+      }
+    },
+    {
+      "name": "WatcherPresenceStateMachine",
+      "states": [
+        "Unwatched",
+        "Watched",
+        "GraceWaiting"
+      ],
+      "transitions": [
+        {
+          "source": "initial",
+          "target": "Unwatched"
+        },
+        {
+          "source": "Unwatched",
+          "target": "Watched",
+          "trigger": "WatcherJoined",
+          "effect": "send `watchersChanged`, raise BoardWatched"
+        },
+        {
+          "source": "Watched",
+          "target": "Watched",
+          "trigger": "WatcherJoined",
+          "effect": "clear the WatcherGraceTimer of the Watcher name, send `watchersChanged` if the names changed"
+        },
+        {
+          "source": "GraceWaiting",
+          "target": "Watched",
+          "trigger": "WatcherJoined",
+          "effect": "clear the WatcherGraceTimer of the Watcher name, send `watchersChanged` if the names changed"
+        },
+        {
+          "source": "Watched",
+          "target": "Watched",
+          "trigger": "WatcherLeft",
+          "guard": "others remain",
+          "effect": "start the WatcherGraceTimer of the Watcher"
+        },
+        {
+          "source": "Watched",
+          "target": "GraceWaiting",
+          "trigger": "WatcherLeft",
+          "guard": "last one",
+          "effect": "start the WatcherGraceTimer of the Watcher"
+        },
+        {
+          "source": "Watched",
+          "target": "Watched",
+          "trigger": "WatcherGraceTimerExpired",
+          "effect": "send `watchersChanged`, raise WatcherDropped"
+        },
+        {
+          "source": "GraceWaiting",
+          "target": "GraceWaiting",
+          "trigger": "WatcherGraceTimerExpired",
+          "guard": "other names remain",
+          "effect": "send `watchersChanged`, raise WatcherDropped"
+        },
+        {
+          "source": "GraceWaiting",
+          "target": "Unwatched",
+          "trigger": "WatcherGraceTimerExpired",
+          "guard": "last name",
+          "effect": "send `watchersChanged {count: 0}`, raise BoardUnwatched"
+        }
+      ],
+      "unhandled": [
+        {
+          "source": "Unwatched",
+          "trigger": "WatcherLeft",
+          "handling": "error"
+        },
+        {
+          "source": "GraceWaiting",
+          "trigger": "WatcherLeft",
+          "handling": "error"
+        },
+        {
+          "source": "Unwatched",
+          "trigger": "WatcherGraceTimerExpired",
+          "handling": "error"
+        }
+      ],
+      "xTriggerNotes": {
+        "WatcherGraceTimerExpired": "raised by the WatcherGraceTimer of one Watcher name, `watcherGraceMs`"
+      }
+    },
+    {
+      "name": "BoardIdleStateMachine",
+      "states": [
+        "Counting",
+        "Warned",
+        "Stopped"
+      ],
+      "finalStates": [
+        "Stopped"
+      ],
+      "transitions": [
+        {
+          "source": "initial",
+          "target": "Counting",
+          "effect": "start the WarnTimer and the IdleTimer"
+        },
+        {
+          "source": "Counting",
+          "target": "Counting",
+          "trigger": "Touched",
+          "effect": "start the WarnTimer and the IdleTimer again"
+        },
+        {
+          "source": "Warned",
+          "target": "Counting",
+          "trigger": "Touched",
+          "effect": "clear the warning, start the WarnTimer and the IdleTimer again"
+        },
+        {
+          "source": "Counting",
+          "target": "Warned",
+          "trigger": "WarnTimerExpired",
+          "effect": "send BoardUnloadScheduled, `unloadScheduled`"
+        },
+        {
+          "source": "Warned",
+          "target": "Warned",
+          "trigger": "IdleTimerExpired",
+          "effect": "raise UnloadRequested(idle)"
+        },
+        {
+          "source": "Counting",
+          "target": "Stopped",
+          "trigger": "BoardUnloadStarted",
+          "effect": "clear the WarnTimer and the IdleTimer"
+        },
+        {
+          "source": "Warned",
+          "target": "Stopped",
+          "trigger": "BoardUnloadStarted",
+          "effect": "clear the WarnTimer and the IdleTimer"
+        }
+      ],
+      "unhandled": [
+        {
+          "source": "Warned",
+          "trigger": "WarnTimerExpired",
+          "handling": "ignore"
+        },
+        {
+          "source": "Counting",
+          "trigger": "IdleTimerExpired",
+          "handling": "error"
+        }
+      ],
+      "xTriggerNotes": {
+        "WarnTimerExpired": "raised by the WarnTimer, the idle time minus the warning time of FR-160",
+        "IdleTimerExpired": "raised by the IdleTimer, `--idle-unload-ms`"
+      }
+    },
+    {
+      "name": "PageConnectionStateMachine",
+      "states": [
+        "Connecting",
+        "Connected",
+        "Retrying",
+        "Closed"
+      ],
+      "transitions": [
+        {
+          "source": "initial",
+          "target": "Connecting"
+        },
+        {
+          "source": "Connecting",
+          "target": "Connected",
+          "trigger": "StreamOpenedReceived",
+          "effect": "flush, show the state, start the StallTimer"
+        },
+        {
+          "source": "Connected",
+          "target": "Connected",
+          "trigger": "StreamOpenedReceived",
+          "effect": "flush, start the StallTimer"
+        },
+        {
+          "source": "Retrying",
+          "target": "Connected",
+          "trigger": "StreamOpenedReceived",
+          "effect": "flush, start the StallTimer"
+        },
+        {
+          "source": "Connecting",
+          "target": "Retrying",
+          "trigger": "StreamFailed",
+          "effect": "start the RetryTimer"
+        },
+        {
+          "source": "Connected",
+          "target": "Retrying",
+          "trigger": "StreamFailed",
+          "effect": "start the RetryTimer"
+        },
+        {
+          "source": "Connecting",
+          "target": "Retrying",
+          "trigger": "StreamStalled",
+          "effect": "start the RetryTimer"
+        },
+        {
+          "source": "Connected",
+          "target": "Retrying",
+          "trigger": "StreamStalled",
+          "effect": "start the RetryTimer"
+        },
+        {
+          "source": "Connecting",
+          "target": "Closed",
+          "trigger": "StreamClosingReceived",
+          "guard": "reason archived or deleted",
+          "effect": "notice"
+        },
+        {
+          "source": "Connecting",
+          "target": "Retrying",
+          "trigger": "StreamClosingReceived",
+          "guard": "other reason",
+          "effect": "start the RetryTimer"
+        },
+        {
+          "source": "Connected",
+          "target": "Closed",
+          "trigger": "StreamClosingReceived",
+          "guard": "reason archived or deleted",
+          "effect": "notice"
+        },
+        {
+          "source": "Connected",
+          "target": "Retrying",
+          "trigger": "StreamClosingReceived",
+          "guard": "other reason",
+          "effect": "start the RetryTimer"
+        },
+        {
+          "source": "Retrying",
+          "target": "Closed",
+          "trigger": "StreamClosingReceived",
+          "guard": "reason archived or deleted",
+          "effect": "notice"
+        },
+        {
+          "source": "Retrying",
+          "target": "Connecting",
+          "trigger": "RetryTimerExpired",
+          "effect": "open stream"
+        }
+      ],
+      "unhandled": [
+        {
+          "source": "Closed",
+          "trigger": "StreamOpenedReceived",
+          "handling": "error"
+        },
+        {
+          "source": "Retrying",
+          "trigger": "StreamFailed",
+          "handling": "ignore"
+        },
+        {
+          "source": "Closed",
+          "trigger": "StreamFailed",
+          "handling": "ignore"
+        },
+        {
+          "source": "Retrying",
+          "trigger": "StreamStalled",
+          "handling": "ignore"
+        },
+        {
+          "source": "Closed",
+          "trigger": "StreamStalled",
+          "handling": "ignore"
+        },
+        {
+          "source": "Retrying",
+          "trigger": "StreamClosingReceived",
+          "handling": "ignore",
+          "guard": "other reason"
+        },
+        {
+          "source": "Closed",
+          "trigger": "StreamClosingReceived",
+          "handling": "ignore"
+        },
+        {
+          "source": "Connecting",
+          "trigger": "RetryTimerExpired",
+          "handling": "ignore"
+        },
+        {
+          "source": "Connected",
+          "trigger": "RetryTimerExpired",
+          "handling": "ignore"
+        },
+        {
+          "source": "Closed",
+          "trigger": "RetryTimerExpired",
+          "handling": "ignore"
+        }
+      ],
+      "xTriggerNotes": {
+        "StreamStalled": "raised by the StallTimer, `streamStallMs` with no line",
+        "RetryTimerExpired": "raised by the RetryTimer, `pageRetryMs`"
+      }
+    },
+    {
+      "name": "WatchClientStateMachine",
+      "states": [
+        "Connecting",
+        "Streaming",
+        "Retrying",
+        "Ended"
+      ],
+      "finalStates": [
+        "Ended"
+      ],
+      "transitions": [
+        {
+          "source": "initial",
+          "target": "Connecting"
+        },
+        {
+          "source": "Connecting",
+          "target": "Streaming",
+          "trigger": "StreamOpened",
+          "effect": "print WatchStarted"
+        },
+        {
+          "source": "Retrying",
+          "target": "Streaming",
+          "trigger": "StreamOpened",
+          "effect": "clear the WatchRetryTimer"
+        },
+        {
+          "source": "Streaming",
+          "target": "Ended",
+          "trigger": "LastLineReceived",
+          "effect": "print the last line, exit 0"
+        },
+        {
+          "source": "Connecting",
+          "target": "Retrying",
+          "trigger": "StreamBroken",
+          "effect": "start the WatchRetryTimer and the RetryDelayTimer"
+        },
+        {
+          "source": "Streaming",
+          "target": "Retrying",
+          "trigger": "StreamBroken",
+          "effect": "start the WatchRetryTimer and the RetryDelayTimer"
+        },
+        {
+          "source": "Retrying",
+          "target": "Retrying",
+          "trigger": "StreamBroken",
+          "effect": "start the RetryDelayTimer"
+        },
+        {
+          "source": "Connecting",
+          "target": "Ended",
+          "trigger": "ConnectRefused",
+          "effect": "print the error line, exit 1"
+        },
+        {
+          "source": "Retrying",
+          "target": "Ended",
+          "trigger": "ConnectRefused",
+          "effect": "print WatchLost, exit 1"
+        },
+        {
+          "source": "Retrying",
+          "target": "Ended",
+          "trigger": "WatchRetryTimerExpired",
+          "effect": "print WatchLost, exit 1"
+        },
+        {
+          "source": "Retrying",
+          "target": "Retrying",
+          "trigger": "RetryDelayExpired",
+          "effect": "open the stream again"
+        }
+      ],
+      "unhandled": [
+        {
+          "source": "Streaming",
+          "trigger": "StreamOpened",
+          "handling": "error"
+        },
+        {
+          "source": "Connecting",
+          "trigger": "LastLineReceived",
+          "handling": "error"
+        },
+        {
+          "source": "Retrying",
+          "trigger": "LastLineReceived",
+          "handling": "error"
+        },
+        {
+          "source": "Streaming",
+          "trigger": "ConnectRefused",
+          "handling": "error"
+        },
+        {
+          "source": "Connecting",
+          "trigger": "WatchRetryTimerExpired",
+          "handling": "ignore"
+        },
+        {
+          "source": "Streaming",
+          "trigger": "WatchRetryTimerExpired",
+          "handling": "ignore"
+        },
+        {
+          "source": "Connecting",
+          "trigger": "RetryDelayExpired",
+          "handling": "ignore"
+        },
+        {
+          "source": "Streaming",
+          "trigger": "RetryDelayExpired",
+          "handling": "ignore"
+        }
+      ],
+      "xTriggerNotes": {
+        "ConnectRefused": "any 4xx",
+        "WatchRetryTimerExpired": "raised by the WatchRetryTimer, `watchRetryWindowMs`",
+        "RetryDelayExpired": "raised by the RetryDelayTimer, `watchRetryDelayMs`"
+      }
+    },
+    {
+      "name": "AgentActivityStateMachine",
+      "states": [
+        "Waiting",
+        "Reading",
+        "Working"
+      ],
+      "transitions": [
+        {
+          "source": "initial",
+          "target": "Waiting"
+        },
+        {
+          "source": "Waiting",
+          "target": "Reading",
+          "trigger": "ReadToolCalled",
+          "effect": "post the activity `reading`"
+        },
+        {
+          "source": "Reading",
+          "target": "Reading",
+          "trigger": "ReadToolCalled",
+          "effect": "post the activity `reading`, clear the ReadHoldTimer"
+        },
+        {
+          "source": "Working",
+          "target": "Reading",
+          "trigger": "ReadToolCalled",
+          "effect": "post the activity `reading`"
+        },
+        {
+          "source": "Reading",
+          "target": "Reading",
+          "trigger": "ReadReplySent",
+          "guard": "current post",
+          "effect": "start the ReadHoldTimer"
+        },
+        {
+          "source": "Reading",
+          "target": "Working",
+          "trigger": "ReadHoldExpired",
+          "effect": "post the activity `working`"
+        },
+        {
+          "source": "Waiting",
+          "target": "Working",
+          "trigger": "WorkToolCalled",
+          "effect": "post the activity `working`"
+        },
+        {
+          "source": "Reading",
+          "target": "Working",
+          "trigger": "WorkToolCalled",
+          "effect": "clear the ReadHoldTimer, post the activity `working`"
+        },
+        {
+          "source": "Working",
+          "target": "Working",
+          "trigger": "WorkToolCalled",
+          "effect": "post the activity `working`"
+        },
+        {
+          "source": "Waiting",
+          "target": "Waiting",
+          "trigger": "AnswerAccepted",
+          "guard": "current post and work calls settled",
+          "effect": "post the activity `waiting`"
+        },
+        {
+          "source": "Reading",
+          "target": "Waiting",
+          "trigger": "AnswerAccepted",
+          "guard": "current post and work calls settled",
+          "effect": "clear the ReadHoldTimer, post the activity `waiting`"
+        },
+        {
+          "source": "Working",
+          "target": "Waiting",
+          "trigger": "AnswerAccepted",
+          "guard": "current post and work calls settled",
+          "effect": "post the activity `waiting`"
+        },
+        {
+          "source": "Waiting",
+          "target": "Waiting",
+          "trigger": "OpenToolFinished",
+          "guard": "current post and work calls settled",
+          "effect": "post the activity `waiting`"
+        },
+        {
+          "source": "Reading",
+          "target": "Waiting",
+          "trigger": "OpenToolFinished",
+          "guard": "current post and work calls settled",
+          "effect": "clear the ReadHoldTimer, post the activity `waiting`"
+        },
+        {
+          "source": "Working",
+          "target": "Waiting",
+          "trigger": "OpenToolFinished",
+          "guard": "current post and work calls settled",
+          "effect": "post the activity `waiting`"
+        },
+        {
+          "source": "Reading",
+          "target": "Waiting",
+          "trigger": "TurnEnded",
+          "guard": "work calls settled",
+          "effect": "clear the ReadHoldTimer, post the activity `waiting`"
+        },
+        {
+          "source": "Working",
+          "target": "Waiting",
+          "trigger": "TurnEnded",
+          "guard": "work calls settled",
+          "effect": "post the activity `waiting`"
+        },
+        {
+          "source": "Waiting",
+          "target": "Working",
+          "trigger": "ShowActivityCalled",
+          "guard": "the asked activity is `working`",
+          "effect": "the tool posts `working`"
+        },
+        {
+          "source": "Waiting",
+          "target": "Reading",
+          "trigger": "ShowActivityCalled",
+          "guard": "the asked activity is `reading`",
+          "effect": "the tool posts `reading`"
+        },
+        {
+          "source": "Waiting",
+          "target": "Waiting",
+          "trigger": "ShowActivityCalled",
+          "guard": "the asked activity is `waiting`",
+          "effect": "the tool posts `waiting`"
+        },
+        {
+          "source": "Reading",
+          "target": "Working",
+          "trigger": "ShowActivityCalled",
+          "guard": "the asked activity is `working`",
+          "effect": "clear the ReadHoldTimer, the tool posts `working`"
+        },
+        {
+          "source": "Reading",
+          "target": "Reading",
+          "trigger": "ShowActivityCalled",
+          "guard": "the asked activity is `reading`",
+          "effect": "clear the ReadHoldTimer, the tool posts `reading`"
+        },
+        {
+          "source": "Reading",
+          "target": "Waiting",
+          "trigger": "ShowActivityCalled",
+          "guard": "the asked activity is `waiting`",
+          "effect": "clear the ReadHoldTimer, the tool posts `waiting`"
+        },
+        {
+          "source": "Working",
+          "target": "Working",
+          "trigger": "ShowActivityCalled",
+          "guard": "the asked activity is `working`",
+          "effect": "the tool posts `working`"
+        },
+        {
+          "source": "Working",
+          "target": "Reading",
+          "trigger": "ShowActivityCalled",
+          "guard": "the asked activity is `reading`",
+          "effect": "the tool posts `reading`"
+        },
+        {
+          "source": "Working",
+          "target": "Waiting",
+          "trigger": "ShowActivityCalled",
+          "guard": "the asked activity is `waiting`",
+          "effect": "the tool posts `waiting`"
+        }
+      ],
+      "unhandled": [
+        {
+          "source": "Waiting",
+          "trigger": "ReadReplySent",
+          "handling": "ignore"
+        },
+        {
+          "source": "Working",
+          "trigger": "ReadReplySent",
+          "handling": "ignore"
+        },
+        {
+          "source": "Waiting",
+          "trigger": "ReadHoldExpired",
+          "handling": "ignore"
+        },
+        {
+          "source": "Working",
+          "trigger": "ReadHoldExpired",
+          "handling": "ignore"
+        },
+        {
+          "source": "Reading",
+          "trigger": "ReadReplySent",
+          "guard": "superseded post",
+          "handling": "ignore"
+        },
+        {
+          "source": "Waiting",
+          "trigger": "AnswerAccepted",
+          "guard": "current post and work call running",
+          "handling": "ignore"
+        },
+        {
+          "source": "Reading",
+          "trigger": "AnswerAccepted",
+          "guard": "current post and work call running",
+          "handling": "ignore"
+        },
+        {
+          "source": "Working",
+          "trigger": "AnswerAccepted",
+          "guard": "current post and work call running",
+          "handling": "ignore"
+        },
+        {
+          "source": "Waiting",
+          "trigger": "AnswerAccepted",
+          "guard": "superseded post",
+          "handling": "ignore"
+        },
+        {
+          "source": "Reading",
+          "trigger": "AnswerAccepted",
+          "guard": "superseded post",
+          "handling": "ignore"
+        },
+        {
+          "source": "Working",
+          "trigger": "AnswerAccepted",
+          "guard": "superseded post",
+          "handling": "ignore"
+        },
+        {
+          "source": "Waiting",
+          "trigger": "OpenToolFinished",
+          "guard": "current post and work call running",
+          "handling": "ignore"
+        },
+        {
+          "source": "Reading",
+          "trigger": "OpenToolFinished",
+          "guard": "current post and work call running",
+          "handling": "ignore"
+        },
+        {
+          "source": "Working",
+          "trigger": "OpenToolFinished",
+          "guard": "current post and work call running",
+          "handling": "ignore"
+        },
+        {
+          "source": "Waiting",
+          "trigger": "OpenToolFinished",
+          "guard": "superseded post",
+          "handling": "ignore"
+        },
+        {
+          "source": "Reading",
+          "trigger": "OpenToolFinished",
+          "guard": "superseded post",
+          "handling": "ignore"
+        },
+        {
+          "source": "Working",
+          "trigger": "OpenToolFinished",
+          "guard": "superseded post",
+          "handling": "ignore"
+        },
+        {
+          "source": "Waiting",
+          "trigger": "TurnEnded",
+          "handling": "ignore"
+        },
+        {
+          "source": "Reading",
+          "trigger": "TurnEnded",
+          "guard": "work call running",
+          "handling": "ignore"
+        },
+        {
+          "source": "Working",
+          "trigger": "TurnEnded",
+          "guard": "work call running",
+          "handling": "ignore"
+        },
+        {
+          "source": "Waiting",
+          "trigger": "StatusToolCalled",
+          "handling": "ignore"
+        },
+        {
+          "source": "Reading",
+          "trigger": "StatusToolCalled",
+          "handling": "ignore"
+        },
+        {
+          "source": "Working",
+          "trigger": "StatusToolCalled",
+          "handling": "ignore"
+        }
+      ],
+      "xTriggerNotes": {
+        "ReadHoldExpired": "raised by the ReadHoldTimer, `readingSignalHoldMs`"
+      }
+    },
+    {
+      "name": "BoardSignalStateMachine",
+      "states": [
+        "Unwatched",
+        "Waiting",
+        "Reading",
+        "Working",
+        "Unresponsive"
+      ],
+      "transitions": [
+        {
+          "source": "initial",
+          "target": "Unwatched"
+        },
+        { "source": "Unwatched", "target": "Unresponsive", "trigger": "BoardWatched", "guard": "highest priority is unresponsive", "effect": "publish signal" },
+        { "source": "Unwatched", "target": "Working", "trigger": "BoardWatched", "guard": "highest priority is working", "effect": "publish signal" },
+        { "source": "Unwatched", "target": "Reading", "trigger": "BoardWatched", "guard": "highest priority is reading", "effect": "publish signal" },
+        { "source": "Unwatched", "target": "Waiting", "trigger": "BoardWatched", "guard": "highest priority is waiting", "effect": "publish signal" },
+        { "source": "Unwatched", "target": "Unwatched", "trigger": "ActivityPosted", "effect": "keep post" },
+        { "source": "Unwatched", "target": "Unwatched", "trigger": "AliveReplyMissed", "guard": "current post", "effect": "apply missed reply" },
+        { "source": "Waiting", "target": "Unresponsive", "trigger": "ActivityPosted", "guard": "highest priority is unresponsive", "effect": "keep post, publish signal" },
+        { "source": "Waiting", "target": "Working", "trigger": "ActivityPosted", "guard": "highest priority is working", "effect": "keep post, publish signal" },
+        { "source": "Waiting", "target": "Reading", "trigger": "ActivityPosted", "guard": "highest priority is reading", "effect": "keep post, publish signal" },
+        { "source": "Waiting", "target": "Waiting", "trigger": "ActivityPosted", "guard": "highest priority is waiting", "effect": "keep post" },
+        { "source": "Waiting", "target": "Unresponsive", "trigger": "WatcherDropped", "guard": "highest priority is unresponsive", "effect": "drop session, publish signal" },
+        { "source": "Waiting", "target": "Working", "trigger": "WatcherDropped", "guard": "highest priority is working", "effect": "drop session, publish signal" },
+        { "source": "Waiting", "target": "Reading", "trigger": "WatcherDropped", "guard": "highest priority is reading", "effect": "drop session, publish signal" },
+        { "source": "Waiting", "target": "Waiting", "trigger": "WatcherDropped", "guard": "highest priority is waiting", "effect": "drop session" },
+        { "source": "Waiting", "target": "Unwatched", "trigger": "BoardUnwatched", "effect": "drop all sessions, publish signal" },
+        { "source": "Reading", "target": "Unresponsive", "trigger": "ActivityPosted", "guard": "highest priority is unresponsive", "effect": "keep post, publish signal" },
+        { "source": "Reading", "target": "Working", "trigger": "ActivityPosted", "guard": "highest priority is working", "effect": "keep post, publish signal" },
+        { "source": "Reading", "target": "Reading", "trigger": "ActivityPosted", "guard": "highest priority is reading", "effect": "keep post" },
+        { "source": "Reading", "target": "Waiting", "trigger": "ActivityPosted", "guard": "highest priority is waiting", "effect": "keep post, publish signal" },
+        { "source": "Reading", "target": "Unresponsive", "trigger": "WatcherDropped", "guard": "highest priority is unresponsive", "effect": "drop session, publish signal" },
+        { "source": "Reading", "target": "Working", "trigger": "WatcherDropped", "guard": "highest priority is working", "effect": "drop session, publish signal" },
+        { "source": "Reading", "target": "Reading", "trigger": "WatcherDropped", "guard": "highest priority is reading", "effect": "drop session" },
+        { "source": "Reading", "target": "Waiting", "trigger": "WatcherDropped", "guard": "highest priority is waiting", "effect": "drop session, publish signal" },
+        { "source": "Reading", "target": "Unresponsive", "trigger": "AliveReplyMissed", "guard": "current post and highest priority is unresponsive", "effect": "apply missed reply, publish signal" },
+        { "source": "Reading", "target": "Working", "trigger": "AliveReplyMissed", "guard": "current post and highest priority is working", "effect": "apply missed reply, publish signal" },
+        { "source": "Reading", "target": "Reading", "trigger": "AliveReplyMissed", "guard": "current post and highest priority is reading", "effect": "apply missed reply" },
+        { "source": "Reading", "target": "Waiting", "trigger": "AliveReplyMissed", "guard": "current post and highest priority is waiting", "effect": "apply missed reply, publish signal" },
+        { "source": "Reading", "target": "Unwatched", "trigger": "BoardUnwatched", "effect": "drop all sessions, publish signal" },
+        { "source": "Working", "target": "Unresponsive", "trigger": "ActivityPosted", "guard": "highest priority is unresponsive", "effect": "keep post, publish signal" },
+        { "source": "Working", "target": "Working", "trigger": "ActivityPosted", "guard": "highest priority is working", "effect": "keep post" },
+        { "source": "Working", "target": "Reading", "trigger": "ActivityPosted", "guard": "highest priority is reading", "effect": "keep post, publish signal" },
+        { "source": "Working", "target": "Waiting", "trigger": "ActivityPosted", "guard": "highest priority is waiting", "effect": "keep post, publish signal" },
+        { "source": "Working", "target": "Unresponsive", "trigger": "WatcherDropped", "guard": "highest priority is unresponsive", "effect": "drop session, publish signal" },
+        { "source": "Working", "target": "Working", "trigger": "WatcherDropped", "guard": "highest priority is working", "effect": "drop session" },
+        { "source": "Working", "target": "Reading", "trigger": "WatcherDropped", "guard": "highest priority is reading", "effect": "drop session, publish signal" },
+        { "source": "Working", "target": "Waiting", "trigger": "WatcherDropped", "guard": "highest priority is waiting", "effect": "drop session, publish signal" },
+        { "source": "Working", "target": "Unresponsive", "trigger": "AliveReplyMissed", "guard": "current post and highest priority is unresponsive", "effect": "apply missed reply, publish signal" },
+        { "source": "Working", "target": "Working", "trigger": "AliveReplyMissed", "guard": "current post and highest priority is working", "effect": "apply missed reply" },
+        { "source": "Working", "target": "Reading", "trigger": "AliveReplyMissed", "guard": "current post and highest priority is reading", "effect": "apply missed reply, publish signal" },
+        { "source": "Working", "target": "Waiting", "trigger": "AliveReplyMissed", "guard": "current post and highest priority is waiting", "effect": "apply missed reply, publish signal" },
+        { "source": "Working", "target": "Unwatched", "trigger": "BoardUnwatched", "effect": "drop all sessions, publish signal" },
+        { "source": "Unresponsive", "target": "Unresponsive", "trigger": "ActivityPosted", "guard": "highest priority is unresponsive", "effect": "keep post" },
+        { "source": "Unresponsive", "target": "Working", "trigger": "ActivityPosted", "guard": "highest priority is working", "effect": "keep post, publish signal" },
+        { "source": "Unresponsive", "target": "Reading", "trigger": "ActivityPosted", "guard": "highest priority is reading", "effect": "keep post, publish signal" },
+        { "source": "Unresponsive", "target": "Waiting", "trigger": "ActivityPosted", "guard": "highest priority is waiting", "effect": "keep post, publish signal" },
+        { "source": "Unresponsive", "target": "Unresponsive", "trigger": "WatcherDropped", "guard": "highest priority is unresponsive", "effect": "drop session" },
+        { "source": "Unresponsive", "target": "Working", "trigger": "WatcherDropped", "guard": "highest priority is working", "effect": "drop session, publish signal" },
+        { "source": "Unresponsive", "target": "Reading", "trigger": "WatcherDropped", "guard": "highest priority is reading", "effect": "drop session, publish signal" },
+        { "source": "Unresponsive", "target": "Waiting", "trigger": "WatcherDropped", "guard": "highest priority is waiting", "effect": "drop session, publish signal" },
+        { "source": "Unresponsive", "target": "Unresponsive", "trigger": "UnresponsiveSessionDropped", "guard": "highest priority is unresponsive", "effect": "drop session" },
+        { "source": "Unresponsive", "target": "Working", "trigger": "UnresponsiveSessionDropped", "guard": "highest priority is working", "effect": "drop session, publish signal" },
+        { "source": "Unresponsive", "target": "Reading", "trigger": "UnresponsiveSessionDropped", "guard": "highest priority is reading", "effect": "drop session, publish signal" },
+        { "source": "Unresponsive", "target": "Waiting", "trigger": "UnresponsiveSessionDropped", "guard": "highest priority is waiting", "effect": "drop session, publish signal" },
+        { "source": "Unresponsive", "target": "Unresponsive", "trigger": "AliveReplyMissed", "guard": "current post and highest priority is unresponsive", "effect": "apply missed reply" },
+        { "source": "Unresponsive", "target": "Working", "trigger": "AliveReplyMissed", "guard": "current post and highest priority is working", "effect": "apply missed reply, publish signal" },
+        { "source": "Unresponsive", "target": "Reading", "trigger": "AliveReplyMissed", "guard": "current post and highest priority is reading", "effect": "apply missed reply, publish signal" },
+        { "source": "Unresponsive", "target": "Waiting", "trigger": "AliveReplyMissed", "guard": "current post and highest priority is waiting", "effect": "apply missed reply, publish signal" },
+        { "source": "Unresponsive", "target": "Unwatched", "trigger": "BoardUnwatched", "effect": "drop all sessions, publish signal" }
+      ],
+      "unhandled": [
+        {
+          "source": "Unwatched",
+          "trigger": "BoardUnwatched",
+          "handling": "error"
+        },
+        {
+          "source": "Unwatched",
+          "trigger": "WatcherDropped",
+          "handling": "error"
+        },
+        {
+          "source": "Waiting",
+          "trigger": "BoardWatched",
+          "handling": "error"
+        },
+        {
+          "source": "Reading",
+          "trigger": "BoardWatched",
+          "handling": "error"
+        },
+        {
+          "source": "Working",
+          "trigger": "BoardWatched",
+          "handling": "error"
+        },
+        {
+          "source": "Unresponsive",
+          "trigger": "BoardWatched",
+          "handling": "error"
+        },
+        { "source": "Unwatched", "trigger": "UnresponsiveSessionDropped", "handling": "ignore" },
+        { "source": "Waiting", "trigger": "UnresponsiveSessionDropped", "handling": "error" },
+        { "source": "Reading", "trigger": "UnresponsiveSessionDropped", "handling": "error" },
+        { "source": "Working", "trigger": "UnresponsiveSessionDropped", "handling": "error" },
+        { "source": "Unwatched", "trigger": "AliveReplyMissed", "guard": "superseded post", "handling": "ignore" },
+        { "source": "Waiting", "trigger": "AliveReplyMissed", "handling": "ignore" },
+        { "source": "Reading", "trigger": "AliveReplyMissed", "guard": "superseded post", "handling": "ignore" },
+        { "source": "Working", "trigger": "AliveReplyMissed", "guard": "superseded post", "handling": "ignore" },
+        { "source": "Unresponsive", "trigger": "AliveReplyMissed", "guard": "superseded post", "handling": "ignore" }
+      ],
+      "xTriggerNotes": {
+        "BoardWatched": "raised by the WatcherPresenceStateMachine",
+        "BoardUnwatched": "raised by the WatcherPresenceStateMachine",
+        "WatcherDropped": "raised by the WatcherPresenceStateMachine, with the session of the Watcher name",
+        "UnresponsiveSessionDropped": "raised by the AliveCheckStateMachine of the removed session",
+        "ActivityPosted": "`POST /v1/boards/<id>/activity`, with the session and the activity",
+        "AliveReplyMissed": "raised by the AliveCheckStateMachine of the session, 4.4.13"
+      }
+    },
+    {
+      "name": "TimerStateMachine",
+      "states": [
+        "Idle",
+        "Running"
+      ],
+      "transitions": [
+        {
+          "source": "initial",
+          "target": "Idle"
+        },
+        {
+          "source": "Idle",
+          "target": "Running",
+          "trigger": "TimerStarted",
+          "effect": "set the clock to the duration of the timer"
+        },
+        {
+          "source": "Running",
+          "target": "Running",
+          "trigger": "TimerStarted",
+          "effect": "set the clock to the duration of the timer again"
+        },
+        {
+          "source": "Running",
+          "target": "Idle",
+          "trigger": "TimerCleared",
+          "effect": "clear the clock"
+        },
+        {
+          "source": "Running",
+          "target": "Idle",
+          "trigger": "DurationElapsed",
+          "guard": "current start",
+          "effect": "raise the event of the timer (4.4.12) to the owner machine"
+        }
+      ],
+      "unhandled": [
+        {
+          "source": "Idle",
+          "trigger": "TimerCleared",
+          "handling": "ignore"
+        },
+        {
+          "source": "Idle",
+          "trigger": "DurationElapsed",
+          "handling": "ignore"
+        },
+        { "source": "Running", "trigger": "DurationElapsed", "guard": "superseded start", "handling": "ignore" }
+      ],
+      "xTriggerNotes": {
+        "DurationElapsed": "the clock of the runtime (`setTimeout`) ends"
+      }
+    },
+    {
+      "name": "AliveCheckStateMachine",
+      "states": [
+        "Idle",
+        "Scheduled",
+        "Asking",
+        "Unresponsive",
+        "Ended"
+      ],
+      "finalStates": [
+        "Ended"
+      ],
+      "transitions": [
+        {
+          "source": "initial",
+          "target": "Idle"
+        },
+        {
+          "source": "Idle",
+          "target": "Scheduled",
+          "trigger": "BusyActivityPosted",
+          "effect": "start the AliveCheckTimer"
+        },
+        {
+          "source": "Scheduled",
+          "target": "Scheduled",
+          "trigger": "BusyActivityPosted",
+          "effect": "start the AliveCheckTimer again"
+        },
+        {
+          "source": "Asking",
+          "target": "Scheduled",
+          "trigger": "BusyActivityPosted",
+          "effect": "clear the AliveReplyTimer, start the AliveCheckTimer"
+        },
+        {
+          "source": "Unresponsive",
+          "target": "Scheduled",
+          "trigger": "BusyActivityPosted",
+          "effect": "start the AliveCheckTimer"
+        },
+        {
+          "source": "Scheduled",
+          "target": "Idle",
+          "trigger": "WaitingActivityPosted",
+          "effect": "clear the AliveCheckTimer"
+        },
+        {
+          "source": "Asking",
+          "target": "Idle",
+          "trigger": "WaitingActivityPosted",
+          "effect": "clear the AliveReplyTimer"
+        },
+        {
+          "source": "Unresponsive",
+          "target": "Idle",
+          "trigger": "WaitingActivityPosted"
+        },
+        {
+          "source": "Scheduled",
+          "target": "Asking",
+          "trigger": "AliveCheckTimerExpired",
+          "effect": "start the AliveReplyTimer, write `AliveCheckRequested` on each open watch stream of the session"
+        },
+        {
+          "source": "Asking",
+          "target": "Unresponsive",
+          "trigger": "AliveReplyTimerExpired",
+          "guard": "open streams include the checked session or are empty",
+          "effect": "raise AliveReplyMissed with retain"
+        },
+        {
+          "source": "Asking",
+          "target": "Ended",
+          "trigger": "AliveReplyTimerExpired",
+          "guard": "open streams belong to other sessions only",
+          "effect": "raise AliveReplyMissed with remove"
+        },
+        {
+          "source": "Asking",
+          "target": "Asking",
+          "trigger": "SessionWatchOpened",
+          "effect": "write `AliveCheckRequested` on the new stream after `WatchStarted` and the lines of FR-1125"
+        },
+        {
+          "source": "Unresponsive",
+          "target": "Unresponsive",
+          "trigger": "SessionWatchOpened",
+          "effect": "write `AliveCheckRequested` on the new stream after `WatchStarted` and the lines of FR-1125"
+        },
+        {
+          "source": "Unresponsive",
+          "target": "Ended",
+          "trigger": "OtherSessionWatchOpened",
+          "guard": "the checked session lacks an open stream",
+          "effect": "raise UnresponsiveSessionDropped"
+        },
+        {
+          "source": "Idle",
+          "target": "Ended",
+          "trigger": "SessionDropped"
+        },
+        {
+          "source": "Scheduled",
+          "target": "Ended",
+          "trigger": "SessionDropped",
+          "effect": "clear the AliveCheckTimer"
+        },
+        {
+          "source": "Asking",
+          "target": "Ended",
+          "trigger": "SessionDropped",
+          "effect": "clear the AliveReplyTimer"
+        },
+        {
+          "source": "Unresponsive",
+          "target": "Ended",
+          "trigger": "SessionDropped"
+        }
+      ],
+      "unhandled": [
+        {
+          "source": "Idle",
+          "trigger": "WaitingActivityPosted",
+          "handling": "ignore"
+        },
+        {
+          "source": "Idle",
+          "trigger": "AliveCheckTimerExpired",
+          "handling": "ignore"
+        },
+        {
+          "source": "Asking",
+          "trigger": "AliveCheckTimerExpired",
+          "handling": "ignore"
+        },
+        {
+          "source": "Unresponsive",
+          "trigger": "AliveCheckTimerExpired",
+          "handling": "ignore"
+        },
+        {
+          "source": "Idle",
+          "trigger": "AliveReplyTimerExpired",
+          "handling": "ignore"
+        },
+        {
+          "source": "Scheduled",
+          "trigger": "AliveReplyTimerExpired",
+          "handling": "ignore"
+        },
+        {
+          "source": "Unresponsive",
+          "trigger": "AliveReplyTimerExpired",
+          "handling": "ignore"
+        },
+        {
+          "source": "Idle",
+          "trigger": "SessionWatchOpened",
+          "handling": "ignore"
+        },
+        {
+          "source": "Scheduled",
+          "trigger": "SessionWatchOpened",
+          "handling": "ignore"
+        },
+        { "source": "Idle", "trigger": "OtherSessionWatchOpened", "handling": "ignore" },
+        { "source": "Scheduled", "trigger": "OtherSessionWatchOpened", "handling": "ignore" },
+        { "source": "Asking", "trigger": "OtherSessionWatchOpened", "handling": "ignore" },
+        { "source": "Unresponsive", "trigger": "OtherSessionWatchOpened", "guard": "the checked session has an open stream", "handling": "ignore" }
+      ],
+      "xTriggerNotes": {
+        "BusyActivityPosted": "a post of `reading` or `working` by the session",
+        "WaitingActivityPosted": "a post of `waiting` by the session",
+        "AliveCheckTimerExpired": "raised by the AliveCheckTimer, `aliveCheckAfterMs`",
+        "AliveReplyTimerExpired": "raised by the AliveReplyTimer, `aliveReplyTimeoutMs`",
+        "SessionWatchOpened": "a watch stream with the session key of the session opens on the Board",
+        "OtherSessionWatchOpened": "after a stream with another session key is registered on the Board",
+        "SessionDropped": "the `WatcherDropped` of the session, or the `BoardUnwatched` of the Board"
+      }
+    },
+    {
+      "name": "LanModeStateMachine",
+      "states": [
+        "Off",
+        "Starting",
+        "On",
+        "Ending"
+      ],
+      "transitions": [
+        {
+          "source": "initial",
+          "target": "Off"
+        },
+        {
+          "source": "Off",
+          "target": "Starting",
+          "trigger": "LanModeRequested",
+          "effect": "read the certificate files of LAN mode and listen on `--lan-port` and, with a CA, on `--ca-port`"
+        },
+        {
+          "source": "Starting",
+          "target": "Starting",
+          "trigger": "LanModeRequested",
+          "effect": "defer the request"
+        },
+        {
+          "source": "On",
+          "target": "On",
+          "trigger": "LanModeRequested",
+          "effect": "reply isLanMode true"
+        },
+        {
+          "source": "Ending",
+          "target": "Ending",
+          "trigger": "LanModeRequested",
+          "effect": "reply 503 ServerStopping"
+        },
+        {
+          "source": "Starting",
+          "target": "On",
+          "trigger": "LanListenCompleted",
+          "effect": "reply isLanMode true, send LanModeStarted, send lanModeChanged to every Page, add the notice of FR-1219, start the ServerCertEndTimer"
+        },
+        {
+          "source": "Starting",
+          "target": "Off",
+          "trigger": "LanModeStartFailed",
+          "effect": "close the ports of LAN mode, reply the error of the reason, send LanModeFailed"
+        },
+        {
+          "source": "On",
+          "target": "Off",
+          "trigger": "ServerCertEndTimerExpired",
+          "effect": "close the ports of LAN mode, send lanModeChanged to every Page, send ServerCertEnded"
+        },
+        {
+          "source": "Off",
+          "target": "Ending",
+          "trigger": "ServerStopStarted"
+        },
+        {
+          "source": "Starting",
+          "target": "Ending",
+          "trigger": "ServerStopStarted",
+          "effect": "reply 503 ServerStopping"
+        },
+        {
+          "source": "On",
+          "target": "Ending",
+          "trigger": "ServerStopStarted",
+          "effect": "clear the ServerCertEndTimer"
+        }
+      ],
+      "unhandled": [
+        {
+          "source": "Off",
+          "trigger": "LanListenCompleted",
+          "handling": "error"
+        },
+        {
+          "source": "On",
+          "trigger": "LanListenCompleted",
+          "handling": "error"
+        },
+        {
+          "source": "Ending",
+          "trigger": "LanListenCompleted",
+          "handling": "ignore"
+        },
+        {
+          "source": "Off",
+          "trigger": "LanModeStartFailed",
+          "handling": "error"
+        },
+        {
+          "source": "On",
+          "trigger": "LanModeStartFailed",
+          "handling": "error"
+        },
+        {
+          "source": "Ending",
+          "trigger": "LanModeStartFailed",
+          "handling": "ignore"
+        },
+        {
+          "source": "Off",
+          "trigger": "ServerCertEndTimerExpired",
+          "handling": "error"
+        },
+        {
+          "source": "Starting",
+          "trigger": "ServerCertEndTimerExpired",
+          "handling": "error"
+        },
+        {
+          "source": "Ending",
+          "trigger": "ServerCertEndTimerExpired",
+          "handling": "ignore"
+        },
+        {
+          "source": "Ending",
+          "trigger": "ServerStopStarted",
+          "handling": "ignore"
+        }
+      ],
+      "xTriggerNotes": {
+        "LanModeRequested": "a request `POST /v1/start-lan-mode` (5.3)",
+        "LanListenCompleted": "the port `--lan-port` listens; the port `--ca-port` may have failed (FR-578)",
+        "LanModeStartFailed": "no certificate which LAN mode may use (FR-998, FR-1218), `--lan-port` in use (FR-1227), or any other error (`Internal`, IMPS-737)",
+        "ServerCertEndTimerExpired": "the server certificate which LAN mode uses has ended (4.4.12, FR-1238)",
+        "ServerStopStarted": "raised by the ServerStateMachine (4.4.1)"
+      }
+    },
+    {
+      "name": "PageLibraryFetchStateMachine",
+      "states": [
+        "NotFetched",
+        "Fetching",
+        "Ready",
+        "Unavailable"
+      ],
+      "transitions": [
+        {
+          "source": "initial",
+          "target": "Ready",
+          "guard": "`<Data Root>/vendor/<manifest ID>/` exists"
+        },
+        {
+          "source": "initial",
+          "target": "NotFetched",
+          "guard": "no folder `<Data Root>/vendor/<manifest ID>/`"
+        },
+        {
+          "source": "NotFetched",
+          "target": "Fetching",
+          "trigger": "ListenCompleted",
+          "effect": "start the fetch of IMPS-755"
+        },
+        {
+          "source": "NotFetched",
+          "target": "Fetching",
+          "trigger": "OpenRequested",
+          "effect": "start the fetch of IMPS-755, hold the open, start its OpenWaitTimer"
+        },
+        {
+          "source": "Fetching",
+          "target": "Fetching",
+          "trigger": "OpenRequested",
+          "effect": "hold the open, start its OpenWaitTimer"
+        },
+        {
+          "source": "Ready",
+          "target": "Ready",
+          "trigger": "OpenRequested",
+          "effect": "go on with the open"
+        },
+        {
+          "source": "Unavailable",
+          "target": "Fetching",
+          "trigger": "OpenRequested",
+          "effect": "start a new fetch of IMPS-755, hold the open, start its OpenWaitTimer"
+        },
+        {
+          "source": "Fetching",
+          "target": "Ready",
+          "trigger": "FetchSucceeded",
+          "effect": "clear each OpenWaitTimer, go on with each held open"
+        },
+        {
+          "source": "Fetching",
+          "target": "Unavailable",
+          "trigger": "FetchFailed",
+          "effect": "keep the cause, clear each OpenWaitTimer, reply 503 PageLibrariesUnavailable with the cause to each held open"
+        },
+        {
+          "source": "Fetching",
+          "target": "Fetching",
+          "trigger": "OpenWaitTimerExpired",
+          "effect": "reply 503 PageLibrariesUnavailable (the fetch still runs) to the open of the timer"
+        }
+      ],
+      "unhandled": [
+        {
+          "source": "Fetching",
+          "trigger": "ListenCompleted",
+          "handling": "error"
+        },
+        {
+          "source": "Ready",
+          "trigger": "ListenCompleted",
+          "handling": "ignore"
+        },
+        {
+          "source": "Unavailable",
+          "trigger": "ListenCompleted",
+          "handling": "error"
+        },
+        {
+          "source": "NotFetched",
+          "trigger": "FetchSucceeded",
+          "handling": "error"
+        },
+        {
+          "source": "Ready",
+          "trigger": "FetchSucceeded",
+          "handling": "error"
+        },
+        {
+          "source": "Unavailable",
+          "trigger": "FetchSucceeded",
+          "handling": "error"
+        },
+        {
+          "source": "NotFetched",
+          "trigger": "FetchFailed",
+          "handling": "error"
+        },
+        {
+          "source": "Ready",
+          "trigger": "FetchFailed",
+          "handling": "error"
+        },
+        {
+          "source": "Unavailable",
+          "trigger": "FetchFailed",
+          "handling": "error"
+        },
+        {
+          "source": "NotFetched",
+          "trigger": "OpenWaitTimerExpired",
+          "handling": "error"
+        },
+        {
+          "source": "Ready",
+          "trigger": "OpenWaitTimerExpired",
+          "handling": "ignore"
+        },
+        {
+          "source": "Unavailable",
+          "trigger": "OpenWaitTimerExpired",
+          "handling": "ignore"
+        }
+      ],
+      "xTriggerNotes": {
+        "ListenCompleted": "raised by `server.js` once, after the Board API and the Control API listen (IMPS-754): the same point as `ListenCompleted` of the ServerStateMachine, so it has the same name; the machines share no event, so their order does not matter",
+        "OpenRequested": "a request `POST /v1/boards/<id>/open` (5.3)",
+        "FetchSucceeded": "every file of the list is checked, and the folder `<manifest ID>/` is in place (IMPS-755, IMPS-757)",
+        "FetchFailed": "a request failed, a tarball failed its `integrity`, or a file differs from the list (IMPS-757)",
+        "OpenWaitTimerExpired": "raised by the OpenWaitTimer of one held open, 60 s (IMPS-759)"
+      }
+    },
+    {
+      "name": "ActivitySenderStateMachine",
+      "states": [
+        "Idle",
+        "Sending"
+      ],
+      "transitions": [
+        {
+          "source": "initial",
+          "target": "Idle"
+        },
+        {
+          "source": "Idle",
+          "target": "Sending",
+          "trigger": "PostQueued",
+          "effect": "send the oldest queued post"
+        },
+        {
+          "source": "Sending",
+          "target": "Sending",
+          "trigger": "PostQueued",
+          "effect": "drop the oldest automatic post when the queue is over its limit"
+        },
+        {
+          "source": "Sending",
+          "target": "Sending",
+          "trigger": "PostSettled",
+          "guard": "a queued post remains",
+          "effect": "send the oldest queued post"
+        },
+        {
+          "source": "Sending",
+          "target": "Idle",
+          "trigger": "PostSettled",
+          "guard": "the queue is empty"
+        },
+        {
+          "source": "Sending",
+          "target": "Sending",
+          "trigger": "BoardLeft",
+          "effect": "reject and drop all queued posts"
+        }
+      ],
+      "unhandled": [
+        {
+          "source": "Idle",
+          "trigger": "PostSettled",
+          "handling": "error"
+        },
+        {
+          "source": "Idle",
+          "trigger": "BoardLeft",
+          "handling": "ignore"
+        }
+      ],
+      "xTriggerNotes": {
+        "PostQueued": "an activity post enters the queue of the Board",
+        "PostSettled": "the outstanding request ends with a reply, a refusal or its timeout",
+        "BoardLeft": "the Board is closed or deleted"
+      }
+    },
+    {
+      "name": "ScrollHoldStateMachine",
+      "states": [
+        "Following",
+        "Holding"
+      ],
+      "transitions": [
+        {
+          "source": "initial",
+          "target": "Following"
+        },
+        {
+          "source": "Following",
+          "target": "Holding",
+          "trigger": "HoldRequested",
+          "effect": "start the ScrollHoldTimer"
+        },
+        {
+          "source": "Holding",
+          "target": "Holding",
+          "trigger": "HoldRequested",
+          "effect": "start the ScrollHoldTimer again"
+        },
+        {
+          "source": "Holding",
+          "target": "Following",
+          "trigger": "ScrollHoldTimerExpired"
+        }
+      ],
+      "unhandled": [
+        {
+          "source": "Following",
+          "trigger": "ScrollHoldTimerExpired",
+          "handling": "ignore"
+        }
+      ],
+      "xTriggerNotes": {
+        "HoldRequested": "an input of the Person, or a `scroll_view` request, one for each instance",
+        "ScrollHoldTimerExpired": "raised by the ScrollHoldTimer, `scrollHoldAfterInputMs`"
+      }
+    }
+  ]
+}

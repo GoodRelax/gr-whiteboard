@@ -1,0 +1,906 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "One Server-Sent Event to a Page",
+  "description": "One message of the stream `GET /b/<id>/api/stream` as the pair `{event, data}`: `event` is the event name, and `data` is the parsed JSON of the data line. The stream follows the section Server-sent events of the HTML Living Standard. traces: FR-022, FR-200",
+  "oneOf": [
+    {
+      "type": "object",
+      "required": [
+        "event",
+        "data"
+      ],
+      "properties": {
+        "event": {
+          "const": "streamOpened"
+        },
+        "data": {
+          "$ref": "#/$defs/streamOpened"
+        }
+      },
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "required": [
+        "event",
+        "data"
+      ],
+      "properties": {
+        "event": {
+          "const": "elementsChanged"
+        },
+        "data": {
+          "$ref": "#/$defs/elementsChanged"
+        }
+      },
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "required": [
+        "event",
+        "data"
+      ],
+      "properties": {
+        "event": {
+          "const": "filesAdded"
+        },
+        "data": {
+          "$ref": "#/$defs/filesAdded"
+        }
+      },
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "required": [
+        "event",
+        "data"
+      ],
+      "properties": {
+        "event": {
+          "const": "leaderChanged"
+        },
+        "data": {
+          "$ref": "#/$defs/leaderChanged"
+        }
+      },
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "required": [
+        "event",
+        "data"
+      ],
+      "properties": {
+        "event": {
+          "const": "sendStatusChanged"
+        },
+        "data": {
+          "$ref": "#/$defs/sendStatusChanged"
+        }
+      },
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "required": [
+        "event",
+        "data"
+      ],
+      "properties": {
+        "event": {
+          "const": "signalChanged"
+        },
+        "data": {
+          "$ref": "#/$defs/signalChanged"
+        }
+      },
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "required": [
+        "event",
+        "data"
+      ],
+      "properties": {
+        "event": {
+          "const": "unloadScheduled"
+        },
+        "data": {
+          "$ref": "#/$defs/unloadScheduled"
+        }
+      },
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "required": [
+        "event",
+        "data"
+      ],
+      "properties": {
+        "event": {
+          "const": "lineHeightChanged"
+        },
+        "data": {
+          "$ref": "#/$defs/lineHeightChanged"
+        }
+      },
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "required": [
+        "event",
+        "data"
+      ],
+      "properties": {
+        "event": {
+          "const": "watchersChanged"
+        },
+        "data": {
+          "$ref": "#/$defs/watchersChanged"
+        }
+      },
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "required": [
+        "event",
+        "data"
+      ],
+      "properties": {
+        "event": {
+          "const": "boardIdChanged"
+        },
+        "data": {
+          "$ref": "#/$defs/boardIdChanged"
+        }
+      },
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "required": [
+        "event",
+        "data"
+      ],
+      "properties": {
+        "event": {
+          "const": "titleChanged"
+        },
+        "data": {
+          "$ref": "#/$defs/titleChanged"
+        }
+      },
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "required": [
+        "event",
+        "data"
+      ],
+      "properties": {
+        "event": {
+          "const": "lanModeChanged"
+        },
+        "data": {
+          "$ref": "#/$defs/lanModeChanged"
+        }
+      },
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "required": [
+        "event",
+        "data"
+      ],
+      "properties": {
+        "event": {
+          "const": "mentionUnmatched"
+        },
+        "data": {
+          "$ref": "#/$defs/mentionUnmatched"
+        }
+      },
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "required": [
+        "event",
+        "data"
+      ],
+      "properties": {
+        "event": {
+          "const": "heartbeatSent"
+        },
+        "data": {
+          "$ref": "#/$defs/heartbeatSent"
+        }
+      },
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "required": [
+        "event",
+        "data"
+      ],
+      "properties": {
+        "event": {
+          "const": "streamCloseAnnounced"
+        },
+        "data": {
+          "$ref": "#/$defs/streamCloseAnnounced"
+        }
+      },
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "required": [
+        "event",
+        "data"
+      ],
+      "properties": {
+        "event": {
+          "const": "jobAssigned"
+        },
+        "data": {
+          "$ref": "#/$defs/jobAssigned"
+        }
+      },
+      "additionalProperties": false
+    }
+  ],
+  "$defs": {
+    "pageId": {
+      "description": "The ID which a Page gives to the stream of the Page. traces: FR-022",
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{8,64}$"
+    },
+    "lanLink": {
+      "description": "One LAN address for the dialog Join. `url` holds the Board Token, so `lanLinks` goes to the Pages of the Board only. traces: FR-577, FR-579",
+      "type": "object",
+      "required": [
+        "url",
+        "lanAddress",
+        "interfaceName",
+        "networkKind",
+        "isRecommended"
+      ],
+      "properties": {
+        "url": {
+          "type": "string",
+          "format": "uri"
+        },
+        "caUrl": {
+          "type": "string",
+          "format": "uri",
+          "description": "The link of the CA file; the key is absent while the CA port does not serve (FR-941). traces: FR-941"
+        },
+        "lanAddress": {
+          "type": "string",
+          "format": "ipv4"
+        },
+        "interfaceName": {
+          "type": "string"
+        },
+        "networkKind": {
+          "enum": [
+            "wifi",
+            "wired",
+            "other",
+            "virtual"
+          ],
+          "description": "The kind of the network; the Page shows the text of the wording ID of the kind (5.14). traces: IMPS-206"
+        },
+        "isRecommended": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false
+    },
+    "jobAssigned": {
+      "description": "The data of the event `jobAssigned`, which the Leader Page gets; `jobKind` tells the form. traces: FR-027",
+      "oneOf": [
+        {
+          "$ref": "#/$defs/answerJob"
+        },
+        {
+          "$ref": "#/$defs/drawJob"
+        },
+        {
+          "$ref": "#/$defs/mermaidJob"
+        },
+        {
+          "$ref": "#/$defs/editJob"
+        },
+        {
+          "$ref": "#/$defs/screenshotJob"
+        },
+        {
+          "$ref": "#/$defs/exportJob"
+        },
+        {
+          "$ref": "#/$defs/importJob"
+        }
+      ]
+    },
+    "answerJob": {
+      "description": "The Job `answer`. traces: FR-399, FR-426",
+      "type": "object",
+      "required": [
+        "jobId",
+        "jobKind",
+        "text",
+        "x",
+        "y",
+        "lineHeight"
+      ],
+      "properties": {
+        "jobId": {
+          "$ref": "board-types.schema.json#/$defs/jobId"
+        },
+        "jobKind": {
+          "const": "answer"
+        },
+        "text": {
+          "type": "string"
+        },
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
+        },
+        "lineHeight": {
+          "$ref": "board-types.schema.json#/$defs/lineHeight"
+        }
+      },
+      "additionalProperties": false
+    },
+    "drawJob": {
+      "description": "The Job `draw`. traces: FR-460, FR-260, FR-426",
+      "type": "object",
+      "required": [
+        "jobId",
+        "jobKind",
+        "opId",
+        "figure",
+        "elements",
+        "x",
+        "y",
+        "lineHeight",
+        "connectedItemIds",
+        "reusedElementVersions"
+      ],
+      "properties": {
+        "jobId": {
+          "$ref": "board-types.schema.json#/$defs/jobId"
+        },
+        "jobKind": {
+          "const": "draw"
+        },
+        "opId": {
+          "$ref": "board-types.schema.json#/$defs/opId"
+        },
+        "figure": {
+          "$ref": "board-types.schema.json#/$defs/figureId"
+        },
+        "elements": {
+          "$ref": "drawing.schema.json#/$defs/skeletonList"
+        },
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
+        },
+        "lineHeight": {
+          "$ref": "board-types.schema.json#/$defs/lineHeight"
+        },
+        "connectedItemIds": {
+          "description": "The Items on the Board to which an arrow of the Job binds. traces: FR-460",
+          "type": "array",
+          "items": {
+            "$ref": "board-types.schema.json#/$defs/elementId"
+          }
+        },
+        "reusedElementVersions": {
+          "description": "The versions of the deleted Elements whose IDs the Job takes again. traces: FR-088",
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "requestedPoint": {
+          "description": "The point of `at` of the call; the Leader Page moves the drawing down to free space from the point (FR-1135). The key is absent without `at`. traces: FR-1135, IMPS-695",
+          "$ref": "board-types.schema.json#/$defs/point"
+        }
+      },
+      "additionalProperties": false
+    },
+    "mermaidJob": {
+      "description": "The Job `mermaid`. `drawStyle` stands when the call has a drawing style. traces: FR-260, FR-264",
+      "type": "object",
+      "required": [
+        "jobId",
+        "jobKind",
+        "opId",
+        "figure",
+        "source",
+        "x",
+        "y"
+      ],
+      "properties": {
+        "jobId": {
+          "$ref": "board-types.schema.json#/$defs/jobId"
+        },
+        "jobKind": {
+          "const": "mermaid"
+        },
+        "opId": {
+          "$ref": "board-types.schema.json#/$defs/opId"
+        },
+        "figure": {
+          "$ref": "board-types.schema.json#/$defs/figureId"
+        },
+        "source": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 20000
+        },
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
+        },
+        "drawStyle": {
+          "enum": [
+            "clean"
+          ]
+        },
+        "requestedPoint": {
+          "description": "The point of `at` of the call; the Leader Page moves the drawing down to free space from the point (FR-1135). The key is absent without `at`. traces: FR-1135, IMPS-695",
+          "$ref": "board-types.schema.json#/$defs/point"
+        },
+        "font": {
+          "description": "The font of the texts; without the key, the Page decides by FR-1142. traces: FR-1141, FR-1142",
+          "enum": [
+            "handDrawn",
+            "normal",
+            "code"
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "editJob": {
+      "description": "The Job `edit`. traces: FR-484",
+      "type": "object",
+      "required": [
+        "jobId",
+        "jobKind",
+        "opId",
+        "changes"
+      ],
+      "properties": {
+        "jobId": {
+          "$ref": "board-types.schema.json#/$defs/jobId"
+        },
+        "jobKind": {
+          "const": "edit"
+        },
+        "opId": {
+          "$ref": "board-types.schema.json#/$defs/opId"
+        },
+        "changes": {
+          "type": "array",
+          "items": {
+            "$ref": "drawing.schema.json#/$defs/change"
+          },
+          "minItems": 1
+        }
+      },
+      "additionalProperties": false
+    },
+    "screenshotJob": {
+      "description": "The Job `screenshot`. `region` is absent for the whole Board. traces: FR-403, FR-619, FR-123",
+      "type": "object",
+      "required": [
+        "jobId",
+        "jobKind",
+        "scale"
+      ],
+      "properties": {
+        "jobId": {
+          "$ref": "board-types.schema.json#/$defs/jobId"
+        },
+        "jobKind": {
+          "const": "screenshot"
+        },
+        "region": {
+          "$ref": "board-types.schema.json#/$defs/region"
+        },
+        "scale": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 1
+        }
+      },
+      "additionalProperties": false
+    },
+    "exportJob": {
+      "description": "The Job `export`. `region` is absent for the whole Board. traces: FR-275, FR-825",
+      "type": "object",
+      "required": [
+        "jobId",
+        "jobKind",
+        "format",
+        "elementIds",
+        "scale"
+      ],
+      "properties": {
+        "jobId": {
+          "$ref": "board-types.schema.json#/$defs/jobId"
+        },
+        "jobKind": {
+          "const": "export"
+        },
+        "format": {
+          "enum": [
+            "png",
+            "svg"
+          ]
+        },
+        "region": {
+          "$ref": "board-types.schema.json#/$defs/region"
+        },
+        "elementIds": {
+          "type": "array",
+          "items": {
+            "$ref": "board-types.schema.json#/$defs/elementId"
+          }
+        },
+        "scale": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 4
+        }
+      },
+      "additionalProperties": false
+    },
+    "importJob": {
+      "description": "The Job `import`. traces: FR-260",
+      "type": "object",
+      "required": [
+        "jobId",
+        "jobKind",
+        "mimeType",
+        "dataUrl",
+        "at",
+        "figure"
+      ],
+      "properties": {
+        "jobId": {
+          "$ref": "board-types.schema.json#/$defs/jobId"
+        },
+        "jobKind": {
+          "const": "import"
+        },
+        "mimeType": {
+          "enum": [
+            "image/png",
+            "image/svg+xml"
+          ]
+        },
+        "dataUrl": {
+          "type": "string",
+          "pattern": "^data:image/(png|svg\\+xml);base64,"
+        },
+        "at": {
+          "$ref": "board-types.schema.json#/$defs/point"
+        },
+        "figure": {
+          "$ref": "board-types.schema.json#/$defs/figureId"
+        }
+      },
+      "additionalProperties": false
+    },
+    "streamOpened": {
+      "description": "The data of the event `streamOpened`. traces: FR-022, FR-677, FR-320, IMPS-206, IMPS-743",
+      "type": "object",
+      "required": [
+        "pageId",
+        "isLeader",
+        "boardId",
+        "title",
+        "watchers",
+        "lineHeight",
+        "signal",
+        "sendStatus",
+        "elements",
+        "files",
+        "isLanMode",
+        "lanLinks",
+        "autoSendSettleMs"
+      ],
+      "properties": {
+        "pageId": {
+          "$ref": "#/$defs/pageId"
+        },
+        "isLeader": {
+          "type": "boolean"
+        },
+        "boardId": {
+          "$ref": "board-types.schema.json#/$defs/boardId"
+        },
+        "title": {
+          "$ref": "board-types.schema.json#/$defs/boardTitle"
+        },
+        "watchers": {
+          "$ref": "board-types.schema.json#/$defs/watchers"
+        },
+        "lineHeight": {
+          "$ref": "board-types.schema.json#/$defs/lineHeight"
+        },
+        "signal": {
+          "$ref": "board-types.schema.json#/$defs/signal"
+        },
+        "sendStatus": {
+          "$ref": "#/$defs/sendStatusChanged"
+        },
+        "elements": {
+          "type": "array",
+          "items": {
+            "$ref": "board-types.schema.json#/$defs/element"
+          }
+        },
+        "files": {
+          "type": "array",
+          "items": {
+            "$ref": "board-types.schema.json#/$defs/imageFile"
+          }
+        },
+        "isLanMode": {
+          "description": "True while LAN mode is on, also when `lanLinks` is an empty list (IMPS-743). traces: IMPS-206, IMPS-743",
+          "type": "boolean"
+        },
+        "lanLinks": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/lanLink"
+          }
+        },
+        "unloadAtMs": {
+          "$ref": "board-types.schema.json#/$defs/epochMs",
+          "description": "The stop time of the idle unload; the key is absent while no warning shows (OMPV). traces: FR-568, FR-569"
+        },
+        "autoSendSettleMs": {
+          "description": "The time after the last key of a text before Auto send sends the text (`--settle-ms`); the Page shows the time in the texts of Auto send. traces: FR-299, FR-174",
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "additionalProperties": false
+    },
+    "elementsChanged": {
+      "description": "The data of the event `elementsChanged`. traces: FR-020, FR-497",
+      "type": "object",
+      "required": [
+        "elements"
+      ],
+      "properties": {
+        "elements": {
+          "type": "array",
+          "items": {
+            "$ref": "board-types.schema.json#/$defs/element"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "filesAdded": {
+      "description": "The data of the event `filesAdded`. traces: FR-449",
+      "type": "object",
+      "required": [
+        "files"
+      ],
+      "properties": {
+        "files": {
+          "type": "array",
+          "items": {
+            "$ref": "board-types.schema.json#/$defs/imageFile"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "leaderChanged": {
+      "description": "The data of the event `leaderChanged`. traces: FR-173",
+      "type": "object",
+      "required": [
+        "isLeader"
+      ],
+      "properties": {
+        "isLeader": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false
+    },
+    "sendStatusChanged": {
+      "description": "The data of the event `sendStatusChanged`. `unsentChangeCount` is the number of lines which the next Send will have (5.9). traces: FR-428, FR-438",
+      "type": "object",
+      "required": [
+        "unsentChangeCount",
+        "isAutoSendOn"
+      ],
+      "properties": {
+        "unsentChangeCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "isAutoSendOn": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false
+    },
+    "signalChanged": {
+      "description": "The data of the event `signalChanged`. traces: FR-418",
+      "type": "object",
+      "required": [
+        "signal"
+      ],
+      "properties": {
+        "signal": {
+          "$ref": "board-types.schema.json#/$defs/signal"
+        }
+      },
+      "additionalProperties": false
+    },
+    "unloadScheduled": {
+      "description": "The data of the event `unloadScheduled`. traces: FR-160, FR-569",
+      "type": "object",
+      "required": [],
+      "properties": {
+        "unloadAtMs": {
+          "$ref": "board-types.schema.json#/$defs/epochMs",
+          "description": "The stop time of the idle unload; the key is absent while no warning shows (OMPV). traces: FR-568, FR-569"
+        }
+      },
+      "additionalProperties": false
+    },
+    "lineHeightChanged": {
+      "description": "The data of the event `lineHeightChanged`. traces: FR-320, FR-425",
+      "type": "object",
+      "required": [
+        "lineHeight"
+      ],
+      "properties": {
+        "lineHeight": {
+          "$ref": "board-types.schema.json#/$defs/lineHeight"
+        }
+      },
+      "additionalProperties": false
+    },
+    "watchersChanged": {
+      "description": "The data of the event `watchersChanged`. traces: FR-230",
+      "$ref": "board-types.schema.json#/$defs/watchers"
+    },
+    "boardIdChanged": {
+      "description": "The data of the event `boardIdChanged`. traces: FR-671",
+      "type": "object",
+      "required": [
+        "newBoardId"
+      ],
+      "properties": {
+        "newBoardId": {
+          "$ref": "board-types.schema.json#/$defs/boardId"
+        }
+      },
+      "additionalProperties": false
+    },
+    "titleChanged": {
+      "description": "The data of the event `titleChanged`. After a change of the ID and of the title, `boardIdChanged` comes first. traces: FR-202",
+      "type": "object",
+      "required": [
+        "title"
+      ],
+      "properties": {
+        "title": {
+          "$ref": "board-types.schema.json#/$defs/boardTitle"
+        }
+      },
+      "additionalProperties": false
+    },
+    "mentionUnmatched": {
+      "description": "The data of the event `mentionUnmatched`. traces: FR-739",
+      "type": "object",
+      "required": [
+        "names"
+      ],
+      "properties": {
+        "names": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1
+        }
+      },
+      "additionalProperties": false
+    },
+    "heartbeatSent": {
+      "description": "The data of the event `heartbeatSent`. traces: FR-748",
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "streamCloseAnnounced": {
+      "description": "The data of the event `streamCloseAnnounced`. traces: FR-226, FR-745, FR-006",
+      "type": "object",
+      "required": [
+        "reason"
+      ],
+      "properties": {
+        "reason": {
+          "anyOf": [
+            {
+              "const": "stopped"
+            },
+            {
+              "$ref": "board-types.schema.json#/$defs/unloadReason"
+            }
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "lanModeChanged": {
+      "description": "The data of the stream event `lanModeChanged`: `isLanMode` and the `lanLinks` of the Board of the Page after the start of LAN mode (FR-1224) and after the end of LAN mode (FR-1239). traces: FR-1224, FR-1239, IMPS-731",
+      "type": "object",
+      "required": [
+        "isLanMode",
+        "lanLinks"
+      ],
+      "properties": {
+        "isLanMode": {
+          "description": "True after the start of LAN mode, false after the end (IMPS-743). traces: IMPS-731, IMPS-743",
+          "type": "boolean"
+        },
+        "lanLinks": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/lanLink"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "scrollRequested": {
+      "description": "The data of the stream event `scrollRequested`: the Region to which each Page scrolls (FR-317), or for which the Page shows the \"new answer\" button (FR-250). traces: FR-1143, FR-1145, IMPS-700",
+      "type": "object",
+      "required": [
+        "region"
+      ],
+      "properties": {
+        "region": {
+          "$ref": "board-types.schema.json#/$defs/region"
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

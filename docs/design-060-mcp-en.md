@@ -137,7 +137,7 @@ Claude Code starts one MCP Server for each session that has the plugin enabled. 
 
 An MCP tool replies only when the Agent calls it. The Agent learns that a Person pressed Send from a Monitor line, as in 0.5.x (FR-052, FR-078). The command of that Monitor is the CLI: `client.js watch`. The user never sees or types it (R-033); the plugin or the skill starts it.
 
-Build note (B-Q4, 8.2): the plugin was to declare the watch as a plugin monitor (`experimental.monitors`, `when: on-skill-invoke:whiteboard-chat`). Claude Code 2.1.81 refuses the keys `experimental` and `displayName` in `plugin.json` (`claude plugin validate`: "Unrecognized keys"). So 0.6.0 uses the fallback that this section named: the skill starts the watch with the Monitor tool, as in 0.5.x (FR-052):
+Build note (B-Q4, 8.2): the plugin was to declare the watch as a plugin monitor (`experimental.monitors`, `when: on-skill-invoke:whiteboard-chat`). Claude Code 2.1.81 refuses `experimental` and `displayName` in `plugin.json`. Claude Code 2.1.358 accepts `displayName`. Because 2.1.81 refused the monitor declaration, 0.6.0 uses the skill to start the watch with the Monitor tool, as in 0.5.x (FR-052):
 
 ```text
 node "SKILL_DIR/scripts/client.js" watch
@@ -608,7 +608,7 @@ Ruling R-038 (2026-11-01 10:40): the owner approved draft 2. Every decision of c
 | -------- | -------- | ----------------------- |
 | B-Q1 Requirement IDs | spec-en.md 0.5.2 already used FR-115 to FR-124. The IDs of this design move up by 5. | FR-120 to FR-149 became FR-125 to FR-154. |
 | B-Q2 Form of the CLI brief | The CLI `--brief` stays JSON; `brief.js` chooses the fields for both; only the MCP Server prints text lines. | FR-152, Appendix A, Appendix B. |
-| B-Q4 Plugin monitor (found while building) | Claude Code 2.1.81 refuses `experimental` and `displayName` in `plugin.json`. The fallback of P-5 is used: the skill starts the watch with the Monitor tool; `client.js watch` finds the log through `GET /v1/status`. No `monitors/monitors.json`. | 3.4, 7.1, 7.2, UC-2, FR-146. |
+| B-Q4 Plugin monitor (found while building) | Claude Code 2.1.81 refuses `experimental` and `displayName` in `plugin.json`. Claude Code 2.1.358 accepts `displayName`. Under P-5, the skill starts the watch with the Monitor tool and `client.js watch` finds the log through `GET /v1/status`. | 3.4, 7.1, 7.2, UC-2, FR-146. |
 | B-Q5 Browser opener (found while building) | Windows `start` is a command of cmd and needs a shell, which FR-150 forbids; the opener is `rundll32 url.dll,FileProtocolHandler URL`. `board_open` opens the browser only when no Page is open, and says `browser=opened` or `browser=skipped`. | 4.5. |
 | B-Q6 Review of the build (after B-Q5) | IDs and types from the Board are written as JSON strings unless plain (FR-143); `ids=` fits the budget of 4.1 with `+N`; a Control API timeout is `JobTimeout`, not `NoServer`; `dropped=N` for classes that a declaration-only statement took away (FR-138); `file` is absolute only and follows links to the real file (FR-137). | FR-137, FR-138, FR-143, 5.3. |
 | B-Q3 QR code | A pinned library from esm.sh, as for Excalidraw and Mermaid (`qrcode-generator` 2.0.4). A test checks that the Page sends the link nowhere. | FR-154. |

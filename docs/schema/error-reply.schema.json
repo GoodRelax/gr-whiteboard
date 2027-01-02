@@ -1,0 +1,1346 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "One error reply",
+  "description": "The body of an error reply of the Board API and the Control API. `errorCode` holds the code. traces: FR-140, NFR-006",
+  "oneOf": [
+    {
+      "$ref": "#/$defs/InvalidJson"
+    },
+    {
+      "$ref": "#/$defs/InvalidText"
+    },
+    {
+      "$ref": "#/$defs/InvalidAt"
+    },
+    {
+      "$ref": "#/$defs/InvalidActivity"
+    },
+    {
+      "$ref": "#/$defs/InvalidSession"
+    },
+    {
+      "$ref": "#/$defs/InvalidScale"
+    },
+    {
+      "$ref": "#/$defs/InvalidRegion"
+    },
+    {
+      "$ref": "#/$defs/InvalidBoardId"
+    },
+    {
+      "$ref": "#/$defs/InvalidLineHeight"
+    },
+    {
+      "$ref": "#/$defs/InvalidWatcherName"
+    },
+    {
+      "$ref": "#/$defs/InvalidTitle"
+    },
+    {
+      "$ref": "#/$defs/InvalidQuery"
+    },
+    {
+      "$ref": "#/$defs/InvalidFormat"
+    },
+    {
+      "$ref": "#/$defs/InvalidPageId"
+    },
+    {
+      "$ref": "#/$defs/InvalidElements"
+    },
+    {
+      "$ref": "#/$defs/InvalidChanges"
+    },
+    {
+      "$ref": "#/$defs/InvalidIds"
+    },
+    {
+      "$ref": "#/$defs/InvalidSource"
+    },
+    {
+      "$ref": "#/$defs/InvalidToken"
+    },
+    {
+      "$ref": "#/$defs/InvalidOrigin"
+    },
+    {
+      "$ref": "#/$defs/NotLocal"
+    },
+    {
+      "$ref": "#/$defs/UnknownRoute"
+    },
+    {
+      "$ref": "#/$defs/UnknownBoard"
+    },
+    {
+      "$ref": "#/$defs/UnknownSend"
+    },
+    {
+      "$ref": "#/$defs/UnknownItem"
+    },
+    {
+      "$ref": "#/$defs/UnknownFigure"
+    },
+    {
+      "$ref": "#/$defs/DuplicateId"
+    },
+    {
+      "$ref": "#/$defs/ItemBusy"
+    },
+    {
+      "$ref": "#/$defs/PermissionNeeded"
+    },
+    {
+      "$ref": "#/$defs/NothingToUndo"
+    },
+    {
+      "$ref": "#/$defs/UndoConflict"
+    },
+    {
+      "$ref": "#/$defs/UnknownJob"
+    },
+    {
+      "$ref": "#/$defs/BoardExists"
+    },
+    {
+      "$ref": "#/$defs/BoardNotLoaded"
+    },
+    {
+      "$ref": "#/$defs/BoardIsArchived"
+    },
+    {
+      "$ref": "#/$defs/TooManyBoards"
+    },
+    {
+      "$ref": "#/$defs/TooLarge"
+    },
+    {
+      "$ref": "#/$defs/InvalidContentType"
+    },
+    {
+      "$ref": "#/$defs/MermaidError"
+    },
+    {
+      "$ref": "#/$defs/MermaidUnsupported"
+    },
+    {
+      "$ref": "#/$defs/ImportUnsupported"
+    },
+    {
+      "$ref": "#/$defs/SnapshotFailed"
+    },
+    {
+      "$ref": "#/$defs/RenameFailed"
+    },
+    {
+      "$ref": "#/$defs/FolderMoveFailed"
+    },
+    {
+      "$ref": "#/$defs/SaveFailed"
+    },
+    {
+      "$ref": "#/$defs/UnsupportedDataVersion"
+    },
+    {
+      "$ref": "#/$defs/FileUnreadable"
+    },
+    {
+      "$ref": "#/$defs/Internal"
+    },
+    {
+      "$ref": "#/$defs/JobFailed"
+    },
+    {
+      "$ref": "#/$defs/NoPage"
+    },
+    {
+      "$ref": "#/$defs/ServerStopping"
+    },
+    {
+      "$ref": "#/$defs/PageLibrariesUnavailable"
+    },
+    {
+      "$ref": "#/$defs/CertMissing"
+    },
+    {
+      "$ref": "#/$defs/PortInUse"
+    },
+    {
+      "$ref": "#/$defs/JobTimeout"
+    },
+    {
+      "$ref": "#/$defs/InvalidScrollTarget"
+    },
+    {
+      "$ref": "#/$defs/InvalidAspectRatio"
+    }
+  ],
+  "$defs": {
+    "errorBase": {
+      "description": "The fields of every error reply. The fields `board`, `sendCount`, `unreadStartPoint`, and `oldBoardId` stand in a reply of the Control API for one Board. traces: NFR-006, FR-140",
+      "type": "object",
+      "required": [
+        "formatVersion",
+        "errorCode",
+        "problemText"
+      ],
+      "properties": {
+        "formatVersion": {
+          "$ref": "board-types.schema.json#/$defs/formatVersion2"
+        },
+        "errorCode": {
+          "$ref": "board-types.schema.json#/$defs/errorCode"
+        },
+        "problemText": {
+          "type": "string"
+        },
+        "board": {
+          "$ref": "board-types.schema.json#/$defs/boardId"
+        },
+        "sendCount": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "oldBoardId": {
+          "$ref": "board-types.schema.json#/$defs/boardId"
+        },
+        "unreadStartPoint": {
+          "$ref": "board-types.schema.json#/$defs/unreadStartPoint"
+        }
+      }
+    },
+    "InvalidJson": {
+      "description": "HTTP 400. The body is not a JSON object. traces: FR-026",
+      "allOf": [
+        {
+          "$ref": "#/$defs/errorBase"
+        }
+      ],
+      "type": "object",
+      "required": [
+        "errorCode"
+      ],
+      "properties": {
+        "errorCode": {
+          "const": "InvalidJson"
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "InvalidText": {
+      "description": "HTTP 400. The text is missing, blank, or too long. traces: FR-026",
+      "allOf": [
+        {
+          "$ref": "#/$defs/errorBase"
+        }
+      ],
+      "type": "object",
+      "required": [
+        "errorCode"
+      ],
+      "properties": {
+        "errorCode": {
+          "const": "InvalidText"
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "InvalidAt": {
+      "description": "HTTP 400. `at` is not two numbers. traces: FR-026, FR-1005",
+      "allOf": [
+        {
+          "$ref": "#/$defs/errorBase"
+        }
+      ],
+      "type": "object",
+      "required": [
+        "errorCode"
+      ],
+      "properties": {
+        "errorCode": {
+          "const": "InvalidAt"
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "InvalidActivity": {
+      "description": "HTTP 400. The activity is not `reading`, `working`, or `waiting`. traces: FR-417",
+      "allOf": [
+        {
+          "$ref": "#/$defs/errorBase"
+        }
+      ],
+      "type": "object",
+      "required": [
+        "errorCode"
+      ],
+      "properties": {
+        "errorCode": {
+          "const": "InvalidActivity"
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "InvalidSession": {
+      "description": "HTTP 400. The body of `activity` has no `session`, or a `session` outside 1 to 64 characters. traces: FR-1206, IMPS-719",
+      "allOf": [
+        {
+          "$ref": "#/$defs/errorBase"
+        }
+      ],
+      "type": "object",
+      "required": [
+        "errorCode"
+      ],
+      "properties": {
+        "errorCode": {
+          "const": "InvalidSession"
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "InvalidScale": {
+      "description": "HTTP 400. `scale` is out of range. traces: FR-534, FR-275",
+      "allOf": [
+        {
+          "$ref": "#/$defs/errorBase"
+        }
+      ],
+      "type": "object",
+      "required": [
+        "errorCode"
+      ],
+      "properties": {
+        "errorCode": {
+          "const": "InvalidScale"
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "InvalidRegion": {
+      "description": "HTTP 400. `region` is not four numbers with a `width` and a `height` above 0. traces: FR-621",
+      "allOf": [
+        {
+          "$ref": "#/$defs/errorBase"
+        }
+      ],
+      "type": "object",
+      "required": [
+        "errorCode"
+      ],
+      "properties": {
+        "errorCode": {
+          "const": "InvalidRegion"
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "InvalidBoardId": {
+      "description": "HTTP 400. A Board ID breaks the rule. traces: FR-201",
+      "allOf": [
+        {
+          "$ref": "#/$defs/errorBase"
+        }
+      ],
+      "type": "object",
+      "required": [
+        "errorCode"
+      ],
+      "properties": {
+        "errorCode": {
+          "const": "InvalidBoardId"
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "InvalidLineHeight": {
+      "description": "HTTP 400. `lineHeight` is out of range. traces: FR-424",
+      "allOf": [
+        {
+          "$ref": "#/$defs/errorBase"
+        }
+      ],
+      "type": "object",
+      "required": [
+        "errorCode"
+      ],
+      "properties": {
+        "errorCode": {
+          "const": "InvalidLineHeight"
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "InvalidWatcherName": {
+      "description": "HTTP 400. `watcherName` is not a Watcher name. traces: FR-223",
+      "allOf": [
+        {
+          "$ref": "#/$defs/errorBase"
+        }
+      ],
+      "type": "object",
+      "required": [
+        "errorCode"
+      ],
+      "properties": {
+        "errorCode": {
+          "const": "InvalidWatcherName"
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "InvalidTitle": {
+      "description": "HTTP 400. The title is missing, blank, or longer than 80 characters. traces: FR-214, FR-216",
+      "allOf": [
+        {
+          "$ref": "#/$defs/errorBase"
+        }
+      ],
+      "type": "object",
+      "required": [
+        "errorCode"
+      ],
+      "properties": {
+        "errorCode": {
+          "const": "InvalidTitle"
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "InvalidQuery": {
+      "description": "HTTP 400. `since` or `sentAtMs` of `sends` is not a whole number, or the body of `sends/shown` has no `seqs` or has a number which is not a whole number. traces: FR-757, FR-762, FR-1102",
+      "allOf": [
+        {
+          "$ref": "#/$defs/errorBase"
+        }
+      ],
+      "type": "object",
+      "required": [
+        "errorCode"
+      ],
+      "properties": {
+        "errorCode": {
+          "const": "InvalidQuery"
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "InvalidFormat": {
+      "description": "HTTP 400. `format` is not `png` or `svg`. traces: FR-275",
+      "allOf": [
+        {
+          "$ref": "#/$defs/errorBase"
+        }
+      ],
+      "type": "object",
+      "required": [
+        "errorCode"
+      ],
+      "properties": {
+        "errorCode": {
+          "const": "InvalidFormat"
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "InvalidPageId": {
+      "description": "HTTP 400. The Page ID is missing or wrong. traces: FR-022",
+      "allOf": [
+        {
+          "$ref": "#/$defs/errorBase"
+        }
+      ],
+      "type": "object",
+      "required": [
+        "errorCode"
+      ],
+      "properties": {
+        "errorCode": {
+          "const": "InvalidPageId"
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "InvalidElements": {
+      "description": "HTTP 400. A `draw` list breaks a rule of the Skeleton. traces: FR-088",
+      "allOf": [
+        {
+          "$ref": "#/$defs/errorBase"
+        }
+      ],
+      "type": "object",
+      "required": [
+        "errorCode"
+      ],
+      "properties": {
+        "errorCode": {
+          "const": "InvalidElements"
+        },
+        "index": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "field": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "InvalidChanges": {
+      "description": "HTTP 400. An `edit` list breaks a rule of the Change. `container` names the shape to move in place of the label. traces: FR-486, FR-629",
+      "allOf": [
+        {
+          "$ref": "#/$defs/errorBase"
+        }
+      ],
+      "type": "object",
+      "required": [
+        "errorCode"
+      ],
+      "properties": {
+        "errorCode": {
+          "const": "InvalidChanges"
+        },
+        "index": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "field": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "container": {
+          "$ref": "board-types.schema.json#/$defs/elementId"
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "InvalidIds": {
+      "description": "HTTP 400. `delete-items` does not hold exactly one of `ids`, `figure`, and `deletesAllItems`, or `ids` is out of range. traces: FR-100, FR-261",
+      "allOf": [
+        {
+          "$ref": "#/$defs/errorBase"
+        }
+      ],
+      "type": "object",
+      "required": [
+        "errorCode"
+      ],
+      "properties": {
+        "errorCode": {
+          "const": "InvalidIds"
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "InvalidSource": {
+      "description": "HTTP 400. The Mermaid source or the file breaks a rule. traces: FR-093a, FR-822",
+      "allOf": [
+        {
+          "$ref": "#/$defs/errorBase"
+        }
+      ],
+      "type": "object",
+      "required": [
+        "errorCode"
+      ],
+      "properties": {
+        "errorCode": {
+          "const": "InvalidSource"
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "InvalidToken": {
+      "description": "HTTP 403. The Board Token is missing or wrong. traces: FR-857, FR-754",
+      "allOf": [
+        {
+          "$ref": "#/$defs/errorBase"
+        }
+      ],
+      "type": "object",
+      "required": [
+        "errorCode"
+      ],
+      "properties": {
+        "errorCode": {
+          "const": "InvalidToken"
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "InvalidOrigin": {
+      "description": "HTTP 403. The request comes from another web site. traces: FR-048",
+      "allOf": [
+        {
+          "$ref": "#/$defs/errorBase"
+        }
+      ],
+      "type": "object",
+      "required": [
+        "errorCode"
+      ],
+      "properties": {
+        "errorCode": {
+          "const": "InvalidOrigin"
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "NotLocal": {
+      "description": "HTTP 403. The request to the Control API comes from a browser or has a wrong Host. traces: FR-864",
+      "allOf": [
+        {
+          "$ref": "#/$defs/errorBase"
+        }
+      ],
+      "type": "object",
+      "required": [
+        "errorCode"
+      ],
+      "properties": {
+        "errorCode": {
+          "const": "NotLocal"
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "UnknownRoute": {
+      "description": "HTTP 404. The path or the method is unknown. traces: FR-990",
+      "allOf": [
+        {
+          "$ref": "#/$defs/errorBase"
+        }
+      ],
+      "type": "object",
+      "required": [
+        "errorCode"
+      ],
+      "properties": {
+        "errorCode": {
+          "const": "UnknownRoute"
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "UnknownBoard": {
+      "description": "HTTP 404. The Board does not exist. traces: FR-704, FR-678",
+      "allOf": [
+        {
+          "$ref": "#/$defs/errorBase"
+        }
+      ],
+      "type": "object",
+      "required": [
+        "errorCode"
+      ],
+      "properties": {
+        "errorCode": {
+          "const": "UnknownBoard"
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "UnknownSend": {
+      "description": "HTTP 404. `sends.json` has no such Send. traces: FR-762",
+      "allOf": [
+        {
+          "$ref": "#/$defs/errorBase"
+        }
+      ],
+      "type": "object",
+      "required": [
+        "errorCode"
+      ],
+      "properties": {
+        "errorCode": {
+          "const": "UnknownSend"
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "UnknownItem": {
+      "description": "HTTP 409. An ID is not an Item on the Board. traces: FR-487, FR-499",
+      "allOf": [
+        {
+          "$ref": "#/$defs/errorBase"
+        }
+      ],
+      "type": "object",
+      "required": [
+        "errorCode",
+        "ids"
+      ],
+      "properties": {
+        "errorCode": {
+          "const": "UnknownItem"
+        },
+        "ids": {
+          "type": "array",
+          "items": {
+            "$ref": "board-types.schema.json#/$defs/elementId"
+          }
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "UnknownFigure": {
+      "description": "HTTP 409. No Item of the figure is on the Board. traces: FR-628",
+      "allOf": [
+        {
+          "$ref": "#/$defs/errorBase"
+        }
+      ],
+      "type": "object",
+      "required": [
+        "errorCode",
+        "figure"
+      ],
+      "properties": {
+        "errorCode": {
+          "const": "UnknownFigure"
+        },
+        "figure": {
+          "type": "string"
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "DuplicateId": {
+      "description": "HTTP 409. The ID of a Skeleton is on the Board. traces: FR-088",
+      "allOf": [
+        {
+          "$ref": "#/$defs/errorBase"
+        }
+      ],
+      "type": "object",
+      "required": [
+        "errorCode",
+        "ids"
+      ],
+      "properties": {
+        "errorCode": {
+          "const": "DuplicateId"
+        },
+        "ids": {
+          "type": "array",
+          "items": {
+            "$ref": "board-types.schema.json#/$defs/elementId"
+          }
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "ItemBusy": {
+      "description": "HTTP 409. A Person is typing in an Item of the request. traces: FR-488, FR-501, FR-618",
+      "allOf": [
+        {
+          "$ref": "#/$defs/errorBase"
+        }
+      ],
+      "type": "object",
+      "required": [
+        "errorCode",
+        "ids"
+      ],
+      "properties": {
+        "errorCode": {
+          "const": "ItemBusy"
+        },
+        "ids": {
+          "type": "array",
+          "items": {
+            "$ref": "board-types.schema.json#/$defs/elementId"
+          }
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "PermissionNeeded": {
+      "description": "HTTP 409. The deletion needs `isDeletionPermitted: true`. `itemsToDeleteCount` is the number of Items, and a deletion of a Board has no `itemsToDeleteCount`. traces: FR-101, FR-713",
+      "allOf": [
+        {
+          "$ref": "#/$defs/errorBase"
+        }
+      ],
+      "type": "object",
+      "required": [
+        "errorCode"
+      ],
+      "properties": {
+        "errorCode": {
+          "const": "PermissionNeeded"
+        },
+        "itemsToDeleteCount": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "NothingToUndo": {
+      "description": "HTTP 409. No Operation is left. traces: FR-510",
+      "allOf": [
+        {
+          "$ref": "#/$defs/errorBase"
+        }
+      ],
+      "type": "object",
+      "required": [
+        "errorCode"
+      ],
+      "properties": {
+        "errorCode": {
+          "const": "NothingToUndo"
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "UndoConflict": {
+      "description": "HTTP 409. An Element of the last Operation changed after the Operation. traces: FR-104",
+      "allOf": [
+        {
+          "$ref": "#/$defs/errorBase"
+        }
+      ],
+      "type": "object",
+      "required": [
+        "errorCode",
+        "ids"
+      ],
+      "properties": {
+        "errorCode": {
+          "const": "UndoConflict"
+        },
+        "ids": {
+          "type": "array",
+          "items": {
+            "$ref": "board-types.schema.json#/$defs/elementId"
+          }
+        },
+        "opId": {
+          "$ref": "board-types.schema.json#/$defs/opId"
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "UnknownJob": {
+      "description": "HTTP 409. The Job does not run on the Page. traces: FR-415",
+      "allOf": [
+        {
+          "$ref": "#/$defs/errorBase"
+        }
+      ],
+      "type": "object",
+      "required": [
+        "errorCode"
+      ],
+      "properties": {
+        "errorCode": {
+          "const": "UnknownJob"
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "BoardExists": {
+      "description": "HTTP 409. A Board, an archived Board, or a Board ID Redirect uses the ID. traces: FR-680, FR-681",
+      "allOf": [
+        {
+          "$ref": "#/$defs/errorBase"
+        }
+      ],
+      "type": "object",
+      "required": [
+        "errorCode",
+        "id",
+        "title"
+      ],
+      "properties": {
+        "errorCode": {
+          "const": "BoardExists"
+        },
+        "id": {
+          "$ref": "board-types.schema.json#/$defs/boardId"
+        },
+        "title": {
+          "$ref": "board-types.schema.json#/$defs/boardTitle"
+        },
+        "isArchived": {
+          "const": true
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "BoardNotLoaded": {
+      "description": "HTTP 409. The Board is an Unloaded Board, or the Server unloaded the Board while a Job waited. traces: FR-434, FR-777",
+      "allOf": [
+        {
+          "$ref": "#/$defs/errorBase"
+        }
+      ],
+      "type": "object",
+      "required": [
+        "errorCode"
+      ],
+      "properties": {
+        "errorCode": {
+          "const": "BoardNotLoaded"
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "BoardIsArchived": {
+      "description": "HTTP 409. The Board is archived. `unarchive_board` brings the Board back. traces: FR-705",
+      "allOf": [
+        {
+          "$ref": "#/$defs/errorBase"
+        }
+      ],
+      "type": "object",
+      "required": [
+        "errorCode"
+      ],
+      "properties": {
+        "errorCode": {
+          "const": "BoardIsArchived"
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "TooManyBoards": {
+      "description": "HTTP 409. The Server stores 50 Boards. traces: FR-690",
+      "allOf": [
+        {
+          "$ref": "#/$defs/errorBase"
+        }
+      ],
+      "type": "object",
+      "required": [
+        "errorCode",
+        "storedCount"
+      ],
+      "properties": {
+        "errorCode": {
+          "const": "TooManyBoards"
+        },
+        "storedCount": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "TooLarge": {
+      "description": "HTTP 413. The body is too large. traces: FR-278, FR-274, FR-997",
+      "allOf": [
+        {
+          "$ref": "#/$defs/errorBase"
+        }
+      ],
+      "type": "object",
+      "required": [
+        "errorCode"
+      ],
+      "properties": {
+        "errorCode": {
+          "const": "TooLarge"
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "InvalidContentType": {
+      "description": "HTTP 415. A POST has no `application/json`. traces: FR-048",
+      "allOf": [
+        {
+          "$ref": "#/$defs/errorBase"
+        }
+      ],
+      "type": "object",
+      "required": [
+        "errorCode"
+      ],
+      "properties": {
+        "errorCode": {
+          "const": "InvalidContentType"
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "MermaidError": {
+      "description": "HTTP 422. Mermaid cannot read the source. `problemText` holds the first 300 characters of the Mermaid message. traces: FR-479",
+      "allOf": [
+        {
+          "$ref": "#/$defs/errorBase"
+        }
+      ],
+      "type": "object",
+      "required": [
+        "errorCode"
+      ],
+      "properties": {
+        "errorCode": {
+          "const": "MermaidError"
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "MermaidUnsupported": {
+      "description": "HTTP 422. The browser could not make a PNG of the diagram. traces: FR-483",
+      "allOf": [
+        {
+          "$ref": "#/$defs/errorBase"
+        }
+      ],
+      "type": "object",
+      "required": [
+        "errorCode"
+      ],
+      "properties": {
+        "errorCode": {
+          "const": "MermaidUnsupported"
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "ImportUnsupported": {
+      "description": "HTTP 422. The browser could not make a PNG of the SVG. traces: FR-279",
+      "allOf": [
+        {
+          "$ref": "#/$defs/errorBase"
+        }
+      ],
+      "type": "object",
+      "required": [
+        "errorCode"
+      ],
+      "properties": {
+        "errorCode": {
+          "const": "ImportUnsupported"
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "SnapshotFailed": {
+      "description": "HTTP 500. The Server could not write the Snapshot, and the Operation did not happen. traces: FR-517",
+      "allOf": [
+        {
+          "$ref": "#/$defs/errorBase"
+        }
+      ],
+      "type": "object",
+      "required": [
+        "errorCode"
+      ],
+      "properties": {
+        "errorCode": {
+          "const": "SnapshotFailed"
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "RenameFailed": {
+      "description": "HTTP 500. The Server could not rename the Board Folder, and nothing changed. traces: FR-676",
+      "allOf": [
+        {
+          "$ref": "#/$defs/errorBase"
+        }
+      ],
+      "type": "object",
+      "required": [
+        "errorCode"
+      ],
+      "properties": {
+        "errorCode": {
+          "const": "RenameFailed"
+        },
+        "tries": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "FolderMoveFailed": {
+      "description": "HTTP 500. The Server could not move the Board Folder for an archive, an unarchive, or a delete, and the data is whole. traces: FR-711, FR-712, FR-1003, FR-1004, ADR-013",
+      "allOf": [
+        {
+          "$ref": "#/$defs/errorBase"
+        }
+      ],
+      "type": "object",
+      "required": [
+        "errorCode"
+      ],
+      "properties": {
+        "errorCode": {
+          "const": "FolderMoveFailed"
+        },
+        "tries": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "SaveFailed": {
+      "description": "HTTP 500. The Server could not save a Board, so the request changed nothing. traces: FR-688, FR-689",
+      "allOf": [
+        {
+          "$ref": "#/$defs/errorBase"
+        }
+      ],
+      "type": "object",
+      "required": [
+        "errorCode"
+      ],
+      "properties": {
+        "errorCode": {
+          "const": "SaveFailed"
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "UnsupportedDataVersion": {
+      "description": "HTTP 500. A data file of the Board has a `formatVersion` above the `formatVersion` which the Server knows. traces: FR-772",
+      "allOf": [
+        {
+          "$ref": "#/$defs/errorBase"
+        }
+      ],
+      "type": "object",
+      "required": [
+        "errorCode"
+      ],
+      "properties": {
+        "errorCode": {
+          "const": "UnsupportedDataVersion"
+        },
+        "file": {
+          "type": "string"
+        },
+        "foundVersion": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "knownVersion": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "FileUnreadable": {
+      "description": "HTTP 500. A data file of the Board exists, and the Server cannot open the file. `file` is the name of the file. traces: FR-1037",
+      "allOf": [
+        {
+          "$ref": "#/$defs/errorBase"
+        }
+      ],
+      "type": "object",
+      "required": [
+        "errorCode"
+      ],
+      "properties": {
+        "errorCode": {
+          "const": "FileUnreadable"
+        },
+        "file": {
+          "type": "string"
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "Internal": {
+      "description": "HTTP 500. Any other error. traces: FR-140",
+      "allOf": [
+        {
+          "$ref": "#/$defs/errorBase"
+        }
+      ],
+      "type": "object",
+      "required": [
+        "errorCode"
+      ],
+      "properties": {
+        "errorCode": {
+          "const": "Internal"
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "JobFailed": {
+      "description": "HTTP 502. The Leader Page could not do the Job, or no Item has the `focusId` of `screenshot`. traces: FR-407",
+      "allOf": [
+        {
+          "$ref": "#/$defs/errorBase"
+        }
+      ],
+      "type": "object",
+      "required": [
+        "errorCode"
+      ],
+      "properties": {
+        "errorCode": {
+          "const": "JobFailed"
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "NoPage": {
+      "description": "HTTP 503. No Page of the Board is open. traces: FR-406, FR-455, FR-830",
+      "allOf": [
+        {
+          "$ref": "#/$defs/errorBase"
+        }
+      ],
+      "type": "object",
+      "required": [
+        "errorCode"
+      ],
+      "properties": {
+        "errorCode": {
+          "const": "NoPage"
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "CertMissing": {
+      "description": "HTTP 409. `POST /v1/start-lan-mode` found no certificate which LAN mode may use, also after `caNotAfter`; the Board Server serves the local address on. traces: FR-998, FR-1218",
+      "allOf": [
+        {
+          "$ref": "#/$defs/errorBase"
+        }
+      ],
+      "type": "object",
+      "required": [
+        "errorCode"
+      ],
+      "properties": {
+        "errorCode": {
+          "const": "CertMissing"
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "PortInUse": {
+      "description": "HTTP 409. `POST /v1/start-lan-mode` could not listen on `--lan-port`; the Board Server serves the local address on. traces: FR-1227",
+      "allOf": [
+        {
+          "$ref": "#/$defs/errorBase"
+        }
+      ],
+      "type": "object",
+      "required": [
+        "errorCode"
+      ],
+      "properties": {
+        "errorCode": {
+          "const": "PortInUse"
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "ServerStopping": {
+      "description": "HTTP 503. The Server is stopping, and refuses a request or rejected a waiting Job. traces: FR-298, FR-377",
+      "allOf": [
+        {
+          "$ref": "#/$defs/errorBase"
+        }
+      ],
+      "type": "object",
+      "required": [
+        "errorCode"
+      ],
+      "properties": {
+        "errorCode": {
+          "const": "ServerStopping"
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "PageLibrariesUnavailable": {
+      "description": "HTTP 503. The Board Server has no checked libraries of the Page yet; the message names the cause (IMPS-759, IMPS-760). traces: FR-1249",
+      "allOf": [
+        {
+          "$ref": "#/$defs/errorBase"
+        }
+      ],
+      "type": "object",
+      "required": [
+        "errorCode"
+      ],
+      "properties": {
+        "errorCode": {
+          "const": "PageLibrariesUnavailable"
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "JobTimeout": {
+      "description": "HTTP 504. The Leader Page did not finish the Job in time. traces: FR-033",
+      "allOf": [
+        {
+          "$ref": "#/$defs/errorBase"
+        }
+      ],
+      "type": "object",
+      "required": [
+        "errorCode"
+      ],
+      "properties": {
+        "errorCode": {
+          "const": "JobTimeout"
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "InvalidScrollTarget": {
+      "description": "HTTP 400. `/scroll` has none or more than one of `focusId`, `figure`, and `region`. traces: FR-1144",
+      "allOf": [
+        {
+          "$ref": "#/$defs/errorBase"
+        }
+      ],
+      "type": "object",
+      "required": [
+        "errorCode"
+      ],
+      "properties": {
+        "errorCode": {
+          "const": "InvalidScrollTarget"
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "InvalidAspectRatio": {
+      "description": "HTTP 400. `aspectRatio` of `/arrange` is not `W:H` with two whole numbers from 1 to 9999. traces: FR-1127",
+      "allOf": [
+        {
+          "$ref": "#/$defs/errorBase"
+        }
+      ],
+      "type": "object",
+      "required": [
+        "errorCode"
+      ],
+      "properties": {
+        "errorCode": {
+          "const": "InvalidAspectRatio"
+        }
+      },
+      "unevaluatedProperties": false
+    }
+  }
+}
