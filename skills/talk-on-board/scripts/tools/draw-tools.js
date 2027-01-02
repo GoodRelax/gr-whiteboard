@@ -302,7 +302,7 @@ function objectList(maxItems, description) {
 const TOOLS = Object.freeze([
   {
     name: "draw_mermaid",
-    description: "Draw Mermaid. Use file with blockNumber or heading (first block below it). Retype only to add <br> to a long condition.",
+    description: "Draw Mermaid. Use file with blockNumber or heading (first block below it). Retype only to add <br> to a long condition or cardinality to ER labels.",
     inputSchema: inputOf({
       source: { type: "string", minLength: 1, maxLength: 20000 }, file: FIELDS.text, blockNumber: FIELDS.count, heading: FIELDS.text,
       stripsStyles: { type: "boolean", default: true }, drawStyle: { enum: ["clean"] }, font: { enum: ["handDrawn", "normal", "code"] }, at: FIELDS.at, board: FIELDS.board,

@@ -84,6 +84,7 @@ The table lists each requirement and each implementation specification (5.12) wh
 | FR-642 | Inspection | Review SUB (an AI in a separate session) |
 | FR-1297 | Inspection | Review SUB (an AI in a separate session) |
 | FR-1298 | Inspection | Review SUB (an AI in a separate session) |
+| FR-1299 | Inspection | Review SUB (an AI in a separate session) |
 | IMPS-240 | Inspection | Review SUB (an AI in a separate session) |
 | FR-643 | Inspection | Review SUB (an AI in a separate session) |
 | IMPS-241 | Inspection | Review SUB (an AI in a separate session) |
